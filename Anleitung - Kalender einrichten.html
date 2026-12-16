@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Anleitung: Kalender Büro Wawi einrichten</title>
+<style>
+  :root{--navy:#1f2a44;--gold:#b8975a;--gold-l:#f3ead7;--line:#e4ded3}
+  body{font-family:"Segoe UI",Arial,sans-serif;color:#1d2433;max-width:820px;margin:0 auto;padding:28px 22px 60px;line-height:1.55;font-size:16px}
+  header{background:var(--navy);color:#fff;border-radius:12px;padding:18px 22px;margin-bottom:22px}
+  header h1{margin:0;font-size:23px} header p{margin:4px 0 0;color:#d9c79f}
+  h2{color:var(--navy);border-bottom:3px solid var(--gold);padding-bottom:4px;margin-top:34px;font-size:20px}
+  h2 small{font-weight:400;color:#6b7280;font-size:14px}
+  ol li{margin-bottom:9px}
+  .box{background:var(--gold-l);border-left:5px solid var(--gold);border-radius:8px;padding:10px 14px;margin:12px 0}
+  .warn{background:#fee2e2;border-left:5px solid #dc2626;border-radius:8px;padding:10px 14px;margin:12px 0}
+  b.k{background:#eef1f6;border:1px solid #c9d0dc;border-radius:5px;padding:0 6px;font-weight:600;white-space:nowrap}
+  code{background:#f3f0ea;border-radius:4px;padding:1px 5px;font-size:15px}
+  .fill{display:inline-block;min-width:260px;border-bottom:1px solid #333}
+  @media print{h2{break-after:avoid}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Kalender Büro Wawi – Einrichtung als eigenes Programm</h1>
+  <p>Luisen-Apotheke · über GitHub · für beliebig viele PCs</p>
+</header>
+
+<p><b>Was am Ende herauskommt:</b> Auf jedem PC ist der Kalender ein eigenes Programm mit Ihrem Symbol. Unten in der Taskleiste zeigt er eine <b>rote Zahl</b>. Er startet morgens von selbst, meldet sich laut und mit Windows-Meldung. <b>Updates kommen automatisch</b>, Sie müssen dafür nie wieder Dateien kopieren.</p>
+<div class="box"><b>Ihre Daten bleiben, wo sie sind:</b> Alle Aufgaben und Termine liegen weiterhin nur auf <b>X:\Kalender Büro Wawi</b>. Bei GitHub liegt nur das leere Programm.</div>
+
+<h2>Teil 1: Kostenloses GitHub-Konto anlegen <small>(einmalig, ca. 5 Min.)</small></h2>
+<ol>
+  <li>Öffnen Sie in Edge die Adresse <b>https://github.com/signup</b>.</li>
+  <li>Geben Sie Ihre <b>E-Mail-Adresse</b> ein und klicken Sie auf <b class="k">Continue</b> (Weiter).</li>
+  <li>Wählen Sie ein <b>sicheres Passwort</b> und klicken Sie auf <b class="k">Continue</b>.</li>
+  <li><b>Username (Benutzername):</b> Dieser Name wird Teil der Internet-Adresse Ihres Kalenders. Er darf nur Buchstaben, Zahlen und Bindestriche enthalten, z. B. <code>luisen-apotheke-aachen</code>. Ist er schon vergeben, versuchen Sie z. B. <code>luisen-apotheke-ac</code>. Klicken Sie dann auf <b class="k">Continue</b>.<br>
+      Ihr Benutzername: <span class="fill">&nbsp;</span></li>
+  <li>Lösen Sie das kleine Bilder-Rätsel. Damit prüft GitHub, dass Sie ein Mensch sind.</li>
+  <li>GitHub schickt Ihnen einen <b>Code per E-Mail</b>. Tippen Sie ihn ein.</li>
+  <li>Werden Sie nach einem Tarif gefragt, wählen Sie <b class="k">Free</b> (kostenlos). Fragen zu Ihrer Person können Sie mit <b class="k">Skip</b> überspringen.</li>
+</ol>
+<div class="warn">Schreiben Sie sich <b>E-Mail-Adresse und Passwort</b> an einem sicheren Ort auf. Das Konto brauchen Sie später für Änderungen.</div>
+
+<h2>Teil 2: Leeres Projekt „kalender“ anlegen <small>(einmalig, 1 Min.)</small></h2>
+<ol>
+  <li>Öffnen Sie <b>https://github.com/new</b>. Sie müssen angemeldet sein.</li>
+  <li>Tippen Sie bei <b>Repository name</b> genau <code>kalender</code> ein, kleingeschrieben.</li>
+  <li>Lassen Sie den Punkt bei <b>Public</b> (öffentlich). Das ist nötig, damit es kostenlos ist. Öffentlich ist nur das Programm, nie Ihre Daten.</li>
+  <li>Setzen Sie <b>keine</b> weiteren Häkchen, also kein „Add a README file“ und Ähnliches.</li>
+  <li>Klicken Sie ganz unten auf den grünen Knopf <b class="k">Create repository</b>.</li>
+</ol>
+
+<h2>Teil 3: Claude mit GitHub verbinden <small>(einmalig, 2 Min.)</small></h2>
+<ol>
+  <li>Öffnen Sie <b>https://claude.ai/connect-github</b> und folgen Sie den Knöpfen zum Verbinden bzw. Installieren der „Claude“-App bei GitHub.</li>
+  <li>Fragt GitHub, für welche Projekte Claude Zugriff haben soll, wählen Sie <b class="k">Only select repositories</b>. Wählen Sie dann <b>kalender</b> aus und klicken Sie auf <b class="k">Install</b> bzw. <b class="k">Save</b>.</li>
+  <li><b>Schreiben Sie mir danach im Chat Ihren GitHub-Benutzernamen.</b> Ich lade dann das Programm in Ihr Projekt hoch.</li>
+</ol>
+
+<h2>Teil 4: Webseite einschalten <small>(einmalig, 1 Min.; ich sage Ihnen Bescheid, wann)</small></h2>
+<ol>
+  <li>Öffnen Sie <b>https://github.com/</b><i>IHR-BENUTZERNAME</i><b>/kalender/settings/pages</b>.</li>
+  <li>Wählen Sie unter <b>Build and deployment</b> → <b>Source</b> die Option <b class="k">Deploy from a branch</b>.</li>
+  <li>Stellen Sie darunter bei <b>Branch</b> <b class="k">main</b> ein und daneben <b class="k">/ (root)</b>. Klicken Sie auf <b class="k">Save</b>.</li>
+  <li>Warten Sie 2 Minuten. Ihr Kalender hat jetzt diese Adresse:<br>
+      <b>https://</b><i>IHR-BENUTZERNAME</i><b>.github.io/kalender/</b></li>
+</ol>
+
+<h2>Teil 5: Einrichtung an jedem PC <small>(Chef-Büro, Warenwirtschaft, jeder weitere PC – je ca. 5 Min.)</small></h2>
+<p><b>A. Programm öffnen und mit dem Ordner verbinden</b></p>
+<ol>
+  <li>Öffnen Sie <b>Microsoft Edge</b> und tippen Sie oben die Adresse aus Teil 4 ein: <b>https://</b><i>IHR-BENUTZERNAME</i><b>.github.io/kalender/</b></li>
+  <li>Klicken Sie auf <b class="k">Ordner auswählen</b>. Klicken Sie im Fenster oben in die Adresszeile, tippen Sie <b>X:\Kalender Büro Wawi</b> und drücken Sie <b>Enter</b>. Klicken Sie dann unten rechts auf <b class="k">Ordner auswählen</b>.</li>
+  <li>Edge fragt zweimal nach. Klicken Sie auf <b class="k">Anzeigen</b> und dann auf <b class="k">Änderungen zulassen</b>.</li>
+  <li>Wählen Sie den Arbeitsplatz:
+    <ul><li>Im Chef-Büro: <b class="k">Chef-Büro</b> (Aufgaben anlegen, Erledigtes sehen).</li>
+        <li>An der Warenwirtschaft und an <b>jedem PC, an dem Aufgaben abgehakt werden</b>: <b class="k">Warenwirtschaft</b>.</li></ul>
+      Es dürfen auch zwei PCs „Chef-Büro“ oder zwei PCs „Warenwirtschaft“ sein.</li>
+  <li>Sie sehen Ihre bisherigen Aufgaben und Termine. Das Programm benutzt dieselben Daten wie bisher.</li>
+</ol>
+<p><b>B. Als eigenes Programm installieren</b></p>
+<ol>
+  <li>Klicken Sie in Edge oben rechts auf die drei Punkte <b class="k">···</b> → <b class="k">Apps</b> → <b class="k">„Kalender Büro Wawi“ installieren</b>. Je nach Edge-Version heißt es auch „Diese Website als App installieren“.<br>
+      <small>Alternativ erscheint rechts in der Adresszeile ein kleines Symbol mit einem Pluszeichen bzw. „App verfügbar“. Ein Klick darauf öffnet dasselbe.</small></li>
+  <li>Klicken Sie auf <b class="k">Installieren</b>. Der Kalender öffnet sich in einem <b>eigenen Fenster</b>.</li>
+  <li>Edge fragt anschließend, was zusätzlich passieren soll. Setzen Sie <b>alle Häkchen</b>:
+    <ul><li><b>An Taskleiste anheften</b> – dort erscheint die rote Zahl.</li>
+        <li><b>An Start anheften</b>.</li>
+        <li><b>Desktopverknüpfung erstellen</b>.</li>
+        <li><b>Beim Anmelden des Geräts automatisch starten</b> – damit öffnet sich der Kalender morgens von selbst.</li></ul>
+      Klicken Sie dann auf <b class="k">Zulassen</b>.<br>
+      <small>Haben Sie diese Frage verpasst: Tippen Sie in Edge <b>edge://apps</b> ein. Klicken Sie bei „Kalender Büro Wawi“ auf <b>Details</b> und setzen Sie die Häkchen dort.</small></li>
+  <li>Fragt das Programm-Fenster nach dem Ordner: Klicken Sie auf <b class="k">Verbinden</b>. Wird <b class="k">Bei jedem Besuch zulassen</b> angeboten, wählen Sie das.</li>
+</ol>
+<p><b>C. Ton und Windows-Meldungen</b></p>
+<ol>
+  <li>Sehen Sie oben die <b>rote Leiste</b>? Dann klicken Sie auf <b class="k">Jetzt einschalten</b> → <b class="k">Zulassen</b>.</li>
+  <li>Klicken Sie unten auf <b class="k">Einstellungen</b>. Wählen Sie die <b>Lautstärke</b> (z. B. „Sehr laut“) und klicken Sie auf <b class="k">🔊 Test-Benachrichtigung</b>. Sie sollten einen Gong hören und unten rechts neben der Uhr eine Windows-Meldung sehen. Klicken Sie dann auf <b class="k">Speichern</b>.</li>
+  <li>Stellen Sie auch die Windows-Lautstärke hoch: unten rechts auf das Lautsprecher-Symbol klicken und den Regler nach rechts ziehen.</li>
+</ol>
+<p><b>D. Alte Verknüpfung entfernen</b></p>
+<ol>
+  <li>Auf dem Desktop liegt jetzt eine <b>neue</b> Verknüpfung „Kalender Büro Wawi“, die von Edge angelegt wurde. Die <b>alte</b> Verknüpfung, die Sie selbst angelegt hatten, klicken Sie mit der rechten Maustaste an und wählen <b class="k">Löschen</b>. Dabei wird nur die Verknüpfung gelöscht, keine Daten.</li>
+  <li>Die Datei „Aufgaben und Kalender.html“ auf X: bleibt als <b>Notfall-Kopie</b> liegen. Sie funktioniert auch ohne Internet, bekommt aber keine Updates mehr. Bitte nicht löschen.</li>
+</ol>
+<div class="box"><b>Weiterer PC später?</b> Einfach Teil 5 an diesem PC durchgehen. Mehr ist nicht nötig.</div>
+
+<h2>Updates und Änderungen in Zukunft</h2>
+<ul>
+  <li><b>Sie müssen nichts tun.</b> Hat Claude das Programm verbessert, merken das alle PCs innerhalb von 15 Minuten von selbst. Es erscheint kurz der Hinweis „Neue Programmversion“, dann lädt der Kalender neu. Ihre Daten bleiben dabei erhalten. Ist gerade ein Eingabefenster offen, wartet er damit.</li>
+  <li><b>So wünschen Sie sich eine Änderung:</b> Starten Sie eine neue Sitzung in <b>Claude Code</b> und wählen Sie dabei Ihr Projekt <b>kalender</b> aus. Schreiben Sie dann einfach, was sich ändern soll. Claude kennt das Projekt durch die Notizen darin und kann die Änderung direkt veröffentlichen.</li>
+  <li>Im Programm steht unten die aktuelle <b>Versionsnummer</b>. So sehen Sie, ob ein Update angekommen ist.</li>
+</ul>
+</body>
+</html>
