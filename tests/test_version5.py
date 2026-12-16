@@ -43,17 +43,17 @@ async def main():
 
         # ---------- 5. Töne ----------
         tones = await chef.evaluate("Object.keys(TONES)")
-        check(len(tones) == 5, f"5 Töne zur Auswahl: {tones}")
+        check(len(tones) == 7, f"7 Töne zur Auswahl: {tones}")
         for t in tones: await chef.evaluate(f"playSound('rem','{t}')")
-        await wawi.click("#lnkSettings")
-        for slot in ('tonTermin', 'tonAufgabe', 'tonWichtig'):
-            check(await wawi.is_visible(f"#s_{slot}"), f"Einstellung {slot} vorhanden")
-        await wawi.select_option("#s_tonAufgabe", "ping"); await wawi.select_option("#s_tonTermin", "glocke")
-        await wawi.click(".tonerow:has(#s_tonAufgabe) >> text=Anhören")
-        check(await wawi.evaluate("window.__plays.at(-1)") == ['rem', 'ping'], "▶ Anhören spielt den gewählten Ton")
+        await wawi.click("#lnkSettings"); await wawi.click(".set-nav button[data-sec=tone]")
+        for slot in ('tonTermin', 'tonAufgabe', 'tonWichtig', 'tonHinweis'):
+            check(await wawi.is_visible(f"#p_{slot}"), f"Einstellung {slot} vorhanden")
+        await wawi.select_option("#p_tonAufgabe", "marimba"); await wawi.select_option("#p_tonTermin", "glocke")
+        await wawi.click(".srow:has(#p_tonAufgabe) >> text=Anhören")
+        check(await wawi.evaluate("window.__plays.at(-1)") == ['rem', 'marimba'], "▶ Anhören spielt den gewählten Ton")
         await wawi.screenshot(path='screenshot_v5_1.png')
-        await wawi.click("#dlgF >> text=Speichern")
-        check(await wawi.evaluate("[toneFor('tonTermin'),toneFor('tonAufgabe'),toneFor('tonWichtig')]") == ['glocke', 'ping', 'wecker'], "Töne gespeichert (Glocke / Ping / Wecker)")
+        await wawi.click("text=← Zurück")
+        check(await wawi.evaluate("[toneFor('tonTermin'),toneFor('tonAufgabe'),toneFor('tonWichtig')]") == ['glocke', 'marimba', 'signal'], "Töne gespeichert (Glocke / Marimba / Signal)")
 
         # ---------- 4. WaWi legt eigene Aufgabe an, bearbeitet sie; Chef sieht es ----------
         await wawi.click("#wNew summary")
@@ -78,7 +78,7 @@ async def main():
         await chef.click("button:text-is('Aufgabe anlegen')"); await chef.wait_for_timeout(500)
         await sync(wawi)
         nt = [n for n in await wawi.evaluate("notes") if n['title'] == 'Neue Aufgabe vom Chef-Büro']
-        check(len(nt) == 1 and nt[0]['snd'] == 'wecker', f"WaWi: neue wichtige Aufgabe mit Wichtig-Ton ({nt[0]['snd'] if nt else None})")
+        check(len(nt) == 1 and nt[0]['snd'] == 'signal', f"WaWi: neue wichtige Aufgabe mit Wichtig-Ton ({nt[0]['snd'] if nt else None})")
         check(await wawi.locator(".task:has-text('Kühlschrank') >> text=Bearbeiten").count() == 0, "WaWi kann Chef-Aufgaben nicht bearbeiten")
         check(await wawi.locator(".task:has-text('abzeichnen') >> text=Bearbeiten").count() == 1, "WaWi kann eigene Aufgaben bearbeiten")
         await wawi.screenshot(path='screenshot_v5_2.png', full_page=True)
@@ -88,14 +88,14 @@ async def main():
         await sync(wawi, chef)
         await wawi.evaluate("lsSet('fired','{}'); window.__plays=[]; checkReminders()"); await chef.evaluate("checkReminders()")
         rem = [n for n in await wawi.evaluate("notes") if n['title'].startswith('❗ Aufgabe: Kühl')]
-        check(len(rem) == 1 and rem[0]['snd'] == 'wecker', f"WaWi: Aufgaben-Erinnerung 15 Min. vorher mit Wichtig-Ton ({len(rem)})")
+        check(len(rem) == 1 and rem[0]['snd'] == 'signal', f"WaWi: Aufgaben-Erinnerung 15 Min. vorher mit Wichtig-Ton ({len(rem)})")
         check(not any(n['title'].startswith('❗ Aufgabe') for n in await chef.evaluate("notes")), "Chef-Büro bekommt keine Aufgaben-Erinnerung")
         before = await wawi.evaluate("attentionCount()")
         await wawi.click(".toast:has-text('Aufgabe: Kühl') >> text=Später"); await wawi.wait_for_timeout(200)
         check(await wawi.evaluate(f"notes.find(n=>n.id==='{rem[0]['id']}').read") is False, "'Später': Meldung bleibt offen")
         check(await wawi.evaluate("attentionCount()") == before and before == 2, f"Rote Zahl bleibt ({before} offene Aufgaben)")
         await wawi.evaluate(f"window.__plays=[]; notes.find(n=>n.id==='{rem[0]['id']}').ts -= 61000; ringAgain()")
-        check(['rem', 'wecker'] in await wawi.evaluate("window.__plays"), "Klingelt nach 1 Minute erneut (Wichtig-Ton)")
+        check(['rem', 'signal'] in await wawi.evaluate("window.__plays"), "Klingelt nach 1 Minute erneut (Wichtig-Ton)")
         await wawi.click("button:text-is('Alle gelesen')") if await wawi.is_visible("button:text-is('Alle gelesen')") else None
         await wawi.evaluate("toggleNotes(); document.querySelector('#npanel button').click(); toggleNotes()")
         check(await wawi.evaluate(f"notes.find(n=>n.id==='{rem[0]['id']}').read") is False, "'Alle gelesen' lässt offene Aufgaben stehen")
@@ -114,7 +114,7 @@ async def main():
         hour = await wawi.evaluate("new Date().getHours()")
         if hour >= 8:
             ov = [n for n in await wawi.evaluate("notes") if 'Rechnung ablegen' in n['title'] and n['kind'] == 'rem']
-            check(len(ov) == 1 and 'Überfällig' in ov[0]['text'] and ov[0]['snd'] == 'ping', "Überfällige Aufgabe: Erinnerung mit Aufgaben-Ton")
+            check(len(ov) == 1 and 'Überfällig' in ov[0]['text'] and ov[0]['snd'] == 'marimba', "Überfällige Aufgabe: Erinnerung mit Aufgaben-Ton")
             await wawi.evaluate("checkReminders()")
             check(len([n for n in await wawi.evaluate("notes") if 'Rechnung ablegen' in n['title'] and n['kind'] == 'rem']) == 1, "… nur einmal pro Tag")
         else:
@@ -141,7 +141,7 @@ async def main():
         check('Außendienst Firma X' in wt and not any('Botendienst' in x for x in wt), f"Abgehakter Termin: keine Erinnerung ({wt})")
         aus = [n for n in await wawi.evaluate("notes") if n['title'] == 'Außendienst Firma X'][0]
         tb = [n for n in await wawi.evaluate("notes") if n['title'] == '❗ Teambesprechung'][0]
-        check(aus['snd'] == 'glocke' and tb['snd'] == 'wecker', f"Termin-Ton Glocke, wichtiger Termin Wecker ({aus['snd']}, {tb['snd']})")
+        check(aus['snd'] == 'glocke' and tb['snd'] == 'signal', f"Termin-Ton Glocke, wichtiger Termin Wecker ({aus['snd']}, {tb['snd']})")
         await wawi.screenshot(path='screenshot_v5_3.png')
         # Während der Erinnerung im Hinweisfenster abhaken
         await wawi.click(".toast:has-text('Außendienst') >> text=Abhaken"); await wawi.wait_for_timeout(500)

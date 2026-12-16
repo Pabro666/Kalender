@@ -91,23 +91,34 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, bei Bedarf weitere) teilen sich einen 
 - **Version 5 – Abhaken, Aufgaben der Warenwirtschaft, Töne:**
   - Termine abhaken: pro Tag in `e.done[JJJJ-MM-TT] = {by, at}` (bei Serien nur dieser eine Tag). Abgehakte Termine erinnern nicht mehr, Meldungen dazu verschwinden auf allen PCs (`syncNotes`). Einträge älter als 400 Tage werden entfernt.
   - Aufgaben haben zusätzlich `dueTime` (Uhrzeit, optional), `remind` (−1 aus, 0 am Fälligkeitstag 8 Uhr bzw. zur Uhrzeit, sonst Minuten vorher), `createdByRole` (`chef`/`wawi`), `lastEditBy`, `lastEditAt`. Fehlt `remind`, gilt 0.
-  - Aufgaben-Erinnerungen gibt es nur an WaWi-PCs; überfällige Aufgaben erinnern jeden Morgen ab 8 Uhr erneut.
+  - Aufgaben-Erinnerungen gibt es (Voreinstellung, ab Version 6 je PC änderbar) nur an WaWi-PCs; überfällige Aufgaben erinnern jeden Morgen ab 8 Uhr erneut.
   - Die Warenwirtschaft kann eigene Aufgaben anlegen (`#wNew`), bearbeiten, löschen und wieder öffnen (`canEdit`). Chef-Aufgaben kann sie nur abhaken. Das Chef-Büro wird über neue/geänderte WaWi-Aufgaben benachrichtigt.
   - Meldungen zu offenen Aufgaben bleiben am WaWi-PC stehen („Später“ vertagt nur) und verschwinden erst, wenn die Aufgabe erledigt ist (`stickyOpen`, `ref.clear`).
-  - 5 Töne (`TONES`: gong, glocke, ping, wecker, melodie), wählbar pro PC für Termine, Aufgaben und Wichtiges (`TONE_SLOTS`, localStorage).
+  - 5 Töne (in Version 6 ersetzt), wählbar pro PC für Termine, Aufgaben und Wichtiges (`TONE_SLOTS`, localStorage).
   - Rückfrage beim Schließen (`beforeunload`, abschaltbar über `closeAsk`), weil ein geschlossenes Programm nicht erinnern kann. Erinnerungen bei geschlossener App sind ohne Server nicht möglich.
   - Beim automatischen Neuzeichnen bleiben getippte Eingaben und geöffnete Bereiche erhalten.
+- **Version 6 – Einstellungen-Seite, Stumm, Speichern, neue Töne:**
+  - Einstellungen sind eine eigene Ansicht (`view = 'settings'`, `renderSettings`, Bereiche `SET_SECS`: notif, tone, cal, pin, save, pc, info). Jede Änderung wird sofort gespeichert (`setPref`), Erklärungen über `?`-Knöpfe (`qBtn`/`helpBox`, offen gehaltene in `openHelp`). Felder mit `data-pref` werden von `render()` nicht „festgehalten“.
+  - PC-Einstellungen in localStorage mit Voreinstellungen in `PREFS`, gelesen über `pref(k)`/`isOn(k)`. Meldungs-Arten `NTYPES` (remEv, remTask, newTask, doneTask, chgTask, ev) als `n_<art>`, Voreinstellung je Rolle; geprüft mit `wants(art)` in `detectChanges`, `checkReminders`, `ensureSeries`.
+  - Meldungs-Wege je PC: `sound`, `chWin` (Windows-Meldung), `winStay` (requireInteraction), `chPopup` (Hinweisfenster), `chBadge` (Taskleisten-Zahl).
+  - Stumm-Knopf (`muteMenu`, `setPause`, localStorage `pause` = Zeitstempel oder `immer`): kein Ton, keine Windows-Meldung, kein Hinweisfenster, kein Nachklingeln; Meldungen landen trotzdem unter der Glocke.
+  - Gemeinsame Einstellungen in `data.settings`: `pinHash` (PIN oder Passwort, mind. 4 Zeichen), `settingsLock` (Einstellungen nur mit PIN). Pro PC: `autoLock` (Minuten), Knopf 🔒 (`lockNow`).
+  - Speichern: weiterhin automatisch bei jeder Änderung. Zusätzlich `saveNow()` (💾, Strg+S) mit Sicherungskopie `Sicherungen/sicherung-JJJJ-MM-TT-HHMM-manuell.json`. Wiederherstellen nur im Chef-Büro (`confirmRestore`), vorher Kopie `…-vor-wiederherstellung.json`; ersetzt `tasks`, `events`, `taskSeries`, nicht `settings`. Herunterladen über `exportData()`.
+  - 7 Töne (`TONES`: aufsteigend, dingdong, glocke, marimba, harfe, zweiklang, signal), alle ≤ 1,6 s, Tiefpass gegen Schärfe. Slots `tonTermin`, `tonAufgabe`, `tonWichtig`, `tonHinweis`, jeweils auch `aus`. Lautstärken leise/normal/laut/sehrlaut. Unbekannte (alte) Tonnamen fallen auf die Voreinstellung zurück.
+  - Kalender: Feiertage NRW (`holidaysOf`, Ostern per Gauß) plus Rosenmontag/Heiligabend/Silvester (`spec`), Kalenderwochen (`isoWeek`). Vorschläge für neue Einträge `defEvRem`, `defColor`, `defTaskRem`. Schriftgröße `zoom`. Startansicht `startView`/`calStart`. Name des PCs `pcName` (`myName()` für createdBy/lastEditBy).
+  - Einmaliger Dialog `welcome()` (localStorage `welcome6`): neuer PC „Willkommen!“, sonst „Neu in Version 6“. Tests schließen ihn mit „Schließen“.
 - **Mehrere PCs:** Jeder PC wählt einmal seine Rolle (`chef` oder `wawi`). Mehrere PCs dürfen dieselbe Rolle haben. Änderungen werden über die zufällige PC-Kennung (`updatedByPc`) dem anderen PC zugeordnet. Getestet ist das mit drei PCs.
 - **Automatische Updates:** `APP_VERSION`, `checkUpdate()` und `doUpdate()`. Bei `file://` (Notfall-Kopie auf X:) ist das abgeschaltet.
 
 ## Testen
-- `tests/testserver.py` stellt das Repository auf Port 8765 bereit und simuliert den Ordner X: über `/fs/...`. **Vor jedem Test neu starten**, weil er die Daten im Speicher behält.
+- `tests/testserver.py` stellt das Repository auf Port 8765 bereit und simuliert den Ordner X: über `/fs/...` (Auflisten: `/fs/?list=<Präfix>`; Unterordner werden als `Ordner__Datei` abgelegt). **Vor jedem Test neu starten**, weil er die Daten im Speicher behält.
 - Die Tests, jeweils aus dem Ordner `tests/` gestartet:
   - `test_zwei_arbeitsplaetze.py`: der Grundablauf.
   - `test_wiederkehrende_aufgaben.py`: wiederkehrende Aufgaben.
   - `test_benachrichtigungen.py`: Ton, Wiederholen, Windows-Meldungen, rote Zahl und App-Modus.
   - `test_updates_drei_pcs.py`: drei PCs, automatisches Update (ändert `version.json` kurz und stellt sie wieder her) und Start ohne Internet.
   - `test_version5.py`: Termine abhaken, Aufgaben der Warenwirtschaft, Aufgaben-Erinnerungen, Töne.
+  - `test_version6.py`: Einstellungen-Seite, Stumm, Meldungs-Arten und -Wege, PIN, Speichern/Sicherungen/Wiederherstellen, Feiertage, KW (dauert gut 1 Minute wegen der Auto-Sperre).
   - Alle Tests bestätigen das Schließen-Nachfragefenster automatisch (`pg.on('dialog', …)`).
 - Mehrere PCs simulieren die Tests über verschiedene Origins: `localhost`, `127.0.0.1` und `pc3.localhost`.
 - Voraussetzungen: `pip install playwright`. In der Claude-Code-Cloud: `CHROME=/opt/pw-browsers/chromium` setzen, sonst vorher `playwright install chromium`.
@@ -126,4 +137,4 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, bei Bedarf weitere) teilen sich einen 
 ## Offene Punkte / Ideen
 1. **Automatisch beim Hochfahren öffnen:** bei der installierten Edge-App über `edge://apps` → App → „Beim Anmelden des Geräts automatisch starten“. Erklärt in der Einrichtungs-Anleitung.
 2. **Programme aus Terminen starten** (z. B. „Rechnungen drucken“). Ein Browser darf das nicht. Möglich wäre ein kleiner Helfer pro PC; das ist eine Systemänderung, deshalb nur mit OK des IT-Dienstleisters.
-3. Die Rückmeldung vom Nutzer zu Windows-Meldungen und Ton auf den echten PCs steht noch aus.
+3. Die Rückmeldung vom Nutzer zu Windows-Meldungen und den neuen Tönen (Version 6) auf den echten PCs steht noch aus.

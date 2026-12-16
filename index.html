@@ -16,13 +16,13 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   *{box-sizing:border-box}
   body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text);font-size:16px}
   header{background:var(--navy);color:#fff;padding:12px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-  header h1{font-size:20px;margin:0;font-weight:600}
+  header h1{font-size:19px;margin:0;font-weight:600;white-space:nowrap}
   header h1 span{color:var(--gold)}
   .tabs{display:flex;gap:6px;margin-left:12px}
   .tab{background:transparent;border:1px solid transparent;color:#cfd6e6;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:16px}
   .tab.active{background:var(--navy2);color:#fff;border-color:var(--gold)}
   .tab .count{background:var(--gold);color:var(--navy);border-radius:10px;padding:0 7px;margin-left:6px;font-weight:700;font-size:13px}
-  .hdr-right{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:14px}
+  .hdr-right{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px}
   .role{background:var(--gold);color:var(--navy);padding:4px 10px;border-radius:6px;font-weight:600}
   .status{display:flex;align-items:center;gap:6px;color:#cfd6e6}
   .dot{width:10px;height:10px;border-radius:50%;background:#9ca3af}
@@ -152,7 +152,61 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .ev.wichtig{box-shadow:0 0 0 2px #fca5a5}
   .evinfo{font-size:13px;color:var(--muted);margin-top:4px}
   .agday{font-weight:600;color:var(--navy);margin:14px 0 6px;border-bottom:1px solid var(--line);padding-bottom:4px}
-  @media (max-width:850px){.cal-wrap{grid-template-columns:1fr}.g2,.g3{grid-template-columns:1fr}}
+  /* Kopfzeile: Knöpfe */
+  .hbtn{background:transparent;border:1px solid transparent;color:#fff;font-size:19px;cursor:pointer;padding:3px 7px;border-radius:8px;line-height:1.1}
+  .hbtn{display:inline-flex;flex-direction:column;align-items:center;gap:1px}
+  .hbtn .hl{font-size:11px;color:#d5dbe7;line-height:1.1}
+  .hbtn:hover{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.06)}
+  .mute-on{background:#e11d48;color:#fff;border-radius:16px;padding:5px 12px;font-size:14px;border:0;cursor:pointer;font-weight:600}
+  .saved-flash{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--green);color:#fff;padding:9px 20px;border-radius:20px;z-index:80;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:pop .25s;font-size:15px}
+  /* Einstellungen */
+  .set-head{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+  .set-head h2{margin:0;flex:1;font-size:23px}
+  .set-wrap{display:grid;grid-template-columns:250px 1fr;gap:16px;align-items:start}
+  .set-nav{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;position:sticky;top:12px}
+  .set-nav button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;border:0;padding:11px 12px;border-radius:8px;font-size:15px;cursor:pointer;color:var(--text)}
+  .set-nav button:hover{background:#f6f3ee}
+  .set-nav button.active{background:var(--navy);color:#fff}
+  .set-nav button span{width:24px;text-align:center}
+  .scope{font-size:12px;font-weight:600;padding:3px 9px;border-radius:10px;background:var(--blue-l);color:#28427a;margin-left:8px;vertical-align:middle;white-space:nowrap}
+  .scope.all{background:var(--gold-l);color:#6b4f17}
+  .srow{display:flex;gap:18px;align-items:flex-start;padding:13px 0;border-top:1px solid var(--line)}
+  .card h2+.srow,.card .srow:first-child{border-top:0}
+  .srow .sl{flex:1;min-width:0}
+  .srow .sl>b{font-weight:600;color:var(--text)}
+  .sd{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.45}
+  .srow .sc{flex:0 0 auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:58%}
+  .srow .sc select{width:auto;min-width:210px;max-width:100%}
+  .srow .sc select.tsel{width:220px;min-width:0}
+  .srow .sc.nw{flex-wrap:nowrap}
+  .q{width:22px;height:22px;border-radius:50%;border:1px solid var(--gold);background:#fff;color:#7a5c1f;font-weight:700;font-size:13px;cursor:pointer;margin-left:7px;line-height:1;padding:0;vertical-align:middle;font-family:inherit}
+  .q:hover,.q.on{background:var(--gold);color:var(--navy)}
+  .help{background:#f8f6f1;border-left:4px solid var(--gold);border-radius:6px;padding:9px 12px;font-size:14px;margin-top:8px;line-height:1.55;color:#374151}
+  .switch{position:relative;display:inline-block;width:52px;height:28px;flex:0 0 auto;margin:0}
+  .switch input{opacity:0;width:0;height:0;position:absolute}
+  .switch span{position:absolute;inset:0;background:#cbd2dc;border-radius:28px;cursor:pointer;transition:.2s}
+  .switch span:before{content:'';position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .switch input:checked+span{background:var(--green)}
+  .switch input:checked+span:before{transform:translateX(24px)}
+  .switch input:focus-visible+span{outline:2px solid var(--navy);outline-offset:2px}
+  .switch input:disabled+span{opacity:.45;cursor:not-allowed}
+  .bigstate{display:flex;gap:16px;align-items:center;padding:14px 16px;border-radius:12px;background:var(--green-l);color:#14532d;flex-wrap:wrap}
+  .bigstate.off{background:var(--red-l);color:#7f1d1d}
+  .bigstate .ic{font-size:32px}
+  .bigstate .tx{flex:1;min-width:220px}
+  .bk{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:14px}
+  .bk span{flex:1}
+  .tonegal{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+  .tonegal button{text-align:left;background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px 12px;cursor:pointer;font-size:14px;font-family:inherit}
+  .tonegal button:hover{border-color:var(--gold);background:#fffdf8}
+  .tonegal small{display:block;color:var(--muted)}
+  .infolist li{margin-bottom:8px;line-height:1.5}
+  /* Feiertage & Kalenderwochen */
+  .day.holi{background:#fff6f4}
+  .hol{display:block;font-size:11px;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hol.spec{color:#9a6b12}
+  .kw{float:right;font-size:10px;color:#9ca3af;margin-top:3px}
+  @media (max-width:850px){.cal-wrap{grid-template-columns:1fr}.g2,.g3{grid-template-columns:1fr}.set-wrap{grid-template-columns:1fr}.set-nav{position:static}.srow{flex-direction:column}.srow .sc{max-width:none;justify-content:flex-start}}
 </style>
 </head>
 <body>
@@ -163,7 +217,11 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
     <button class="tab" data-view="cal" onclick="setView('cal')">Kalender</button>
   </div>
   <div class="hdr-right">
+    <button class="hbtn" id="muteBtn" onclick="muteMenu()" title="Alle Benachrichtigungen stumm schalten">🔕<span class="hl">Stummschalten</span></button>
     <button class="bell" id="bellBtn" onclick="toggleNotes()" title="Benachrichtigungen">🔔<span class="n" id="bellN" style="display:none"></span></button>
+    <button class="hbtn" id="saveBtn" onclick="saveNow()" title="Jetzt speichern (Strg + S)">💾<span class="hl">Speichern</span></button>
+    <button class="hbtn" id="lockBtn" onclick="lockNow()" title="Chef-Büro sperren" style="display:none">🔒<span class="hl">Sperren</span></button>
+    <button class="hbtn" id="gearBtn" onclick="openSettings()" title="Einstellungen">⚙️<span class="hl">Einstellungen</span></button>
     <span class="role" id="roleLbl"></span>
     <span class="status"><span class="dot" id="dot"></span><span id="statusTxt">…</span></span>
   </div>
@@ -190,7 +248,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '5.0';
+const APP_VERSION = '6.0';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -198,7 +256,8 @@ const ROLES = { chef: 'Chef-Büro', wawi: 'Warenwirtschaft' };
 
 let dirHandle = null, demo = false, data = emptyData(), lastMod = 0;
 let view = 'tasks', chefFilter = 'offen', calMonth = firstOfMonth(new Date()), selDay = isoDate(new Date());
-let role = lsGet('rolle'), connected = false, queue = Promise.resolve();
+let role = lsGet('rolle'), connected = false, queue = Promise.resolve(), lastSaveOk = true;
+let entered = false, prevView = 'tasks', setSec = 'notif', setUnlocked = false;
 
 function emptyData(){ return { format: 1, tasks: [], events: [], taskSeries: [], settings: {} }; }
 function lsGet(k){ try { return localStorage.getItem('la_' + k); } catch(e){ return null; } }
@@ -261,8 +320,8 @@ function mutate(fn){
       fn(fresh);
       [...fresh.tasks, ...fresh.events].forEach(x => { if (!(x.id in before) || before[x.id] !== (x.updatedAt || 0)) x.updatedByPc = PC; });
       await writeDisk(fresh);
-      data = fresh; takeSnapshot(fresh); setStatus(true); render();
-    } catch(e){ console.error(e); setStatus(false, e); alertBox('Speichern hat nicht geklappt', 'Die Änderung konnte nicht gespeichert werden. Ist das Laufwerk X: erreichbar?<br><br><small>' + esc(e.message || e) + '</small>'); }
+      data = fresh; takeSnapshot(fresh); setStatus(true); lastSaveOk = true; render();
+    } catch(e){ console.error(e); lastSaveOk = false; setStatus(false, e); alertBox('Speichern hat nicht geklappt', 'Die Änderung konnte nicht gespeichert werden. Ist das Laufwerk X: erreichbar?<br><br><small>' + esc(e.message || e) + '</small>'); }
   });
   return queue;
 }
@@ -282,7 +341,8 @@ function setStatus(ok, err){
   if (!dot) return;
   dot.className = 'dot ' + (ok ? 'ok' : 'err');
   const n = new Date();
-  t.textContent = ok ? (demo ? 'Probemodus' : 'Verbunden · ' + pad(n.getHours()) + ':' + pad(n.getMinutes())) : (err && err.name === 'SyntaxError' ? 'Datendatei beschädigt' : 'Keine Verbindung zum Ordner');
+  t.textContent = ok ? (demo ? 'Probemodus' : pad(n.getHours()) + ':' + pad(n.getMinutes())) : (err && err.name === 'SyntaxError' ? 'Datendatei beschädigt' : 'Keine Verbindung zum Ordner');
+  t.parentElement.title = ok ? 'Verbunden mit dem Datenordner – zuletzt geprüft um ' + t.textContent + ' Uhr' : t.textContent;
 }
 
 /* ---------- Start / Verbindung ---------- */
@@ -348,12 +408,31 @@ function changeRole(){ role = null; lsSet('rolle', null); ssSet('chefOk', ''); c
 async function enterApp(){
   if (role === 'chef' && data.settings.pinHash && ssGet('chefOk') !== '1') return askPin();
   document.getElementById('hdr').style.display = ''; document.getElementById('ftr').style.display = '';
-  document.getElementById('roleLbl').textContent = ROLES[role];
+  document.getElementById('roleLbl').textContent = ROLES[role] + (pref('pcName') ? ' · ' + pref('pcName') : '');
+  if (!entered) { entered = true; view = pref('startView') === 'cal' ? 'cal' : 'tasks'; calMode = pref('calStart') === 'list' ? 'list' : 'month'; }
+  applyZoom(); updatePauseUi(); lastAct = Date.now();
   setStatus(true); render();
   detectChanges(data); checkReminders(); updateBadges(); ensureSeries(); updateNotifHint();
   if (audio() && actx.state === 'suspended' && lsGet('sound') !== 'aus') document.getElementById('soundHint').style.display = 'block';
-  if (role === 'chef' && !data.settings.pinHash && !lsGet('pinAsked')) { lsSet('pinAsked', '1'); setTimeout(openSettings, 300); }
-  else if (!lsGet('notifAsked') && 'Notification' in window && Notification.permission === 'default') { lsSet('notifAsked', '1'); setTimeout(openSettings, 300); }
+  if (!lsGet('welcome6')) { lsSet('welcome6', '1'); setTimeout(welcome, 300); }
+}
+/* Einmalig: Begrüßung (neuer PC) bzw. „Neu in Version 6“ */
+function welcome(){
+  const isNew = !lsGet('notifAsked') && !lsGet('pinAsked');
+  lsSet('notifAsked', '1'); lsSet('pinAsked', '1');
+  const np = 'Notification' in window && Notification.permission === 'default';
+  dialog(isNew ? 'Willkommen!' : 'Neu in Version 6', isNew ? `
+    <p style="margin-top:0">Das Programm ist bereit. Drei kurze Tipps:</p>
+    <ol class="infolist"><li><b>Windows-Meldungen erlauben</b>, damit Erinnerungen auch unten rechts am Bildschirm erscheinen.${np ? '<br><button class="btn gold small" style="margin-top:6px" onclick="askNotif()">Jetzt erlauben</button>' : ''}</li>
+    <li>Alles Weitere – Töne, Lautstärke, welche Meldungen kommen${role === 'chef' ? ', PIN' : ''} – finden Sie oben rechts unter <b>⚙️ Einstellungen</b>.</li>
+    <li>Mit <b>🔕</b> oben schalten Sie alle Benachrichtigungen mit einem Klick stumm.</li></ol>` : `
+    <ul class="infolist"><li><b>⚙️ Einstellungen</b> (oben rechts): übersichtlich nach Themen, mit <span class="q" style="display:inline-block;text-align:center;line-height:20px">?</span>-Erklärungen.</li>
+    <li><b>🔕 Stumm-Knopf</b>: alle Benachrichtigungen mit einem Klick pausieren.</li>
+    <li>Jeder PC stellt selbst ein, <b>welche Meldungen</b> er bekommt und <b>wie</b> (Ton, Windows-Meldung, rote Zahl).</li>
+    <li><b>7 neue, angenehmere Töne</b> – bitte unter ⚙️ → 🎵 Töne einmal auswählen.</li>
+    <li><b>💾 Speichern</b>: Es wird weiterhin alles automatisch gespeichert. Zusätzlich gibt es den 💾-Knopf bzw. Strg + S und Sicherungskopien zum Wiederherstellen.</li>
+    <li>Im Kalender: <b>Feiertage</b> (NRW, mit Rosenmontag) und <b>Kalenderwochen</b>.</li></ul>`,
+    [['Zu den Einstellungen', 'gold', () => { closeDlg(); openSettings(); }], ['Schließen', 'ghost', closeDlg]]);
 }
 
 /* ---------- PIN ---------- */
@@ -362,12 +441,12 @@ async function hash(s){
   catch(e){ let h = 0; for (const c of 'luisen:' + s) h = (h * 31 + c.charCodeAt(0)) | 0; return 'x' + h; }
 }
 function askPin(){
-  document.getElementById('hdr').style.display = 'none';
-  app().innerHTML = `<div class="center card"><h2>Chef-Büro</h2><p>Bitte PIN eingeben:</p>
-    <p><input id="pinIn" type="password" inputmode="numeric" style="max-width:200px;text-align:center;font-size:22px" onkeydown="if(event.key==='Enter')checkPin()"></p>
+  document.getElementById('hdr').style.display = 'none'; document.getElementById('ftr').style.display = 'none'; document.getElementById('npanel').style.display = 'none';
+  app().innerHTML = `<div class="center card"><h2>🔒 Chef-Büro</h2><p>Bitte PIN bzw. Passwort eingeben:</p>
+    <p><input id="pinIn" type="password" autocomplete="off" style="max-width:240px;text-align:center;font-size:22px" onkeydown="if(event.key==='Enter')checkPin()"></p>
     <div id="pinErr"></div>
     <p><button class="btn gold big" onclick="checkPin()">Öffnen</button></p>
-    <p><a style="cursor:pointer;color:var(--navy);text-decoration:underline;font-size:14px" onclick="changeRole()">Anderer Arbeitsplatz</a></p></div>`;
+    <p style="font-size:14px"><a style="cursor:pointer;color:var(--navy);text-decoration:underline" onclick="changeRole()">Anderer Arbeitsplatz</a> &nbsp;·&nbsp; <a style="cursor:pointer;color:var(--navy);text-decoration:underline" onclick="alertBox('PIN vergessen?', PIN_FORGOT)">PIN vergessen?</a></p></div>`;
   setTimeout(() => document.getElementById('pinIn')?.focus(), 50);
 }
 async function checkPin(){
@@ -375,55 +454,410 @@ async function checkPin(){
   if (await hash(v) === data.settings.pinHash) { ssSet('chefOk', '1'); enterApp(); }
   else document.getElementById('pinErr').innerHTML = '<div class="warn">PIN falsch.</div>';
 }
-function openSettings(){
-  const np = !('Notification' in window) ? 'nicht verfügbar' : Notification.permission === 'granted' ? '<b style="color:var(--green)">aktiv ✓</b>' : Notification.permission === 'denied' ? '<b style="color:var(--red)">vom Browser blockiert</b>' : 'noch nicht aktiviert';
-  const pinPart = role === 'chef' ? `
-    <h3 style="margin-top:20px">PIN für das Chef-Büro</h3>
-    <p style="margin-top:0;font-size:14px">Mit einer PIN kann nur das Chef-Büro Aufgaben anlegen, ändern und löschen. Leer lassen = PIN bleibt wie sie ist.</p>
-    <label>Neue PIN (mind. 4 Ziffern)</label><input id="sPin" type="password" inputmode="numeric">
-    <p style="font-size:13px;color:var(--muted)">${data.settings.pinHash ? 'Derzeit ist eine PIN gesetzt.' : 'Derzeit ist keine PIN gesetzt.'}</p>` : '';
-  dialog('Einstellungen', `
-    <h3 style="margin-top:0">Benachrichtigungen an diesem PC</h3>
-    <p style="font-size:14px;margin-top:0">Windows-Benachrichtigungen (unten rechts am Bildschirm): ${np}</p>
-    ${'Notification' in window && Notification.permission !== 'granted' ? '<p><button class="btn gold small" onclick="askNotif()">Windows-Benachrichtigungen aktivieren</button></p>' : ''}
-    <label class="chk"><input type="checkbox" id="sSound" ${lsGet('sound') !== 'aus' ? 'checked' : ''}> Ton bei Erinnerungen und Änderungen</label>
-    <div class="grid g2" style="margin-top:10px">
-      <div><label>Lautstärke</label><select id="sVol">${Object.entries(VOLUMES).map(([k, v]) => `<option value="${k}" ${volKey() === k ? 'selected' : ''}>${v[1]}</option>`).join('')}</select></div>
-      <div><label>Erinnerung wiederholen</label><select id="sRep">${REPEATS.map(([v, l]) => `<option value="${v}" ${repeatMax() === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-    </div>
-    <p style="font-size:13px;color:var(--muted);margin:6px 0 0">Wiederholen: Der Erinnerungston klingelt jede Minute erneut, bis jemand auf „OK“ klickt bzw. die Aufgabe erledigt ist.<br>Bitte zusätzlich die Lautstärke von Windows (Lautsprecher-Symbol unten rechts) hoch genug stellen.</p>
-    <h3 style="margin:16px 0 0">Töne auswählen</h3>
-    ${TONE_SLOTS.map(([k, l]) => `<div class="tonerow"><label>${l}</label><select id="s_${k}">${Object.entries(TONES).map(([v, n]) => `<option value="${v}" ${toneFor(k) === v ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="btn ghost small" onclick="unlockAudio();playSound('rem',document.getElementById('s_${k}').value)">▶ Anhören</button></div>`).join('')}
-    <p style="font-size:13px;color:var(--muted);margin:6px 0 0">„Wichtig“ gilt für Termine und Aufgaben, die mit ❗ Wichtig markiert sind.</p>
-    <label class="chk" style="margin-top:12px"><input type="checkbox" id="sClose" ${lsGet('closeAsk') !== 'aus' ? 'checked' : ''}> Beim Schließen des Programms nachfragen (geschlossen kann es nicht erinnern)</label>
-    <p><button class="btn ghost small" onclick="testNotify()">🔊 Test-Benachrichtigung</button></p>
-    ${installEvt ? '<h3 style="margin-top:20px">Als eigenes Programm</h3><p style="font-size:14px;margin-top:0">Installiert das Programm als Edge-App: eigenes Fenster, eigenes Symbol, rote Zahl in der Taskleiste.</p><p><button class="btn gold small" onclick="installApp()">Als App installieren</button></p>' : ''}
-    ${pinPart}
-    <p style="font-size:13px;color:var(--muted)">Datenordner: <b>${demo ? 'Probemodus (nur dieser PC)' : esc(dirHandle?.name)}</b> · Programmversion <b>${APP_VERSION}</b> · ${location.protocol === 'file:' ? 'Datei von Laufwerk X:' : 'Updates kommen automatisch'}</p>`,
-    [ ['Schließen', 'ghost', closeDlg],
-      ...(role === 'chef' && data.settings.pinHash ? [['PIN entfernen', 'danger', () => { mutate(d => { delete d.settings.pinHash; }); closeDlg(); }]] : []),
-      ['Speichern', 'gold', async () => {
-        lsSet('sound', document.getElementById('sSound').checked ? 'an' : 'aus');
-        lsSet('vol', document.getElementById('sVol').value); lsSet('rep', document.getElementById('sRep').value);
-        TONE_SLOTS.forEach(([k]) => lsSet(k, document.getElementById('s_' + k).value));
-        lsSet('closeAsk', document.getElementById('sClose').checked ? 'an' : 'aus');
-        const pe = document.getElementById('sPin');
-        if (pe) { const p = pe.value.trim();
-          if (p && p.length < 4) return alert('Bitte mindestens 4 Ziffern.');
-          if (p) { const h = await hash(p); mutate(d => { d.settings.pinHash = h; }); ssSet('chefOk', '1'); } }
-        closeDlg();
-      }] ]);
+/* ============================================================
+   EINSTELLUNGEN (eigene Seite)
+   – „nur dieser PC“: gespeichert im Browser dieses PCs (localStorage)
+   – „alle PCs“: gespeichert in der gemeinsamen Datendatei (data.settings)
+   ============================================================ */
+const PREFS = { sound: 'an', vol: 'laut', rep: '5', chWin: 'an', winStay: 'an', chPopup: 'an', chBadge: 'an', closeAsk: 'an',
+  startView: 'tasks', calStart: 'month', holidays: 'alle', kw: 'an', defEvRem: '15', defTaskRem: '0', defColor: 'blau', zoom: '100', autoLock: '0', pcName: '' };
+/* Arten von Meldungen: [Kürzel, Name, Erklärung, Voreinstellung Chef-Büro, Voreinstellung Warenwirtschaft] */
+const NTYPES = [
+  ['remEv', '⏰ Erinnerungen an Termine', 'Vor einem Termin – so früh, wie es beim Termin eingestellt ist.', 'an', 'an'],
+  ['remTask', '⏰ Erinnerungen an fällige Aufgaben', 'Wenn eine offene Aufgabe fällig wird – und jeden Morgen, solange sie überfällig ist.', 'aus', 'an'],
+  ['newTask', '📝 Neue Aufgaben', 'Wenn am anderen Arbeitsplatz eine Aufgabe angelegt wird.', 'an', 'an'],
+  ['doneTask', '✅ Aufgabe erledigt', 'Wenn am anderen Arbeitsplatz eine Aufgabe abgehakt wird.', 'an', 'aus'],
+  ['chgTask', '✏️ Aufgabe geändert, wieder geöffnet oder gelöscht', 'Änderungen an Aufgaben, die am anderen Arbeitsplatz gemacht wurden.', 'an', 'an'],
+  ['ev', '📅 Termine eingetragen, geändert oder gelöscht', 'Änderungen im Kalender, die am anderen Arbeitsplatz gemacht wurden.', 'an', 'an'] ];
+function pref(k){
+  const v = lsGet(k); if (v != null) return v;
+  if (k.startsWith('n_')) { const t = NTYPES.find(x => x[0] === k.slice(2)); return t ? (role === 'wawi' ? t[4] : t[3]) : 'an'; }
+  return PREFS[k] ?? '';
+}
+function isOn(k){ return pref(k) === 'an'; }
+function wants(type){ return isOn('n_' + type); }
+function myName(){ return pref('pcName').trim() || ROLES[role]; }
+function setPref(k, v){
+  lsSet(k, v);
+  if (k === 'zoom') applyZoom();
+  if (k === 'chBadge') updateBadges();
+  if (k === 'pcName' && role) document.getElementById('roleLbl').textContent = ROLES[role] + (v ? ' · ' + v : '');
+  flash('✓ Gespeichert');
+}
+function applyZoom(){ const z = +pref('zoom') || 100; document.body.style.zoom = z === 100 ? '' : z / 100; }
+let flashT = null;
+function flash(msg){
+  let el = document.getElementById('flash');
+  if (!el) { el = document.createElement('div'); el.id = 'flash'; el.className = 'saved-flash'; document.body.appendChild(el); }
+  el.textContent = msg; el.style.display = '';
+  clearTimeout(flashT); flashT = setTimeout(() => { el.style.display = 'none'; }, 2200);
+}
+
+/* ---------- Stumm schalten ---------- */
+function pauseUntil(){ const p = lsGet('pause'); if (!p) return 0; if (p === 'immer') return Infinity; if (+p > Date.now()) return +p; lsSet('pause', null); return 0; }
+function paused(){ return pauseUntil() > 0; }
+function pauseText(){
+  const u = pauseUntil(); if (!u) return '';
+  if (u === Infinity) return 'bis Sie sie wieder einschalten';
+  const d = new Date(u), iso = isoDate(d);
+  return 'bis ' + (iso === today() ? '' : iso === isoFromDnum(dnum(today()) + 1) ? 'morgen, ' : WD[wdIdx(iso)] + ', ' + fmtDate(iso) + ', ') + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' Uhr';
+}
+function setPause(v){
+  lsSet('pause', v == null ? null : String(v)); closeDlg(); updatePauseUi();
+  if (view === 'settings') render();
+  flash(v == null ? '🔔 Benachrichtigungen sind wieder eingeschaltet' : '🔕 Stumm ' + pauseText());
+}
+function muteMenu(){
+  if (paused()) return setPause(null);
+  const m = new Date(); m.setDate(m.getDate() + 1); m.setHours(7, 30, 0, 0);
+  const b = (v, l) => `<button class="btn ghost" style="width:100%;padding:12px" onclick="setPause(${v})">${l}</button>`;
+  dialog('🔕 Alle Benachrichtigungen stumm schalten', `<p style="margin-top:0">Für wie lange? In dieser Zeit gibt es an <b>diesem PC</b> keinen Ton, keine Windows-Meldung und kein Hinweisfenster.
+    Alles wird still unter der Glocke 🔔 gesammelt – <b>es geht nichts verloren</b>.</p>
+    <div class="grid g2">${b('Date.now()+30*60000', '30 Minuten')}${b('Date.now()+60*60000', '1 Stunde')}${b('Date.now()+2*60*60000', '2 Stunden')}${b(m.getTime(), 'Bis morgen früh (7:30 Uhr)')}</div>
+    <div style="margin-top:10px">${b("'immer'", 'Bis ich sie wieder einschalte')}</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:0">Solange stumm geschaltet ist, steht oben rot „🔕 Stumm“. Ein Klick darauf schaltet alles wieder ein.</p>`,
+    [['Abbrechen', 'ghost', closeDlg]]);
+}
+function updatePauseUi(){
+  const b = document.getElementById('muteBtn'); if (!b) return;
+  const u = pauseUntil();
+  if (u) { b.className = 'mute-on'; b.textContent = '🔕 Stumm' + (u === Infinity ? '' : ' bis ' + pad(new Date(u).getHours()) + ':' + pad(new Date(u).getMinutes())) + ' · Einschalten'; b.title = 'Benachrichtigungen sind stumm ' + pauseText() + '. Klicken zum Einschalten.'; }
+  else { b.className = 'hbtn'; b.innerHTML = '🔕<span class="hl">Stummschalten</span>'; b.title = 'Alle Benachrichtigungen stumm schalten'; }
+}
+setInterval(updatePauseUi, 30000);
+
+/* ---------- Seite öffnen ---------- */
+function openSettings(sec){
+  if (sec) setSec = sec;
+  if (data.settings.pinHash && data.settings.settingsLock && !setUnlocked && !(role === 'chef' && ssGet('chefOk') === '1')) return askSetPin();
+  if (view !== 'settings') prevView = view;
+  view = 'settings'; document.getElementById('npanel').style.display = 'none';
+  render(); window.scrollTo(0, 0);
+}
+function askSetPin(){
+  dialog('🔒 Einstellungen geschützt', `<p style="margin-top:0">Die Einstellungen sind mit der PIN des Chef-Büros geschützt.</p>
+    <label>PIN bzw. Passwort</label><input id="setPinIn" type="password" autocomplete="off" onkeydown="if(event.key==='Enter')dlgActions[1]()"><div id="setPinErr"></div>`,
+    [['Abbrechen', 'ghost', closeDlg], ['Öffnen', 'gold', async () => {
+      if (await hash(document.getElementById('setPinIn').value) === data.settings.pinHash) { setUnlocked = true; closeDlg(); openSettings(); }
+      else document.getElementById('setPinErr').innerHTML = '<div class="warn">PIN falsch.</div>';
+    }]]);
+  setTimeout(() => document.getElementById('setPinIn')?.focus(), 50);
+}
+const SET_SECS = [['notif', '🔔', 'Benachrichtigungen'], ['tone', '🎵', 'Töne & Lautstärke'], ['cal', '📅', 'Kalender & Aufgaben'], ['pin', '🔒', 'PIN & Schutz'],
+  ['save', '💾', 'Speichern & Sicherung'], ['pc', '🖥️', 'Arbeitsplatz & Programm'], ['info', '❓', 'So funktioniert es']];
+const openHelp = new Set();
+function qBtn(k){ return `<button class="q ${openHelp.has(k) ? 'on' : ''}" data-q="${k}" title="Erklärung anzeigen" onclick="toggleHelp('${k}')">?</button>`; }
+function helpBox(k, html){ return `<div class="help" data-help="${k}" ${openHelp.has(k) ? '' : 'hidden'}>${html}</div>`; }
+function toggleHelp(k){
+  openHelp.has(k) ? openHelp.delete(k) : openHelp.add(k);
+  document.querySelectorAll(`[data-help="${k}"]`).forEach(e => e.hidden = !openHelp.has(k));
+  document.querySelectorAll(`[data-q="${k}"]`).forEach(e => e.classList.toggle('on', openHelp.has(k)));
+}
+function srow(label, desc, ctrl, hk, hh){
+  return `<div class="srow"><div class="sl"><b>${label}</b>${hk ? qBtn(hk) : ''}${desc ? `<div class="sd">${desc}</div>` : ''}${hk ? helpBox(hk, hh) : ''}</div><div class="sc">${ctrl || ''}</div></div>`;
+}
+function sw(k){ return `<label class="switch" title="Ein / Aus"><input type="checkbox" id="p_${k}" data-pref="1" ${isOn(k) ? 'checked' : ''} onchange="setPref('${k}', this.checked ? 'an' : 'aus')"><span></span></label>`; }
+function sel(k, opts){ return `<select id="p_${k}" data-pref="1" onchange="setPref('${k}', this.value)">${opts.map(([v, l]) => `<option value="${v}" ${String(pref(k)) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`; }
+const ONLY = '<span class="scope">gilt nur für diesen PC</span>', ALL = '<span class="scope all">gilt für alle PCs</span>';
+
+function renderSettings(){
+  const sec = SET_SECS.find(x => x[0] === setSec) || SET_SECS[0];
+  const body = { notif: secNotif, tone: secTone, cal: secCal, pin: secPin, save: secSave, pc: secPc, info: secInfo }[sec[0]]();
+  app().innerHTML = `<div class="set-head"><button class="btn ghost" onclick="setView(prevView)">← Zurück</button><h2>⚙️ Einstellungen</h2>
+      <span style="font-size:14px;color:var(--muted)">Jede Änderung wird <b>sofort gespeichert</b> – kein Speichern-Knopf nötig.</span></div>
+    <div class="set-wrap"><nav class="set-nav">${SET_SECS.map(x => `<button class="${x[0] === sec[0] ? 'active' : ''}" data-sec="${x[0]}" onclick="setSec='${x[0]}';render();window.scrollTo(0,0)"><span>${x[1]}</span>${x[2]}</button>`).join('')}</nav>
+    <div id="setBody">${body}</div></div>`;
+  if (sec[0] === 'save') loadBackups();
+}
+
+function secNotif(){
+  const u = pauseUntil(), perm = !('Notification' in window) ? 'na' : Notification.permission;
+  const permTxt = perm === 'granted' ? '<b style="color:var(--green)">✓ von Edge erlaubt</b>' : perm === 'denied' ? '<b style="color:var(--red)">von Edge blockiert</b>' : perm === 'na' ? 'in diesem Browser nicht verfügbar' : '<b style="color:var(--red)">noch nicht erlaubt</b>';
+  const permBtn = perm === 'default' ? '<button class="btn gold small" onclick="askNotif()">Erlauben</button>' : perm === 'denied' ? '<button class="btn ghost small" onclick="alertBox(\'Benachrichtigungen freigeben\', NOTIF_HELP)">Wie freigeben?</button>' : '';
+  return `
+  <div class="card"><h2>Alle Benachrichtigungen ${ONLY}</h2>
+    <div class="bigstate ${u ? 'off' : ''}"><div class="ic">${u ? '🔕' : '🔔'}</div>
+      <div class="tx"><b style="font-size:17px">${u ? 'Stumm geschaltet ' + pauseText() : 'Eingeschaltet'}</b><br><span style="font-size:14px">${u ? 'Meldungen werden still unter der Glocke 🔔 gesammelt.' : 'Dieser PC meldet sich so, wie es unten eingestellt ist.'}</span></div>
+      ${u ? '<button class="btn green" onclick="setPause(null)">🔔 Wieder einschalten</button>' : '<button class="btn" onclick="muteMenu()">🔕 Alle stumm schalten …</button>'}</div>
+    <p class="sd" style="margin:8px 0 0">Schneller geht es mit dem Knopf <b>🔕 Stummschalten</b> oben. ${qBtn('h_pause')}</p>
+    ${helpBox('h_pause', 'Stumm heißt: <b>kein Ton, keine Windows-Meldung, kein Hinweisfenster</b> – für die gewählte Zeit (30 Minuten, 1 Stunde, 2 Stunden, bis morgen früh oder bis Sie wieder einschalten). Die Meldungen gehen nicht verloren: Sie stehen weiterhin unter der Glocke 🔔, und die rote Zahl zählt weiter. Das gilt nur für diesen PC – die anderen PCs melden sich weiter normal.')}
+  </div>
+  <div class="card"><h2>Wie soll gemeldet werden? ${ONLY}</h2>
+    ${srow('🔊 Ton', 'Ein Signalton über die Lautsprecher.', sw('sound'), 'h_sound', 'Welcher Ton wofür erklingt und wie laut, stellen Sie unter <b>🎵 Töne & Lautstärke</b> ein. Bitte stellen Sie auch die Windows-Lautstärke (Lautsprecher-Symbol unten rechts in der Taskleiste) nicht zu leise.')}
+    ${srow('🪟 Windows-Meldung', 'Kasten unten rechts am Bildschirm – auch wenn gerade ein anderes Programm vorne ist.<br>Status: ' + permTxt, permBtn + sw('chWin'), 'h_win',
+      'Damit Windows-Meldungen erscheinen, müssen <b>zwei Dinge</b> stimmen: dieser Schalter ist an <b>und</b> Edge hat die Meldungen erlaubt (Status oben). Ist der Schalter aus, kommt nur noch der Ton und das Hinweisfenster im Programm.<br><br>' + NOTIF_HELP)}
+    ${srow('📌 Windows-Meldung bleibt stehen', 'Erinnerungen bleiben sichtbar, bis jemand darauf klickt.', sw('winStay'), 'h_stay', 'Ist das aus, verschwindet die Windows-Meldung nach einigen Sekunden von selbst. Unter der Glocke 🔔 im Programm bleibt sie in jedem Fall erhalten.')}
+    ${srow('💬 Hinweisfenster im Programm', 'Kästchen unten rechts im Programm mit Knöpfen wie „✓ Erledigt“, „✓ Abhaken“ oder „OK“.', sw('chPopup'), 'h_popup', 'Ist das aus, erscheinen keine Kästchen mehr im Programm. Meldungen sehen Sie dann nur noch unter der Glocke 🔔 (und als Windows-Meldung, falls eingeschaltet).')}
+    ${srow('🔴 Rote Zahl in der Taskleiste', 'Zahl am Programm-Symbol unten in der Windows-Taskleiste.', sw('chBadge'), 'h_badge',
+      'Die Zahl erscheint nur, wenn das Programm <b>als App installiert</b> ist (siehe „🖥️ Arbeitsplatz & Programm“). An Desktop-Verknüpfungen kann Windows grundsätzlich keine Zahl anzeigen.<br><br>Was gezählt wird: an der <b>Warenwirtschaft</b> die offenen Aufgaben plus ungelesene Meldungen, im <b>Chef-Büro</b> die ungelesenen Meldungen. Die Zahl an der Glocke 🔔 im Programm bleibt immer.')}
+    ${srow('🔁 Erinnerung wiederholen', 'Der Erinnerungston klingelt jede Minute erneut, bis jemand reagiert.', sel('rep', REPEATS), 'h_rep', 'Gilt für Erinnerungen an Termine und Aufgaben. Es hört auf, sobald jemand im Hinweisfenster auf „OK“, „✓ Abhaken“ oder „✓ Erledigt“ klickt. „Später“ bei einer Aufgabe schiebt nur auf.')}
+    <div class="row" style="margin-top:14px"><button class="btn ghost" onclick="testNotify()">🔊 Test-Benachrichtigung senden</button><span class="sd">So sehen und hören Sie, wie eine Erinnerung an diesem PC ankommt.</span></div>
+  </div>
+  <div class="card"><h2>Was soll gemeldet werden? ${ONLY}</h2>
+    <p class="sd" style="margin-top:0">Schalten Sie aus, was an diesem PC nicht gemeldet werden soll. ${qBtn('h_types')}</p>
+    ${helpBox('h_types', 'Ausgeschaltete Meldungen erscheinen an diesem PC <b>gar nicht</b> – auch nicht unter der Glocke. Die anderen PCs sind davon nicht betroffen.<br><br>Voreinstellung im <b>Chef-Büro</b>: alles außer Aufgaben-Erinnerungen. An der <b>Warenwirtschaft</b>: alles außer „Aufgabe erledigt“.<br><br>Wichtig: Offene Aufgaben zählen an der Warenwirtschaft trotzdem in der roten Zahl – damit nichts vergessen wird.')}
+    ${NTYPES.map(t => srow(t[1], t[2], sw('n_' + t[0]))).join('')}
+  </div>`;
+}
+
+function previewTone(t){ unlockAudio(); if (t === 'aus') return flash('Kein Ton ausgewählt'); playSound('rem', t, true); }
+function secTone(){
+  const toneSel = k => `<select id="p_${k}" class="tsel" data-pref="1" onchange="setPref('${k}', this.value)">${Object.entries(TONES).map(([v, t]) => `<option value="${v}" ${toneFor(k) === v ? 'selected' : ''}>${t[0]}</option>`).join('')}<option value="aus" ${toneFor(k) === 'aus' ? 'selected' : ''}>– Kein Ton –</option></select>
+    <button class="btn ghost small" onclick="previewTone(document.getElementById('p_${k}').value)">▶ Anhören</button>`;
+  return `
+  <div class="card"><h2>Lautstärke ${ONLY}</h2>
+    ${isOn('sound') ? '' : '<div class="warn">Der Ton ist an diesem PC zurzeit <b>ausgeschaltet</b> (unter „🔔 Benachrichtigungen“ → Ton).</div>'}
+    ${srow('🔊 Lautstärke', 'Wie laut die Töne aus dem Programm kommen.', sel('vol', Object.entries(VOLUMES).map(([k, v]) => [k, v[1]])) + `<button class="btn ghost small" onclick="previewTone(toneFor('tonTermin'))">▶ Probe</button>`, 'h_vol',
+      'Die Töne laufen durch einen Begrenzer: Sie werden laut, aber nicht verzerrt. Wie laut es tatsächlich ist, hängt zusätzlich von der <b>Windows-Lautstärke</b> ab (Lautsprecher-Symbol unten rechts) – die sollte mindestens auf der Hälfte stehen.')}
+  </div>
+  <div class="card"><h2>Welcher Ton wofür? ${ONLY}</h2>
+    <p class="sd" style="margin-top:0">So erkennen Sie schon am Klang, worum es geht. ${qBtn('h_tone')}</p>
+    ${helpBox('h_tone', '„<b>❗ Wichtiges</b>“ gilt für Termine und Aufgaben, die beim Anlegen als „❗ Wichtig“ markiert wurden – dieser Ton hat Vorrang vor dem Termin- bzw. Aufgaben-Ton.<br>„<b>Kein Ton</b>“ heißt: Die Meldung erscheint, aber ohne Ton.')}
+    ${TONE_SLOTS.map(([k, l, , desc]) => srow(l, desc, toneSel(k)).replace('<div class="sc">', '<div class="sc nw">')).join('')}
+  </div>
+  <div class="card"><h2>Alle Töne zum Probehören</h2>
+    <div class="tonegal">${Object.entries(TONES).map(([v, t]) => `<button onclick="previewTone('${v}')">▶ <b>${t[0]}</b><small>${t[1]}</small></button>`).join('')}</div></div>`;
+}
+
+function secCal(){
+  return `
+  <div class="card"><h2>Ansicht ${ONLY}</h2>
+    ${srow('Beim Öffnen anzeigen', 'Womit das Programm startet.', sel('startView', [['tasks', 'Aufgaben'], ['cal', 'Kalender']]))}
+    ${srow('Kalender zeigt zuerst', 'Ansicht, wenn Sie auf „Kalender“ wechseln.', sel('calStart', [['month', 'Monat'], ['list', 'Nächste 30 Tage']]))}
+    ${srow('Feiertage', 'Feiertage in Nordrhein-Westfalen im Kalender anzeigen.', sel('holidays', [['alle', 'Feiertage NRW + Rosenmontag, Heiligabend, Silvester'], ['gesetzlich', 'Nur gesetzliche Feiertage NRW'], ['aus', 'Keine anzeigen']]), 'h_hol',
+      'Gesetzliche Feiertage in NRW: Neujahr, Karfreitag, Ostermontag, 1. Mai, Christi Himmelfahrt, Pfingstmontag, Fronleichnam, Tag der Deutschen Einheit, Allerheiligen, 1. und 2. Weihnachtstag (rot).<br>Zusätzlich auf Wunsch die in Aachen wichtigen Tage <b>Rosenmontag</b>, <b>Heiligabend</b> und <b>Silvester</b> (braun) – das sind keine gesetzlichen Feiertage.<br>Die Daten werden für jedes Jahr automatisch berechnet.')}
+    ${srow('Kalenderwochen', 'Die Nummer der Kalenderwoche (KW) im Monatskalender anzeigen.', sw('kw'))}
+    ${srow('Schriftgröße', 'Alles größer oder kleiner darstellen.', sel('zoom', [['90', 'Klein (90 %)'], ['100', 'Normal (100 %)'], ['115', 'Groß (115 %)'], ['130', 'Sehr groß (130 %)']]), 'h_zoom', 'Vergrößert das ganze Programm an diesem PC. Alternativ geht das jederzeit mit <b>Strg und +</b> bzw. <b>Strg und −</b>.')}
+  </div>
+  <div class="card"><h2>Vorschläge für neue Einträge ${ONLY}</h2>
+    <p class="sd" style="margin-top:0">Diese Werte sind beim Anlegen schon ausgewählt – Sie können sie dort jederzeit ändern. ${qBtn('h_def')}</p>
+    ${helpBox('h_def', 'Das spart Klicks: Wenn Sie z. B. fast immer 30 Minuten vorher erinnert werden möchten, stellen Sie das hier einmal ein. Bereits angelegte Termine und Aufgaben werden dadurch <b>nicht</b> verändert.')}
+    ${srow('Erinnerung bei neuen Terminen', '', sel('defEvRem', REMINDERS))}
+    ${srow('Farbe bei neuen Terminen', '', `<div class="colors">${Object.entries(COLORS).map(([k, c]) => `<span class="sw ${pref('defColor') === k ? 'on' : ''}" title="${c[2]}" style="background:${c[0]}" onclick="setPref('defColor','${k}');render()"></span>`).join('')}</div>`)}
+    ${srow('Erinnerung bei neuen Aufgaben', 'Nur wirksam, wenn die Aufgabe ein Fälligkeitsdatum hat.', sel('defTaskRem', TASK_REM))}
+  </div>`;
+}
+
+const PIN_FORGOT = 'Die PIN ist verschlüsselt gespeichert und lässt sich nicht anzeigen.<br><br><b>So setzen Sie sie zurück:</b> Bitten Sie Claude darum – oder öffnen Sie im Ordner <b>X:\\Kalender Büro Wawi</b> die Datei <b>aufgaben-kalender-daten.json</b> mit dem Editor (rechte Maustaste → Öffnen mit → Editor), löschen die Zeile mit <b>"pinHash"</b> und speichern. Danach ist das Chef-Büro ohne PIN.';
+function secPin(){
+  const has = !!data.settings.pinHash;
+  const state = `<div class="bigstate ${has ? '' : 'off'}"><div class="ic">${has ? '🔒' : '🔓'}</div><div class="tx"><b style="font-size:17px">${has ? 'PIN-Schutz ist eingeschaltet' : 'Kein PIN-Schutz'}</b><br>
+    <span style="font-size:14px">${has ? 'Das Chef-Büro lässt sich nur mit der PIN öffnen.' : 'Jeder, der „Chef-Büro“ wählt, kann Aufgaben anlegen, ändern und löschen.'}</span></div></div>`;
+  if (role !== 'chef') return `<div class="card"><h2>PIN & Schutz ${ALL}</h2>${state}<p>Die PIN und der Schutz werden <b>im Chef-Büro</b> eingestellt.</p></div>`;
+  const pw = (id, l) => `<div><label>${l}</label><input id="${id}" type="password" autocomplete="new-password"></div>`;
+  return `
+  <div class="card"><h2>PIN bzw. Passwort für das Chef-Büro ${ALL}</h2>${state}
+    <p class="sd">Ziffern oder Buchstaben, mindestens 4 Zeichen. ${qBtn('h_pin')}</p>
+    ${helpBox('h_pin', 'Die PIN schützt das Chef-Büro: Wer an einem PC „Chef-Büro“ wählt, muss sie eingeben. Sie gilt <b>für alle PCs</b>.<br>Sie ist ein Komfortschutz gegen versehentliche Änderungen – kein Tresor. Bitte keine PIN verwenden, die Sie auch fürs Online-Banking o. Ä. nutzen.<br><br><b>PIN vergessen?</b> ' + PIN_FORGOT)}
+    ${has ? `<h3>PIN ändern</h3><div class="grid g3">${pw('pinOld', 'Aktuelle PIN')}${pw('pinNew', 'Neue PIN')}${pw('pinNew2', 'Neue PIN wiederholen')}</div>
+      <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn gold" onclick="changePin()">PIN ändern</button></div>
+      <h3>PIN-Schutz ausschalten</h3><div class="grid g2">${pw('pinOff', 'Aktuelle PIN')}<div style="display:flex;align-items:flex-end"><button class="btn danger" onclick="removePin()">PIN-Schutz ausschalten</button></div></div>`
+    : `<h3>PIN festlegen</h3><div class="grid g2">${pw('pinNew', 'Neue PIN')}${pw('pinNew2', 'Neue PIN wiederholen')}</div>
+      <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn gold" onclick="changePin()">PIN-Schutz einschalten</button></div>`}
+  </div>
+  <div class="card"><h2>Zusätzlicher Schutz</h2>
+    ${has ? '' : '<div class="hint">Diese Möglichkeiten gibt es, sobald eine PIN festgelegt ist.</div>'}
+    ${srow('Einstellungen mit PIN schützen ' + ALL, 'An allen PCs muss vor dem Öffnen der Einstellungen die PIN eingegeben werden.', `<label class="switch"><input type="checkbox" id="p_setLock" ${data.settings.settingsLock ? 'checked' : ''} ${has ? '' : 'disabled'} onchange="setShared('settingsLock', this.checked)"><span></span></label>`, 'h_setlock',
+      'Damit kann z. B. an der Warenwirtschaft niemand versehentlich Töne oder Meldungen abschalten. Der Stumm-Knopf 🔕 funktioniert trotzdem weiter. Im entsperrten Chef-Büro ist keine weitere Eingabe nötig.')}
+    ${srow('Automatisch sperren ' + ONLY, 'Das Chef-Büro sperrt sich selbst, wenn eine Weile niemand Maus oder Tastatur benutzt.', has ? sel('autoLock', [['0', 'Nie'], ['5', 'nach 5 Minuten'], ['15', 'nach 15 Minuten'], ['30', 'nach 30 Minuten'], ['60', 'nach 1 Stunde']]) : '', 'h_autolock',
+      'Erinnerungen und Meldungen kommen auch im gesperrten Zustand weiter an. Zum Entsperren die PIN eingeben.')}
+    ${srow('Jetzt sperren', 'Sperrt das Chef-Büro sofort – z. B. wenn Sie den Platz verlassen. Geht auch mit dem 🔒 oben.', has ? '<button class="btn ghost" onclick="lockNow()">🔒 Jetzt sperren</button>' : '')}
+  </div>`;
+}
+async function changePin(){
+  const $ = id => document.getElementById(id), has = !!data.settings.pinHash, err = m => alertBox('PIN', m);
+  const old = $('pinOld')?.value || '', p = $('pinNew').value, p2 = $('pinNew2').value;
+  if (has && await hash(old) !== data.settings.pinHash) return err('Die <b>aktuelle PIN</b> stimmt nicht.');
+  if (p.length < 4) return err('Die neue PIN muss <b>mindestens 4 Zeichen</b> lang sein.');
+  if (p !== p2) return err('Die beiden neuen PINs sind <b>nicht gleich</b>. Bitte noch einmal eingeben.');
+  const h = await hash(p);
+  ['pinOld', 'pinNew', 'pinNew2'].forEach(id => { if ($(id)) $(id).value = ''; });
+  ssSet('chefOk', '1');
+  await mutate(d => { d.settings.pinHash = h; });
+  if (lastSaveOk) flash(has ? '🔒 PIN geändert' : '🔒 PIN-Schutz eingeschaltet');
+}
+async function removePin(){
+  const el = document.getElementById('pinOff');
+  if (await hash(el.value) !== data.settings.pinHash) return alertBox('PIN', 'Die <b>aktuelle PIN</b> stimmt nicht.');
+  el.value = '';
+  await mutate(d => { delete d.settings.pinHash; delete d.settings.settingsLock; });
+  if (lastSaveOk) flash('🔓 PIN-Schutz ausgeschaltet');
+}
+async function setShared(k, v){ await mutate(d => { if (v) d.settings[k] = true; else delete d.settings[k]; }); if (lastSaveOk) flash('✓ Gespeichert – gilt für alle PCs'); }
+function lockNow(){ if (role !== 'chef' || !data.settings.pinHash) return; ssSet('chefOk', ''); closeDlg(); askPin(); }
+let lastAct = Date.now();
+['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true, capture: true }));
+setInterval(() => {
+  const m = +pref('autoLock');
+  if (m > 0 && role === 'chef' && data.settings.pinHash && ssGet('chefOk') === '1' && Date.now() - lastAct > m * 60000) lockNow();
+}, 30000);
+
+/* ---------- Speichern & Sicherungen ---------- */
+async function readRawText(){ const fh = await dirHandle.getFileHandle(DATA_FILE, { create: true }); return await (await fh.getFile()).text(); }
+/* Zusätzliche Sicherungskopie mit Uhrzeit (liest die Datei, ohne den Änderungs-Abgleich zu stören) */
+async function backupNow(tag){
+  if (demo || !dirHandle) return false;
+  try {
+    const txt = await readRawText(); if (!txt.trim()) return false;
+    const n = new Date(), name = `sicherung-${today()}-${pad(n.getHours())}${pad(n.getMinutes())}-${tag}.json`;
+    const bd = await dirHandle.getDirectoryHandle(BACKUP_DIR, { create: true });
+    const w = await (await bd.getFileHandle(name, { create: true })).createWritable(); await w.write(txt); await w.close();
+    return name;
+  } catch(e){ console.error(e); return false; }
+}
+async function saveNow(){
+  if (!connected || !role) return;
+  if (demo) return flash('💾 Gespeichert ✓');
+  await mutate(() => {});
+  if (!lastSaveOk) return;
+  const name = await backupNow('manuell');
+  flash(name ? '💾 Gespeichert ✓ – zusätzlich Sicherungskopie angelegt' : '💾 Gespeichert ✓');
+  if (view === 'settings' && setSec === 'save') render();
+}
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') { e.preventDefault(); saveNow(); } });
+function bkInfo(name){
+  const m = name.match(/^sicherung-(\d{4}-\d\d-\d\d)(?:-(\d\d)(\d\d))?(?:-([a-z-]+))?\.json$/); if (!m) return null;
+  const kind = m[4] === 'manuell' ? 'von Hand gespeichert' : m[4] === 'vor-wiederherstellung' ? 'Stand vor einer Wiederherstellung' : 'automatische Tageskopie';
+  return { key: m[1] + (m[2] ? m[2] + m[3] : '0000'), label: WD[wdIdx(m[1])] + ', ' + fmtDate(m[1]) + (m[2] ? ', ' + m[2] + ':' + m[3] + ' Uhr' : ''), kind };
+}
+async function listBackups(){
+  if (demo || !dirHandle) return [];
+  const bd = await dirHandle.getDirectoryHandle(BACKUP_DIR, { create: true }), out = [];
+  for await (const [name, h] of bd.entries()) { const i = h.kind === 'file' && bkInfo(name); if (i) out.push({ name, ...i }); }
+  return out.sort((a, b) => a.key < b.key ? 1 : -1);
+}
+async function loadBackups(){
+  const box = document.getElementById('bkList'); if (!box) return;
+  if (demo) { box.innerHTML = '<div class="empty">Im Probemodus gibt es keine Sicherungskopien.</div>'; return; }
+  let list; try { list = await listBackups(); } catch(e){ box.innerHTML = '<div class="warn">Die Sicherungen konnten nicht gelesen werden.</div>'; return; }
+  if (!document.body.contains(box)) return;
+  box.innerHTML = list.length ? `<p class="sd" style="margin-top:0">${list.length} Sicherungskopie${list.length === 1 ? '' : 'n'} vorhanden${list.length > 40 ? ' – die neuesten 40 werden angezeigt' : ''}:</p>`
+    + list.slice(0, 40).map(b => `<div class="bk"><span><b>${b.label}</b> · ${b.kind}</span>${role === 'chef' ? `<button class="btn ghost small" onclick="restoreBackup('${b.name}')">Wiederherstellen …</button>` : ''}</div>`).join('')
+    : '<div class="empty">Noch keine Sicherungskopien – die erste entsteht mit der nächsten Änderung.</div>';
+}
+async function restoreBackup(name){
+  let b;
+  try { const bd = await dirHandle.getDirectoryHandle(BACKUP_DIR); b = JSON.parse(await (await (await bd.getFileHandle(name)).getFile()).text()); }
+  catch(e){ return alertBox('Sicherung nicht lesbar', 'Diese Sicherungskopie ist beschädigt oder nicht lesbar. Bitte eine andere wählen.'); }
+  const i = bkInfo(name); confirmRestore(b, i ? i.label + ' (' + i.kind + ')' : name);
+}
+function restoreFromFile(){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = async () => { const f = inp.files[0]; if (!f) return; let b; try { b = JSON.parse(await f.text()); } catch(e){ return alertBox('Datei nicht lesbar', 'Diese Datei ist keine Sicherung des Kalenders.'); } confirmRestore(b, f.name); };
+  inp.click();
+}
+function confirmRestore(b, label){
+  if (role !== 'chef') return;
+  if (!b || !Array.isArray(b.tasks) || !Array.isArray(b.events)) return alertBox('Keine gültige Sicherung', 'Diese Datei enthält keine Aufgaben und Termine des Kalenders.');
+  dialog('Sicherung wiederherstellen?', `<p style="margin-top:0">Stand: <b>${esc(label)}</b><br>${b.tasks.length} Aufgaben · ${b.events.length} Termine · ${(b.taskSeries || []).length} wiederkehrende Aufgaben</p>
+    <div class="warn">Achtung: Alle Aufgaben und Termine werden auf diesen Stand zurückgesetzt – <b>an allen PCs</b>. Was seitdem eingetragen wurde, ist danach nicht mehr zu sehen.</div>
+    <p style="font-size:14px">Zur Sicherheit legt das Programm vorher automatisch eine Kopie des jetzigen Stands an („Stand vor einer Wiederherstellung“). Damit lässt sich das jederzeit rückgängig machen. Die PIN bleibt unverändert.</p>`,
+    [['Abbrechen', 'ghost', closeDlg], ['Ja, wiederherstellen', 'danger', async () => {
+      closeDlg();
+      if (!(await backupNow('vor-wiederherstellung'))) return alertBox('Abgebrochen', 'Die Sicherheitskopie des jetzigen Stands konnte nicht angelegt werden. Es wurde <b>nichts</b> verändert.');
+      await mutate(d => { d.tasks = b.tasks; d.events = b.events; d.taskSeries = b.taskSeries || []; });
+      if (lastSaveOk) flash('✓ Sicherung wiederhergestellt');
+    }]]);
+}
+async function exportData(){
+  let txt;
+  try { txt = demo ? (lsGet('demo') || JSON.stringify(emptyData())) : await readRawText(); }
+  catch(e){ return alertBox('Nicht möglich', 'Der Datenordner ist gerade nicht erreichbar.'); }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+  a.download = 'Kalender-Sicherung-' + today() + '.json'; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  flash('⬇️ Die Sicherung wird in „Downloads“ gespeichert');
+}
+function secSave(){
+  return `
+  <div class="card"><h2>Automatisches Speichern ${ALL}</h2>
+    <div class="bigstate"><div class="ic">✅</div><div class="tx"><b style="font-size:17px">Jede Änderung wird sofort automatisch gespeichert.</b><br>
+      <span style="font-size:14px">Zuletzt gespeichert: <b>${data.savedAt ? fmtDT(data.savedAt) : '–'}</b> · Ordner: <b>${demo ? 'Probemodus' : esc(dirHandle?.name || '')}</b></span></div></div>
+    <p class="sd" style="margin:8px 0 0">Warum lässt sich das nicht abschalten? ${qBtn('h_auto')}</p>
+    ${helpBox('h_auto', 'Mehrere PCs arbeiten gleichzeitig mit denselben Daten. Damit die anderen PCs eine Änderung sofort sehen – und nichts verloren geht, wenn ein PC abstürzt oder der Strom ausfällt –, wird jede Änderung <b>im selben Moment</b> gespeichert. Ohne automatisches Speichern würden sich die PCs gegenseitig Änderungen überschreiben.<br><br>Zusätzlich legt das Programm <b>jeden Tag automatisch eine Sicherungskopie</b> an. Mit „💾 Jetzt speichern“ können Sie jederzeit eine weitere Kopie mit Uhrzeit anlegen – z. B. vor größeren Änderungen.')}
+  </div>
+  <div class="card"><h2>Von Hand speichern</h2>
+    ${srow('💾 Jetzt speichern', 'Speichert sofort und legt zusätzlich eine Sicherungskopie mit Datum und Uhrzeit an. Geht auch mit <b>Strg + S</b> oder dem 💾 oben.', '<button class="btn gold" onclick="saveNow()">💾 Jetzt speichern</button>')}
+    ${srow('⬇️ Kopie auf diesen PC herunterladen', 'Speichert alle Aufgaben und Termine als Datei in Ihren Ordner „Downloads“ – z. B. für einen USB-Stick.', '<button class="btn ghost" onclick="exportData()">⬇️ Herunterladen</button>', 'h_export',
+      'Die Datei heißt „Kalender-Sicherung-Datum.json“. Sie enthält keine Programmdaten, nur Ihre Aufgaben und Termine. Bitte sicher aufbewahren – sie enthält Ihre internen Einträge. Wiederherstellen lässt sie sich im Chef-Büro mit „Aus einer Datei wiederherstellen“.')}
+  </div>
+  <div class="card"><h2>Sicherungskopien ${ALL}</h2>
+    <p class="sd" style="margin-top:0">Liegen im Unterordner „Sicherungen“ des Datenordners: jeden Tag eine automatische Kopie plus alle, die Sie von Hand anlegen. ${qBtn('h_restore')}</p>
+    ${helpBox('h_restore', '<b>Wiederherstellen</b> setzt alle Aufgaben und Termine auf den Stand der gewählten Kopie zurück – an allen PCs. Vorher wird automatisch eine Kopie des jetzigen Stands angelegt, damit Sie das rückgängig machen können. Wiederherstellen kann nur das Chef-Büro.')}
+    <div id="bkList"><div class="empty">Wird geladen …</div></div>
+    ${role === 'chef' ? '<div class="row" style="margin-top:10px"><button class="btn ghost" onclick="restoreFromFile()">📂 Aus einer heruntergeladenen Datei wiederherstellen …</button></div>' : '<p class="sd">Wiederherstellen kann nur das Chef-Büro.</p>'}
+  </div>`;
+}
+
+/* ---------- Arbeitsplatz & Programm ---------- */
+function confirmRole(){ dialog('Arbeitsplatz ändern?', `<p style="margin-top:0">Dieser PC ist eingerichtet als <b>${ROLES[role]}</b>. Danach wählen Sie neu, ob er „Chef-Büro“ oder „Warenwirtschaft“ ist.</p><p style="font-size:14px">Aufgaben und Termine bleiben erhalten.</p>`,
+  [['Abbrechen', 'ghost', closeDlg], ['Arbeitsplatz ändern', 'gold', () => { closeDlg(); view = 'tasks'; changeRole(); }]]); }
+function confirmFolder(){ dialog('Anderen Datenordner wählen?', `<div class="warn" style="margin-top:0">Nur nötig, wenn der Ordner umgezogen ist! Alle PCs müssen <b>denselben</b> Ordner benutzen – sonst sehen sie nicht dieselben Aufgaben und Termine.</div><p>Richtig ist: <b>X:\\Kalender Büro Wawi</b></p>`,
+  [['Abbrechen', 'ghost', closeDlg], ['Ordner wählen …', 'gold', () => { closeDlg(); pickFolder(); }]]); }
+async function manualUpdate(){
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }), v = (await r.json()).version;
+    if (v && v !== APP_VERSION) { updatePending = false; checkUpdate(); flash('Neue Version ' + v + ' gefunden – wird gleich geladen'); }
+    else alertBox('Programm ist aktuell', 'Sie haben die neueste Version (<b>' + APP_VERSION + '</b>).');
+  } catch(e){ alertBox('Gerade keine Verbindung', 'Das Programm konnte nicht nach Updates suchen. Es versucht es automatisch alle 15 Minuten wieder.'); }
+}
+const AUTOSTART_HELP = 'So startet das Programm automatisch, wenn der PC hochfährt:<ol class="infolist"><li>In Edge oben in die Adresszeile <b>edge://apps</b> tippen und Enter drücken.</li><li>Beim Kalender auf die <b>drei Punkte</b> klicken.</li><li><b>„Beim Anmelden des Geräts automatisch starten“</b> einschalten.</li></ol>Das geht nur, wenn das Programm als App installiert ist.';
+function resetPrefs(){
+  dialog('Einstellungen zurücksetzen?', '<p style="margin-top:0">Alle Einstellungen <b>dieses PCs</b> (Töne, Lautstärke, Meldungen, Ansicht …) werden auf die Voreinstellung zurückgesetzt.</p><p style="font-size:14px">Aufgaben, Termine, PIN und Arbeitsplatz bleiben unverändert.</p>',
+    [['Abbrechen', 'ghost', closeDlg], ['Zurücksetzen', 'danger', () => {
+      [...Object.keys(PREFS), ...NTYPES.map(t => 'n_' + t[0]), ...TONE_SLOTS.map(t => t[0]), 'pause', 'notifHintOff'].forEach(k => lsSet(k, null));
+      applyZoom(); updatePauseUi(); updateNotifHint(); updateBadges(); closeDlg(); render();
+      document.getElementById('roleLbl').textContent = ROLES[role];
+      flash('✓ Einstellungen dieses PCs zurückgesetzt');
+    }]]);
+}
+function secPc(){
+  const inst = window.matchMedia && matchMedia('(display-mode: standalone)').matches, file = location.protocol === 'file:';
+  return `
+  <div class="card"><h2>Dieser Arbeitsplatz ${ONLY}</h2>
+    ${srow('Arbeitsplatz', 'Dieser PC ist eingerichtet als: <b>' + ROLES[role] + '</b>', '<button class="btn ghost" onclick="confirmRole()">Ändern …</button>', 'h_role',
+      '<b>Chef-Büro</b>: legt Aufgaben an, sieht, wer was wann erledigt hat, kann die PIN festlegen und Sicherungen wiederherstellen.<br><b>Warenwirtschaft</b>: sieht und erledigt Aufgaben, kann eigene Aufgaben anlegen.<br>Mehrere PCs dürfen dieselbe Rolle haben.')}
+    ${srow('Name dieses PCs (freiwillig)', 'Erscheint bei „Angelegt von“ und „Geändert von“. Praktisch bei mehreren PCs, z. B. „Warenwirtschaft 2“.',
+      `<input id="p_pcName" data-pref="1" value="${esc(pref('pcName'))}" placeholder="${ROLES[role]}" maxlength="30" style="width:230px" onchange="setPref('pcName', this.value.trim())">`)}
+    ${srow('Beim Schließen nachfragen', 'Warnt, bevor das Programm geschlossen wird.', sw('closeAsk'), 'h_close',
+      'Ein <b>geschlossenes</b> Programm kann nicht erinnern – kein Ton, keine Meldung. <b>Minimieren</b> (Strich „–“ oben rechts) ist dagegen kein Problem. Deshalb fragt das Programm beim Schließen sicherheitshalber nach.')}
+  </div>
+  <div class="card"><h2>Gemeinsamer Datenordner</h2>
+    ${srow('Ordner', demo ? 'Probemodus (Daten nur in diesem Browser)' : '<b>' + esc(dirHandle?.name || '') + '</b> – hier liegen alle Aufgaben und Termine.', demo ? '' : '<button class="btn ghost" onclick="confirmFolder()">Anderen Ordner wählen …</button>', 'h_folder',
+      'Alle PCs benutzen denselben Ordner <b>X:\\Kalender Büro Wawi</b>. Darin liegen die Datei <b>aufgaben-kalender-daten.json</b> (alle Aufgaben und Termine) und der Ordner <b>Sicherungen</b>. Bitte diese Dateien nicht von Hand verändern oder löschen.')}
+    ${srow('Verbindung', document.getElementById('dot')?.classList.contains('ok') ? '<b style="color:var(--green)">✓ Verbunden</b> – zuletzt geprüft um ' + (document.getElementById('statusTxt')?.textContent || '') + ' Uhr' : '<b style="color:var(--red)">' + esc(document.getElementById('statusTxt')?.textContent || '') + '</b>', '<button class="btn ghost" onclick="reload(true);flash(\'✓ Aktualisiert\')">🔄 Jetzt aktualisieren</button>', 'h_sync',
+      'Das Programm schaut alle 10 Sekunden nach, ob ein anderer PC etwas geändert hat, und zeigt es dann sofort an. Mit „Jetzt aktualisieren“ geht es sofort.')}
+  </div>
+  <div class="card"><h2>Programm</h2>
+    ${srow('Programmversion', '<b>' + APP_VERSION + '</b> · ' + (file ? 'Notfall-Kopie von Laufwerk X: (ohne automatische Updates)' : 'Updates kommen automatisch – Sie müssen nichts tun.'), file ? '' : '<button class="btn ghost" onclick="manualUpdate()">Nach Update suchen</button>', 'h_upd',
+      'Etwa alle 15 Minuten schaut das Programm nach, ob es eine neue Version gibt. Wenn ja, erscheint ein Hinweis, und es lädt sich nach 30 Sekunden selbst neu – nie, während Sie gerade etwas eingeben. Ihre Aufgaben und Termine bleiben dabei unverändert.')}
+    ${srow('Als App installiert', inst ? '<b style="color:var(--green)">✓ Ja</b> – eigenes Fenster und rote Zahl in der Taskleiste.' : installEvt ? 'Nein – als App bekommt das Programm ein eigenes Fenster und die rote Zahl in der Taskleiste.' : 'Läuft im Browser-Fenster.', installEvt ? '<button class="btn gold" onclick="installApp()">Als App installieren</button>' : '')}
+    ${srow('Automatisch beim Hochfahren starten', 'Damit morgens keine Erinnerung verpasst wird.', '<button class="btn ghost" onclick="alertBox(\'Automatisch starten\', AUTOSTART_HELP)">So geht’s</button>')}
+    ${srow('Einstellungen zurücksetzen', 'Alle Einstellungen dieses PCs auf die Voreinstellung. Aufgaben, Termine, PIN und Arbeitsplatz bleiben.', '<button class="btn danger" onclick="resetPrefs()">Zurücksetzen …</button>')}
+  </div>`;
+}
+function secInfo(){
+  return `<div class="card"><h2>So funktioniert der Kalender</h2>
+    <ul class="infolist">
+      <li><b>Ihre Daten</b> (Aufgaben, Termine, PIN) liegen <b>nur</b> im Ordner <b>X:\\Kalender Büro Wawi</b> auf Ihrem Server – mit täglicher Sicherungskopie. Sie verlassen die Apotheke nicht.</li>
+      <li><b>Das Programm</b> selbst wird aus dem Internet geladen (GitHub). Darüber kommen auch die automatischen Updates. Es merkt sich eine Kopie und startet deshalb auch ohne Internet.</li>
+      <li><b>Mehrere PCs</b> öffnen dieselbe Datei. Jede Änderung wird sofort gespeichert, die anderen PCs sehen sie nach spätestens 10 Sekunden.</li>
+      <li><b>Erinnerungen</b> kommen nur, solange das Programm geöffnet ist (minimiert ist in Ordnung). Was verpasst wurde, erscheint beim nächsten Öffnen.</li>
+      <li><b>Einstellungen</b> mit dem blauen Schild „gilt nur für diesen PC“ stellt jeder PC selbst ein. Gelbe Schilder „gilt für alle PCs“ betreffen alle.</li>
+      <li><b>Notfall</b>: Auf X: liegt zusätzlich eine ältere Kopie des Programms („Aufgaben und Kalender.html“), die ganz ohne Internet läuft.</li>
+      <li><b>Datenschutz</b>: Bitte keine Patientennamen oder Gesundheitsdaten eintragen.</li>
+    </ul></div>`;
 }
 async function askNotif(){
   try { await Notification.requestPermission(); } catch(e){}
-  updateNotifHint(); openSettings();
+  updateNotifHint(); closeDlg(); if (view === 'settings') render();
   if (Notification.permission === 'granted') testNotify();
   else alertBox('Windows-Benachrichtigungen', 'Der Browser hat die Benachrichtigungen für diese Datei nicht zugelassen. Kein Problem: Erinnerungen erscheinen trotzdem im Programm – mit Ton, rotem Hinweis und der Zahl am Glocken-Symbol und im Browser-Tab.');
 }
 
 /* ---------- Darstellung ---------- */
 function app(){ return document.getElementById('app'); }
-function setView(v){ view = v; render(); }
+function setView(v){ if (v !== 'settings') setUnlocked = false; view = v; render(); window.scrollTo(0, 0); }
 function render(){
   if (!connected || !role) return;
   if (role === 'chef' && data.settings.pinHash && ssGet('chefOk') !== '1') return;
@@ -434,9 +868,11 @@ function render(){
   syncNotes(); updateBadges();
   // Was gerade eingetippt wird, bleibt beim automatischen Neuzeichnen erhalten
   const keep = {}, act = document.activeElement && app().contains(document.activeElement) ? document.activeElement.id : '';
-  app().querySelectorAll('input[id],textarea[id],select[id]').forEach(el => { if (el.type !== 'checkbox') keep[el.id] = el.value; });
+  app().querySelectorAll('input[id],textarea[id],select[id]').forEach(el => { if (el.type !== 'checkbox' && !el.dataset.pref) keep[el.id] = el.value; });
   const opened = [...app().querySelectorAll('details[id]')].filter(d => d.open).map(d => d.id);
+  document.getElementById('lockBtn').style.display = role === 'chef' && data.settings.pinHash ? '' : 'none';
   if (view === 'tasks') role === 'chef' ? renderChef() : renderWawi();
+  else if (view === 'settings') renderSettings();
   else renderCal();
   Object.entries(keep).forEach(([id, v]) => { const el = document.getElementById(id); if (el && app().contains(el)) el.value = v; });
   opened.forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
@@ -451,7 +887,7 @@ function dueText(t){ return fmtDate(t.due) + (t.dueTime ? ', ' + t.dueTime + ' U
 /* Eingabefelder einer Aufgabe (p = Kürzel: n = neu, e = bearbeiten, w = Warenwirtschaft neu) */
 function taskFields(p, t){
   t = t || {};
-  const rem = t.remind == null ? 0 : +t.remind;
+  const rem = t.id ? taskRem(t) : +pref('defTaskRem');
   return `<div class="grid g3">
       <div><label>Aufgabe *</label><input id="${p}Title" value="${esc(t.title || '')}" placeholder="z. B. Retouren an Großhandel vorbereiten" ${p !== 'e' ? `onkeydown="if(event.key==='Enter')addTask('${p}')"` : ''}></div>
       <div><label>Fällig am</label><input id="${p}Due" type="date" value="${esc(t.due || '')}"></div>
@@ -554,11 +990,11 @@ function addTask(p){
   p = p || 'n';
   const v = readTaskFields(p); if (!v) return;
   const now = Date.now();
-  const t = { id: uid(), ...v, status: 'offen', createdAt: now, createdBy: ROLES[role], createdByRole: role, updatedAt: now };
+  const t = { id: uid(), ...v, status: 'offen', createdAt: now, createdBy: myName(), createdByRole: role, updatedAt: now };
   if (role === 'wawi') t.seenAt = now; // selbst angelegt = gesehen
   ['Title', 'Due', 'Time', 'Desc'].forEach(k => { const el = document.getElementById(p + k); if (el) el.value = ''; });
   const pr = document.getElementById(p + 'Prio'); if (pr) pr.value = 'normal';
-  const rm = document.getElementById(p + 'Rem'); if (rm) rm.value = '0';
+  const rm = document.getElementById(p + 'Rem'); if (rm) rm.value = pref('defTaskRem');
   chefFilter = 'offen';
   mutate(d => d.tasks.push(t));
 }
@@ -569,7 +1005,7 @@ function editTask(id){
     [['Abbrechen', 'ghost', closeDlg], ['Speichern', 'gold', () => {
       const v = readTaskFields('e'); if (!v) return;
       const now = Date.now();
-      mutate(d => { const x = d.tasks.find(x => x.id === id); if (x) Object.assign(x, v, { updatedAt: now, lastEditBy: ROLES[role], lastEditAt: now }); }); closeDlg();
+      mutate(d => { const x = d.tasks.find(x => x.id === id); if (x) Object.assign(x, v, { updatedAt: now, lastEditBy: myName(), lastEditAt: now }); }); closeDlg();
     }]]);
 }
 function deleteTask(id){
@@ -577,7 +1013,7 @@ function deleteTask(id){
   dialog('Aufgabe löschen?', `<p>„<b>${esc(t.title)}</b>“ wird endgültig gelöscht.</p>`,
     [['Abbrechen', 'ghost', closeDlg], ['Löschen', 'danger', () => { mutate(d => { d.tasks = d.tasks.filter(x => x.id !== id); }); closeDlg(); }]]);
 }
-function reopenTask(id){ const now = Date.now(); mutate(d => { const x = d.tasks.find(x => x.id === id); if (x) { x.status = 'offen'; delete x.doneAt; delete x.doneBy; delete x.doneNote; x.updatedAt = now; x.lastEditBy = ROLES[role]; x.lastEditAt = now; } }); }
+function reopenTask(id){ const now = Date.now(); mutate(d => { const x = d.tasks.find(x => x.id === id); if (x) { x.status = 'offen'; delete x.doneAt; delete x.doneBy; delete x.doneNote; x.updatedAt = now; x.lastEditBy = myName(); x.lastEditAt = now; } }); }
 function markDone(id){
   const t = data.tasks.find(x => x.id === id); if (!t) return;
   dialog('Aufgabe erledigt', `
@@ -624,7 +1060,7 @@ function ensureSeries(){
   mutate(d => { created = genSeries(d); }).then(() => {
     genBusy = false;
     // Am WaWi-PC selbst erzeugte Aufgaben trotzdem melden
-    if (role === 'wawi') created.forEach(k => notify('Neue Aufgabe (wiederkehrend)', k.title + '\nFällig: heute' + (k.prio === 'hoch' ? '\n❗ Wichtig' : ''), 'chg', { view: 'tasks' }, false,
+    if (role === 'wawi' && wants('newTask')) created.forEach(k => notify('Neue Aufgabe (wiederkehrend)', k.title + '\nFällig: heute' + (k.prio === 'hoch' ? '\n❗ Wichtig' : ''), 'chg', { view: 'tasks' }, false,
       { snd: k.prio === 'hoch' ? toneFor('tonWichtig') : toneFor('tonAufgabe'), ref: { type: 'task', id: k.id, clear: true } }));
   });
 }
@@ -781,13 +1217,35 @@ function recText(e){
 }
 function remText(e){ if (e.remind == null || e.remind < 0) return ''; const r = REMINDERS.find(x => x[0] === +e.remind); return r ? (e.remind === 0 ? (e.allDay ? 'Am Tag um 8 Uhr' : 'Zum Beginn') : r[1]) : ''; }
 function evDone(e, iso){ return e.done && e.done[iso]; }
+/* Feiertage NRW (gesetzlich) + Rosenmontag, Heiligabend, Silvester (spec) – jedes Jahr neu berechnet */
+function easterDnum(y){
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
+  return dnum(y + '-' + pad(mo) + '-' + pad(da));
+}
+const holCache = {};
+function holidaysOf(y){
+  if (holCache[y]) return holCache[y];
+  const e = easterDnum(y), h = {}, add = (iso, n, spec) => { h[iso] = { n, spec: !!spec }; };
+  add(y + '-01-01', 'Neujahr'); add(isoFromDnum(e - 48), 'Rosenmontag', 1); add(isoFromDnum(e - 2), 'Karfreitag'); add(isoFromDnum(e), 'Ostersonntag');
+  add(isoFromDnum(e + 1), 'Ostermontag'); add(y + '-05-01', 'Tag der Arbeit'); add(isoFromDnum(e + 39), 'Christi Himmelfahrt'); add(isoFromDnum(e + 49), 'Pfingstsonntag');
+  add(isoFromDnum(e + 50), 'Pfingstmontag'); add(isoFromDnum(e + 60), 'Fronleichnam'); add(y + '-10-03', 'Tag der Deutschen Einheit'); add(y + '-11-01', 'Allerheiligen');
+  add(y + '-12-24', 'Heiligabend', 1); add(y + '-12-25', '1. Weihnachtstag'); add(y + '-12-26', '2. Weihnachtstag'); add(y + '-12-31', 'Silvester', 1);
+  return holCache[y] = h;
+}
+function holiday(iso){ const m = pref('holidays'); if (m === 'aus') return null; const h = holidaysOf(+iso.slice(0, 4))[iso]; return h && (!h.spec || m === 'alle') ? h : null; }
+function isoWeek(iso){
+  const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
+  const w1 = new Date(d.getFullYear(), 0, 4, 12); return 1 + Math.round(((d - w1) / 864e5 - 3 + ((w1.getDay() + 6) % 7)) / 7);
+}
 function chipHtml(e, iso){
   const c = col(e), dn = evDone(e, iso);
   return `<div class="chip ${dn ? 'done' : ''}" style="background:${c[1]};color:${c[0]};border-left:3px solid ${c[0]}">${dn ? '✓' : ''}${e.prio === 'hoch' ? '❗' : ''}${hasRec(e) ? '🔁' : ''}${e.allDay ? '' : esc(e.start) + ' '}${esc(e.title)}</div>`;
 }
 /* Termin (an einem bestimmten Tag) als erledigt abhaken – keine weitere Erinnerung */
 function toggleEvDone(id, iso, on){
-  const who = lsGet('name') || ROLES[role], now = Date.now();
+  const who = lsGet('name') || myName(), now = Date.now();
   notes.forEach(n => { if (n.ref && n.ref.type === 'ev' && n.ref.id === id && n.ref.day === iso && on) { n.read = true; document.querySelector(`.toast[data-id="${n.id}"]`)?.remove(); } });
   saveNotes();
   mutate(d => {
@@ -822,8 +1280,9 @@ function renderCal(){
     let html = '';
     for (let i = 0; i < 30; i++) {
       const iso = isoFromDnum(dnum(today()) + i), evs = eventsOn(iso), tks = data.tasks.filter(t => t.due === iso && t.status !== 'erledigt'), srs = seriesOn(iso);
-      if (!evs.length && !tks.length && !srs.length) continue;
-      html += `<div class="agday">${WD[wdIdx(iso)]}, ${fmtDate(iso)}${i === 0 ? ' · Heute' : i === 1 ? ' · Morgen' : ''}</div>` + evs.map(e => eventCard(e, iso)).join('')
+      if (!evs.length && !tks.length && !srs.length && !holiday(iso)) continue;
+      const hol = holiday(iso);
+      html += `<div class="agday">${WD[wdIdx(iso)]}, ${fmtDate(iso)}${i === 0 ? ' · Heute' : i === 1 ? ' · Morgen' : ''}${hol ? ` · <span style="color:${hol.spec ? '#9a6b12' : 'var(--red)'}">${esc(hol.n)}</span>` : ''}</div>` + evs.map(e => eventCard(e, iso)).join('')
         + tks.map(t => `<div class="ev" style="border-left:5px solid var(--gold)"><div class="t">☐ Aufgabe fällig${t.dueTime ? ' um ' + t.dueTime + ' Uhr' : ''}: ${esc(t.title)}</div></div>`).join('')
         + srs.map(x => `<div class="ev" style="border-left:5px dashed var(--gold)"><div class="t">🔁 Aufgabe fällig: ${esc(x.title)}</div><div class="evinfo">${esc(recText(x))}</div></div>`).join('');
     }
@@ -838,7 +1297,8 @@ function renderCal(){
       const chips = evs.slice(0, 3).map(e => chipHtml(e, iso)).join('') + (evs.length > 3 ? `<div class="chip">+${evs.length - 3} weitere</div>` : '')
         + tasks.slice(0, 2).map(t => `<div class="chip tk">☐ ${t.dueTime ? esc(t.dueTime) + ' ' : ''}${esc(t.title)}</div>`).join('')
         + seriesOn(iso).slice(0, 2).map(x => `<div class="chip tk rep">🔁 ${esc(x.title)}</div>`).join('');
-      cells += `<div class="day ${d.getMonth() !== m ? 'other' : ''} ${iso === today() ? 'today' : ''} ${iso === selDay ? 'sel' : ''}" onclick="selDay='${iso}';render()" ondblclick="addEvent('${iso}')"><div class="num">${d.getDate()}</div>${chips}</div>`;
+      const hol = holiday(iso), kw = i % 7 === 0 && isOn('kw') ? `<span class="kw">KW ${isoWeek(iso)}</span>` : '';
+      cells += `<div class="day ${d.getMonth() !== m ? 'other' : ''} ${iso === today() ? 'today' : ''} ${iso === selDay ? 'sel' : ''} ${hol && !hol.spec ? 'holi' : ''}" onclick="selDay='${iso}';render()" ondblclick="addEvent('${iso}')">${kw}<div class="num">${d.getDate()}</div>${hol ? `<span class="hol ${hol.spec ? 'spec' : ''}" title="${esc(hol.n)}">${esc(hol.n)}</span>` : ''}${chips}</div>`;
     }
     left = `<div class="card"><div class="cal-head">
       <button class="btn ghost small" onclick="calMonth=new Date(${y},${m - 1},1);render()">‹</button>
@@ -850,7 +1310,7 @@ function renderCal(){
   }
   const evs = eventsOn(selDay), dueTasks = data.tasks.filter(t => t.due === selDay), dueSeries = seriesOn(selDay);
   app().innerHTML = `<div class="cal-wrap">${left}
-    <div class="card"><h2>${WD[wdIdx(selDay)]}, ${fmtDate(selDay)}</h2>
+    <div class="card"><h2>${WD[wdIdx(selDay)]}, ${fmtDate(selDay)}${holiday(selDay) ? `<div style="font-size:14px;font-weight:600;color:${holiday(selDay).spec ? '#9a6b12' : 'var(--red)'};margin-top:3px">${esc(holiday(selDay).n)}</div>` : ''}</h2>
       <button class="btn gold" style="width:100%;margin-bottom:12px" onclick="addEvent('${selDay}')">+ Termin eintragen</button>
       ${evs.length ? evs.map(e => eventCard(e, selDay)).join('') : '<div class="empty">Keine Termine.</div>'}
       ${dueTasks.length || dueSeries.length ? '<h3>Fällige Aufgaben</h3>' + dueTasks.map(t => `<div class="ev"><div class="t">${t.status === 'erledigt' ? '✓ ' : '☐ '}${esc(t.title)}</div></div>`).join('')
@@ -952,10 +1412,10 @@ function readEventForm(){
     rec, remind: +$('evRem').value, link: $('evLink').value.trim(), note: $('evNote').value.trim() };
 }
 function addEvent(iso){
-  const e = { date: iso, remind: 15 };
+  const e = { date: iso, remind: +pref('defEvRem'), color: pref('defColor') };
   dialog('Neuer Termin', eventForm(e), [['Abbrechen', 'ghost', closeDlg], ['Speichern', 'gold', () => {
     const v = readEventForm(); if (!v) return;
-    selDay = v.date; mutate(d => d.events.push({ id: uid(), ...v, exdates: [], createdBy: ROLES[role], createdAt: Date.now(), updatedAt: Date.now() })); closeDlg();
+    selDay = v.date; mutate(d => d.events.push({ id: uid(), ...v, exdates: [], createdBy: myName(), createdAt: Date.now(), updatedAt: Date.now() })); closeDlg();
   }]]);
   initEventForm(e);
   setTimeout(() => document.getElementById('evTitle')?.focus(), 50);
@@ -998,50 +1458,63 @@ let actx = null;
 function audio(){ if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} } return actx; }
 function unlockAudio(){ const a = audio(); if (a && a.state === 'suspended') a.resume().catch(() => {}); document.getElementById('soundHint').style.display = 'none'; }
 document.addEventListener('click', () => { if (actx && actx.state === 'suspended') unlockAudio(); }, true);
-const VOLUMES = { normal: [0.45, 'Normal'], laut: [0.8, 'Laut'], sehrlaut: [1.6, 'Sehr laut'] };
+const VOLUMES = { leise: [0.3, 'Leise'], normal: [0.5, 'Normal'], laut: [0.85, 'Laut'], sehrlaut: [1.5, 'Sehr laut'] };
 const REPEATS = [[0, 'Nein, nur einmal'], [3, 'Ja, bis zu 3 Minuten'], [5, 'Ja, bis zu 5 Minuten'], [10, 'Ja, bis zu 10 Minuten']];
-function volKey(){ const v = lsGet('vol'); return VOLUMES[v] ? v : 'laut'; }
-function repeatMax(){ const v = lsGet('rep'); return v == null ? 5 : +v; }
-/* Fünf Erinnerungstöne zur Auswahl (je PC einstellbar) + kurzer Hinweiston für Änderungen */
+function volKey(){ const v = pref('vol'); return VOLUMES[v] ? v : 'laut'; }
+function repeatMax(){ const v = +pref('rep'); return isNaN(v) ? 5 : v; }
+/* Sieben Töne zur Auswahl (je PC einstellbar): eher tief, kurz, weich – laut, aber nicht schrill */
 const TONES = {
-  gong:    'Gong – Ding-Dong-Ding (3×)',
-  glocke:  'Glocke – ein Schlag',
-  ping:    'Ping – kurz und hell',
-  wecker:  'Wecker – eindringlich',
-  melodie: 'Melodie – aufsteigend (2×)'
+  aufsteigend: ['Aufsteigend', 'vier Töne nach oben, einmal'],
+  dingdong:    ['Ding-Dong', 'wie eine Türklingel'],
+  glocke:      ['Glocke', 'ein sanfter Glockenschlag'],
+  marimba:     ['Marimba', 'drei weiche Holztöne'],
+  harfe:       ['Harfe', 'ein warmer, schneller Akkord'],
+  zweiklang:   ['Zweiklang', 'kurz und freundlich'],
+  signal:      ['Signal', 'deutlich – gut für Wichtiges']
 };
-const TONE_SLOTS = [['tonTermin', 'Ton für Termine', 'gong'], ['tonAufgabe', 'Ton für Aufgaben', 'melodie'], ['tonWichtig', 'Ton für ❗ Wichtiges', 'wecker']];
-function toneFor(slot){ const v = lsGet(slot); if (TONES[v]) return v; const d = TONE_SLOTS.find(x => x[0] === slot); return d ? d[2] : 'gong'; }
-/* Klang erzeugen: alles läuft durch einen Kompressor – so laut wie möglich, ohne zu verzerren */
-function playSound(kind, tone){
-  if (lsGet('sound') === 'aus') return;
+/* [Kürzel, Name, Voreinstellung, Erklärung] */
+const TONE_SLOTS = [['tonTermin', '📅 Termine', 'dingdong', 'Erinnerungen an Termine.'], ['tonAufgabe', '📝 Aufgaben', 'aufsteigend', 'Neue Aufgaben und Erinnerungen an Aufgaben.'],
+  ['tonWichtig', '❗ Wichtiges', 'signal', 'Termine und Aufgaben, die als „Wichtig“ markiert sind.'], ['tonHinweis', '🔔 Sonstige Hinweise', 'zweiklang', 'Z. B. „Termin geändert“ oder „Aufgabe erledigt“.']];
+function toneFor(slot){ const v = lsGet(slot); if (TONES[v] || v === 'aus') return v; const d = TONE_SLOTS.find(x => x[0] === slot); return d ? d[2] : 'dingdong'; }
+/* Klang erzeugen: Tiefpass (nimmt die Schärfe) + Kompressor (laut, ohne zu verzerren). force = Probehören, auch wenn der Ton aus ist */
+function playSound(kind, tone, force){
+  if (!force && !isOn('sound')) return;
+  const name = tone && (TONES[tone] || tone === 'aus') ? tone : toneFor(kind === 'chg' ? 'tonHinweis' : 'tonTermin');
+  if (name === 'aus') return;
   const a = audio(); if (!a) return;
   if (a.state === 'suspended') { a.resume().catch(() => {}); document.getElementById('soundHint').style.display = 'block'; }
   try {
     const comp = a.createDynamicsCompressor();
-    comp.threshold.value = -18; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.002; comp.release.value = 0.15;
-    const vk = document.getElementById('sVol')?.value || volKey();
-    const master = a.createGain(); master.gain.value = (VOLUMES[vk] || VOLUMES.laut)[0];
-    master.connect(comp); comp.connect(a.destination);
+    comp.threshold.value = -20; comp.knee.value = 8; comp.ratio.value = 10; comp.attack.value = 0.003; comp.release.value = 0.2;
+    const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; lp.Q.value = 0.5;
+    const master = a.createGain(); master.gain.value = VOLUMES[volKey()][0];
+    master.connect(lp); lp.connect(comp); comp.connect(a.destination);
     const T = a.currentTime + 0.05;
     // Einzelton: f = Frequenz, at = Startzeit, len = Dauer, parts = [[Faktor, Wellenform, Pegel], …]
     const tone1 = (f, at, len, parts) => parts.forEach(([k, type, lvl]) => {
       const o = a.createOscillator(), g = a.createGain(), t = T + at;
       o.type = type; o.frequency.value = f * k;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(lvl, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-      o.connect(g); g.connect(master); o.start(t); o.stop(t + len + 0.02);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(lvl, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + len + 0.03);
     });
-    const bright = [[1, 'triangle', 1], [2, 'sine', 0.35]];
-    const name = kind === 'chg' ? 'hinweis' : (TONES[tone] ? tone : toneFor('tonTermin'));
-    if (name === 'hinweis') { tone1(988, 0, 0.3, bright); tone1(1480, 0.2, 0.3, bright); }
-    if (name === 'gong') [0, 1, 2].forEach(r => { tone1(1319, r * 1.05, 0.42, bright); tone1(988, r * 1.05 + 0.22, 0.42, bright); tone1(1319, r * 1.05 + 0.44, 0.42, bright); });
-    if (name === 'glocke') tone1(660, 0, 3.2, [[1, 'sine', 1], [2.0, 'sine', 0.55], [2.76, 'sine', 0.4], [5.4, 'sine', 0.25], [8.9, 'sine', 0.12]]);
-    if (name === 'ping') tone1(1760, 0, 0.7, [[1, 'sine', 1], [2, 'sine', 0.3], [3, 'sine', 0.12]]);
-    if (name === 'wecker') [0, 1, 2, 3].forEach(r => [0, 1, 2, 3].forEach(i => tone1(1760, r * 0.75 + i * 0.12, 0.09, [[1, 'square', 0.55], [0.5, 'square', 0.25]])));
-    if (name === 'melodie') [0, 1.2].forEach(r => [1047, 1319, 1568, 2093].forEach((f, i) => tone1(f, r + i * 0.18, i === 3 ? 0.7 : 0.3, bright)));
+    const warm = [[1, 'triangle', 0.85], [2, 'sine', 0.2]], soft = [[1, 'sine', 1], [2, 'sine', 0.3], [3, 'sine', 0.1]];
+    const bell = [[1, 'sine', 1], [2, 'sine', 0.42], [3, 'sine', 0.18], [4.2, 'sine', 0.08]], wood = [[1, 'sine', 1], [4, 'sine', 0.18], [10, 'sine', 0.03]];
+    if (name === 'aufsteigend') [392, 494, 587, 784].forEach((f, i) => tone1(f, i * 0.14, i === 3 ? 0.55 : 0.24, warm));
+    if (name === 'dingdong') { tone1(659, 0, 0.6, bell); tone1(523, 0.34, 0.8, bell); }
+    if (name === 'glocke') tone1(587, 0, 1.5, [[1, 'sine', 1], [2, 'sine', 0.5], [2.76, 'sine', 0.3], [5.4, 'sine', 0.12]]);
+    if (name === 'marimba') [523, 659, 784].forEach((f, i) => tone1(f, i * 0.13, i === 2 ? 0.5 : 0.32, wood));
+    if (name === 'harfe') [262, 330, 392, 523, 659].forEach((f, i) => tone1(f, i * 0.055, 0.95, soft));
+    if (name === 'zweiklang') { tone1(698, 0, 0.28, warm); tone1(880, 0.15, 0.4, warm); }
+    if (name === 'signal') { [0, 1, 2].forEach(i => tone1(740, i * 0.17, 0.13, warm)); tone1(988, 0.51, 0.42, warm); }
   } catch(e){ console.error(e); }
 }
-function testNotify(){ unlockAudio(); notify('Test-Benachrichtigung', 'So klingt und erscheint eine Erinnerung an diesem PC.', 'rem', null, true, { snd: toneFor('tonTermin') }); }
+function testNotify(){
+  unlockAudio();
+  if (paused()) return alertBox('Stumm geschaltet', 'Alle Benachrichtigungen an diesem PC sind gerade stumm geschaltet (' + pauseText() + '). Klicken Sie oben auf „🔕 Stumm“, um sie wieder einzuschalten.');
+  const parts = [isOn('sound') && toneFor('tonTermin') !== 'aus' && 'Ton', isOn('chWin') && 'Notification' in window && Notification.permission === 'granted' && 'Windows-Meldung', isOn('chPopup') && 'Hinweisfenster'].filter(Boolean);
+  notify('Test-Benachrichtigung', 'So klingt und erscheint eine Erinnerung an diesem PC.', 'rem', null, true, { snd: toneFor('tonTermin') });
+  flash(parts.length ? 'Gesendet: ' + parts.join(' + ') : 'Alle Arten der Meldung sind an diesem PC ausgeschaltet');
+}
 /* Hinweisleiste, solange Windows-Benachrichtigungen nicht aktiv sind */
 function updateNotifHint(){
   const el = document.getElementById('notifHint'); if (!el) return;
@@ -1072,7 +1545,7 @@ function updateBadges(){
   const u = unreadCount(), n = attentionCount(), b = document.getElementById('bellN');
   if (b) { b.textContent = u; b.style.display = u ? '' : 'none'; }
   document.title = (n ? '(' + n + ') ' : '') + 'Aufgaben & Kalender – Luisen-Apotheke';
-  try { n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.(); } catch(e){}
+  try { n && isOn('chBadge') ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.(); } catch(e){}
   try {
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
     x.fillStyle = '#1f2a44'; x.beginPath(); x.roundRect ? x.roundRect(2, 6, 56, 54, 10) : x.rect(2, 6, 56, 54); x.fill();
@@ -1089,10 +1562,13 @@ function notify(title, text, kind, target, silentStore, extra){
   extra = extra || {};
   const n = { id: uid(), ts: Date.now(), title, text, kind, target, read: false, snd: extra.snd, ref: extra.ref };
   if (!silentStore) { notes.push(n); saveNotes(); }
-  showToast(n); playSound(kind === 'chg' && extra.snd ? 'rem' : kind, extra.snd);
+  const quiet = paused();
+  if ((!quiet && isOn('chPopup')) || extra.force) showToast(n);
+  if (quiet) return;
+  playSound(kind === 'chg' && extra.snd ? 'rem' : kind, extra.snd);
   try {
-    if ('Notification' in window && Notification.permission === 'granted') {
-      const sticky = kind === 'rem' || (role === 'wawi' && ((target && target.view === 'tasks') || (n.ref && n.ref.type === 'task')));
+    if (isOn('chWin') && 'Notification' in window && Notification.permission === 'granted') {
+      const sticky = isOn('winStay') && (kind === 'rem' || (role === 'wawi' && ((target && target.view === 'tasks') || (n.ref && n.ref.type === 'task'))));
       const w = new Notification(title, { body: text, tag: n.id, requireInteraction: sticky, icon: document.querySelector('link[rel=icon]')?.href, silent: false });
       w.onclick = () => { window.focus(); openNote(n.id); w.close(); };
     }
@@ -1155,28 +1631,30 @@ function detectChanges(d){
   if (!role) return;
   let s = null; try { s = JSON.parse(lsGet('snap') || 'null'); } catch(e){}
   if (!s) { takeSnapshot(d); return; }
+  // Einträge: [Titel, Text, Ziel, Extra (Ton/Bezug), Art der Meldung]
   const out = [], other = x => x.updatedByPc && x.updatedByPc !== PC;
   const when = e => fmtDate(e.date) + (e.allDay ? '' : ', ' + e.start + ' Uhr') + (hasRec(e) ? ' (' + recText(e) + ')' : '');
   d.events.forEach(e => {
     const o = s.ev[e.id];
-    if (!o && other(e)) out.push(['Neuer Termin von ' + (e.createdBy || 'anderem PC'), e.title + '\n' + when(e), { view: 'cal', day: e.date }]);
-    else if (o && o.u !== (e.updatedAt || 0) && other(e)) out.push(['Termin geändert', e.title + '\n' + when(e), { view: 'cal', day: e.date }]);
+    if (!o && other(e)) out.push(['Neuer Termin von ' + (e.createdBy || 'anderem PC'), e.title + '\n' + when(e), { view: 'cal', day: e.date }, null, 'ev']);
+    else if (o && o.u !== (e.updatedAt || 0) && other(e)) out.push(['Termin geändert', e.title + '\n' + when(e), { view: 'cal', day: e.date }, null, 'ev']);
   });
-  Object.entries(s.ev).forEach(([id, o]) => { if (!d.events.some(e => e.id === id)) out.push(['Termin gelöscht', (o.t || '') + (o.d ? ' (' + fmtDate(o.d) + ')' : ''), { view: 'cal', day: o.d }]); });
+  Object.entries(s.ev).forEach(([id, o]) => { if (!d.events.some(e => e.id === id)) out.push(['Termin gelöscht', (o.t || '') + (o.d ? ' (' + fmtDate(o.d) + ')' : ''), { view: 'cal', day: o.d }, null, 'ev']); });
   const tref = t => role === 'wawi' ? { snd: t.prio === 'hoch' ? toneFor('tonWichtig') : toneFor('tonAufgabe'), ref: { type: 'task', id: t.id, clear: true } } : null;
   d.tasks.forEach(t => {
     const o = s.tk[t.id];
     if (!other(t)) return;
     const info = t.title + (t.due ? '\nFällig: ' + dueText(t) : '') + (t.prio === 'hoch' ? '\n❗ Wichtig' : '');
-    if (!o) { if (t.status !== 'erledigt') out.push([roleOf(t) === 'wawi' ? 'Neue Aufgabe von der Warenwirtschaft' : 'Neue Aufgabe vom Chef-Büro', info, { view: 'tasks', filter: 'offen' }, tref(t)]); return; }
-    if (o.s !== 'erledigt' && t.status === 'erledigt') { if (role === 'chef') out.push(['Aufgabe erledigt ✓', t.title + (t.doneBy ? '\nvon ' + t.doneBy : '') + (t.doneNote ? '\n„' + t.doneNote + '“' : ''), { view: 'tasks', filter: 'erledigt' }]); return; }
-    if (o.s === 'erledigt' && t.status !== 'erledigt') { out.push(['Aufgabe wieder geöffnet', info, { view: 'tasks', filter: 'offen' }, tref(t)]); return; }
-    if (o.u !== (t.updatedAt || 0) && t.status !== 'erledigt') out.push(['Aufgabe geändert' + (t.lastEditBy ? ' (' + t.lastEditBy + ')' : ''), info, { view: 'tasks', filter: 'offen' }, tref(t)]);
+    if (!o) { if (t.status !== 'erledigt') out.push([roleOf(t) === 'wawi' ? 'Neue Aufgabe von der Warenwirtschaft' : 'Neue Aufgabe vom Chef-Büro', info, { view: 'tasks', filter: 'offen' }, tref(t), 'newTask']); return; }
+    if (o.s !== 'erledigt' && t.status === 'erledigt') { out.push(['Aufgabe erledigt ✓', t.title + (t.doneBy ? '\nvon ' + t.doneBy : '') + (t.doneNote ? '\n„' + t.doneNote + '“' : ''), { view: 'tasks', filter: 'erledigt' }, null, 'doneTask']); return; }
+    if (o.s === 'erledigt' && t.status !== 'erledigt') { out.push(['Aufgabe wieder geöffnet', info, { view: 'tasks', filter: 'offen' }, tref(t), 'chgTask']); return; }
+    if (o.u !== (t.updatedAt || 0) && t.status !== 'erledigt') out.push(['Aufgabe geändert' + (t.lastEditBy ? ' (' + t.lastEditBy + ')' : ''), info, { view: 'tasks', filter: 'offen' }, tref(t), 'chgTask']);
   });
-  Object.entries(s.tk).forEach(([id, o]) => { if (o.s !== 'erledigt' && !d.tasks.some(t => t.id === id)) out.push(['Aufgabe gelöscht', o.t || '', { view: 'tasks' }]); });
+  Object.entries(s.tk).forEach(([id, o]) => { if (o.s !== 'erledigt' && !d.tasks.some(t => t.id === id)) out.push(['Aufgabe gelöscht', o.t || '', { view: 'tasks' }, null, 'chgTask']); });
   takeSnapshot(d);
-  if (out.length > 6) { notify(out.length + ' Änderungen', 'Seit dem letzten Öffnen gab es ' + out.length + ' Änderungen. Details unter der Glocke 🔔.', 'chg', null); out.forEach(x => notes.push({ id: uid(), ts: Date.now(), title: x[0], text: x[1], kind: 'chg', target: x[2], read: !(x[3] && x[3].ref), ref: x[3] ? x[3].ref : undefined })); saveNotes(); }
-  else out.forEach(x => notify(x[0], x[1], 'chg', x[2], false, x[3] || undefined));
+  const show = out.filter(x => wants(x[4]));   // was dieser PC gemeldet haben möchte
+  if (show.length > 6) { notify(show.length + ' Änderungen', 'Seit dem letzten Öffnen gab es ' + show.length + ' Änderungen. Details unter der Glocke 🔔.', 'chg', null); show.forEach(x => notes.push({ id: uid(), ts: Date.now(), title: x[0], text: x[1], kind: 'chg', target: x[2], read: !(x[3] && x[3].ref), ref: x[3] ? x[3].ref : undefined })); saveNotes(); }
+  else show.forEach(x => notify(x[0], x[1], 'chg', x[2], false, x[3] || undefined));
 }
 
 /* Erinnerungen an anstehende Termine */
@@ -1184,7 +1662,7 @@ function checkReminders(){
   if (!role) return;
   const now = Date.now(); let fired = {}; try { fired = JSON.parse(lsGet('fired') || '{}'); } catch(e){}
   const t0 = dnum(today()); let changed = false;
-  for (let i = 0; i <= 7; i++) {
+  if (wants('remEv')) for (let i = 0; i <= 7; i++) {
     const iso = isoFromDnum(t0 + i);
     for (const e of data.events) {
       if (e.remind == null || e.remind < 0 || !occursOn(e, iso) || evDone(e, iso)) continue;
@@ -1200,8 +1678,8 @@ function checkReminders(){
         { snd: e.prio === 'hoch' ? toneFor('tonWichtig') : toneFor('tonTermin'), ref: { type: 'ev', id: e.id, day: iso, clear: true } });
     }
   }
-  // Aufgaben: Erinnerung an der Warenwirtschaft, überfällige jeden Morgen erneut
-  if (role === 'wawi') for (const t of data.tasks) {
+  // Aufgaben: Erinnerung (Voreinstellung: nur an der Warenwirtschaft), überfällige jeden Morgen erneut
+  if (wants('remTask')) for (const t of data.tasks) {
     const rem = taskRem(t);
     if (t.status === 'erledigt' || !t.due || rem < 0) continue;
     const snd = t.prio === 'hoch' ? toneFor('tonWichtig') : toneFor('tonAufgabe'), ref = { type: 'task', id: t.id, clear: true };
@@ -1243,12 +1721,12 @@ setInterval(() => { if (!document.getElementById('dlg').open) reload(false); }, 
 setInterval(() => { if (connected && role) checkReminders(); }, 20000);
 /* Erinnerungen klingeln jede Minute erneut, bis sie mit „OK“ bestätigt sind */
 function ringAgain(){
-  const max = repeatMax(); if (!max || !role) return;
+  const max = repeatMax(); if (!max || !role || paused()) return;
   const now = Date.now(); let any = null;
   notes.forEach(n => {
     if (n.read || n.kind !== 'rem' || (n.rings || 0) >= max) return;
     if (now - n.ts >= ((n.rings || 0) + 1) * 60000) { n.rings = (n.rings || 0) + 1; if (!any) any = n;
-      if (!document.querySelector(`.toast[data-id="${n.id}"]`)) showToast(n); }
+      if (isOn('chPopup') && !document.querySelector(`.toast[data-id="${n.id}"]`)) showToast(n); }
   });
   if (any) { playSound('rem', any.snd); saveNotes(); }
 }
@@ -1266,7 +1744,7 @@ async function checkUpdate(){
     const v = (await r.json()).version;
     if (v && v !== APP_VERSION) {
       updatePending = true;
-      notify('Neue Programmversion ' + v, 'Das Programm wird in 30 Sekunden automatisch neu geladen. Ihre Aufgaben und Termine bleiben erhalten.', 'chg', null, true);
+      notify('Neue Programmversion ' + v, 'Das Programm wird in 30 Sekunden automatisch neu geladen. Ihre Aufgaben und Termine bleiben erhalten.', 'chg', null, true, { force: true });
       setTimeout(doUpdate, 30000);
     }
   } catch(e){}
