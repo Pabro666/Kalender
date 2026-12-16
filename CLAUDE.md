@@ -8,7 +8,7 @@ Claude Code liest diese Datei bei jedem Start. Hier steht alles, was man zum Wei
 - Gearbeitet wird an Windows-PCs mit Microsoft Edge. Im Explorer gibt es **kein „Dieser PC“**: Laufwerk X: immer über die Adresszeile ansteuern lassen (`X:\Kalender Büro Wawi`).
 
 ## Ziel
-Mehrere PCs (Chef-Büro, Warenwirtschaft, bei Bedarf weitere) teilen sich einen Kalender und eine Aufgabenliste:
+Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kalender und eine Aufgabenliste:
 - Der Chef legt Aufgaben an, die Warenwirtschaft erledigt sie und hakt sie ab. Der Chef sieht, wer was wann erledigt hat.
 - Es gibt einen gemeinsamen Kalender. Der Outlook-Kalender des Chefs darf dabei **nicht** verändert werden.
 - Benachrichtigungen kommen mit lautem Ton, als Windows-Meldung und mit roter Zahl.
@@ -51,7 +51,7 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, bei Bedarf weitere) teilen sich einen 
   - Geänderte Einträge bekommen `updatedByPc` (eine zufällige PC-Kennung in localStorage).
   - Ist die JSON-Datei kaputt, wird sie **nie** überschrieben.
 - **Aktualisierung:** Abfrage alle 10 s über `lastModified`. Erinnerungen werden alle 20 s geprüft.
-- **Rollen:** pro PC in localStorage, entweder `chef` oder `wawi`. Das Chef-Büro ist optional mit einer PIN geschützt (SHA-256 in der Datendatei). Die PIN ist nur ein Komfortschutz und keine echte Sicherheit.
+- **Rollen (Arbeitsplätze):** pro PC in localStorage: `chef`, `wawi`, `hv` oder `backoffice` (`ROLES`). `hv` und `backoffice` verhalten sich wie `wawi`; im Code heißt das `worker()` (= nicht Chef). Das Chef-Büro ist optional mit einer PIN geschützt (SHA-256 in der Datendatei). Die PIN ist nur ein Komfortschutz und keine echte Sicherheit.
 - **Aufgaben:**
   - Felder: Titel, Beschreibung, fällig, Priorität (normal/hoch).
   - Zustände „gesehen“ (`seenAt`, setzt der WaWi-PC) und „erledigt“ (`doneBy`, `doneAt`, `doneNote`).
@@ -107,7 +107,21 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, bei Bedarf weitere) teilen sich einen 
   - 7 Töne (`TONES`: aufsteigend, dingdong, glocke, marimba, harfe, zweiklang, signal), alle ≤ 1,6 s, Tiefpass gegen Schärfe. Slots `tonTermin`, `tonAufgabe`, `tonWichtig`, `tonHinweis`, jeweils auch `aus`. Lautstärken leise/normal/laut/sehrlaut. Unbekannte (alte) Tonnamen fallen auf die Voreinstellung zurück.
   - Kalender: Feiertage NRW (`holidaysOf`, Ostern per Gauß) plus Rosenmontag/Heiligabend/Silvester (`spec`), Kalenderwochen (`isoWeek`). Vorschläge für neue Einträge `defEvRem`, `defColor`, `defTaskRem`. Schriftgröße `zoom`. Startansicht `startView`/`calStart`. Name des PCs `pcName` (`myName()` für createdBy/lastEditBy).
   - Einmaliger Dialog `welcome()` (localStorage `welcome6`): neuer PC „Willkommen!“, sonst „Neu in Version 6“. Tests schließen ihn mit „Schließen“.
-- **Mehrere PCs:** Jeder PC wählt einmal seine Rolle (`chef` oder `wawi`). Mehrere PCs dürfen dieselbe Rolle haben. Änderungen werden über die zufällige PC-Kennung (`updatedByPc`) dem anderen PC zugeordnet. Getestet ist das mit drei PCs.
+- **Version 7 – KW, Wichtig, HV/Backoffice, Ziel-Arbeitsplatz, Arbeitsbereiche:**
+  - Kalenderwochen: `#kwLbl` in der Kopfzeile, KW-Spalte im Monat (`.kwcell`, abschaltbar mit `kw`), KW-Überschriften in der Liste (`.agkw`), KW in der Tagesansicht und bei Fälligkeiten.
+  - „Wichtig“ automatisch: `isHigh(x)` statt `prio === 'hoch'` überall. Steht „wichtig“ (nicht „unwichtig“) in Titel/Beschreibung/Notiz, gilt der Eintrag als wichtig; beim Speichern wird `prio: 'hoch'` gesetzt, beim Tippen springt die Auswahl um (`liveWichtig`). Abschaltbar für alle PCs: `data.settings.autoWichtigOff`.
+  - Ziel-Arbeitsplatz: optionales Feld `for: ['wawi', …]` an Aufgaben, Terminen und Serien (leer/fehlend = alle). `forMe(x)`, `forPicker`/`readFor`/`resetFor`. Nicht für diesen PC: ausgegraut (`.notme`), keine Meldung, keine Erinnerung, zählt nicht in der roten Zahl, wird nicht „gesehen“. Das Chef-Büro sieht in der Aufgabenübersicht alle Aufgaben normal (Abzeichen „für …“) und bekommt Aufgaben-Meldungen für andere Arbeitsplätze, solange `allTasks` an ist (Voreinstellung Chef an, sonst aus).
+  - Meldungs-Art `areas` (Arbeitsbereiche, Voreinstellung Chef aus, sonst an).
+  - **Arbeitsbereiche** (eigener Reiter, `view = 'areas'`, Name änderbar über `data.settings.areasName`): `data.areas = { items, done, people, groups, rot, rotCycle, hour, notes }`.
+    - `items`: `{id, title, short, desc, freq: daily|wdays|weekly|half|monthly|quarter|need, days, day, win, mins, no, assign: group|person|plan|none, group, person, plan: {odd|even: [[vormittags, nachmittags] × Mo–Fr]}, off, order}`.
+    - Zeiträume `arPeriod` (Schlüssel `D…`, `W<Jahr>-<KW>`, `H<JJJJ-MM>-1/2` mit 1.–14./ab 15., `M…`, `Q…`, `N`). Ein Zeitraum beginnt um `hour` Uhr (Voreinstellung 8, `arRef`). Zeitfenster im Monat `win` (w1, w12, w2, w3, w34, w4, last, end) → Zustände `now`/`later`/`late`/`done` (`arState`).
+    - Abhaken: `done['<id>|<Schlüssel>'] = {by (Kürzel), at, pc, ahead?}`; im Voraus für die nächsten 4 Zeiträume (`arAhead`). Einträge älter als 400 Tage werden entfernt.
+    - Zuständig (`arWho`): Gruppe → `rot[Gruppe][Monat 0–11]` (Rhythmus 3 = wie die Excel-Tabelle, 12 = jeder Monat einzeln), feste Person, oder Tagesplan nach geradem/ungeradem Monat.
+    - Einrichten nur im Chef-Büro: ⚙️ → 🧹 (`secAreas`). Import/Export als JSON mit `type: 'luisen-arbeitsbereiche'` (`arImportData`, `arClean` säubert alles). Vor dem Import Sicherungskopie `…-vor-import.json`.
+    - **Die echten Arbeitsbereiche (Anleitungen, Mitarbeiternamen) gehören NICHT in dieses öffentliche Repository.** Sie liegen nur auf X: (in der Datendatei) bzw. als private Import-Datei beim Nutzer.
+  - Wiederherstellen einer Sicherung übernimmt auch `areas` (falls in der Sicherung vorhanden).
+  - Begrüßung `welcome7` („Neu in Version 7“).
+- **Mehrere PCs:** Jeder PC wählt einmal seine Rolle (`chef`, `wawi`, `hv`, `backoffice`). Mehrere PCs dürfen dieselbe Rolle haben. Änderungen werden über die zufällige PC-Kennung (`updatedByPc`) dem anderen PC zugeordnet. Getestet ist das mit drei PCs.
 - **Automatische Updates:** `APP_VERSION`, `checkUpdate()` und `doUpdate()`. Bei `file://` (Notfall-Kopie auf X:) ist das abgeschaltet.
 
 ## Testen
@@ -118,6 +132,7 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, bei Bedarf weitere) teilen sich einen 
   - `test_benachrichtigungen.py`: Ton, Wiederholen, Windows-Meldungen, rote Zahl und App-Modus.
   - `test_updates_drei_pcs.py`: drei PCs, automatisches Update (ändert `version.json` kurz und stellt sie wieder her) und Start ohne Internet.
   - `test_version5.py`: Termine abhaken, Aufgaben der Warenwirtschaft, Aufgaben-Erinnerungen, Töne.
+  - `test_version7.py`: KW, „Wichtig“ automatisch, HV, Ziel-Arbeitsplatz, Arbeitsbereiche (Zeiträume, Abhaken, im Voraus, Zuteilung, Tagesplan, Import). Benutzt nur erfundene Namen.
   - `test_version6.py`: Einstellungen-Seite, Stumm, Meldungs-Arten und -Wege, PIN, Speichern/Sicherungen/Wiederherstellen, Feiertage, KW (dauert gut 1 Minute wegen der Auto-Sperre).
   - Alle Tests bestätigen das Schließen-Nachfragefenster automatisch (`pg.on('dialog', …)`).
 - Mehrere PCs simulieren die Tests über verschiedene Origins: `localhost`, `127.0.0.1` und `pc3.localhost`.
@@ -130,8 +145,9 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, bei Bedarf weitere) teilen sich einen 
 
 ## Stand beim Nutzer
 - Das GitHub-Repository ist `Pabro666/Kalender`, die Adresse des Programms lautet **https://pabro666.github.io/Kalender/**. GitHub Pages muss der Nutzer selbst einschalten (Settings → Pages); über die API geht das aus der Cloud-Sitzung nicht.
-- Ordner `X:\Kalender Büro Wawi` mit den Daten. Die beiden PCs Chef-Büro und Warenwirtschaft sind eingerichtet.
-- Vorher lief die Datei direkt von X: aus (`Aufgaben und Kalender.html`, Version 4). Sie bleibt dort als **Notfall-Kopie ohne Internet** liegen.
+- Ordner `X:\Kalender Büro Wawi` mit den Daten. Die beiden PCs Chef-Büro und Warenwirtschaft sind eingerichtet. HV und Backoffice gibt es ab Version 7 als Auswahl.
+- Die Arbeitsbereiche hat der Nutzer als Word-/Excel-Datei geliefert; daraus wurde eine private `Arbeitsbereiche-Import.json` erzeugt (Zuteilung aus Excel „Tabelle3“). Offene Frage an den Nutzer: Im Tagesplan der Excel steht noch ein altes Kürzel („K“); die Zuordnung soll der Nutzer prüfen.
+- Vorher lief die Datei direkt von X: aus (`Aufgaben und Kalender.html`). Sie bleibt dort als **Notfall-Kopie ohne Internet** liegen; mit Version 7 wurde dem Nutzer eine aktuelle Kopie geliefert.
 - Die Desktop-Verknüpfungen hatten das Symbol `Kalender-Luisen-Apotheke.ico`, lokal auf dem Desktop gespeichert. Nach der Umstellung wird die Verknüpfung der installierten Edge-App benutzt.
 
 ## Offene Punkte / Ideen
