@@ -88,6 +88,15 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, bei Bedarf weitere) teilen sich einen 
   - Die Wiederholungs-Bausteine sind gemeinsam: `recSelectHtml`, `recBoxHtml`, `readRec`, `initEventForm`. Das Datumsfeld heißt in beiden Formularen `evDate`.
   - Eine ältere Programmversion (2) behält `taskSeries` beim Speichern bei, erzeugt aber selbst nichts.
 
+- **Version 5 – Abhaken, Aufgaben der Warenwirtschaft, Töne:**
+  - Termine abhaken: pro Tag in `e.done[JJJJ-MM-TT] = {by, at}` (bei Serien nur dieser eine Tag). Abgehakte Termine erinnern nicht mehr, Meldungen dazu verschwinden auf allen PCs (`syncNotes`). Einträge älter als 400 Tage werden entfernt.
+  - Aufgaben haben zusätzlich `dueTime` (Uhrzeit, optional), `remind` (−1 aus, 0 am Fälligkeitstag 8 Uhr bzw. zur Uhrzeit, sonst Minuten vorher), `createdByRole` (`chef`/`wawi`), `lastEditBy`, `lastEditAt`. Fehlt `remind`, gilt 0.
+  - Aufgaben-Erinnerungen gibt es nur an WaWi-PCs; überfällige Aufgaben erinnern jeden Morgen ab 8 Uhr erneut.
+  - Die Warenwirtschaft kann eigene Aufgaben anlegen (`#wNew`), bearbeiten, löschen und wieder öffnen (`canEdit`). Chef-Aufgaben kann sie nur abhaken. Das Chef-Büro wird über neue/geänderte WaWi-Aufgaben benachrichtigt.
+  - Meldungen zu offenen Aufgaben bleiben am WaWi-PC stehen („Später“ vertagt nur) und verschwinden erst, wenn die Aufgabe erledigt ist (`stickyOpen`, `ref.clear`).
+  - 5 Töne (`TONES`: gong, glocke, ping, wecker, melodie), wählbar pro PC für Termine, Aufgaben und Wichtiges (`TONE_SLOTS`, localStorage).
+  - Rückfrage beim Schließen (`beforeunload`, abschaltbar über `closeAsk`), weil ein geschlossenes Programm nicht erinnern kann. Erinnerungen bei geschlossener App sind ohne Server nicht möglich.
+  - Beim automatischen Neuzeichnen bleiben getippte Eingaben und geöffnete Bereiche erhalten.
 - **Mehrere PCs:** Jeder PC wählt einmal seine Rolle (`chef` oder `wawi`). Mehrere PCs dürfen dieselbe Rolle haben. Änderungen werden über die zufällige PC-Kennung (`updatedByPc`) dem anderen PC zugeordnet. Getestet ist das mit drei PCs.
 - **Automatische Updates:** `APP_VERSION`, `checkUpdate()` und `doUpdate()`. Bei `file://` (Notfall-Kopie auf X:) ist das abgeschaltet.
 
@@ -98,6 +107,8 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, bei Bedarf weitere) teilen sich einen 
   - `test_wiederkehrende_aufgaben.py`: wiederkehrende Aufgaben.
   - `test_benachrichtigungen.py`: Ton, Wiederholen, Windows-Meldungen, rote Zahl und App-Modus.
   - `test_updates_drei_pcs.py`: drei PCs, automatisches Update (ändert `version.json` kurz und stellt sie wieder her) und Start ohne Internet.
+  - `test_version5.py`: Termine abhaken, Aufgaben der Warenwirtschaft, Aufgaben-Erinnerungen, Töne.
+  - Alle Tests bestätigen das Schließen-Nachfragefenster automatisch (`pg.on('dialog', …)`).
 - Mehrere PCs simulieren die Tests über verschiedene Origins: `localhost`, `127.0.0.1` und `pc3.localhost`.
 - Voraussetzungen: `pip install playwright`. In der Claude-Code-Cloud: `CHROME=/opt/pw-browsers/chromium` setzen, sonst vorher `playwright install chromium`.
 - Ein Beispiel für alle Tests:

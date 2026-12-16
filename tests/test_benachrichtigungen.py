@@ -28,7 +28,7 @@ async def open_pc(b, origin, roleName, errs, notif):
     c = await b.new_context(viewport={'width': 1300, 'height': 900}, locale='de-DE', timezone_id='Europe/Berlin')
     if notif: await c.grant_permissions(['notifications'], origin=origin)
     await c.add_init_script(SPY)
-    pg = await c.new_page(); pg.on('pageerror', lambda e: errs.append(origin + ': ' + str(e)))
+    pg = await c.new_page(); pg.on('dialog', lambda d: asyncio.ensure_future(d.accept())); pg.on('pageerror', lambda e: errs.append(origin + ': ' + str(e)))
     await pg.goto(origin + '/index.html'); await pg.wait_for_timeout(300)
     await pg.evaluate(FAKE)
     await pg.evaluate("(async()=>{dirHandle=window.__fake; await afterConnect();})()"); await pg.wait_for_timeout(300)
@@ -74,7 +74,7 @@ async def main():
         check(len(n) == 2 and all(x['requireInteraction'] for x in n), "Neue Aufgaben: 2 Windows-Meldungen, bleiben stehen bis Klick")
         check((await wawi.title()).startswith('(2)'), f"WaWi Tab-Titel zeigt 2: {await wawi.title()}")
         check(await wawi.evaluate("attentionCount()") == 2, "Rote Zahl WaWi = 2 offene Aufgaben (Meldungen nicht doppelt gezählt)")
-        check(await wawi.evaluate("window.__plays") == ['chg', 'chg'], "Ton bei neuen Aufgaben")
+        check(await wawi.evaluate("window.__plays") == ['rem', 'rem'], "Neue Aufgaben spielen den Aufgaben-Ton")
 
         # Chef trägt Termin mit Erinnerung ein -> WaWi: +1 Termin-Meldung, +1 Erinnerung
         tm = await chef.evaluate("(()=>{const d=new Date(Date.now()+10*60000);return pad(d.getHours())+':'+pad(d.getMinutes())})()")

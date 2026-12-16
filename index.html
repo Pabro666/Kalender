@@ -86,6 +86,19 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .b-rep{background:var(--gold-l);color:#6b4f17}
   .series{border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;gap:12px;align-items:flex-start}
   .series .body{flex:1}
+  .b-wawi{background:#e0f2fe;color:#075985}
+  .evdone{font-size:14px;margin:0 0 6px;cursor:pointer;user-select:none}
+  .evdone input{width:18px;height:18px}
+  .ev.done{opacity:.62}
+  .ev.done .t{text-decoration:line-through}
+  .chip.done{opacity:.55;text-decoration:line-through}
+  details.card>summary{cursor:pointer;list-style:none}
+  details.card>summary::-webkit-details-marker{display:none}
+  details.card>summary h2{display:inline;margin:0}
+  details.card[open]>summary{margin-bottom:12px}
+  .tonerow{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .tonerow label{flex:1;margin:0;color:var(--text)}
+  .tonerow select{width:auto}
   .ev{border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin-bottom:8px}
   .ev .t{font-weight:600}
   .ev .time{font-size:13px;color:var(--muted)}
@@ -177,7 +190,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '4.1';
+const APP_VERSION = '5.0';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -378,7 +391,11 @@ function openSettings(){
       <div><label>Lautstärke</label><select id="sVol">${Object.entries(VOLUMES).map(([k, v]) => `<option value="${k}" ${volKey() === k ? 'selected' : ''}>${v[1]}</option>`).join('')}</select></div>
       <div><label>Erinnerung wiederholen</label><select id="sRep">${REPEATS.map(([v, l]) => `<option value="${v}" ${repeatMax() === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     </div>
-    <p style="font-size:13px;color:var(--muted);margin:6px 0 0">Wiederholen: Der Erinnerungston klingelt jede Minute erneut, bis jemand auf „OK“ klickt.<br>Bitte zusätzlich die Lautstärke von Windows (Lautsprecher-Symbol unten rechts) hoch genug stellen.</p>
+    <p style="font-size:13px;color:var(--muted);margin:6px 0 0">Wiederholen: Der Erinnerungston klingelt jede Minute erneut, bis jemand auf „OK“ klickt bzw. die Aufgabe erledigt ist.<br>Bitte zusätzlich die Lautstärke von Windows (Lautsprecher-Symbol unten rechts) hoch genug stellen.</p>
+    <h3 style="margin:16px 0 0">Töne auswählen</h3>
+    ${TONE_SLOTS.map(([k, l]) => `<div class="tonerow"><label>${l}</label><select id="s_${k}">${Object.entries(TONES).map(([v, n]) => `<option value="${v}" ${toneFor(k) === v ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="btn ghost small" onclick="unlockAudio();playSound('rem',document.getElementById('s_${k}').value)">▶ Anhören</button></div>`).join('')}
+    <p style="font-size:13px;color:var(--muted);margin:6px 0 0">„Wichtig“ gilt für Termine und Aufgaben, die mit ❗ Wichtig markiert sind.</p>
+    <label class="chk" style="margin-top:12px"><input type="checkbox" id="sClose" ${lsGet('closeAsk') !== 'aus' ? 'checked' : ''}> Beim Schließen des Programms nachfragen (geschlossen kann es nicht erinnern)</label>
     <p><button class="btn ghost small" onclick="testNotify()">🔊 Test-Benachrichtigung</button></p>
     ${installEvt ? '<h3 style="margin-top:20px">Als eigenes Programm</h3><p style="font-size:14px;margin-top:0">Installiert das Programm als Edge-App: eigenes Fenster, eigenes Symbol, rote Zahl in der Taskleiste.</p><p><button class="btn gold small" onclick="installApp()">Als App installieren</button></p>' : ''}
     ${pinPart}
@@ -388,6 +405,8 @@ function openSettings(){
       ['Speichern', 'gold', async () => {
         lsSet('sound', document.getElementById('sSound').checked ? 'an' : 'aus');
         lsSet('vol', document.getElementById('sVol').value); lsSet('rep', document.getElementById('sRep').value);
+        TONE_SLOTS.forEach(([k]) => lsSet(k, document.getElementById('s_' + k).value));
+        lsSet('closeAsk', document.getElementById('sClose').checked ? 'an' : 'aus');
         const pe = document.getElementById('sPin');
         if (pe) { const p = pe.value.trim();
           if (p && p.length < 4) return alert('Bitte mindestens 4 Ziffern.');
@@ -412,9 +431,42 @@ function render(){
   const open = data.tasks.filter(t => t.status !== 'erledigt').length;
   document.getElementById('cntOpen').textContent = open || '';
   document.getElementById('cntOpen').style.display = open ? '' : 'none';
-  updateBadges();
+  syncNotes(); updateBadges();
+  // Was gerade eingetippt wird, bleibt beim automatischen Neuzeichnen erhalten
+  const keep = {}, act = document.activeElement && app().contains(document.activeElement) ? document.activeElement.id : '';
+  app().querySelectorAll('input[id],textarea[id],select[id]').forEach(el => { if (el.type !== 'checkbox') keep[el.id] = el.value; });
+  const opened = [...app().querySelectorAll('details[id]')].filter(d => d.open).map(d => d.id);
   if (view === 'tasks') role === 'chef' ? renderChef() : renderWawi();
   else renderCal();
+  Object.entries(keep).forEach(([id, v]) => { const el = document.getElementById(id); if (el && app().contains(el)) el.value = v; });
+  opened.forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
+  if (act) document.getElementById(act)?.focus();
+}
+function roleOf(t){ return t.createdByRole || (t.createdBy === ROLES.wawi ? 'wawi' : 'chef'); }
+function canEdit(t){ return role === 'chef' || roleOf(t) === 'wawi'; }
+const TASK_REM = [[-1, 'Keine Erinnerung'], [0, 'Am Fälligkeitstag (8 Uhr bzw. zur Uhrzeit)'], [15, '15 Minuten vorher'], [30, '30 Minuten vorher'], [60, '1 Stunde vorher'], [120, '2 Stunden vorher'], [1440, '1 Tag vorher']];
+function taskRem(t){ return t.remind == null ? 0 : +t.remind; }
+function taskRemText(t){ const r = TASK_REM.find(x => x[0] === taskRem(t)); return !t.due || taskRem(t) < 0 || !r ? '' : taskRem(t) === 0 ? (t.dueTime ? 'zur Uhrzeit' : 'am Fälligkeitstag um 8 Uhr') : r[1]; }
+function dueText(t){ return fmtDate(t.due) + (t.dueTime ? ', ' + t.dueTime + ' Uhr' : ''); }
+/* Eingabefelder einer Aufgabe (p = Kürzel: n = neu, e = bearbeiten, w = Warenwirtschaft neu) */
+function taskFields(p, t){
+  t = t || {};
+  const rem = t.remind == null ? 0 : +t.remind;
+  return `<div class="grid g3">
+      <div><label>Aufgabe *</label><input id="${p}Title" value="${esc(t.title || '')}" placeholder="z. B. Retouren an Großhandel vorbereiten" ${p !== 'e' ? `onkeydown="if(event.key==='Enter')addTask('${p}')"` : ''}></div>
+      <div><label>Fällig am</label><input id="${p}Due" type="date" value="${esc(t.due || '')}"></div>
+      <div><label>Uhrzeit (optional)</label><input id="${p}Time" type="time" value="${esc(t.dueTime || '')}"></div>
+    </div>
+    <div class="grid g2" style="margin-top:10px">
+      <div><label>Wichtigkeit</label><select id="${p}Prio"><option value="normal">Normal</option><option value="hoch" ${t.prio === 'hoch' ? 'selected' : ''}>❗ Wichtig</option></select></div>
+      <div><label>Erinnerung (nur mit Fälligkeitsdatum)</label><select id="${p}Rem">${TASK_REM.map(([v, l]) => `<option value="${v}" ${v === rem ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    </div>
+    <div style="margin-top:10px"><label>Beschreibung (optional)</label><textarea id="${p}Desc">${esc(t.desc || '')}</textarea></div>`;
+}
+function readTaskFields(p){
+  const $ = id => document.getElementById(p + id);
+  const title = $('Title').value.trim(); if (!title) { $('Title').focus(); return null; }
+  return { title, due: $('Due').value, dueTime: $('Due').value ? $('Time').value : '', prio: $('Prio').value, remind: +$('Rem').value, desc: $('Desc').value.trim() };
 }
 function isOverdue(t){ return t.status !== 'erledigt' && t.due && t.due < today(); }
 function sortOpen(a, b){
@@ -429,11 +481,14 @@ function taskCard(t, forChef){
   if (t.prio === 'hoch') badges += '<span class="badge b-hoch">Wichtig</span>';
   if (t.seriesId) badges += '<span class="badge b-rep">🔁 Wiederkehrend</span>';
   if (over) badges += '<span class="badge b-over">Überfällig</span>';
-  if (forChef && !done) badges += t.seenAt ? '<span class="badge b-seen">Gesehen</span>' : '<span class="badge b-new">Noch nicht gesehen</span>';
+  if (roleOf(t) === 'wawi') badges += '<span class="badge b-wawi">von Warenwirtschaft</span>';
+  if (forChef && !done && roleOf(t) !== 'wawi') badges += t.seenAt ? '<span class="badge b-seen">Gesehen</span>' : '<span class="badge b-new">Noch nicht gesehen</span>';
   if (done) badges += '<span class="badge b-done">Erledigt</span>';
   const meta = [];
-  if (t.due) meta.push('Fällig: <b>' + fmtDate(t.due) + '</b>');
-  meta.push((t.seriesId ? 'Erzeugt: ' : 'Angelegt: ') + fmtDT(t.createdAt));
+  if (t.due) meta.push('Fällig: <b>' + dueText(t) + '</b>');
+  if (!done && taskRemText(t)) meta.push('⏰ ' + taskRemText(t));
+  meta.push((t.seriesId ? 'Erzeugt: ' : 'Angelegt' + (t.createdBy ? ' von ' + esc(t.createdBy) : '') + ': ') + fmtDT(t.createdAt));
+  if (t.lastEditBy && t.lastEditAt) meta.push('Geändert von ' + esc(t.lastEditBy) + ': ' + fmtDT(t.lastEditAt));
   if (forChef && t.seenAt && !done) meta.push('Gesehen: ' + fmtDT(t.seenAt));
   const doneBox = done ? `<div class="donebox">✓ Erledigt am ${fmtDT(t.doneAt)}${t.doneBy ? ' von <b>' + esc(t.doneBy) + '</b>' : ''}${t.doneNote ? '<br>Bemerkung: ' + esc(t.doneNote) : ''}</div>` : '';
   let actions = '';
@@ -441,8 +496,11 @@ function taskCard(t, forChef){
     actions = done
       ? `<button class="btn ghost small" onclick="reopenTask('${t.id}')">Wieder öffnen</button><button class="btn danger small" onclick="deleteTask('${t.id}')">Löschen</button>`
       : `<button class="btn ghost small" onclick="editTask('${t.id}')">Bearbeiten</button><button class="btn danger small" onclick="deleteTask('${t.id}')">Löschen</button>`;
-  } else if (!done) {
-    actions = `<button class="btn green" onclick="markDone('${t.id}')">✓ Erledigt</button>`;
+  } else {
+    if (!done) actions = `<button class="btn green" onclick="markDone('${t.id}')">✓ Erledigt</button>`;
+    if (canEdit(t)) actions += done
+      ? `<button class="btn ghost small" onclick="reopenTask('${t.id}')">Wieder öffnen</button>`
+      : `<button class="btn ghost small" onclick="editTask('${t.id}')">Bearbeiten</button><button class="btn danger small" onclick="deleteTask('${t.id}')">Löschen</button>`;
   }
   return `<div class="task ${t.prio === 'hoch' ? 'hoch' : ''} ${done ? 'done' : ''} ${over ? 'overdue' : ''}">
     <div class="body"><div class="title">${esc(t.title)}${badges}</div>
@@ -457,13 +515,8 @@ function renderChef(){
   app().innerHTML = `
   <div class="card"><h2>Neue Aufgabe für die Warenwirtschaft</h2>
     <div class="hint">Bitte keine Patientennamen oder Gesundheitsdaten eintragen – z.&nbsp;B. „Bestellung Kunde 4711 prüfen“.</div>
-    <div class="grid g3">
-      <div><label>Aufgabe *</label><input id="nTitle" placeholder="z. B. Retouren an Großhandel vorbereiten" onkeydown="if(event.key==='Enter')addTask()"></div>
-      <div><label>Fällig am</label><input id="nDue" type="date"></div>
-      <div><label>Wichtigkeit</label><select id="nPrio"><option value="normal">Normal</option><option value="hoch">Wichtig</option></select></div>
-    </div>
-    <div style="margin-top:10px"><label>Beschreibung (optional)</label><textarea id="nDesc"></textarea></div>
-    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" onclick="addSeries()">🔁 Wiederkehrend anlegen …</button><button class="btn gold" onclick="addTask()">Aufgabe anlegen</button></div>
+    ${taskFields('n')}
+    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" onclick="addSeries()">🔁 Wiederkehrend anlegen …</button><button class="btn gold" onclick="addTask('n')">Aufgabe anlegen</button></div>
   </div>
   ${seriesCard()}
   <div class="card"><h2>Übersicht</h2>
@@ -480,6 +533,11 @@ function renderWawi(){
   const since = Date.now() - 7 * 864e5;
   const done = data.tasks.filter(t => t.status === 'erledigt' && t.doneAt > since).sort((a, b) => b.doneAt - a.doneAt);
   app().innerHTML = `
+  <details class="card" id="wNew"><summary><h2>➕ Eigene Aufgabe anlegen</h2></summary>
+    <div class="hint">Bitte keine Patientennamen oder Gesundheitsdaten eintragen. Das Chef-Büro sieht neue und geänderte Aufgaben.</div>
+    ${taskFields('w')}
+    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn gold" onclick="addTask('w')">Aufgabe anlegen</button></div>
+  </details>
   <div class="card"><h2>Offene Aufgaben (${open.length})</h2>
     ${open.length ? open.map(t => taskCard(t, false)).join('') : '<div class="empty">🎉 Alles erledigt – keine offenen Aufgaben.</div>'}
   </div>
@@ -492,33 +550,34 @@ function renderWawi(){
 }
 
 /* ---------- Aufgaben-Aktionen ---------- */
-function addTask(){
-  const title = document.getElementById('nTitle').value.trim();
-  if (!title) { document.getElementById('nTitle').focus(); return; }
-  const t = { id: uid(), title, desc: document.getElementById('nDesc').value.trim(), due: document.getElementById('nDue').value,
-    prio: document.getElementById('nPrio').value, status: 'offen', createdAt: Date.now(), createdBy: ROLES.chef, updatedAt: Date.now() };
+function addTask(p){
+  p = p || 'n';
+  const v = readTaskFields(p); if (!v) return;
+  const now = Date.now();
+  const t = { id: uid(), ...v, status: 'offen', createdAt: now, createdBy: ROLES[role], createdByRole: role, updatedAt: now };
+  if (role === 'wawi') t.seenAt = now; // selbst angelegt = gesehen
+  ['Title', 'Due', 'Time', 'Desc'].forEach(k => { const el = document.getElementById(p + k); if (el) el.value = ''; });
+  const pr = document.getElementById(p + 'Prio'); if (pr) pr.value = 'normal';
+  const rm = document.getElementById(p + 'Rem'); if (rm) rm.value = '0';
   chefFilter = 'offen';
   mutate(d => d.tasks.push(t));
 }
 function editTask(id){
   const t = data.tasks.find(x => x.id === id); if (!t) return;
-  dialog('Aufgabe bearbeiten', `
-    <label>Aufgabe *</label><input id="eTitle" value="${esc(t.title)}">
-    <div class="grid g2" style="margin-top:10px"><div><label>Fällig am</label><input id="eDue" type="date" value="${esc(t.due)}"></div>
-    <div><label>Wichtigkeit</label><select id="ePrio"><option value="normal">Normal</option><option value="hoch" ${t.prio==='hoch'?'selected':''}>Wichtig</option></select></div></div>
-    <div style="margin-top:10px"><label>Beschreibung</label><textarea id="eDesc">${esc(t.desc)}</textarea></div>`,
+  if (!canEdit(t)) return;
+  dialog('Aufgabe bearbeiten', taskFields('e', t),
     [['Abbrechen', 'ghost', closeDlg], ['Speichern', 'gold', () => {
-      const title = document.getElementById('eTitle').value.trim(); if (!title) return;
-      const v = { title, due: document.getElementById('eDue').value, prio: document.getElementById('ePrio').value, desc: document.getElementById('eDesc').value.trim() };
-      mutate(d => { const x = d.tasks.find(x => x.id === id); if (x) Object.assign(x, v, { updatedAt: Date.now() }); }); closeDlg();
+      const v = readTaskFields('e'); if (!v) return;
+      const now = Date.now();
+      mutate(d => { const x = d.tasks.find(x => x.id === id); if (x) Object.assign(x, v, { updatedAt: now, lastEditBy: ROLES[role], lastEditAt: now }); }); closeDlg();
     }]]);
 }
 function deleteTask(id){
-  const t = data.tasks.find(x => x.id === id); if (!t) return;
+  const t = data.tasks.find(x => x.id === id); if (!t || !canEdit(t)) return;
   dialog('Aufgabe löschen?', `<p>„<b>${esc(t.title)}</b>“ wird endgültig gelöscht.</p>`,
     [['Abbrechen', 'ghost', closeDlg], ['Löschen', 'danger', () => { mutate(d => { d.tasks = d.tasks.filter(x => x.id !== id); }); closeDlg(); }]]);
 }
-function reopenTask(id){ mutate(d => { const x = d.tasks.find(x => x.id === id); if (x) { x.status = 'offen'; delete x.doneAt; delete x.doneBy; delete x.doneNote; x.updatedAt = Date.now(); } }); }
+function reopenTask(id){ const now = Date.now(); mutate(d => { const x = d.tasks.find(x => x.id === id); if (x) { x.status = 'offen'; delete x.doneAt; delete x.doneBy; delete x.doneNote; x.updatedAt = now; x.lastEditBy = ROLES[role]; x.lastEditAt = now; } }); }
 function markDone(id){
   const t = data.tasks.find(x => x.id === id); if (!t) return;
   dialog('Aufgabe erledigt', `
@@ -547,7 +606,7 @@ function genSeries(d){
       const iso = isoFromDnum(x), id = s.id + '_' + iso;
       if (!occursOn(s, iso) || d.tasks.some(k => k.id === id)) continue;
       const k = { id, seriesId: s.id, title: s.title, desc: s.desc || '', due: iso, prio: s.prio || 'normal', status: 'offen',
-        createdAt: now, createdBy: ROLES.chef, updatedAt: now };
+        remind: 0, createdAt: now, createdBy: ROLES.chef, createdByRole: 'chef', updatedAt: now };
       d.tasks.push(k); created.push(k);
     }
     if (!s.genUntil || s.genUntil < today()) s.genUntil = today();
@@ -565,7 +624,8 @@ function ensureSeries(){
   mutate(d => { created = genSeries(d); }).then(() => {
     genBusy = false;
     // Am WaWi-PC selbst erzeugte Aufgaben trotzdem melden
-    if (role === 'wawi') created.forEach(k => notify('Neue Aufgabe (wiederkehrend)', k.title + '\nFällig: heute' + (k.prio === 'hoch' ? '\n❗ Wichtig' : ''), 'chg', { view: 'tasks' }));
+    if (role === 'wawi') created.forEach(k => notify('Neue Aufgabe (wiederkehrend)', k.title + '\nFällig: heute' + (k.prio === 'hoch' ? '\n❗ Wichtig' : ''), 'chg', { view: 'tasks' }, false,
+      { snd: k.prio === 'hoch' ? toneFor('tonWichtig') : toneFor('tonAufgabe'), ref: { type: 'task', id: k.id, clear: true } }));
   });
 }
 function seriesOn(iso){ return iso > today() ? (data.taskSeries || []).filter(s => occursOn(s, iso)) : []; }
@@ -720,14 +780,30 @@ function recText(e){
   return t;
 }
 function remText(e){ if (e.remind == null || e.remind < 0) return ''; const r = REMINDERS.find(x => x[0] === +e.remind); return r ? (e.remind === 0 ? (e.allDay ? 'Am Tag um 8 Uhr' : 'Zum Beginn') : r[1]) : ''; }
-function chipHtml(e){
-  const c = col(e);
-  return `<div class="chip" style="background:${c[1]};color:${c[0]};border-left:3px solid ${c[0]}">${e.prio === 'hoch' ? '❗' : ''}${hasRec(e) ? '🔁' : ''}${e.allDay ? '' : esc(e.start) + ' '}${esc(e.title)}</div>`;
+function evDone(e, iso){ return e.done && e.done[iso]; }
+function chipHtml(e, iso){
+  const c = col(e), dn = evDone(e, iso);
+  return `<div class="chip ${dn ? 'done' : ''}" style="background:${c[1]};color:${c[0]};border-left:3px solid ${c[0]}">${dn ? '✓' : ''}${e.prio === 'hoch' ? '❗' : ''}${hasRec(e) ? '🔁' : ''}${e.allDay ? '' : esc(e.start) + ' '}${esc(e.title)}</div>`;
+}
+/* Termin (an einem bestimmten Tag) als erledigt abhaken – keine weitere Erinnerung */
+function toggleEvDone(id, iso, on){
+  const who = lsGet('name') || ROLES[role], now = Date.now();
+  notes.forEach(n => { if (n.ref && n.ref.type === 'ev' && n.ref.id === id && n.ref.day === iso && on) { n.read = true; document.querySelector(`.toast[data-id="${n.id}"]`)?.remove(); } });
+  saveNotes();
+  mutate(d => {
+    const x = d.events.find(x => x.id === id); if (!x) return;
+    x.done ||= {};
+    if (on) x.done[iso] = { by: who, at: now }; else delete x.done[iso];
+    const cut = isoFromDnum(dnum(today()) - 400); Object.keys(x.done).forEach(k => { if (k < cut) delete x.done[k]; });
+  });
 }
 function eventCard(e, iso){
   const c = col(e);
   const info = [recText(e) && '🔁 ' + recText(e), remText(e) && '⏰ ' + remText(e)].filter(Boolean).join(' · ');
-  return `<div class="ev ${e.prio === 'hoch' ? 'wichtig' : ''}" style="border-left:5px solid ${c[0]}">
+  const dn = evDone(e, iso);
+  return `<div class="ev ${e.prio === 'hoch' ? 'wichtig' : ''} ${dn ? 'done' : ''}" style="border-left:5px solid ${c[0]}">
+    <label class="chk evdone"><input type="checkbox" ${dn ? 'checked' : ''} onchange="toggleEvDone('${e.id}','${iso}',this.checked)">
+      ${dn ? `<span>✓ Erledigt – ${esc(dn.by || '')}, ${fmtDT(dn.at)}</span>` : '<span>Abhaken (erledigt, keine Erinnerung mehr)</span>'}</label>
     <div class="time">${e.allDay ? 'Ganztägig' : esc(e.start) + (e.end ? ' – ' + esc(e.end) : '') + ' Uhr'}${e.prio === 'hoch' ? ' <span class="badge b-hoch">Wichtig</span>' : ''}</div>
     <div class="t">${esc(e.title)}</div>
     ${e.note ? `<div style="white-space:pre-wrap;font-size:14px;margin-top:4px">${esc(e.note)}</div>` : ''}
@@ -748,7 +824,7 @@ function renderCal(){
       const iso = isoFromDnum(dnum(today()) + i), evs = eventsOn(iso), tks = data.tasks.filter(t => t.due === iso && t.status !== 'erledigt'), srs = seriesOn(iso);
       if (!evs.length && !tks.length && !srs.length) continue;
       html += `<div class="agday">${WD[wdIdx(iso)]}, ${fmtDate(iso)}${i === 0 ? ' · Heute' : i === 1 ? ' · Morgen' : ''}</div>` + evs.map(e => eventCard(e, iso)).join('')
-        + tks.map(t => `<div class="ev" style="border-left:5px solid var(--gold)"><div class="t">☐ Aufgabe fällig: ${esc(t.title)}</div></div>`).join('')
+        + tks.map(t => `<div class="ev" style="border-left:5px solid var(--gold)"><div class="t">☐ Aufgabe fällig${t.dueTime ? ' um ' + t.dueTime + ' Uhr' : ''}: ${esc(t.title)}</div></div>`).join('')
         + srs.map(x => `<div class="ev" style="border-left:5px dashed var(--gold)"><div class="t">🔁 Aufgabe fällig: ${esc(x.title)}</div><div class="evinfo">${esc(recText(x))}</div></div>`).join('');
     }
     left = `<div class="card"><div class="cal-head"><h2>Die nächsten 30 Tage</h2>${modeBtns}</div>${html || '<div class="empty">Keine Termine in den nächsten 30 Tagen.</div>'}</div>`;
@@ -759,8 +835,8 @@ function renderCal(){
       const d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i), iso = isoDate(d);
       if (i >= 35 && d.getMonth() !== m) break;
       const evs = eventsOn(iso), tasks = data.tasks.filter(t => t.due === iso && t.status !== 'erledigt');
-      const chips = evs.slice(0, 3).map(chipHtml).join('') + (evs.length > 3 ? `<div class="chip">+${evs.length - 3} weitere</div>` : '')
-        + tasks.slice(0, 2).map(t => `<div class="chip tk">☐ ${esc(t.title)}</div>`).join('')
+      const chips = evs.slice(0, 3).map(e => chipHtml(e, iso)).join('') + (evs.length > 3 ? `<div class="chip">+${evs.length - 3} weitere</div>` : '')
+        + tasks.slice(0, 2).map(t => `<div class="chip tk">☐ ${t.dueTime ? esc(t.dueTime) + ' ' : ''}${esc(t.title)}</div>`).join('')
         + seriesOn(iso).slice(0, 2).map(x => `<div class="chip tk rep">🔁 ${esc(x.title)}</div>`).join('');
       cells += `<div class="day ${d.getMonth() !== m ? 'other' : ''} ${iso === today() ? 'today' : ''} ${iso === selDay ? 'sel' : ''}" onclick="selDay='${iso}';render()" ondblclick="addEvent('${iso}')"><div class="num">${d.getDate()}</div>${chips}</div>`;
     }
@@ -770,7 +846,7 @@ function renderCal(){
       <button class="btn ghost small" onclick="calMonth=firstOfMonth(new Date());selDay=today();render()">Heute</button>
       <button class="btn ghost small" onclick="calMonth=new Date(${y},${m + 1},1);render()">›</button></div>
       <div class="cal">${cells}</div>
-      <p style="font-size:13px;color:var(--muted);margin-bottom:0">Tag anklicken = Termine ansehen · Doppelklick = neuer Termin · 🔁 = wiederholt sich · ❗ = wichtig · <span class="chip tk" style="display:inline">☐ fällige Aufgabe</span> · <span class="chip tk rep" style="display:inline">🔁 kommende wiederkehrende Aufgabe</span></p></div>`;
+      <p style="font-size:13px;color:var(--muted);margin-bottom:0">Tag anklicken = Termine ansehen · Doppelklick = neuer Termin · 🔁 = wiederholt sich · ❗ = wichtig · ✓ = abgehakt · <span class="chip tk" style="display:inline">☐ fällige Aufgabe</span> · <span class="chip tk rep" style="display:inline">🔁 kommende wiederkehrende Aufgabe</span></p></div>`;
   }
   const evs = eventsOn(selDay), dueTasks = data.tasks.filter(t => t.due === selDay), dueSeries = seriesOn(selDay);
   app().innerHTML = `<div class="cal-wrap">${left}
@@ -926,33 +1002,46 @@ const VOLUMES = { normal: [0.45, 'Normal'], laut: [0.8, 'Laut'], sehrlaut: [1.6,
 const REPEATS = [[0, 'Nein, nur einmal'], [3, 'Ja, bis zu 3 Minuten'], [5, 'Ja, bis zu 5 Minuten'], [10, 'Ja, bis zu 10 Minuten']];
 function volKey(){ const v = lsGet('vol'); return VOLUMES[v] ? v : 'laut'; }
 function repeatMax(){ const v = lsGet('rep'); return v == null ? 5 : +v; }
-/* Gut hörbarer Gong: zwei Oszillatoren je Ton, durch einen Kompressor (so laut wie möglich ohne Verzerren) */
-function playSound(kind){
+/* Fünf Erinnerungstöne zur Auswahl (je PC einstellbar) + kurzer Hinweiston für Änderungen */
+const TONES = {
+  gong:    'Gong – Ding-Dong-Ding (3×)',
+  glocke:  'Glocke – ein Schlag',
+  ping:    'Ping – kurz und hell',
+  wecker:  'Wecker – eindringlich',
+  melodie: 'Melodie – aufsteigend (2×)'
+};
+const TONE_SLOTS = [['tonTermin', 'Ton für Termine', 'gong'], ['tonAufgabe', 'Ton für Aufgaben', 'melodie'], ['tonWichtig', 'Ton für ❗ Wichtiges', 'wecker']];
+function toneFor(slot){ const v = lsGet(slot); if (TONES[v]) return v; const d = TONE_SLOTS.find(x => x[0] === slot); return d ? d[2] : 'gong'; }
+/* Klang erzeugen: alles läuft durch einen Kompressor – so laut wie möglich, ohne zu verzerren */
+function playSound(kind, tone){
   if (lsGet('sound') === 'aus') return;
   const a = audio(); if (!a) return;
   if (a.state === 'suspended') { a.resume().catch(() => {}); document.getElementById('soundHint').style.display = 'block'; }
   try {
     const comp = a.createDynamicsCompressor();
     comp.threshold.value = -18; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.002; comp.release.value = 0.15;
-    const master = a.createGain(); master.gain.value = VOLUMES[volKey()][0];
+    const vk = document.getElementById('sVol')?.value || volKey();
+    const master = a.createGain(); master.gain.value = (VOLUMES[vk] || VOLUMES.laut)[0];
     master.connect(comp); comp.connect(a.destination);
-    // Erinnerung: 3 × "Ding-Dong-Ding" (ca. 3 Sek.), Änderung: kurzes Doppel-Signal
-    const seq = kind === 'rem'
-      ? [0, 1, 2].flatMap(r => [[1319, r * 1.05], [988, r * 1.05 + 0.22], [1319, r * 1.05 + 0.44]])
-      : [[988, 0], [1480, 0.2]];
-    const len = kind === 'rem' ? 0.42 : 0.3;
-    seq.forEach(([f, off]) => {
-      const t = a.currentTime + 0.05 + off;
-      [[f, 'triangle', 1], [f * 2, 'sine', 0.35]].forEach(([fr, type, lvl]) => {
-        const o = a.createOscillator(), g = a.createGain();
-        o.type = type; o.frequency.value = fr;
-        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(lvl, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-        o.connect(g); g.connect(master); o.start(t); o.stop(t + len + 0.02);
-      });
+    const T = a.currentTime + 0.05;
+    // Einzelton: f = Frequenz, at = Startzeit, len = Dauer, parts = [[Faktor, Wellenform, Pegel], …]
+    const tone1 = (f, at, len, parts) => parts.forEach(([k, type, lvl]) => {
+      const o = a.createOscillator(), g = a.createGain(), t = T + at;
+      o.type = type; o.frequency.value = f * k;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(lvl, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + len + 0.02);
     });
+    const bright = [[1, 'triangle', 1], [2, 'sine', 0.35]];
+    const name = kind === 'chg' ? 'hinweis' : (TONES[tone] ? tone : toneFor('tonTermin'));
+    if (name === 'hinweis') { tone1(988, 0, 0.3, bright); tone1(1480, 0.2, 0.3, bright); }
+    if (name === 'gong') [0, 1, 2].forEach(r => { tone1(1319, r * 1.05, 0.42, bright); tone1(988, r * 1.05 + 0.22, 0.42, bright); tone1(1319, r * 1.05 + 0.44, 0.42, bright); });
+    if (name === 'glocke') tone1(660, 0, 3.2, [[1, 'sine', 1], [2.0, 'sine', 0.55], [2.76, 'sine', 0.4], [5.4, 'sine', 0.25], [8.9, 'sine', 0.12]]);
+    if (name === 'ping') tone1(1760, 0, 0.7, [[1, 'sine', 1], [2, 'sine', 0.3], [3, 'sine', 0.12]]);
+    if (name === 'wecker') [0, 1, 2, 3].forEach(r => [0, 1, 2, 3].forEach(i => tone1(1760, r * 0.75 + i * 0.12, 0.09, [[1, 'square', 0.55], [0.5, 'square', 0.25]])));
+    if (name === 'melodie') [0, 1.2].forEach(r => [1047, 1319, 1568, 2093].forEach((f, i) => tone1(f, r + i * 0.18, i === 3 ? 0.7 : 0.3, bright)));
   } catch(e){ console.error(e); }
 }
-function testNotify(){ unlockAudio(); notify('Test-Benachrichtigung', 'So klingt und erscheint eine Erinnerung an diesem PC.', 'rem', null, true); }
+function testNotify(){ unlockAudio(); notify('Test-Benachrichtigung', 'So klingt und erscheint eine Erinnerung an diesem PC.', 'rem', null, true, { snd: toneFor('tonTermin') }); }
 /* Hinweisleiste, solange Windows-Benachrichtigungen nicht aktiv sind */
 function updateNotifHint(){
   const el = document.getElementById('notifHint'); if (!el) return;
@@ -975,7 +1064,7 @@ function unreadCount(){ return notes.filter(n => !n.read).length; }
 function attentionCount(){
   if (role === 'wawi') {
     const openTasks = (data.tasks || []).filter(t => t.status !== 'erledigt').length;
-    return openTasks + notes.filter(n => !n.read && !(n.target && n.target.view === 'tasks')).length;
+    return openTasks + notes.filter(n => !n.read && !(n.ref && n.ref.type === 'task') && !(n.target && n.target.view === 'tasks')).length;
   }
   return unreadCount();
 }
@@ -994,13 +1083,16 @@ function updateBadges(){
     l.href = c.toDataURL();
   } catch(e){}
 }
-function notify(title, text, kind, target, silentStore){
-  const n = { id: uid(), ts: Date.now(), title, text, kind, target, read: false };
+/* extra: { snd: Tonname, ref: { type: 'task'|'ev', id, day, clear: true } } – ref.clear: Meldung verschwindet erst,
+   wenn die Aufgabe erledigt bzw. der Termin abgehakt ist */
+function notify(title, text, kind, target, silentStore, extra){
+  extra = extra || {};
+  const n = { id: uid(), ts: Date.now(), title, text, kind, target, read: false, snd: extra.snd, ref: extra.ref };
   if (!silentStore) { notes.push(n); saveNotes(); }
-  showToast(n); playSound(kind);
+  showToast(n); playSound(kind === 'chg' && extra.snd ? 'rem' : kind, extra.snd);
   try {
     if ('Notification' in window && Notification.permission === 'granted') {
-      const sticky = kind === 'rem' || (role === 'wawi' && target && target.view === 'tasks');
+      const sticky = kind === 'rem' || (role === 'wawi' && ((target && target.view === 'tasks') || (n.ref && n.ref.type === 'task')));
       const w = new Notification(title, { body: text, tag: n.id, requireInteraction: sticky, icon: document.querySelector('link[rel=icon]')?.href, silent: false });
       w.onclick = () => { window.focus(); openNote(n.id); w.close(); };
     }
@@ -1010,11 +1102,30 @@ function showToast(n){
   const box = document.getElementById('toasts'); if (!box) return;
   while (box.children.length >= 4) box.firstChild.remove();
   const el = document.createElement('div'); el.className = 'toast' + (n.kind === 'rem' ? ' rem ring' : ''); el.dataset.id = n.id;
-  el.innerHTML = `<h4>${n.kind === 'rem' ? '⏰ ' : '🔔 '}${esc(n.title)}</h4><p>${esc(n.text)}</p>
-    <div class="row">${n.target ? `<button class="btn small" onclick="openNote('${n.id}')">Ansehen</button>` : ''}<button class="btn ghost small" onclick="markRead('${n.id}')">OK</button></div>`;
+  let btns = '';
+  if (stickyOpen(n)) btns = `<button class="btn green small" onclick="markDone('${n.ref.id}')">✓ Erledigt</button><button class="btn small" onclick="openNote('${n.id}')">Zur Aufgabe</button><button class="btn ghost small" onclick="markRead('${n.id}')">Später</button>`;
+  else {
+    if (n.ref && n.ref.type === 'ev' && n.ref.clear) btns += `<button class="btn green small" onclick="toggleEvDone('${n.ref.id}','${n.ref.day}',true)">✓ Abhaken</button>`;
+    if (n.target) btns += `<button class="btn small" onclick="openNote('${n.id}')">Ansehen</button>`;
+    btns += `<button class="btn ghost small" onclick="markRead('${n.id}')">OK</button>`;
+  }
+  el.innerHTML = `<h4>${n.kind === 'rem' ? '⏰ ' : '🔔 '}${esc(n.title)}</h4><p>${esc(n.text)}</p><div class="row">${btns}</div>`;
   box.appendChild(el);
 }
-function markRead(id){ const n = notes.find(x => x.id === id); if (n) n.read = true; saveNotes(); document.querySelector(`.toast[data-id="${id}"]`)?.remove(); if (document.getElementById('npanel').style.display !== 'none') renderNotes(); }
+/* Aufgaben-Meldungen an der Warenwirtschaft lassen sich nur „vertagen“ – weg sind sie erst, wenn die Aufgabe erledigt ist */
+function stickyOpen(n){ return role === 'wawi' && n.ref && n.ref.type === 'task' && n.ref.clear && (data.tasks || []).some(t => t.id === n.ref.id && t.status !== 'erledigt'); }
+function syncNotes(){
+  let ch = false;
+  notes.forEach(n => {
+    if (n.read || !n.ref || !n.ref.clear) return;
+    let gone = false;
+    if (n.ref.type === 'task') { const t = data.tasks.find(x => x.id === n.ref.id); gone = !t || t.status === 'erledigt'; }
+    if (n.ref.type === 'ev') { const e = data.events.find(x => x.id === n.ref.id); gone = !e || !!evDone(e, n.ref.day); }
+    if (gone) { n.read = true; ch = true; document.querySelector(`.toast[data-id="${n.id}"]`)?.remove(); }
+  });
+  if (ch) saveNotes();
+}
+function markRead(id){ const n = notes.find(x => x.id === id); if (n) { if (stickyOpen(n)) n.snoozed = Date.now(); else n.read = true; } saveNotes(); document.querySelector(`.toast[data-id="${id}"]`)?.remove(); if (document.getElementById('npanel').style.display !== 'none') renderNotes(); }
 function openNote(id){
   const n = notes.find(x => x.id === id); markRead(id);
   document.getElementById('npanel').style.display = 'none';
@@ -1028,7 +1139,7 @@ function toggleNotes(){ const p = document.getElementById('npanel'); if (p.style
 function renderNotes(){
   const list = notes.slice().reverse();
   document.getElementById('npanel').innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:6px"><b style="color:var(--navy)">Benachrichtigungen</b>
-    <span><button class="btn ghost small" onclick="notes.forEach(n=>n.read=true);saveNotes();document.getElementById('toasts').innerHTML='';renderNotes()">Alle gelesen</button>
+    <span><button class="btn ghost small" onclick="notes.forEach(n=>{ if(!stickyOpen(n)) n.read=true });saveNotes();document.getElementById('toasts').innerHTML='';renderNotes()">Alle gelesen</button>
     <button class="btn ghost small" onclick="toggleNotes()">✕</button></span></div>
     ${list.length ? list.map(n => `<div class="nitem ${n.read ? '' : 'unread'}" onclick="openNote('${n.id}')"><div>${n.kind === 'rem' ? '⏰' : '🔔'} <b>${esc(n.title)}</b></div><div>${esc(n.text)}</div><div class="ts">${fmtDT(n.ts)}</div></div>`).join('') : '<div class="empty">Keine Benachrichtigungen.</div>'}`;
 }
@@ -1037,7 +1148,7 @@ function renderNotes(){
 function takeSnapshot(d){
   const s = { ev: {}, tk: {} };
   d.events.forEach(e => s.ev[e.id] = { u: e.updatedAt || 0, t: e.title, d: e.date });
-  d.tasks.forEach(t => s.tk[t.id] = { u: t.updatedAt || 0, s: t.status });
+  d.tasks.forEach(t => s.tk[t.id] = { u: t.updatedAt || 0, s: t.status, t: t.title });
   lsSet('snap', JSON.stringify(s));
 }
 function detectChanges(d){
@@ -1052,18 +1163,20 @@ function detectChanges(d){
     else if (o && o.u !== (e.updatedAt || 0) && other(e)) out.push(['Termin geändert', e.title + '\n' + when(e), { view: 'cal', day: e.date }]);
   });
   Object.entries(s.ev).forEach(([id, o]) => { if (!d.events.some(e => e.id === id)) out.push(['Termin gelöscht', (o.t || '') + (o.d ? ' (' + fmtDate(o.d) + ')' : ''), { view: 'cal', day: o.d }]); });
+  const tref = t => role === 'wawi' ? { snd: t.prio === 'hoch' ? toneFor('tonWichtig') : toneFor('tonAufgabe'), ref: { type: 'task', id: t.id, clear: true } } : null;
   d.tasks.forEach(t => {
     const o = s.tk[t.id];
-    if (role === 'wawi') {
-      if (!o && t.status !== 'erledigt' && other(t)) out.push(['Neue Aufgabe vom Chef-Büro', t.title + (t.due ? '\nFällig: ' + fmtDate(t.due) : '') + (t.prio === 'hoch' ? '\n❗ Wichtig' : ''), { view: 'tasks' }]);
-      else if (o && o.u !== (t.updatedAt || 0) && other(t) && t.status !== 'erledigt') out.push(['Aufgabe geändert', t.title, { view: 'tasks' }]);
-    } else {
-      if (o && o.s !== 'erledigt' && t.status === 'erledigt' && other(t)) out.push(['Aufgabe erledigt ✓', t.title + (t.doneBy ? '\nvon ' + t.doneBy : '') + (t.doneNote ? '\n„' + t.doneNote + '“' : ''), { view: 'tasks', filter: 'erledigt' }]);
-    }
+    if (!other(t)) return;
+    const info = t.title + (t.due ? '\nFällig: ' + dueText(t) : '') + (t.prio === 'hoch' ? '\n❗ Wichtig' : '');
+    if (!o) { if (t.status !== 'erledigt') out.push([roleOf(t) === 'wawi' ? 'Neue Aufgabe von der Warenwirtschaft' : 'Neue Aufgabe vom Chef-Büro', info, { view: 'tasks', filter: 'offen' }, tref(t)]); return; }
+    if (o.s !== 'erledigt' && t.status === 'erledigt') { if (role === 'chef') out.push(['Aufgabe erledigt ✓', t.title + (t.doneBy ? '\nvon ' + t.doneBy : '') + (t.doneNote ? '\n„' + t.doneNote + '“' : ''), { view: 'tasks', filter: 'erledigt' }]); return; }
+    if (o.s === 'erledigt' && t.status !== 'erledigt') { out.push(['Aufgabe wieder geöffnet', info, { view: 'tasks', filter: 'offen' }, tref(t)]); return; }
+    if (o.u !== (t.updatedAt || 0) && t.status !== 'erledigt') out.push(['Aufgabe geändert' + (t.lastEditBy ? ' (' + t.lastEditBy + ')' : ''), info, { view: 'tasks', filter: 'offen' }, tref(t)]);
   });
+  Object.entries(s.tk).forEach(([id, o]) => { if (o.s !== 'erledigt' && !d.tasks.some(t => t.id === id)) out.push(['Aufgabe gelöscht', o.t || '', { view: 'tasks' }]); });
   takeSnapshot(d);
-  if (out.length > 6) { notify(out.length + ' Änderungen', 'Seit dem letzten Öffnen gab es ' + out.length + ' Änderungen. Details unter der Glocke 🔔.', 'chg', null); out.forEach(x => notes.push({ id: uid(), ts: Date.now(), title: x[0], text: x[1], kind: 'chg', target: x[2], read: true })); saveNotes(); }
-  else out.forEach(x => notify(x[0], x[1], 'chg', x[2]));
+  if (out.length > 6) { notify(out.length + ' Änderungen', 'Seit dem letzten Öffnen gab es ' + out.length + ' Änderungen. Details unter der Glocke 🔔.', 'chg', null); out.forEach(x => notes.push({ id: uid(), ts: Date.now(), title: x[0], text: x[1], kind: 'chg', target: x[2], read: !(x[3] && x[3].ref), ref: x[3] ? x[3].ref : undefined })); saveNotes(); }
+  else out.forEach(x => notify(x[0], x[1], 'chg', x[2], false, x[3] || undefined));
 }
 
 /* Erinnerungen an anstehende Termine */
@@ -1074,7 +1187,7 @@ function checkReminders(){
   for (let i = 0; i <= 7; i++) {
     const iso = isoFromDnum(t0 + i);
     for (const e of data.events) {
-      if (e.remind == null || e.remind < 0 || !occursOn(e, iso)) continue;
+      if (e.remind == null || e.remind < 0 || !occursOn(e, iso) || evDone(e, iso)) continue;
       const start = new Date(iso + 'T' + (e.allDay ? '08:00' : (e.start || '08:00'))).getTime();
       const key = e.id + '|' + iso;
       if (fired[key] || now < start - e.remind * 60000) continue;
@@ -1083,7 +1196,30 @@ function checkReminders(){
       const mins = Math.round((start - now) / 60000);
       const rel = i === 0 ? (e.allDay ? 'Heute (ganztägig)' : mins > 0 ? (mins < 60 ? `In ${mins} Min.` : 'Heute') + ', ' + e.start + ' Uhr' : 'Heute, ' + e.start + ' Uhr (hat begonnen)')
         : (i === 1 ? 'Morgen' : WD[wdIdx(iso)] + ', ' + fmtDate(iso)) + (e.allDay ? ' (ganztägig)' : ', ' + e.start + ' Uhr');
-      notify((e.prio === 'hoch' ? '❗ ' : '') + e.title, rel + (e.note ? '\n' + e.note : ''), 'rem', { view: 'cal', day: iso });
+      notify((e.prio === 'hoch' ? '❗ ' : '') + e.title, rel + (e.note ? '\n' + e.note : ''), 'rem', { view: 'cal', day: iso }, false,
+        { snd: e.prio === 'hoch' ? toneFor('tonWichtig') : toneFor('tonTermin'), ref: { type: 'ev', id: e.id, day: iso, clear: true } });
+    }
+  }
+  // Aufgaben: Erinnerung an der Warenwirtschaft, überfällige jeden Morgen erneut
+  if (role === 'wawi') for (const t of data.tasks) {
+    const rem = taskRem(t);
+    if (t.status === 'erledigt' || !t.due || rem < 0) continue;
+    const snd = t.prio === 'hoch' ? toneFor('tonWichtig') : toneFor('tonAufgabe'), ref = { type: 'task', id: t.id, clear: true };
+    const title = (t.prio === 'hoch' ? '❗ ' : '') + 'Aufgabe: ' + t.title;
+    if (t.due >= today()) {
+      const start = new Date(t.due + 'T' + (t.dueTime || '08:00')).getTime(), at = start - rem * 60000;
+      const key = 't|' + t.id + '|' + t.due + '|' + (t.dueTime || '') + '|' + rem;
+      if (fired[key] || now < at || now > start + 16 * 3600000) continue;
+      fired[key] = now; changed = true;
+      if ((t.createdAt || 0) > at) continue; // erst nach dem Erinnerungszeitpunkt angelegt – dafür gab es schon „Neue Aufgabe“
+      const mins = Math.round((start - now) / 60000);
+      const rel = t.due === today() ? (t.dueTime ? (mins > 0 ? (mins < 60 ? `In ${mins} Min.` : 'Heute') + ', ' + t.dueTime + ' Uhr' : 'Fällig seit ' + t.dueTime + ' Uhr') : 'Heute fällig') : 'Fällig: ' + WD[wdIdx(t.due)] + ', ' + dueText(t);
+      notify(title, rel + (t.desc ? '\n' + t.desc : ''), 'rem', { view: 'tasks' }, false, { snd, ref });
+    } else {
+      const key = 'tu|' + t.id + '|' + today();
+      if (fired[key] || now < new Date(today() + 'T08:00').getTime()) continue;
+      fired[key] = now; changed = true;
+      notify(title, 'Überfällig seit ' + dueText(t) + (t.desc ? '\n' + t.desc : ''), 'rem', { view: 'tasks' }, false, { snd, ref });
     }
   }
   if (changed) { const cut = now - 14 * 864e5; Object.keys(fired).forEach(k => { if (fired[k] < cut) delete fired[k]; }); lsSet('fired', JSON.stringify(fired)); }
@@ -1108,13 +1244,13 @@ setInterval(() => { if (connected && role) checkReminders(); }, 20000);
 /* Erinnerungen klingeln jede Minute erneut, bis sie mit „OK“ bestätigt sind */
 function ringAgain(){
   const max = repeatMax(); if (!max || !role) return;
-  const now = Date.now(); let any = false;
+  const now = Date.now(); let any = null;
   notes.forEach(n => {
     if (n.read || n.kind !== 'rem' || (n.rings || 0) >= max) return;
-    if (now - n.ts >= ((n.rings || 0) + 1) * 60000) { n.rings = (n.rings || 0) + 1; any = true;
+    if (now - n.ts >= ((n.rings || 0) + 1) * 60000) { n.rings = (n.rings || 0) + 1; if (!any) any = n;
       if (!document.querySelector(`.toast[data-id="${n.id}"]`)) showToast(n); }
   });
-  if (any) { playSound('rem'); saveNotes(); }
+  if (any) { playSound('rem', any.snd); saveNotes(); }
 }
 setInterval(ringAgain, 15000);
 setInterval(() => { if (!document.getElementById('dlg').open) ensureSeries(); }, 60000); // neuer Tag → neue Aufgaben
@@ -1137,8 +1273,14 @@ async function checkUpdate(){
 }
 function doUpdate(){
   if (document.getElementById('dlg').open) return setTimeout(doUpdate, 30000); // nicht mitten in einer Eingabe
-  location.reload();
+  allowUnload = true; location.reload();
 }
+/* Geschlossen kann das Programm nicht erinnern – deshalb vor dem Schließen nachfragen (abschaltbar) */
+let allowUnload = false;
+window.addEventListener('beforeunload', e => {
+  if (allowUnload || !connected || !role || lsGet('closeAsk') === 'aus') return;
+  e.preventDefault(); e.returnValue = '';
+});
 setTimeout(checkUpdate, 8000); setInterval(checkUpdate, 15 * 60000);
 document.addEventListener('DOMContentLoaded', () => { const l = document.getElementById('verLbl'); if (l) l.textContent = 'Version ' + APP_VERSION; });
 (() => { const l = document.getElementById('verLbl'); if (l) l.textContent = 'Version ' + APP_VERSION; })();

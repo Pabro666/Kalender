@@ -19,7 +19,7 @@ check.failed = False
 
 async def open_pc(b, origin, roleName, errs):
     c = await b.new_context(viewport={'width': 1300, 'height': 900}, locale='de-DE', timezone_id='Europe/Berlin')
-    pg = await c.new_page(); pg.on('pageerror', lambda e: errs.append(origin + ': ' + str(e)))
+    pg = await c.new_page(); pg.on('dialog', lambda d: asyncio.ensure_future(d.accept())); pg.on('pageerror', lambda e: errs.append(origin + ': ' + str(e)))
     await pg.goto(origin + '/'); await pg.wait_for_timeout(400)
     await pg.evaluate(FAKE)
     await pg.evaluate("(async()=>{dirHandle=window.__fake; await afterConnect();})()"); await pg.wait_for_timeout(300)
