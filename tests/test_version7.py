@@ -278,12 +278,34 @@ async def main():
         await chef.evaluate(f"arImportData({{...{json.dumps(IMPORT)}, items:[{{id:'neu1', title:'Ganz neu', freq:'monthly'}}]}}, 'x.json')"); await chef.click("#dlgF >> text=Nur ergänzen"); await chef.wait_for_timeout(800)
         check(await chef.evaluate("A().items.length") == 10, "'Nur ergänzen' fügt hinzu, ohne zu löschen")
 
+        # ---------- Termin-Erinnerung (7.1): sofort nach dem Speichern, und neu nach Verschieben ----------
+        await chef.click(".tab[data-view=cal]")
+        hm = lambda m: chef.evaluate(f"(()=>{{const d=new Date(Date.now()+{m}*60000); return pad(d.getHours())+':'+pad(d.getMinutes());}})()")
+        cnt = "notes.filter(n=>JSON.stringify(n).includes('Probetermin')).length"
+        if await chef.evaluate("new Date(Date.now()+20*60000).getDate()===new Date().getDate()"):
+            await chef.evaluate("addEvent(today())"); await chef.fill("#evTitle", "Probetermin"); await chef.fill("#evStart", await hm(10)); await chef.select_option("#evRem", "15")
+            await chef.click("#dlgF >> text=Speichern"); await chef.wait_for_timeout(700)   # KEIN checkReminders() von Hand
+            check(await chef.evaluate(cnt) == 1, "Termin in 10 Min. (Erinnerung 15 Min. vorher): Erinnerung kommt sofort nach dem Speichern")
+            check('Erinnerung kommt sofort' in await chef.inner_text("#flash"), "Nach dem Speichern steht da, wann die Erinnerung kommt")
+            await chef.evaluate("editEvent(data.events.find(e=>e.title==='Probetermin').id)"); await chef.fill("#evStart", await hm(1))
+            await chef.click("#dlgF >> text=Speichern"); await chef.wait_for_timeout(700)
+            check(await chef.evaluate(cnt) == 2, "Termin auf 'in 1 Minute' verschoben: Erinnerung kommt erneut")
+            await chef.evaluate("checkReminders()"); await chef.wait_for_timeout(200)
+            check(await chef.evaluate(cnt) == 2, "…aber nicht doppelt")
+            await chef.evaluate("addEvent(today())"); await chef.fill("#evTitle", "Probe spät"); await chef.fill("#evStart", await hm(120)); await chef.select_option("#evRem", "15")
+            await chef.click("#dlgF >> text=Speichern"); await chef.wait_for_timeout(700)
+            check('Erinnerung kommt heute um' in await chef.inner_text("#flash"), f"Späterer Termin: Uhrzeit der Erinnerung wird genannt ({await chef.inner_text('#flash')})")
+            # alter Schlüssel (Version 7.0) verhindert keine Erinnerung, wenn der Termin danach geändert wurde
+            check(await chef.evaluate("(()=>{const e=data.events.find(e=>e.title==='Probetermin'); const f=JSON.parse(lsGet('fired')||'{}'); return Object.keys(f).some(k=>k.startsWith(e.id+'|'+today()+'|'));})()"), "Erinnerungs-Merker enthält die Uhrzeit")
+        else:
+            print('  (Erinnerungs-Test übersprungen: kurz vor Mitternacht)')
+
         # ---------- Rückwärtskompatibel: unbekannte Felder bleiben ----------
         await chef.evaluate("mutate(d=>{ d.zukunft = {x:1}; })"); await chef.wait_for_timeout(300)
         await wawi.evaluate("arSet('t-woche', ['W2030-01'], true, 'X')"); await wawi.wait_for_timeout(500)
         raw = json.loads(await chef.evaluate("(async()=> await readRawText())()"))
         check(raw.get('zukunft') == {'x': 1} and 'areas' in raw and raw['tasks'] and raw['events'], "Datendatei: alles bleibt erhalten (auch unbekannte Felder)")
-        check(await chef.evaluate("APP_VERSION") == json.load(open('../version.json'))['version'] == '7.0', "Version 7.0 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open('../version.json'))['version'] == '7.1', "Version 7.1 in index.html und version.json")
 
         check(not errs, f"Keine JavaScript-Fehler {errs}")
         await b.close()

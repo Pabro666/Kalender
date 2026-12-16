@@ -50,7 +50,7 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - Jede Änderung läuft über `mutate(fn)`: frisch von der Platte lesen, ändern, sofort schreiben, und zwar nacheinander in einer Warteschlange.
   - Geänderte Einträge bekommen `updatedByPc` (eine zufällige PC-Kennung in localStorage).
   - Ist die JSON-Datei kaputt, wird sie **nie** überschrieben.
-- **Aktualisierung:** Abfrage alle 10 s über `lastModified`. Erinnerungen werden alle 20 s geprüft.
+- **Aktualisierung:** Abfrage alle 10 s über `lastModified`. Erinnerungen werden alle 10 s geprüft und zusätzlich direkt nach jeder eigenen Änderung (`mutate`).
 - **Rollen (Arbeitsplätze):** pro PC in localStorage: `chef`, `wawi`, `hv` oder `backoffice` (`ROLES`). `hv` und `backoffice` verhalten sich wie `wawi`; im Code heißt das `worker()` (= nicht Chef). Das Chef-Büro ist optional mit einer PIN geschützt (SHA-256 in der Datendatei). Die PIN ist nur ein Komfortschutz und keine echte Sicherheit.
 - **Aufgaben:**
   - Felder: Titel, Beschreibung, fällig, Priorität (normal/hoch).
@@ -121,6 +121,10 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
     - **Die echten Arbeitsbereiche (Anleitungen, Mitarbeiternamen) gehören NICHT in dieses öffentliche Repository.** Sie liegen nur auf X: (in der Datendatei) bzw. als private Import-Datei beim Nutzer.
   - Wiederherstellen einer Sicherung übernimmt auch `areas` (falls in der Sicherung vorhanden).
   - Begrüßung `welcome7` („Neu in Version 7“).
+- **Version 7.1 – Termin-Erinnerungen repariert:**
+  - Der Merker für ausgelöste Termin-Erinnerungen (localStorage `fired`) heißt jetzt `<id>|<Datum>|<Beginn oder 'ganztags'>|<Minuten vorher>`. Wird ein Termin verschoben oder der Vorlauf geändert, kommt die Erinnerung neu. Alte Merker `<id>|<Datum>` (bis 7.0) gelten nur, solange der Termin danach nicht geändert wurde (`updatedAt`).
+  - Nach dem Speichern sofort `checkReminders()`, damit z. B. ein Termin „in 1 Minute“ ohne Verzögerung erinnert.
+  - Nach dem Speichern eines Termins sagt `evRemInfo(e)`, wann die Erinnerung an diesem PC kommt oder warum nicht (keine Erinnerung, anderer Arbeitsplatz, Meldungs-Art aus, stumm).
 - **Mehrere PCs:** Jeder PC wählt einmal seine Rolle (`chef`, `wawi`, `hv`, `backoffice`). Mehrere PCs dürfen dieselbe Rolle haben. Änderungen werden über die zufällige PC-Kennung (`updatedByPc`) dem anderen PC zugeordnet. Getestet ist das mit drei PCs.
 - **Automatische Updates:** `APP_VERSION`, `checkUpdate()` und `doUpdate()`. Bei `file://` (Notfall-Kopie auf X:) ist das abgeschaltet.
 

@@ -319,7 +319,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.0';
+const APP_VERSION = '7.1';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -397,6 +397,7 @@ function mutate(fn){
       [...fresh.tasks, ...fresh.events].forEach(x => { if (!(x.id in before) || before[x.id] !== (x.updatedAt || 0)) x.updatedByPc = PC; });
       await writeDisk(fresh);
       data = fresh; takeSnapshot(fresh); setStatus(true); lastSaveOk = true; render();
+      if (role) setTimeout(checkReminders, 50); // z. B. Termin in 1 Minute: Erinnerung sofort, nicht erst beim nächsten Takt
     } catch(e){ console.error(e); lastSaveOk = false; setStatus(false, e); alertBox('Speichern hat nicht geklappt', 'Die Änderung konnte nicht gespeichert werden. Ist das Laufwerk X: erreichbar?<br><br><small>' + esc(e.message || e) + '</small>'); }
   });
   return queue;
@@ -566,7 +567,7 @@ function flash(msg){
   let el = document.getElementById('flash');
   if (!el) { el = document.createElement('div'); el.id = 'flash'; el.className = 'saved-flash'; document.body.appendChild(el); }
   el.textContent = msg; el.style.display = '';
-  clearTimeout(flashT); flashT = setTimeout(() => { el.style.display = 'none'; }, 2200);
+  clearTimeout(flashT); flashT = setTimeout(() => { el.style.display = 'none'; }, msg.length > 30 ? 6000 : 2200);
 }
 
 /* ---------- Stumm schalten ---------- */
@@ -1545,11 +1546,23 @@ function readEventForm(){
     prio: $('evPrio').checked || saysWichtig(title, $('evNote').value) ? 'hoch' : 'normal', color: document.querySelector('.sw.on')?.dataset.c || 'blau',
     rec, remind: +$('evRem').value, link: $('evLink').value.trim(), note: $('evNote').value.trim(), for: readFor('evFor') };
 }
+/* Nach dem Speichern eines Termins: Wann kommt die Erinnerung an diesem PC – oder warum nicht? */
+function evRemInfo(e){
+  if (e.remind == null || +e.remind < 0) return '✓ Termin gespeichert – ohne Erinnerung';
+  if (!forMe(e)) return '✓ Gespeichert – an diesem PC keine Erinnerung (Termin ist für: ' + forText(e) + ')';
+  if (!wants('remEv')) return '✓ Gespeichert – Achtung: Erinnerungen an Termine sind an diesem PC ausgeschaltet (⚙️ → 🔔)';
+  const t0 = dnum(today()); let iso = null;
+  for (let i = 0; i <= 400 && !iso; i++) { const d = isoFromDnum(t0 + i); if (occursOn(e, d) && !evDone(e, d)) { const st = new Date(d + 'T' + (e.allDay ? '08:00' : (e.start || '08:00'))).getTime(); if (st + (e.allDay ? 16 * 3600000 : 3600000) > Date.now()) iso = d; } }
+  if (!iso) return '✓ Termin gespeichert';
+  const at = new Date(new Date(iso + 'T' + (e.allDay ? '08:00' : (e.start || '08:00'))).getTime() - e.remind * 60000);
+  const when = at.getTime() <= Date.now() + 30000 ? 'sofort' : (isoDate(at) === today() ? 'heute' : WD[wdIdx(isoDate(at))] + ', ' + fmtDate(isoDate(at))) + ' um ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) + ' Uhr';
+  return '✓ Gespeichert – ⏰ Erinnerung kommt ' + when + (paused() ? ' (zurzeit stumm geschaltet 🔕)' : '');
+}
 function addEvent(iso){
   const e = { date: iso, remind: +pref('defEvRem'), color: pref('defColor') };
   dialog('Neuer Termin', eventForm(e), [['Abbrechen', 'ghost', closeDlg], ['Speichern', 'gold', () => {
     const v = readEventForm(); if (!v) return;
-    selDay = v.date; mutate(d => d.events.push({ id: uid(), ...v, exdates: [], createdBy: myName(), createdAt: Date.now(), updatedAt: Date.now() })); closeDlg();
+    selDay = v.date; mutate(d => d.events.push({ id: uid(), ...v, exdates: [], createdBy: myName(), createdAt: Date.now(), updatedAt: Date.now() })).then(() => { if (lastSaveOk) flash(evRemInfo(v)); }); closeDlg();
   }]]);
   initEventForm(e);
   setTimeout(() => document.getElementById('evTitle')?.focus(), 50);
@@ -1558,7 +1571,7 @@ function editEvent(id){
   const e = data.events.find(x => x.id === id); if (!e) return;
   dialog(hasRec(e) ? 'Terminserie bearbeiten' : 'Termin bearbeiten', eventForm(e), [['Abbrechen', 'ghost', closeDlg], ['Speichern', 'gold', () => {
     const v = readEventForm(); if (!v) return;
-    selDay = v.date; mutate(d => { const x = d.events.find(x => x.id === id); if (x) Object.assign(x, v, { updatedAt: Date.now() }); }); closeDlg();
+    selDay = v.date; mutate(d => { const x = d.events.find(x => x.id === id); if (x) Object.assign(x, v, { updatedAt: Date.now() }); }).then(() => { const x = data.events.find(x => x.id === id); if (lastSaveOk && x) flash(evRemInfo(x)); }); closeDlg();
   }]]);
   initEventForm(e);
 }
@@ -2259,8 +2272,10 @@ function checkReminders(){
     for (const e of data.events) {
       if (e.remind == null || e.remind < 0 || !forMe(e) || !occursOn(e, iso) || evDone(e, iso)) continue;
       const start = new Date(iso + 'T' + (e.allDay ? '08:00' : (e.start || '08:00'))).getTime();
-      const key = e.id + '|' + iso;
-      if (fired[key] || now < start - e.remind * 60000) continue;
+      // Schlüssel enthält Uhrzeit und Vorlauf: wird der Termin verschoben, kommt die Erinnerung neu.
+      // (Alter Schlüssel ohne Uhrzeit aus Version ≤ 7.0 gilt nur, solange der Termin seitdem nicht geändert wurde.)
+      const key = e.id + '|' + iso + '|' + (e.allDay ? 'ganztags' : e.start) + '|' + e.remind, old = e.id + '|' + iso;
+      if (fired[key] || (fired[old] && fired[old] > (e.updatedAt || 0)) || now < start - e.remind * 60000) continue;
       if (now > start + (e.allDay ? 16 * 3600000 : 3600000)) continue; // längst vorbei
       fired[key] = now; changed = true;
       const mins = Math.round((start - now) / 60000);
@@ -2321,7 +2336,7 @@ function alertBox(t, html){ dialog(t, `<p>${html}</p>`, [['OK', 'gold', closeDlg
 
 /* ---------- Automatisch aktualisieren ---------- */
 setInterval(() => { if (!document.getElementById('dlg').open) reload(false); }, POLL_MS);
-setInterval(() => { if (connected && role) checkReminders(); }, 20000);
+setInterval(() => { if (connected && role) checkReminders(); }, 10000);
 /* Erinnerungen klingeln jede Minute erneut, bis sie mit „OK“ bestätigt sind */
 function ringAgain(){
   const max = repeatMax(); if (!max || !role || paused()) return;

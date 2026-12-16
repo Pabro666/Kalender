@@ -123,7 +123,7 @@ async def main():
         # ---------- 3. Termine abhaken ----------
         await chef.click(".tab[data-view=cal]"); await chef.evaluate(f"selDay='{today}'; render()")
         async def new_event(title, mins, rem='15', rec=None, prio=False):
-            await chef.click("text=+ Termin eintragen"); await chef.fill("#evTitle", title)
+            await chef.dispatch_event("text=+ Termin eintragen", "click"); await chef.fill("#evTitle", title)  # dispatch: die Erinnerung des vorigen Termins (seit 7.1 sofort da) darf davor liegen
             await chef.fill("#evStart", await chef.evaluate(TIME_IN + f"({mins})")); await chef.select_option("#evRem", rem)
             if rec: await chef.select_option("#rType", rec)
             if prio: await chef.check("#evPrio")
@@ -132,7 +132,7 @@ async def main():
         await new_event("Botendienst-Tour", 12)
         await new_event("Teambesprechung", 10, rec='day', prio=True)
         # 'Botendienst-Tour' schon VOR der Erinnerung abhaken (am Chef-PC)
-        await chef.click(".ev:has-text('Botendienst-Tour') .evdone input"); await chef.wait_for_timeout(500)
+        await chef.dispatch_event(".ev:has-text('Botendienst-Tour') .evdone input", "click"); await chef.wait_for_timeout(500)
         check(await chef.evaluate("!!evDone(data.events.find(e=>e.title==='Botendienst-Tour'), today())"), "Termin vor Beginn abgehakt")
         check('✓ Erledigt – Chef-Büro' in await chef.inner_text(".ev:has-text('Botendienst-Tour')"), "Karte zeigt 'Erledigt – Chef-Büro'")
         await sync(wawi)
