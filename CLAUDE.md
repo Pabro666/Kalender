@@ -107,6 +107,7 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, bei Bedarf weitere) teilen sich einen 
 - Hinweis: `test_zwei_arbeitsplaetze.py` gibt am Ende feste Wochentage aus („3. Dienstag“). An manchen Tagen weicht diese Ausgabe ab, das ist kein Fehler im Programm.
 
 ## Stand beim Nutzer
+- Das GitHub-Repository ist `Pabro666/Kalender`, die Adresse des Programms lautet **https://pabro666.github.io/Kalender/**. GitHub Pages muss der Nutzer selbst einschalten (Settings → Pages); über die API geht das aus der Cloud-Sitzung nicht.
 - Ordner `X:\Kalender Büro Wawi` mit den Daten. Die beiden PCs Chef-Büro und Warenwirtschaft sind eingerichtet.
 - Vorher lief die Datei direkt von X: aus (`Aufgaben und Kalender.html`, Version 4). Sie bleibt dort als **Notfall-Kopie ohne Internet** liegen.
 - Die Desktop-Verknüpfungen hatten das Symbol `Kalender-Luisen-Apotheke.ico`, lokal auf dem Desktop gespeichert. Nach der Umstellung wird die Verknüpfung der installierten Edge-App benutzt.
