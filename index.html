@@ -24,6 +24,8 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .tab .count{background:var(--gold);color:var(--navy);border-radius:10px;padding:0 7px;margin-left:6px;font-weight:700;font-size:13px}
   .hdr-right{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:14px}
   .role{background:var(--gold);color:var(--navy);padding:4px 10px;border-radius:6px;font-weight:600}
+  .rolebtn{border:0;font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+  .rolebtn:hover{filter:brightness(1.08)} .rolebtn .rarr{font-size:.8em;opacity:.85}
   .status{display:flex;align-items:center;gap:6px;color:#cfd6e6}
   .dot{width:10px;height:10px;border-radius:50%;background:#9ca3af}
   .dot.ok{background:#4ade80}.dot.err{background:#f87171}
@@ -293,7 +295,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
     <button class="hbtn" id="lockBtn" onclick="lockNow()" title="Chef-Büro sperren" style="display:none">🔒<span class="hl">Sperren</span></button>
     <button class="hbtn" id="gearBtn" onclick="openSettings()" title="Einstellungen">⚙️<span class="hl">Einstellungen</span></button>
     <span class="kwnow" id="kwLbl" title="Aktuelle Kalenderwoche"></span>
-    <span class="role" id="roleLbl"></span>
+    <button class="role rolebtn" id="roleBtn" onclick="roleMenu()" title="Arbeitsplatz wechseln"><span id="roleLbl"></span> <span class="rarr">▾</span></button>
     <span class="status"><span class="dot" id="dot"></span><span id="statusTxt">…</span></span>
   </div>
 </header>
@@ -319,7 +321,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.1';
+const APP_VERSION = '7.2';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -479,6 +481,20 @@ function chooseRole(){
     <p style="font-size:14px;color:var(--muted);margin-top:18px">Mehrere PCs dürfen denselben Arbeitsplatz haben. Ändern geht jederzeit unter ⚙️ Einstellungen.</p></div>`;
 }
 function setRole(r){ if (!ROLES[r]) return; role = r; lsSet('rolle', r); enterApp(); }
+/* Schnell wechseln über den kleinen Pfeil neben dem Arbeitsplatz oben rechts */
+function roleMenu(){
+  const b = Object.entries(ROLES).map(([k, n]) => `<button class="btn ${k === role ? 'gold' : 'ghost'}" style="width:100%;padding:12px;text-align:left" onclick="switchRole('${k}')">${k === role ? '✓ ' : ''}<b>${n}</b><br><small style="font-weight:400">${ROLE_DESC[k]}</small></button>`).join('');
+  dialog('An welchem Arbeitsplatz arbeiten Sie?', `<div class="grid g2">${b}</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:0">Gilt nur für <b>diesen PC</b>. Benachrichtigungen kommen danach wie für den gewählten Arbeitsplatz.${data.settings.pinHash ? ' Für das Chef-Büro wird die PIN abgefragt.' : ''}</p>`,
+    [['Abbrechen', 'ghost', closeDlg]]);
+}
+function switchRole(r){
+  closeDlg(); if (!ROLES[r] || r === role) return;
+  if (role === 'chef') ssSet('chefOk', '');
+  role = r; lsSet('rolle', r);
+  if (!['tasks', 'cal', 'areas'].includes(view)) view = 'tasks';
+  enterApp().then(() => { if (role === r && document.getElementById('hdr').style.display !== 'none') flash('✓ Arbeitsplatz: ' + ROLES[r]); });
+}
 function changeRole(){ role = null; lsSet('rolle', null); ssSet('chefOk', ''); chooseRole(); }
 
 async function enterApp(){
@@ -970,6 +986,7 @@ function render(){
   Object.entries(keep).forEach(([id, v]) => { const el = document.getElementById(id); if (el && app().contains(el)) el.value = v; });
   opened.forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
   Object.entries(picks).forEach(([id, st]) => { const b = document.getElementById(id); if (b && app().contains(b)) b.querySelectorAll('input').forEach((c, i) => { if (i < st.length) c.checked = st[i]; }); });
+  refreshAutoDue();
   if (act) document.getElementById(act)?.focus();
 }
 function roleOf(t){ return ROLES[t.createdByRole] ? t.createdByRole : (t.createdBy === ROLES.wawi ? 'wawi' : 'chef'); }
@@ -1000,18 +1017,28 @@ function liveWichtig(prioId, ...ids){
   const p = document.getElementById(prioId); if (!p) return;
   if (p.type === 'checkbox') p.checked = true; else p.value = 'hoch';
 }
-const TASK_REM = [[-1, 'Keine Erinnerung'], [0, 'Am Fälligkeitstag (8 Uhr bzw. zur Uhrzeit)'], [15, '15 Minuten vorher'], [30, '30 Minuten vorher'], [60, '1 Stunde vorher'], [120, '2 Stunden vorher'], [1440, '1 Tag vorher']];
+const TASK_REM = [[-1, 'Keine Erinnerung'], [0, '⏰ Genau zum Aufgabenzeitpunkt (ohne Uhrzeit: 8 Uhr)'], [5, '5 Minuten vorher'], [15, '15 Minuten vorher'], [30, '30 Minuten vorher'], [60, '1 Stunde vorher'], [120, '2 Stunden vorher'], [1440, '1 Tag vorher']];
 function taskRem(t){ return t.remind == null ? 0 : +t.remind; }
-function taskRemText(t){ const r = TASK_REM.find(x => x[0] === taskRem(t)); return !t.due || taskRem(t) < 0 || !r ? '' : taskRem(t) === 0 ? (t.dueTime ? 'zur Uhrzeit' : 'am Fälligkeitstag um 8 Uhr') : r[1]; }
+function taskRemText(t){ const r = TASK_REM.find(x => x[0] === taskRem(t)); return !t.due || taskRem(t) < 0 || !r ? '' : taskRem(t) === 0 ? (t.dueTime ? 'genau zum Aufgabenzeitpunkt' : 'am Fälligkeitstag um 8 Uhr') : r[1]; }
+/* Neue Aufgabe: Datum = heute, Uhrzeit = in 15 Minuten. Die Werte bleiben aktuell, bis man sie selbst ändert. */
+const autoEdited = new Set();
+function autoDue(){ const d = new Date(Date.now() + 15 * 60000); return { Due: isoDate(d), Time: pad(d.getHours()) + ':' + pad(d.getMinutes()) }; }
+function refreshAutoDue(){
+  const v = autoDue();
+  ['n', 'w'].forEach(p => ['Due', 'Time'].forEach(k => { const el = document.getElementById(p + k); if (el && !autoEdited.has(p + k) && document.activeElement !== el) el.value = v[k]; }));
+}
+function resetAutoDue(p){ autoEdited.delete(p + 'Due'); autoEdited.delete(p + 'Time'); refreshAutoDue(); }
+setInterval(refreshAutoDue, 20000);
 function dueText(t){ return fmtDate(t.due) + (t.dueTime ? ', ' + t.dueTime + ' Uhr' : ''); }
 /* Eingabefelder einer Aufgabe (p = Kürzel: n = neu, e = bearbeiten, w = Warenwirtschaft neu) */
 function taskFields(p, t){
   t = t || {};
   const rem = t.id ? taskRem(t) : +pref('defTaskRem');
+  const nu = p !== 'e', ad = autoDue(), mark = nu ? ` oninput="autoEdited.add(this.id)"` : '';
   return `<div class="grid g3">
       <div><label>Aufgabe *</label><input id="${p}Title" value="${esc(t.title || '')}" placeholder="z. B. Retouren an Großhandel vorbereiten" oninput="liveWichtig('${p}Prio','${p}Title')" ${p !== 'e' ? `onkeydown="if(event.key==='Enter')addTask('${p}')"` : ''}></div>
-      <div><label>Fällig am</label><input id="${p}Due" type="date" value="${esc(t.due || '')}"></div>
-      <div><label>Uhrzeit (optional)</label><input id="${p}Time" type="time" value="${esc(t.dueTime || '')}"></div>
+      <div><label>Fällig am</label><input id="${p}Due" type="date" value="${esc(nu ? ad.Due : t.due || '')}"${mark}></div>
+      <div><label>Uhrzeit</label><input id="${p}Time" type="time" value="${esc(nu ? ad.Time : t.dueTime || '')}"${mark}></div>
     </div>
     <div class="grid g2" style="margin-top:10px">
       <div><label>Wichtigkeit</label><select id="${p}Prio"><option value="normal">Normal</option><option value="hoch" ${isHigh(t) ? 'selected' : ''}>❗ Wichtig</option></select></div>
@@ -1054,7 +1081,7 @@ function taskCard(t, forChef){
   if (forChef) {
     actions = done
       ? `<button class="btn ghost small" onclick="reopenTask('${t.id}')">Wieder öffnen</button><button class="btn danger small" onclick="deleteTask('${t.id}')">Löschen</button>`
-      : `<button class="btn ghost small" onclick="editTask('${t.id}')">Bearbeiten</button><button class="btn danger small" onclick="deleteTask('${t.id}')">Löschen</button>`;
+      : `<button class="btn green small" onclick="markDone('${t.id}')">✓ Erledigt</button><button class="btn ghost small" onclick="editTask('${t.id}')">Bearbeiten</button><button class="btn danger small" onclick="deleteTask('${t.id}')">Löschen</button>`;
   } else {
     if (!done) actions = `<button class="btn green" onclick="markDone('${t.id}')">✓ Erledigt</button>`;
     if (canEdit(t)) actions += done
@@ -1119,12 +1146,12 @@ function addTask(p){
   const now = Date.now();
   const t = { id: uid(), ...v, status: 'offen', createdAt: now, createdBy: myName(), createdByRole: role, updatedAt: now };
   if (worker() && forMe(t)) t.seenAt = now; // selbst angelegt = gesehen
-  ['Title', 'Due', 'Time', 'Desc'].forEach(k => { const el = document.getElementById(p + k); if (el) el.value = ''; });
+  ['Title', 'Desc'].forEach(k => { const el = document.getElementById(p + k); if (el) el.value = ''; }); resetAutoDue(p);
   const pr = document.getElementById(p + 'Prio'); if (pr) pr.value = 'normal';
   const rm = document.getElementById(p + 'Rem'); if (rm) rm.value = pref('defTaskRem');
   resetFor(p + 'For');
   chefFilter = 'offen';
-  mutate(d => d.tasks.push(t));
+  mutate(d => d.tasks.push(t)).then(() => { if (lastSaveOk) flash(taskRemInfo(t)); });
 }
 function editTask(id){
   const t = data.tasks.find(x => x.id === id); if (!t) return;
@@ -1133,7 +1160,7 @@ function editTask(id){
     [['Abbrechen', 'ghost', closeDlg], ['Speichern', 'gold', () => {
       const v = readTaskFields('e'); if (!v) return;
       const now = Date.now();
-      mutate(d => { const x = d.tasks.find(x => x.id === id); if (x) Object.assign(x, v, { updatedAt: now, lastEditBy: myName(), lastEditAt: now }); }); closeDlg();
+      mutate(d => { const x = d.tasks.find(x => x.id === id); if (x) Object.assign(x, v, { updatedAt: now, lastEditBy: myName(), lastEditAt: now }); }).then(() => { const x = data.tasks.find(x => x.id === id); if (lastSaveOk && x) flash(taskRemInfo(x)); }); closeDlg();
     }]]);
 }
 function deleteTask(id){
@@ -1142,6 +1169,16 @@ function deleteTask(id){
     [['Abbrechen', 'ghost', closeDlg], ['Löschen', 'danger', () => { mutate(d => { d.tasks = d.tasks.filter(x => x.id !== id); }); closeDlg(); }]]);
 }
 function reopenTask(id){ const now = Date.now(); mutate(d => { const x = d.tasks.find(x => x.id === id); if (x) { x.status = 'offen'; delete x.doneAt; delete x.doneBy; delete x.doneNote; x.updatedAt = now; x.lastEditBy = myName(); x.lastEditAt = now; } }); }
+/* Nach dem Speichern einer Aufgabe: Wann kommt die Erinnerung an diesem PC – oder warum nicht? */
+function taskRemInfo(t){
+  if (!t.due) return '✓ Aufgabe gespeichert – ohne Fälligkeitsdatum, daher ohne Erinnerung';
+  if (taskRem(t) < 0) return '✓ Aufgabe gespeichert – ohne Erinnerung';
+  const at = new Date(new Date(t.due + 'T' + (t.dueTime || '08:00')).getTime() - taskRem(t) * 60000);
+  const when = at.getTime() <= Date.now() + 30000 ? 'sofort' : (isoDate(at) === today() ? 'heute' : WD[wdIdx(isoDate(at))] + ', ' + fmtDate(isoDate(at))) + ' um ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) + ' Uhr';
+  if (!forMe(t)) return '✓ Gespeichert – ⏰ Erinnerung ' + when + ' am Arbeitsplatz ' + forText(t);
+  if (!wants('remTask')) return '✓ Gespeichert – ⏰ Erinnerung ' + when + ' (an diesem PC sind Aufgaben-Erinnerungen aus: ⚙️ → 🔔)';
+  return '✓ Gespeichert – ⏰ Erinnerung kommt ' + when + (paused() ? ' (zurzeit stumm geschaltet 🔕)' : '');
+}
 function markDone(id){
   const t = data.tasks.find(x => x.id === id); if (!t) return;
   dialog('Aufgabe erledigt', `
@@ -1237,7 +1274,7 @@ function addSeries(){
       d.taskSeries.push({ id: 's' + uid(), ...v, createdAt: now, createdBy: ROLES.chef, updatedAt: now, genUntil: isoFromDnum(Math.max(dnum(v.date), dnum(today())) - 1) });
       genSeries(d);
     });
-    ['nTitle', 'nDesc', 'nDue'].forEach(i => { const el = document.getElementById(i); if (el) el.value = ''; }); resetFor('nFor');
+    ['nTitle', 'nDesc'].forEach(i => { const el = document.getElementById(i); if (el) el.value = ''; }); resetAutoDue('n'); resetFor('nFor');
     closeDlg();
   }]]);
   initEventForm(x);
@@ -1278,7 +1315,7 @@ const COLORS = {
   rot:    ['#dc2626', '#fee2e2', 'Rot'],    lila:  ['#7c3aed', '#ede9fe', 'Lila'],
   tuerkis:['#0891b2', '#cffafe', 'Türkis'], grau:  ['#6b7280', '#eceef1', 'Grau'] };
 const WL = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
-const REMINDERS = [[-1,'Keine'],[0,'Zum Beginn (ganztägig: 8 Uhr)'],[5,'5 Minuten vorher'],[15,'15 Minuten vorher'],[30,'30 Minuten vorher'],[60,'1 Stunde vorher'],[120,'2 Stunden vorher'],[1440,'1 Tag vorher'],[2880,'2 Tage vorher'],[10080,'1 Woche vorher']];
+const REMINDERS = [[-1,'Keine'],[0,'⏰ Genau zum Terminzeitpunkt (ganztägig: 8 Uhr)'],[5,'5 Minuten vorher'],[15,'15 Minuten vorher'],[30,'30 Minuten vorher'],[60,'1 Stunde vorher'],[120,'2 Stunden vorher'],[1440,'1 Tag vorher'],[2880,'2 Tage vorher'],[10080,'1 Woche vorher']];
 let calMode = 'month';
 
 function col(e){ return COLORS[e.color] || COLORS.blau; }

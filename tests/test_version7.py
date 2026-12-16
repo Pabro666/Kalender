@@ -300,12 +300,47 @@ async def main():
         else:
             print('  (Erinnerungs-Test übersprungen: kurz vor Mitternacht)')
 
+        # ---------- Version 7.2: Vorschlag Datum/Uhrzeit, „genau zum Zeitpunkt“, Chef hakt ab, Arbeitsplatz schnell wechseln ----------
+        await chef.click(".tab[data-view=tasks]")
+        exp = await chef.evaluate("autoDue()")
+        check(await chef.input_value("#nDue") == exp['Due'] and await chef.input_value("#nTime") == exp['Time'], f"Neue Aufgabe: Datum heute und Uhrzeit in 15 Minuten vorausgefüllt ({exp})")
+        check(await chef.input_value("#nRem") == '0' and 'Genau zum Aufgabenzeitpunkt' in await chef.inner_text("#nRem option[value='0']"), "Erinnerung: 'Genau zum Aufgabenzeitpunkt' ist vorgewählt")
+        await chef.fill("#nTime", "17:45"); await chef.evaluate("render()")
+        check(await chef.input_value("#nTime") == '17:45' and await chef.input_value("#nDue") == exp['Due'], "Selbst geänderte Uhrzeit bleibt beim Neuzeichnen erhalten")
+        await chef.evaluate("window.__ad=autoDue; autoDue=(()=>({Due:'2031-01-02', Time:'09:09'})); refreshAutoDue()")
+        check(await chef.input_value("#nTime") == '17:45' and await chef.input_value("#nDue") == '2031-01-02', "Nicht geänderte Vorschläge bleiben aktuell, geänderte nicht")
+        await chef.fill("#nTitle", "Vorschlag-Aufgabe"); await chef.click("button:text-is('Aufgabe anlegen')"); await chef.wait_for_timeout(500)
+        check(await chef.evaluate("(()=>{const t=data.tasks.find(t=>t.title==='Vorschlag-Aufgabe'); return [t.due,t.dueTime,t.remind]})()") == ['2031-01-02', '17:45', 0], "Aufgabe mit Datum, Uhrzeit und Erinnerung zum Zeitpunkt gespeichert")
+        check(await chef.input_value("#nTime") == '09:09', "Nach dem Anlegen: Formular wieder mit aktuellem Vorschlag")
+        check('Erinnerung' in await chef.inner_text("#flash"), f"Nach dem Speichern: Hinweis zur Erinnerung ({await chef.inner_text('#flash')})")
+        await chef.evaluate("autoDue=window.__ad; resetAutoDue('n')")
+        check('Genau zum Terminzeitpunkt' in await chef.evaluate("REMINDERS.find(r=>r[0]===0)[1]"), "Termine: Auswahl 'Genau zum Terminzeitpunkt'")
+        # Chef-Büro hakt ab
+        await chef.click(".tab[data-view=tasks]")
+        await chef.click(".task:has-text('Vorschlag-Aufgabe') >> text=✓ Erledigt"); await chef.fill("#dName", "Chef"); await chef.click("#dlgF >> text=Als erledigt markieren"); await chef.wait_for_timeout(500)
+        check(await chef.evaluate("data.tasks.find(t=>t.title==='Vorschlag-Aufgabe').status") == 'erledigt', "Chef-Büro kann Aufgaben abhaken")
+        # Erinnerung genau zum Aufgabenzeitpunkt (WaWi)
+        if await wawi.evaluate("new Date(Date.now()+10*60000).getDate()===new Date().getDate()"):
+            await sync(wawi); await wawi.click(".tab[data-view=tasks]")
+            t1 = await wawi.evaluate("(()=>{const d=new Date(Date.now()+60000); return pad(d.getHours())+':'+pad(d.getMinutes());})()")
+            if not await wawi.evaluate("document.getElementById('wNew').open"): await wawi.click("#wNew summary")
+            await wawi.fill("#wTitle", "Punkt-Aufgabe"); await wawi.fill("#wTime", t1); await wawi.click("button:text-is('Aufgabe anlegen')"); await wawi.wait_for_timeout(600)
+            pc = "notes.filter(n=>n.kind==='rem' && n.title.includes('Punkt-Aufgabe')).length"
+            check(await wawi.evaluate(pc) == 0, "Vor dem Aufgabenzeitpunkt: noch keine Erinnerung")
+            await wawi.evaluate("(()=>{ const n=Date.now; Date.now=()=>n()+125000; checkReminders(); Date.now=n; })()")
+            check(await wawi.evaluate(pc) == 1, "Zum Aufgabenzeitpunkt: Erinnerung kommt")
+        # Arbeitsplatz schnell wechseln
+        await hv.click("#roleBtn"); await hv.click("#dlg >> text=Backoffice"); await hv.wait_for_timeout(500)
+        check(await hv.evaluate("role") == 'backoffice' and await hv.inner_text("#roleLbl") == 'Backoffice', "Pfeil am Arbeitsplatz: schnell zu 'Backoffice' gewechselt")
+        await hv.click("#roleBtn"); await hv.click("#dlg >> text=HV"); await hv.wait_for_timeout(500)
+        check(await hv.evaluate("role") == 'hv', "…und zurück zu 'HV'")
+
         # ---------- Rückwärtskompatibel: unbekannte Felder bleiben ----------
         await chef.evaluate("mutate(d=>{ d.zukunft = {x:1}; })"); await chef.wait_for_timeout(300)
         await wawi.evaluate("arSet('t-woche', ['W2030-01'], true, 'X')"); await wawi.wait_for_timeout(500)
         raw = json.loads(await chef.evaluate("(async()=> await readRawText())()"))
         check(raw.get('zukunft') == {'x': 1} and 'areas' in raw and raw['tasks'] and raw['events'], "Datendatei: alles bleibt erhalten (auch unbekannte Felder)")
-        check(await chef.evaluate("APP_VERSION") == json.load(open('../version.json'))['version'] == '7.1', "Version 7.1 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open('../version.json'))['version'] == '7.2', "Version 7.2 in index.html und version.json")
 
         check(not errs, f"Keine JavaScript-Fehler {errs}")
         await b.close()

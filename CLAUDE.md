@@ -125,6 +125,12 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - Der Merker für ausgelöste Termin-Erinnerungen (localStorage `fired`) heißt jetzt `<id>|<Datum>|<Beginn oder 'ganztags'>|<Minuten vorher>`. Wird ein Termin verschoben oder der Vorlauf geändert, kommt die Erinnerung neu. Alte Merker `<id>|<Datum>` (bis 7.0) gelten nur, solange der Termin danach nicht geändert wurde (`updatedAt`).
   - Nach dem Speichern sofort `checkReminders()`, damit z. B. ein Termin „in 1 Minute“ ohne Verzögerung erinnert.
   - Nach dem Speichern eines Termins sagt `evRemInfo(e)`, wann die Erinnerung an diesem PC kommt oder warum nicht (keine Erinnerung, anderer Arbeitsplatz, Meldungs-Art aus, stumm).
+- **Version 7.2 – Vorschläge, „genau zum Zeitpunkt“, Chef hakt ab, Arbeitsplatz-Pfeil:**
+  - Neue Aufgabe (Formulare `n` und `w`): Datum = heute, Uhrzeit = jetzt + 15 Min. (`autoDue`). Die Vorschläge werden alle 20 s und bei jedem `render()` aufgefrischt (`refreshAutoDue`), außer das Feld wurde selbst geändert (`autoEdited`). Nach dem Anlegen `resetAutoDue(p)`.
+  - Erinnerungs-Auswahl `0` heißt jetzt „⏰ Genau zum Aufgaben-/Terminzeitpunkt“ (`TASK_REM`, `REMINDERS`); bei Aufgaben zusätzlich „5 Minuten vorher“. Voreinstellung `defTaskRem` bleibt `0`.
+  - Nach dem Speichern einer Aufgabe sagt `taskRemInfo(t)`, wann bzw. wo erinnert wird (am Chef-PC sind Aufgaben-Erinnerungen ab Werk aus).
+  - Das Chef-Büro kann offene Aufgaben selbst abhaken (Knopf „✓ Erledigt“ → `markDone`).
+  - Arbeitsplatz oben rechts ist ein Knopf mit ▾ (`#roleBtn`, `roleMenu`, `switchRole`): schneller Wechsel; das Chef-Büro fragt die PIN, beim Verlassen des Chef-Büros wird es wieder gesperrt.
 - **Mehrere PCs:** Jeder PC wählt einmal seine Rolle (`chef`, `wawi`, `hv`, `backoffice`). Mehrere PCs dürfen dieselbe Rolle haben. Änderungen werden über die zufällige PC-Kennung (`updatedByPc`) dem anderen PC zugeordnet. Getestet ist das mit drei PCs.
 - **Automatische Updates:** `APP_VERSION`, `checkUpdate()` und `doUpdate()`. Bei `file://` (Notfall-Kopie auf X:) ist das abgeschaltet.
 
