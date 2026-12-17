@@ -19,6 +19,8 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
 - **Datenschutz:** keine Patientennamen oder Gesundheitsdaten. Das Programm weist darauf hin.
 - **Dieses Repository ist öffentlich** (GitHub Pages). Deshalb gehören hier **keine** internen Angaben hinein: keine Servernamen, keine Netzwerkdetails, keine Zugangsdaten, keine Personendaten.
 - Das Logo darf **niemals verändert** werden, nur proportional skaliert. Farben: Navy `#1f2a44` und Gold `#b8975a`.
+- **Designregel für alle Programme des Nutzers:** ähnlicher Aufbau und Stil, aber jedes Programm mit leicht anderer Farbe. Kalender = Navy;
+  QM-Handbuch (Repo `Pabro666/QM-Handbuch`) = sanftes Dunkelgrün `#1f4d3a`. Neue Programme bekommen wieder eine eigene, ruhige Farbe.
 
 ## Dateien
 | Datei | Zweck |
