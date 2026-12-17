@@ -143,6 +143,13 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
     - Erkennen `chatDetect(d)` in `detectChanges` über localStorage `chatKnown` (bekannte IDs), ungelesen `chatUnread`; gelesen bei Klick in den Chat oder über 💬.
     - Meldungen `chatAlert`/`chatShowAlert` mit eigenen PC-Einstellungen (Bereich `chat` in `SET_SECS`, `secChat`): `chatLevel` (alle/mich/wichtig/aus), `chatImpLoud`, Ton-Slot `tonChat` (Harfe), `chatVol` (eigene Lautstärke, `playSound(kind, tone, force, vol)`), `chatPopup`, `chatToastSec`, `chatWin`, `chatBell` (ab Werk aus), `chatBadge`. Die allgemeinen Schalter (Ton, Windows-Meldung, Hinweisfenster) und Stumm gelten zusätzlich. Nachrichten an einen anderen Arbeitsplatz: blass, keine Meldung, nicht ungelesen.
   - Begrüßung `welcome73` („Neu in Version 7.3“) für schon eingerichtete PCs.
+- **Version 7.4 – Einstellungen → 🛠️ „Installation und Initialisierung“:**
+  - Neuer erster Bereich in `SET_SECS` (`setup`, `secSetup`): Übersicht „Stand dieses PCs“ (`.stand`, Häkchen für Adresse, App installiert `isInstalled()`, Ordner, Arbeitsplatz, Edge-Erlaubnis, Test-Meldung `winTest` → localStorage `winTest`).
+  - Schritt 1 Installieren: Knopf über `beforeinstallprompt` (`installApp`), sonst Anleitung mit drei Wegen (Menü → Apps, Symbol in der Adresszeile, Weitere Tools → An Taskleiste anheften) plus Hilfe, falls nichts davon da ist (InPrivate, Edge-Update, „In App öffnen“, Organisations-Sperre). `appinstalled` frischt die Seite auf.
+  - Schritt 2 Autostart (`edge://apps`), Schritt 3 Benachrichtigungen: 3a Edge (Erlauben-Knopf, „ruhige Anfragen“-Glocke, Sperre aufheben), 3b Windows über Link `ms-settings:notifications`, 3c Test mit Ja/Nein. Kopier-Knöpfe für Adressen (`copyTxt`, `adr`).
+  - `navigator.permissions` meldet Änderungen der Erlaubnis → Anzeige wird sofort angepasst. Hinweisleiste und `askNotif` verweisen auf die neue Seite.
+  - Einmaliger Hinweis `welcome74` für bestehende PCs, nur wenn die App nicht installiert oder die Erlaubnis nicht erteilt ist.
+  - Technisch geprüft: Die Seite ist für Chromium/Edge installierbar (`Page.getInstallabilityErrors` leer). Fehlende Installationsmöglichkeit liegt also an der Edge-Bedienung bzw. an Richtlinien am PC.
 - **Mehrere PCs:** Jeder PC wählt einmal seine Rolle (`chef`, `wawi`, `hv`, `backoffice`). Mehrere PCs dürfen dieselbe Rolle haben. Änderungen werden über die zufällige PC-Kennung (`updatedByPc`) dem anderen PC zugeordnet. Getestet ist das mit drei PCs.
 - **Automatische Updates:** `APP_VERSION`, `checkUpdate()` und `doUpdate()`. Bei `file://` (Notfall-Kopie auf X:) ist das abgeschaltet.
 

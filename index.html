@@ -172,6 +172,17 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .set-nav button span{width:24px;text-align:center}
   .scope{font-size:12px;font-weight:600;padding:3px 9px;border-radius:10px;background:var(--blue-l);color:#28427a;margin-left:8px;vertical-align:middle;white-space:nowrap}
   .scope.all{background:var(--gold-l);color:#6b4f17}
+  .stand{list-style:none;padding:0;margin:0}
+  .stand li{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+  .stand li:first-child{border-top:0}
+  .stand .st{flex:0 0 28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;background:var(--red)}
+  .stand .st.ok{background:var(--green)} .stand .st.na{background:#9aa1ad}
+  .stand li .act{margin-left:auto}
+  .steps{margin:8px 0 0;padding-left:22px} .steps li{margin:6px 0;line-height:1.5}
+  .way{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0}
+  .way h3{margin:0 0 4px;font-size:16px;color:var(--navy)}
+  a.btn{text-decoration:none;display:inline-block}
+  code.adr{background:var(--gold-l);color:#6b4f17;padding:2px 7px;border-radius:6px;font-size:14px;user-select:all}
   .srow{display:flex;gap:18px;align-items:flex-start;padding:13px 0;border-top:1px solid var(--line)}
   .card h2+.srow,.card .srow:first-child{border-top:0}
   .srow .sl{flex:1;min-width:0}
@@ -388,7 +399,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.3';
+const APP_VERSION = '7.4';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -574,8 +585,9 @@ async function enterApp(){
   detectChanges(data); checkReminders(); updateBadges(); ensureSeries(); updateNotifHint();
   if (audio() && actx.state === 'suspended' && lsGet('sound') !== 'aus') document.getElementById('soundHint').style.display = 'block';
   updateChatBtn(); setTimeout(() => chatArchive(), 20000);
-  if (!lsGet('welcome7')) { lsSet('welcome7', '1'); lsSet('welcome6', '1'); lsSet('welcome73', '1'); setTimeout(welcome, 300); }
-  else if (!lsGet('welcome73')) { lsSet('welcome73', '1'); setTimeout(welcome73, 300); }
+  if (!lsGet('welcome7')) { lsSet('welcome7', '1'); lsSet('welcome6', '1'); lsSet('welcome73', '1'); lsSet('welcome74', '1'); setTimeout(welcome, 300); }
+  else if (!lsGet('welcome73')) { lsSet('welcome73', '1'); lsSet('welcome74', '1'); setTimeout(welcome73, 300); }
+  else if (!lsGet('welcome74')) { lsSet('welcome74', '1'); if (!isInstalled() || ('Notification' in window && Notification.permission !== 'granted')) setTimeout(welcome74, 300); }
 }
 /* Einmalig: Begrüßung (neuer PC) bzw. „Neu in Version 6“ */
 function welcome(){
@@ -584,7 +596,8 @@ function welcome(){
   const np = 'Notification' in window && Notification.permission === 'default';
   dialog(isNew ? 'Willkommen!' : 'Neu in Version 7', isNew ? `
     <p style="margin-top:0">Das Programm ist bereit. Drei kurze Tipps:</p>
-    <ol class="infolist"><li><b>Windows-Meldungen erlauben</b>, damit Erinnerungen auch unten rechts am Bildschirm erscheinen.${np ? '<br><button class="btn gold small" style="margin-top:6px" onclick="askNotif()">Jetzt erlauben</button>' : ''}</li>
+    <ol class="infolist"><li><b>Einrichtung prüfen</b>: Unter ⚙️ Einstellungen → <b>🛠️ Installation und Initialisierung</b> installieren Sie das Programm als App und sehen, ob alles fertig ist.<br><button class="btn gold small" style="margin-top:6px" onclick="closeDlg();openSettings('setup')">Jetzt einrichten</button></li>
+    <li><b>Windows-Meldungen erlauben</b>, damit Erinnerungen auch unten rechts am Bildschirm erscheinen.${np ? '<br><button class="btn gold small" style="margin-top:6px" onclick="askNotif()">Jetzt erlauben</button>' : ''}</li>
     <li>Alles Weitere – Töne, Lautstärke, welche Meldungen kommen${role === 'chef' ? ', PIN' : ''} – finden Sie oben rechts unter <b>⚙️ Einstellungen</b>.</li>
     <li>Mit <b>🔕</b> oben schalten Sie alle Benachrichtigungen mit einem Klick stumm.</li></ol>` : `
     <ul class="infolist"><li>Neuer Reiter <b>🧹 ${esc(areasName())}</b>: feste Aufgaben, die sich wöchentlich, halbmonatlich oder monatlich wiederholen – mit Abhaken per Kürzel und „Zu bearbeiten durch …“ je nach Monat.${role === 'chef' ? ' Einrichten unter ⚙️ → 🧹.' : ''}</li>
@@ -600,9 +613,18 @@ function welcome73(){
     <li><b>💬 Team-Chat</b> auf der Kalender-Seite (rechts unter dem Tag): Nachrichten an alle oder an einen bestimmten Arbeitsplatz, mit 😊 Emojis und ❗ für Wichtiges. Oben gibt es den Knopf <b>💬 Chat</b> mit der Zahl der ungelesenen Nachrichten.</li>
     <li>Wie sich der Chat meldet (Ton, Lautstärke, Fenster), stellen Sie unter <b>⚙️ → 💬 Team-Chat</b> ein.</li>
     <li><b>🧹 ${esc(areasName())}</b>: Aufgaben können <b>❗ besonders wichtig</b> sein und eine <b>⏳ Deadline</b> haben (z. B. „Deadline: Morgen (Freitag)“).</li>
-    <li><b>🤒 Krank / Urlaub</b>: Fehlt jemand, übernimmt automatisch die Person, die die Aufgabe im nächsten Monat hätte.</li></ul>`,
+    <li><b>🤒 Krank / Urlaub</b>: Fehlt jemand, übernimmt automatisch die Person, die die Aufgabe im nächsten Monat hätte.</li>
+    <li><b>🛠️ Installation und Initialisierung</b> unter ⚙️ Einstellungen: Programm als App installieren und Windows-Benachrichtigungen erlauben – Schritt für Schritt, mit Übersicht, was an diesem PC noch fehlt.</li></ul>`,
     [['💬 Zum Chat', 'gold', () => { closeDlg(); openChat(); }], ['Schließen', 'ghost', closeDlg]]);
 }
+
+/* Einmalig ab Version 7.4, nur wenn an diesem PC noch etwas fehlt */
+function welcome74(){
+  dialog('Neu in Version 7.4', `<p style="margin-top:0">Unter ⚙️ Einstellungen gibt es jetzt den Bereich <b>🛠️ Installation und Initialisierung</b>. Dort sehen Sie auf einen Blick, ob dieser PC fertig eingerichtet ist, und werden Schritt für Schritt geführt:</p>
+    <ul class="infolist"><li><b>Programm installieren</b> – eigenes Fenster und rote Zahl in der Taskleiste.</li><li><b>Windows-Benachrichtigungen erlauben</b> – in Edge und in Windows.</li><li><b>Automatisch starten</b>, wenn der PC hochfährt.</li></ul>`,
+    [['Jetzt einrichten', 'gold', () => { closeDlg(); openSettings('setup'); }], ['Schließen', 'ghost', closeDlg]]);
+}
+
 /* ---------- PIN ---------- */
 async function hash(s){
   try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('luisen:' + s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
@@ -715,7 +737,7 @@ function askSetPin(){
     }]]);
   setTimeout(() => document.getElementById('setPinIn')?.focus(), 50);
 }
-const SET_SECS = [['notif', '🔔', 'Benachrichtigungen'], ['tone', '🎵', 'Töne & Lautstärke'], ['cal', '📅', 'Kalender & Aufgaben'], ['areas', '🧹', 'Arbeitsbereiche'], ['chat', '💬', 'Team-Chat'], ['pin', '🔒', 'PIN & Schutz'],
+const SET_SECS = [['setup', '🛠️', 'Installation und Initialisierung'], ['notif', '🔔', 'Benachrichtigungen'], ['tone', '🎵', 'Töne & Lautstärke'], ['cal', '📅', 'Kalender & Aufgaben'], ['areas', '🧹', 'Arbeitsbereiche'], ['chat', '💬', 'Team-Chat'], ['pin', '🔒', 'PIN & Schutz'],
   ['save', '💾', 'Speichern & Sicherung'], ['pc', '🖥️', 'Arbeitsplatz & Programm'], ['info', '❓', 'So funktioniert es']];
 const openHelp = new Set();
 function qBtn(k){ return `<button class="q ${openHelp.has(k) ? 'on' : ''}" data-q="${k}" title="Erklärung anzeigen" onclick="toggleHelp('${k}')">?</button>`; }
@@ -734,7 +756,7 @@ const ONLY = '<span class="scope">gilt nur für diesen PC</span>', ALL = '<span 
 
 function renderSettings(){
   const sec = SET_SECS.find(x => x[0] === setSec) || SET_SECS[0];
-  const body = { notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, chat: secChat, pin: secPin, save: secSave, pc: secPc, info: secInfo }[sec[0]]();
+  const body = { setup: secSetup, notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, chat: secChat, pin: secPin, save: secSave, pc: secPc, info: secInfo }[sec[0]]();
   app().innerHTML = `<div class="set-head"><button class="btn ghost" onclick="setView(prevView)">← Zurück</button><h2>⚙️ Einstellungen</h2>
       <span style="font-size:14px;color:var(--muted)">Jede Änderung wird <b>sofort gespeichert</b> – kein Speichern-Knopf nötig.</span></div>
     <div class="set-wrap"><nav class="set-nav">${SET_SECS.map(x => `<button class="${x[0] === sec[0] ? 'active' : ''}" data-sec="${x[0]}" onclick="setSec='${x[0]}';render();window.scrollTo(0,0)"><span>${x[1]}</span>${x[0] === 'areas' ? esc(areasName()) : x[2]}</button>`).join('')}</nav>
@@ -745,7 +767,7 @@ function renderSettings(){
 function secNotif(){
   const u = pauseUntil(), perm = !('Notification' in window) ? 'na' : Notification.permission;
   const permTxt = perm === 'granted' ? '<b style="color:var(--green)">✓ von Edge erlaubt</b>' : perm === 'denied' ? '<b style="color:var(--red)">von Edge blockiert</b>' : perm === 'na' ? 'in diesem Browser nicht verfügbar' : '<b style="color:var(--red)">noch nicht erlaubt</b>';
-  const permBtn = perm === 'default' ? '<button class="btn gold small" onclick="askNotif()">Erlauben</button>' : perm === 'denied' ? '<button class="btn ghost small" onclick="alertBox(\'Benachrichtigungen freigeben\', NOTIF_HELP)">Wie freigeben?</button>' : '';
+  const permBtn = perm === 'default' ? '<button class="btn gold small" onclick="askNotif()">Erlauben</button>' : perm === 'denied' ? '<button class="btn ghost small" onclick="openSettings(\'setup\')">Wie freigeben?</button>' : '';
   return `
   <div class="card"><h2>Alle Benachrichtigungen ${ONLY}</h2>
     <div class="bigstate ${u ? 'off' : ''}"><div class="ic">${u ? '🔕' : '🔔'}</div>
@@ -1017,9 +1039,110 @@ function secPc(){
   <div class="card"><h2>Programm</h2>
     ${srow('Programmversion', '<b>' + APP_VERSION + '</b> · ' + (file ? 'Notfall-Kopie von Laufwerk X: (ohne automatische Updates)' : 'Updates kommen automatisch – Sie müssen nichts tun.'), file ? '' : '<button class="btn ghost" onclick="manualUpdate()">Nach Update suchen</button>', 'h_upd',
       'Etwa alle 15 Minuten schaut das Programm nach, ob es eine neue Version gibt. Wenn ja, erscheint ein Hinweis, und es lädt sich nach 30 Sekunden selbst neu – nie, während Sie gerade etwas eingeben. Ihre Aufgaben und Termine bleiben dabei unverändert.')}
-    ${srow('Als App installiert', inst ? '<b style="color:var(--green)">✓ Ja</b> – eigenes Fenster und rote Zahl in der Taskleiste.' : installEvt ? 'Nein – als App bekommt das Programm ein eigenes Fenster und die rote Zahl in der Taskleiste.' : 'Läuft im Browser-Fenster.', installEvt ? '<button class="btn gold" onclick="installApp()">Als App installieren</button>' : '')}
+    ${srow('Als App installiert', inst ? '<b style="color:var(--green)">✓ Ja</b> – eigenes Fenster und rote Zahl in der Taskleiste.' : installEvt ? 'Nein – als App bekommt das Programm ein eigenes Fenster und die rote Zahl in der Taskleiste.' : 'Läuft im Browser-Fenster.', (installEvt ? '<button class="btn gold" onclick="installApp()">Als App installieren</button>' : '') + (inst ? '' : '<button class="btn ghost" onclick="openSettings(\'setup\')">Anleitung</button>'))}
     ${srow('Automatisch beim Hochfahren starten', 'Damit morgens keine Erinnerung verpasst wird.', '<button class="btn ghost" onclick="alertBox(\'Automatisch starten\', AUTOSTART_HELP)">So geht’s</button>')}
     ${srow('Einstellungen zurücksetzen', 'Alle Einstellungen dieses PCs auf die Voreinstellung. Aufgaben, Termine, PIN und Arbeitsplatz bleiben.', '<button class="btn danger" onclick="resetPrefs()">Zurücksetzen …</button>')}
+  </div>`;
+}
+/* ---------- Einstellungen → 🛠️ Installation und Initialisierung (Version 7.4) ---------- */
+const APP_URL = 'https://pabro666.github.io/Kalender/';
+function isInstalled(){ return !!(window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches)); }
+function copyTxt(t, what){
+  const ok = () => flash('✓ ' + (what || 'Kopiert') + ' – oben in die Adresszeile klicken, Strg+V drücken, dann Enter');
+  try { navigator.clipboard.writeText(t).then(ok, () => alertBox('Bitte abtippen', '<code class="adr">' + esc(t) + '</code>')); }
+  catch(e){ alertBox('Bitte abtippen', '<code class="adr">' + esc(t) + '</code>'); }
+}
+function adr(t){ return `<code class="adr">${esc(t)}</code> <button class="btn ghost small" onclick="copyTxt('${t}', 'Adresse kopiert')">📋 Kopieren</button>`; }
+function winTest(ok){ lsSet('winTest', ok ? 'ok' : 'nein'); render(); if (ok) flash('✓ Prima – Windows-Meldungen funktionieren an diesem PC'); }
+function secSetup(){
+  const inst = isInstalled(), file = location.protocol === 'file:';
+  const perm = !('Notification' in window) ? 'na' : Notification.permission, wt = lsGet('winTest');
+  const st = (ok, na) => `<span class="st ${ok ? 'ok' : na ? 'na' : ''}">${ok ? '✓' : na ? '–' : '!'}</span>`;
+  const go = n => `<button class="btn ghost small act" onclick="document.getElementById('setup${n}').scrollIntoView({behavior:'smooth'})">Zu Schritt ${n}</button>`;
+  const chk = [
+    [!file, false, file ? 'Programm läuft als Notfall-Kopie von X: – bitte die Internet-Adresse benutzen' : 'Programm über die richtige Adresse geöffnet', 1],
+    [inst, false, inst ? 'Als App installiert (eigenes Fenster, rote Zahl in der Taskleiste)' : 'Noch nicht als App installiert – läuft im Edge-Fenster', 1],
+    [connected && !demo, false, 'Gemeinsamer Datenordner verbunden' + (dirHandle?.name ? ': <b>' + esc(dirHandle.name) + '</b>' : ''), 0],
+    [!!role, false, 'Arbeitsplatz gewählt: <b>' + (ROLES[role] || '–') + '</b>', 0],
+    [perm === 'granted', perm === 'na', perm === 'granted' ? 'Edge darf Benachrichtigungen anzeigen' : perm === 'denied' ? 'Edge hat Benachrichtigungen <b>blockiert</b>' : 'Edge hat Benachrichtigungen noch nicht erlaubt', 3],
+    [wt === 'ok', false, wt === 'ok' ? 'Test-Meldung ist unten rechts am Bildschirm erschienen' : wt === 'nein' ? 'Test-Meldung ist <b>nicht</b> erschienen – Windows-Einstellungen prüfen' : 'Test-Meldung noch nicht ausprobiert', 3]];
+  const allOk = chk.every(c => c[0] || c[1]);
+  const installBox = inst ? `<p><b style="color:var(--green)">✓ Das Programm ist an diesem PC als App installiert.</b> Sie starten es über das Symbol <b>„Kalender Büro Wawi“</b> auf dem Desktop, im Startmenü oder in der Taskleiste.</p>`
+    : `${installEvt ? `<p><button class="btn gold big" onclick="installApp()">📥 Programm jetzt installieren</button></p><p class="sd">Es öffnet sich ein kleines Fenster von Edge → dort auf <b>„Installieren“</b> klicken. Fertig.</p><p class="sd" style="margin-top:14px">Klappt der Knopf nicht? Dann geht es auch von Hand:</p>`
+        : `<p class="sd" style="margin-top:0">Edge bietet die Installation hier nicht per Knopf an. So geht es von Hand – <b>einer</b> der drei Wege reicht:</p>`}
+      <div class="way"><h3>Weg A – über das Menü (meistens am einfachsten)</h3><ol class="steps">
+        <li>Klicken Sie in Edge ganz <b>oben rechts auf die drei Punkte „…“</b>.</li>
+        <li>Fahren Sie mit der Maus auf <b>„Apps“</b>.</li>
+        <li>Klicken Sie auf <b>„Kalender Büro Wawi installieren“</b> bzw. <b>„Diese Website als App installieren“</b>.</li>
+        <li>Klicken Sie auf <b>„Installieren“</b>. Setzen Sie danach die Haken bei <b>„An Taskleiste anheften“</b> und <b>„Desktopverknüpfung erstellen“</b> und klicken Sie auf <b>„Zulassen“</b>.</li></ol></div>
+      <div class="way"><h3>Weg B – über das kleine Symbol in der Adresszeile</h3><ol class="steps">
+        <li>Schauen Sie <b>rechts in der Adresszeile</b> (dort, wo oben die Internet-Adresse steht) nach einem Symbol mit <b>drei kleinen Kästchen und einem Plus</b> – beim Darüberfahren steht dort „App verfügbar“.</li>
+        <li>Klicken Sie darauf und dann auf <b>„Installieren“</b>.</li></ol></div>
+      <div class="way"><h3>Weg C – falls es „Apps“ im Menü nicht gibt</h3><ol class="steps">
+        <li>Drei Punkte <b>„…“</b> oben rechts → <b>„Weitere Tools“</b> → <b>„An Taskleiste anheften“</b> bzw. <b>„An Start anheften“</b>.</li>
+        <li>Mit <b>„Anheften“</b> bestätigen. Danach starten Sie das Programm über das neue Symbol unten in der Taskleiste.</li></ol></div>
+      <p>${qBtn('h_noinst')} <b>Ich finde keine dieser Möglichkeiten</b></p>
+      ${helpBox('h_noinst', `<ul class="infolist">
+        <li>Die Adresse oben muss genau so beginnen: ${adr(APP_URL)}</li>
+        <li><b>Kein „InPrivate“-Fenster</b> benutzen (erkennbar an einem blauen „InPrivate“-Schild oben links) – dort kann Edge nichts installieren.</li>
+        <li>Edge auf den neuesten Stand bringen: drei Punkte <b>„…“</b> → <b>„Hilfe und Feedback“</b> → <b>„Info zu Microsoft Edge“</b>. Edge sucht dann selbst nach Updates. Anschließend Edge neu starten.</li>
+        <li>Ist das Programm schon installiert, steht oben rechts in der Adresszeile stattdessen „<b>In App öffnen</b>“. Dann ist alles in Ordnung – öffnen Sie es künftig über das Symbol auf dem Desktop oder in der Taskleiste und <b>nicht</b> über ein Lesezeichen in Edge.</li>
+        <li>Steht unter den drei Punkten „<b>Von Ihrer Organisation verwaltet</b>“, hat der IT-Dienstleister die Installation vielleicht gesperrt. Dann bitte ihn fragen. Bis dahin funktioniert das Programm auch im normalen Edge-Fenster – nur ohne rote Zahl in der Taskleiste.</li></ul>`)}
+      <p class="sd">Nach der Installation öffnet sich das Programm in einem <b>eigenen Fenster</b> ohne Adresszeile. Diese Seite zeigt dann bei Schritt 1 einen grünen Haken.</p>`;
+  return `
+  <div class="card"><h2>Stand dieses PCs ${ONLY}</h2>
+    <p class="sd" style="margin-top:0">Hier sehen Sie auf einen Blick, ob dieser PC fertig eingerichtet ist. Ein rotes <b>!</b> bedeutet: Hier fehlt noch etwas – klicken Sie daneben auf „Zu Schritt …“.</p>
+    <ul class="stand">${chk.map(c => `<li>${st(c[0], c[1])}<span>${c[2]}</span>${!c[0] && !c[1] && c[3] ? go(c[3]) : ''}</li>`).join('')}</ul>
+    ${allOk ? '<p style="margin-bottom:0"><b style="color:var(--green)">✓ Alles fertig eingerichtet.</b></p>' : ''}
+  </div>
+  <div class="card" id="setup1"><h2>Schritt 1: Programm herunterladen und installieren</h2>
+    ${file ? `<div class="warn">Sie benutzen gerade die <b>Notfall-Kopie</b> von Laufwerk X:. Die lässt sich nicht installieren und bekommt keine Updates. Bitte öffnen Sie in Edge diese Adresse: ${adr(APP_URL)}</div>` : installBox}
+  </div>
+  <div class="card" id="setup2"><h2>Schritt 2: Automatisch beim Hochfahren starten <span class="scope">empfohlen</span></h2>
+    <p class="sd" style="margin-top:0">Ein geschlossenes Programm kann nicht erinnern. Deshalb am besten automatisch mit Windows starten lassen (geht nur, wenn Schritt 1 erledigt ist):</p>
+    <ol class="steps"><li>Öffnen Sie ein normales Edge-Fenster und tippen Sie oben in die Adresszeile: ${adr('edge://apps')} – dann Enter.</li>
+      <li>Klicken Sie beim <b>Kalender Büro Wawi</b> auf die <b>drei Punkte</b> (oder auf „Details“).</li>
+      <li>Schalten Sie <b>„Beim Anmelden des Geräts automatisch starten“</b> ein.</li></ol>
+  </div>
+  <div class="card" id="setup3"><h2>Schritt 3: Windows-Benachrichtigungen erlauben</h2>
+    <p class="sd" style="margin-top:0">Damit Erinnerungen <b>unten rechts am Bildschirm</b> erscheinen – auch wenn gerade ein anderes Programm vorne ist –, müssen <b>zwei</b> Stellen „Ja“ sagen: <b>Edge</b> und <b>Windows</b>.</p>
+    <div class="way"><h3>3a – Edge erlauben &nbsp; ${perm === 'granted' ? '<b style="color:var(--green)">✓ erledigt</b>' : perm === 'denied' ? '<b style="color:var(--red)">blockiert</b>' : perm === 'na' ? '' : '<b style="color:var(--red)">noch offen</b>'}</h3>
+      ${perm === 'default' ? `<p><button class="btn gold" onclick="askNotif()">🔔 Benachrichtigungen jetzt erlauben</button></p>
+        <ol class="steps"><li>Klicken Sie auf den Knopf. Oben links erscheint eine Frage von Edge → <b>„Zulassen“</b>.</li>
+        <li>Erscheint <b>keine</b> Frage? Dann zeigt Edge rechts oben in der Adresszeile ein kleines <b>durchgestrichenes Glocken-Symbol</b>. Darauf klicken → <b>„Zulassen“</b>.</li></ol>`
+      : perm === 'denied' ? `<p>Edge hat die Benachrichtigungen für dieses Programm gesperrt. So heben Sie die Sperre auf:</p>
+        <ol class="steps">${inst ? `<li>Klicken Sie oben in der Titelleiste dieses Fensters auf die <b>drei Punkte „…“</b> → <b>„App-Info“</b> bzw. <b>„Website-Berechtigungen“</b>.</li>`
+          : `<li>Klicken Sie in Edge <b>links neben der Adresse</b> auf das kleine <b>Schloss-Symbol</b> 🔒.</li>`}
+          <li>Bei <b>„Benachrichtigungen“</b> auf <b>„Zulassen“</b> umstellen (ggf. erst „Berechtigungen für diese Website“ öffnen).</li>
+          <li>Dann hier klicken: <button class="btn ghost small" onclick="location.reload()">🔄 Programm neu laden</button></li></ol>
+        <p>${qBtn('h_permalt')} Klappt das nicht?</p>
+        ${helpBox('h_permalt', `<ol class="steps"><li>Öffnen Sie ein normales Edge-Fenster und tippen Sie oben ein: ${adr('edge://settings/content/notifications')} – dann Enter.</li>
+          <li>Suchen Sie unter <b>„Blockieren“</b> den Eintrag <b>pabro666.github.io</b>, klicken Sie daneben auf die drei Punkte → <b>„Entfernen“</b>.</li>
+          <li>Schalten Sie auf derselben Seite <b>„Ruhige Benachrichtigungsanforderungen“</b> aus.</li>
+          <li>Kalender neu laden und hier oben auf „Benachrichtigungen jetzt erlauben“ klicken.</li></ol>`)}`
+      : perm === 'na' ? '<p>Dieser Browser unterstützt keine Windows-Meldungen. Bitte Microsoft Edge benutzen.</p>'
+      : '<p style="margin:0">Edge darf Benachrichtigungen anzeigen. Weiter mit 3b.</p>'}
+    </div>
+    <div class="way"><h3>3b – Windows erlauben</h3>
+      <p style="margin-top:0"><a class="btn gold" href="ms-settings:notifications">⚙️ Windows-Einstellungen für Benachrichtigungen öffnen</a></p>
+      <p class="sd">Fragt Edge „Diese Website versucht, Einstellungen zu öffnen“, klicken Sie auf <b>„Öffnen“</b>. Öffnet sich nichts: Windows-<b>Start</b> → <b>Einstellungen</b> → <b>System</b> → <b>Benachrichtigungen</b>.</p>
+      <ol class="steps"><li>Ganz oben <b>„Benachrichtigungen“</b> einschalten.</li>
+        <li><b>„Nicht stören“</b> ausschalten (bei Windows 10: „Fokus-Assistent“ → <b>„Aus“</b>).</li>
+        <li>Weiter unten in der Liste der Programme <b>„Microsoft Edge“</b>${inst ? ' und <b>„Kalender Büro Wawi“</b>' : ''} einschalten. Am besten auf den Namen klicken und <b>„Benachrichtigungsbanner anzeigen“</b> sowie <b>„Ton wiedergeben“</b> anhaken.</li>
+        <li>Sind die Schalter grau und lassen sich nicht ändern („Von Ihrer Organisation verwaltet“), hat der IT-Dienstleister das gesperrt – dann bitte ihn fragen. Ton und Hinweisfenster im Programm funktionieren trotzdem.</li></ol>
+    </div>
+    <div class="way"><h3>3c – Ausprobieren &nbsp; ${wt === 'ok' ? '<b style="color:var(--green)">✓ funktioniert</b>' : ''}</h3>
+      <p style="margin-top:0"><button class="btn" onclick="testNotify()">🔊 Test-Meldung senden</button></p>
+      <p>Ist unten rechts am Bildschirm ein Kasten „Test-Benachrichtigung“ erschienen?
+        <button class="btn green small" onclick="winTest(true)">Ja</button> <button class="btn ghost small" onclick="winTest(false)">Nein</button></p>
+      ${wt === 'nein' ? '<div class="warn" style="margin-bottom:0">Dann sagt Edge oder Windows noch „Nein“. Bitte 3a und 3b noch einmal Punkt für Punkt durchgehen. Prüfen Sie auch unter ⚙️ → 🔔 Benachrichtigungen, dass der Schalter <b>„Windows-Meldung“</b> eingeschaltet ist und das Programm nicht <b>🔕 stumm</b> geschaltet ist.</div>' : ''}
+    </div>
+  </div>
+  <div class="card"><h2>Weitere PCs einrichten</h2>
+    <ol class="steps"><li>Am neuen PC <b>Microsoft Edge</b> öffnen und diese Adresse eingeben: ${adr(APP_URL)}</li>
+      <li>Den Ordner <b>X:\\Kalender Büro Wawi</b> wählen (oben in die Adresszeile des Auswahlfensters tippen) und „Änderungen zulassen“.</li>
+      <li>Den Arbeitsplatz wählen.</li>
+      <li>Hier unter ⚙️ → <b>🛠️ Installation und Initialisierung</b> die Schritte 1 bis 3 durchgehen, bis überall ein grüner Haken steht.</li></ol>
   </div>`;
 }
 function secInfo(){
@@ -1040,7 +1163,8 @@ async function askNotif(){
   try { await Notification.requestPermission(); } catch(e){}
   updateNotifHint(); closeDlg(); if (view === 'settings') render();
   if (Notification.permission === 'granted') testNotify();
-  else alertBox('Windows-Benachrichtigungen', 'Der Browser hat die Benachrichtigungen für diese Datei nicht zugelassen. Kein Problem: Erinnerungen erscheinen trotzdem im Programm – mit Ton, rotem Hinweis und der Zahl am Glocken-Symbol und im Browser-Tab.');
+  else if (Notification.permission === 'default') dialog('Kein Fenster erschienen?', `<p style="margin-top:0">Edge zeigt die Frage manchmal nur ganz klein an: Schauen Sie <b>rechts oben in der Adresszeile</b> nach einem kleinen <b>Glocken-Symbol</b> (evtl. durchgestrichen). Klicken Sie darauf und dann auf <b>„Zulassen“</b>.</p><p>Eine genaue Anleitung finden Sie unter ⚙️ → 🛠️ Installation und Initialisierung.</p>`, [['Zur Anleitung', 'gold', () => { closeDlg(); openSettings('setup'); }], ['Schließen', 'ghost', closeDlg]]);
+  else dialog('Windows-Benachrichtigungen blockiert', `<p style="margin-top:0">Edge hat die Benachrichtigungen für dieses Programm blockiert. Erinnerungen erscheinen trotzdem im Programm – mit Ton, Hinweisfenster und roter Zahl.</p><p>So geben Sie sie frei: ⚙️ → 🛠️ Installation und Initialisierung, Schritt 3.</p>`, [['Zur Anleitung', 'gold', () => { closeDlg(); openSettings('setup'); }], ['Schließen', 'ghost', closeDlg]]);
 }
 
 /* ---------- Darstellung ---------- */
@@ -2641,8 +2765,8 @@ function updateNotifHint(){
   const el = document.getElementById('notifHint'); if (!el) return;
   let html = '';
   if (role && 'Notification' in window && lsGet('notifHintOff') !== '1') {
-    if (Notification.permission === 'default') html = '🔕 Windows-Benachrichtigungen sind an diesem PC noch aus.<button class="btn gold small" onclick="askNotif()">Jetzt einschalten</button>';
-    else if (Notification.permission === 'denied') html = '🔕 Edge hat Windows-Benachrichtigungen für dieses Programm blockiert. Hinweise erscheinen nur hier im Programm.<button class="btn ghost small" onclick="alertBox(\'Benachrichtigungen freigeben\', NOTIF_HELP)">Wie ändere ich das?</button>';
+    if (Notification.permission === 'default') html = '🔕 Windows-Benachrichtigungen sind an diesem PC noch aus.<button class="btn gold small" onclick="askNotif()">Jetzt einschalten</button><button class="btn ghost small" onclick="openSettings(\'setup\')">Hilfe</button>';
+    else if (Notification.permission === 'denied') html = '🔕 Edge hat Windows-Benachrichtigungen für dieses Programm blockiert. Hinweise erscheinen nur hier im Programm.<button class="btn ghost small" onclick="openSettings(\'setup\')">Wie ändere ich das?</button>';
     if (html) html += '<button class="btn ghost small" onclick="lsSet(\'notifHintOff\',\'1\');updateNotifHint()">Ausblenden</button>';
   }
   el.innerHTML = html; el.style.display = html ? 'block' : 'none';
@@ -2910,8 +3034,14 @@ document.addEventListener('DOMContentLoaded', () => { const l = document.getElem
 /* Nur wenn über https bereitgestellt: als Edge-App installierbar (eigenes Fenster, Taskleisten-Zahl) */
 let installEvt = null;
 if (location.protocol !== 'file:' && window.isSecureContext && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
-async function installApp(){ if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch(e){} installEvt = null; }
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (view === 'settings') render(); });
+window.addEventListener('appinstalled', () => { installEvt = null; flash('✓ Installiert! Das Programm hat jetzt ein eigenes Symbol auf dem Desktop und in der Taskleiste.'); if (view === 'settings') render(); });
+async function installApp(){
+  if (!installEvt) return openSettings('setup');
+  installEvt.prompt(); try { await installEvt.userChoice; } catch(e){} installEvt = null; if (view === 'settings') render();
+}
+/* Erlaubnis für Benachrichtigungen geändert (z. B. über das Schloss-Symbol) → Anzeige sofort anpassen */
+try { navigator.permissions.query({ name: 'notifications' }).then(p => { p.onchange = () => { updateNotifHint(); if (view === 'settings') render(); }; }).catch(() => {}); } catch(e){}
 start();
 </script>
 </body>
