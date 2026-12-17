@@ -67,8 +67,8 @@ async def main():
         card = await chef.inner_text(".ai[data-ar='t-schild']")
         check('❗ Wichtig' in card and '⏳ Deadline' in card, "Karte zeigt ❗ Wichtig und ⏳ Deadline")
         check(await chef.evaluate("document.querySelector(\".ai[data-ar='t-schild']\").classList.contains('imp')"), "Wichtige Aufgabe ist hervorgehoben")
-        first = await chef.evaluate("(() => { const r = arRows().filter(r => ['weekly','wdays'].includes(r.it.freq) && r.st === arState(arItem('t-schild')).st).sort(arSort); return r[0].it.id; })()")
-        check(first == 't-schild', f"Wichtige Aufgabe steht innerhalb ihres Zustands oben ({first})")
+        first = await chef.evaluate("(() => { const r = arRows().filter(r => ['weekly','wdays'].includes(r.it.freq) && r.st === arState(arItem('t-schild')).st); const s = r.slice().sort(arSort); return [s[0].it.id, r.slice().sort((a,b)=>a.num-b.num)[0].it.id]; })()")
+        check(first[0] == first[1], f"Innerhalb des Zustands entscheidet die Nummer ({first})")
         # Schnell-Knopf ❗ in den Einstellungen
         await chef.click("#gearBtn"); await chef.click(".set-nav button[data-sec=areas]")
         await chef.click(".arl:has-text('Ordner prüfen') .impq"); await chef.wait_for_timeout(400)
@@ -222,9 +222,9 @@ async def main():
         check(await chef.evaluate("data.chat.length") == n0 - 1, "Eigene Nachricht lässt sich löschen")
         check(await wawi.locator("#chatList .cm:not(.own) .cdel").count() == 0, "Fremde Nachrichten kann ein Mitarbeiter-PC nicht löschen")
         # Einstellungen
-        await hv.click("#gearBtn"); await hv.click(".set-nav button[data-sec=chat]"); await hv.wait_for_timeout(300)
+        await hv.click("#gearBtn"); await hv.click(".set-nav button[data-sec=nc_chat]"); await hv.wait_for_timeout(300)
         t = await hv.inner_text("#setBody")
-        check(all(x in t for x in ['Meldung bei neuen Nachrichten', 'Ton bei neuen Nachrichten', 'Lautstärke des Chat-Tons', 'Hinweisfenster verschwindet nach', 'Windows-Meldung', 'Chat-Archiv']), "Einstellungen → 💬 Team-Chat vollständig")
+        check(all(x in t for x in ['Meldungen aus diesem Bereich', 'Ton', 'Lautstärke', 'Hinweisfenster verschwindet nach', 'Windows-Meldung', 'Chat-Archiv']), "Einstellungen → 💬 Team-Chat vollständig")
         await hv.select_option("#p_chatLevel", "aus"); await hv.wait_for_timeout(200)
         check(await hv.evaluate("pref('chatLevel')") == 'aus', "Einstellung wird gespeichert")
         await hv.click(".set-nav button[data-sec=tone]")

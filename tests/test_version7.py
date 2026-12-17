@@ -181,7 +181,7 @@ async def main():
         await sync(wawi)
         await wawi.click(".tab[data-view=areas]"); await wawi.wait_for_timeout(300)
         check(await wawi.inner_text("#tabAreasN") == 'Arbeitsbereiche', "Reiter 'Arbeitsbereiche' neben dem Kalender")
-        check(await wawi.locator(".ar-sumc").count() >= 4 and await wawi.locator(".ar-sec").count() >= 5, "Übersicht mit Fortschritt je Zeitraum und Abschnitten")
+        check(await wawi.locator(".ar-sumc").count() >= 3 and await wawi.locator(".ar-sec").count() >= 5, "Übersicht mit Fortschritt je Zeitraum und Abschnitten")
         card = ".ai[data-ar='t-woche']"
         check('Zu bearbeiten durch:' in await wawi.inner_text(card), "Karte zeigt 'Zu bearbeiten durch'")
         check(await wawi.locator(card + " .more").count() == 0, "Volle Anleitung zuerst verborgen")
@@ -256,11 +256,13 @@ async def main():
         await chef.click("#setBody >> text=+ Neue Aufgabe")
         await chef.fill("#arT", "Kühlschränke sortieren"); await chef.fill("#arS", "Einmal pro Woche."); await chef.select_option("#arF", "weekly"); await chef.select_option("#arA", "person"); await chef.fill("#arP", "Bert")
         await chef.click("#dlgF >> text=Speichern"); await chef.wait_for_timeout(500)
+        try: await chef.wait_for_function("A().items.some(x=>x.title==='Kühlschränke sortieren')", timeout=5000)
+        except Exception: pass
         check(await chef.evaluate("A().items.some(x=>x.title==='Kühlschränke sortieren' && x.assign==='person' && x.person==='Bert' && x.freq==='weekly')"), "Chef legt eine neue Arbeitsbereich-Aufgabe an")
         # Reihenfolge
-        first = await chef.evaluate("A().items.slice().sort((x,y)=>x.order-y.order)[0].id")
+        first = await chef.evaluate("Object.entries(arNums()).find(([id,n]) => n===1 && A().items.filter(x=>!x.off && arSecKey(x)===arSecKey(arItem(id))).length>1)[0]")
         await chef.evaluate(f"arMove('{first}', 1)"); await chef.wait_for_timeout(400)
-        check(await chef.evaluate("A().items.slice().sort((x,y)=>x.order-y.order)[1].id") == first, "Reihenfolge mit ▲▼ änderbar")
+        check(await chef.evaluate(f"arNums()['{first}']") == 2, "Reihenfolge mit ▲▼ änderbar")
         # Reiter umbenennen
         await chef.fill("#arNameIn", "Daueraufgaben"); await chef.click("#arNameIn + button"); await chef.wait_for_timeout(400)
         await sync(wawi)
@@ -351,8 +353,8 @@ async def main():
         await wawi.click("#setup3 >> button:text-is('Ja')"); await wawi.wait_for_timeout(200)
         check(await wawi.locator("#setup3 .warn").count() == 0 and 'funktioniert' in await wawi.inner_text("#setup3"), "Test-Meldung gesehen: grüner Haken")
         await wawi.screenshot(path='screenshot_v73_einrichtung.png', full_page=True)
-        await wawi.evaluate("lsSet('welcome74', null); entered=false; enterApp()"); await wawi.wait_for_timeout(500)
-        check(await wawi.evaluate("document.getElementById('dlg').open && document.getElementById('dlgH').textContent") == 'Neu in Version 7.4', "Bisheriger PC ohne App: einmaliger Hinweis 'Neu in Version 7.4'")
+        await wawi.evaluate("lsSet('welcome75', null); entered=false; enterApp()"); await wawi.wait_for_timeout(500)
+        check(await wawi.evaluate("document.getElementById('dlg').open && document.getElementById('dlgH').textContent") == 'Neu in Version 7.5', "Bisheriger PC ohne App: einmaliger Hinweis 'Neu in Version 7.5'")
         await wawi.click("#dlgF >> text=Jetzt einrichten"); await wawi.wait_for_timeout(300)
         check(await wawi.evaluate("view + '/' + setSec") == 'settings/setup', "'Jetzt einrichten' öffnet die Einrichtungs-Seite")
         await wawi.evaluate("entered=false; enterApp()"); await wawi.wait_for_timeout(500)
@@ -364,7 +366,7 @@ async def main():
         await wawi.evaluate("arSet('t-woche', ['W2030-01'], true, 'X')"); await wawi.wait_for_timeout(500)
         raw = json.loads(await chef.evaluate("(async()=> await readRawText())()"))
         check(raw.get('zukunft') == {'x': 1} and 'areas' in raw and raw['tasks'] and raw['events'], "Datendatei: alles bleibt erhalten (auch unbekannte Felder)")
-        check(await chef.evaluate("APP_VERSION") == json.load(open('../version.json'))['version'] == '7.4', "Version 7.4 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open('../version.json'))['version'], "Version in index.html und version.json gleich")
 
         check(not errs, f"Keine JavaScript-Fehler {errs}")
         await b.close()

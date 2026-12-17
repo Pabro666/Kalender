@@ -11,7 +11,7 @@ Claude Code liest diese Datei bei jedem Start. Hier steht alles, was man zum Wei
 Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kalender und eine Aufgabenliste:
 - Der Chef legt Aufgaben an, die Warenwirtschaft erledigt sie und hakt sie ab. Der Chef sieht, wer was wann erledigt hat.
 - Es gibt einen gemeinsamen Kalender. Der Outlook-Kalender des Chefs darf dabei **nicht** verändert werden.
-- Benachrichtigungen kommen mit lautem Ton, als Windows-Meldung und mit roter Zahl.
+- Benachrichtigungen kommen mit lautem Ton, als Windows-Meldung und mit roter Zahl – je Bereich und je Arbeitsplatz genau einstellbar.
 
 ## Rahmenbedingungen (wichtig!)
 - Netz und Server betreut der Warenwirtschafts-Dienstleister. **Nichts auf dem Server installieren, keine Geräte ins Netz hängen und keine System- oder Firewall-Änderungen ohne dessen schriftliches OK.**
@@ -150,6 +150,17 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - `navigator.permissions` meldet Änderungen der Erlaubnis → Anzeige wird sofort angepasst. Hinweisleiste und `askNotif` verweisen auf die neue Seite.
   - Einmaliger Hinweis `welcome74` für bestehende PCs, nur wenn die App nicht installiert oder die Erlaubnis nicht erteilt ist.
   - Technisch geprüft: Die Seite ist für Chromium/Edge installierbar (`Page.getInstallabilityErrors` leer). Fehlende Installationsmöglichkeit liegt also an der Edge-Bedienung bzw. an Richtlinien am PC.
+- **Version 7.5 – Benachrichtigungen je Bereich und je Arbeitsplatz, Desktop/Autostart, Arbeitsbereiche mit Nummern:**
+  - **Bereiche (`NCATS`)**: `tasks` 📝, `cal` 📅, `areas` 🧹, `chat` 💬. Jeder Bereich hat dieselben genauen Einstellungen, Schlüssel `<Bereich><Endung>` (`NSUF`): `Level` (alle / nur wichtige / aus; Chat zusätzlich „an mich“), `ImpLoud` (Wichtiges immer deutlich: Ton für Wichtiges, Fenster bleibt, Windows-Meldung), `Vol`, `Popup`, `ToastSec`, `Win`, `WinStay`, `Bell` (aus → Meldung mit `nobell`, nicht unter der Glocke und nicht in der Zahl), `Badge`, `Rep` (nur Bereiche mit `rep: true`). Dazu ein Ton-Slot je Bereich (`tonAufgabe`, `tonTermin`, `tonAreas` neu, `tonChat`) und die Meldungs-Arten `types` (`NTYPES`, neu `areasDl`).
+  - `notify(title, text, kind, target, silentStore, { cat, imp, ref })` entscheidet alles zentral nach diesen Einstellungen. `wants(type)` berücksichtigt auch `Level = aus`. Die Hauptschalter `sound`, `chWin`, `chPopup`, `chBadge` gelten zusätzlich.
+  - Einstellungsseiten: Übersicht `secNotif` (Kacheln je Bereich), je Bereich `secCat(k)` (Abschnitt `nc_<k>`, `'chat'` ist ein Alias für `nc_chat`). **Jede Einstellung hat ein ? mit Erklärung** (`catHelp`, `NT_HELP`).
+  - **REGEL (Wunsch des Nutzers): Jeder neue Reiter/Bereich bekommt diese genauen Benachrichtigungs-Einstellungen.** Dazu einen Eintrag in `NCATS` ergänzen (k, ic, name, tone + Eintrag in `TONE_SLOTS`, types + `NTYPES`, what, imp) und bei seinen `notify`-Aufrufen `cat` und `imp` mitgeben. Dann gibt es automatisch Seite, Kachel, ?-Erklärungen, Voreinstellungen.
+  - **Je Arbeitsplatz:** Alle Benachrichtigungs- und Ton-Einstellungen (`isNKey`) stehen in `data.settings.np[<Arbeitsplatz>]` und gelten an allen PCs dieses Arbeitsplatzes (`prefFor(r, k)`, `setNp`). Das Chef-Büro kann über `#npSel` die anderen Arbeitsplätze einstellen (`npEdit`/`editRole()`, Felder `sw`/`sel` lesen `ep(k)`). Pro PC bleiben: Stumm, Windows-Erlaubnis, Ansicht, Schrift, Vorschläge, PC-Name, Kürzel-Abfrage. Einmaliger Umzug alter PC-Werte: `npMigrate()` (localStorage `npMig`, Kopie in `npBackup`). Zurücksetzen: `npReset()`.
+  - **Rote Zahl in der Taskleiste:** Die Farbe malt Edge/Chromium selbst (fest dunkel, „wie die Windows-10-Badge-API“) – per Webseite nicht änderbar. Das ist dem Nutzer erklärt (? bei „Rote Zahl in der Taskleiste“).
+  - **Desktop-Verknüpfung & Autostart:** Karte `deskCard()` als Schritt 2 unter ⚙️ → 🛠️ Installation und Initialisierung (und Verweis unter 🖥️). Eine Webseite darf das nicht selbst; `deskDlg(what, on)` führt Schritt für Schritt durch Edge (Installieren-Fenster mit Haken bzw. `edge://apps` → „Desktopverknüpfung erstellen“ / „Bei Geräteanmeldung automatisch starten“, Adresse kopieren mit `copyApps`), auch zum Ausschalten/Entfernen.
+  - **Arbeitsbereiche – Nummern:** je Abschnitt (`AR_SECS`) automatisch 1, 2, 3 … nach `order` (`arNums`, pausierte ohne Nummer). Ändern unter ⚙️ → 🧹 (Eingabefeld `.numin`, ▲▼) oder im Bearbeiten-Fenster (`#arNum`); `arPlace(a, id, pos)` setzt die Position und nummeriert alles lückenlos neu. Sortierung `arSort`: Zustand, dann Nummer. Die Anleitungs-Nr. `no` heißt in der Anzeige „Anl.“.
+  - **Tägliche Aufgaben auf einen Blick:** eigene kompakte Liste `#ars_daily` (`arDayRow`, eine Zeile je Aufgabe, fest nach Nummer, Erledigtes bleibt abgehakt an seinem Platz) direkt unter den Filtern; sie ist nicht mehr in der Übersicht `.ar-sumc`.
+  - Begrüßung `welcome75` („Neu in Version 7.5“).
 - **Mehrere PCs:** Jeder PC wählt einmal seine Rolle (`chef`, `wawi`, `hv`, `backoffice`). Mehrere PCs dürfen dieselbe Rolle haben. Änderungen werden über die zufällige PC-Kennung (`updatedByPc`) dem anderen PC zugeordnet. Getestet ist das mit drei PCs.
 - **Automatische Updates:** `APP_VERSION`, `checkUpdate()` und `doUpdate()`. Bei `file://` (Notfall-Kopie auf X:) ist das abgeschaltet.
 
@@ -163,6 +174,7 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - `test_version5.py`: Termine abhaken, Aufgaben der Warenwirtschaft, Aufgaben-Erinnerungen, Töne.
   - `test_version7.py`: KW, „Wichtig“ automatisch, HV, Ziel-Arbeitsplatz, Arbeitsbereiche (Zeiträume, Abhaken, im Voraus, Zuteilung, Tagesplan, Import). Benutzt nur erfundene Namen.
   - `test_version73.py`: Arbeitsbereiche (❗, ⏳ Deadline, Krank/Urlaub mit Vertretung) und Team-Chat (Senden, Emojis, Meldungen je Einstellung, gelesen, 48 Std., Archiv). Benutzt nur erfundene Namen.
+  - `test_version74.py` (prüft Version 7.5): Benachrichtigungen je Bereich (alle Einstellungen, ?), je Arbeitsplatz (Datei, Chef stellt HV ein, Umzug), Verhalten (nur wichtige, Fenster/Windows/Glocke aus, Lautstärke, Dauer, Ton, rote Zahl, Wiederholen), tägliche Aufgaben ohne Scrollen, Nummern, Desktop/Autostart-Anleitung. Nur erfundene Namen.
   - `test_version6.py`: Einstellungen-Seite, Stumm, Meldungs-Arten und -Wege, PIN, Speichern/Sicherungen/Wiederherstellen, Feiertage, KW (dauert gut 1 Minute wegen der Auto-Sperre).
   - Alle Tests bestätigen das Schließen-Nachfragefenster automatisch (`pg.on('dialog', …)`).
 - Mehrere PCs simulieren die Tests über verschiedene Origins: `localhost`, `127.0.0.1` und `pc3.localhost`.
@@ -181,6 +193,6 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
 - Die Desktop-Verknüpfungen hatten das Symbol `Kalender-Luisen-Apotheke.ico`, lokal auf dem Desktop gespeichert. Nach der Umstellung wird die Verknüpfung der installierten Edge-App benutzt.
 
 ## Offene Punkte / Ideen
-1. **Automatisch beim Hochfahren öffnen:** bei der installierten Edge-App über `edge://apps` → App → „Beim Anmelden des Geräts automatisch starten“. Erklärt in der Einrichtungs-Anleitung.
+1. **Automatisch beim Hochfahren öffnen:** im Programm erklärt (⚙️ → 🛠️ Installation und Initialisierung, Schritt 2, `deskCard`/`deskDlg`).
 2. **Programme aus Terminen starten** (z. B. „Rechnungen drucken“). Ein Browser darf das nicht. Möglich wäre ein kleiner Helfer pro PC; das ist eine Systemänderung, deshalb nur mit OK des IT-Dienstleisters.
 3. Die Rückmeldung vom Nutzer zu Windows-Meldungen und den neuen Tönen (Version 6) auf den echten PCs steht noch aus.

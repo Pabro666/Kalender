@@ -66,12 +66,12 @@ async def main():
 
         # Voreinstellungen je Rolle
         defs = lambda pg: pg.evaluate("NTYPES.map(t=>t[0]+':'+pref('n_'+t[0])).join(' ')")
-        check(await defs(chef) == 'remEv:an remTask:aus newTask:an doneTask:an chgTask:an ev:an areas:aus', f"Chef-Voreinstellung: {await defs(chef)}")
-        check(await defs(wawi) == 'remEv:an remTask:an newTask:an doneTask:aus chgTask:an ev:an areas:an', f"WaWi-Voreinstellung: {await defs(wawi)}")
+        check(await defs(chef) == 'remEv:an remTask:aus newTask:an doneTask:an chgTask:an ev:an areas:aus areasDl:aus', f"Chef-Voreinstellung: {await defs(chef)}")
+        check(await defs(wawi) == 'remEv:an remTask:an newTask:an doneTask:aus chgTask:an ev:an areas:an areasDl:an', f"WaWi-Voreinstellung: {await defs(wawi)}")
 
         # ---------- Chef: keine Windows-Meldungen, nur Ton ----------
         await chef.click(".srow:has(#p_chWin) .switch")
-        check(await chef.evaluate("lsGet('chWin')") == 'aus' and await chef.is_visible("#flash"), "Schalter 'Windows-Meldung' aus – sofort gespeichert (✓ Gespeichert)")
+        check(await chef.evaluate("pref('chWin')") == 'aus' and await chef.is_visible("#flash"), "Schalter 'Windows-Meldung' aus – sofort gespeichert (✓ Gespeichert)")
         await chef.click("#gearBtn")  # Seite neu zeichnen
         check(not await chef.is_checked("#p_chWin"), "Schalter bleibt nach dem Neuzeichnen aus")
         await reset_seen(chef)
@@ -82,7 +82,7 @@ async def main():
         check(len(await chef.evaluate("window.__plays")) == 1 and await chef.locator(".toast").count() == 1, "… aber Ton und Hinweisfenster kommen")
 
         # ---------- Chef: Meldungs-Art 'Termine' ausschalten ----------
-        await chef.click("#p_n_ev + span"); await reset_seen(chef)
+        await chef.click(".set-nav button[data-sec=nc_cal]"); await chef.click("#p_n_ev + span"); await reset_seen(chef)
         await wawi.click(".tab[data-view=cal]"); await wawi.click("text=+ Termin eintragen"); await wawi.fill("#evTitle", "Termin von WaWi"); await wawi.select_option("#evRem", "-1")  # ohne Erinnerung: sonst klingelt es je nach Uhrzeit
         await wawi.click("#dlgF >> text=Speichern"); await wawi.wait_for_timeout(400)
         await sync(chef)
@@ -259,7 +259,9 @@ async def main():
         await wawi.evaluate("lsSet('startView','cal'); entered=false; enterApp()"); await wawi.wait_for_timeout(300)
         check(await wawi.evaluate("view") == 'cal', "Startansicht 'Kalender' wird beim Öffnen benutzt")
         await wawi.evaluate("setSec='pc'; openSettings()"); await wawi.click("text=Zurücksetzen …"); await wawi.click("#dlgF >> text=Zurücksetzen"); await wawi.wait_for_timeout(300)
-        check(await wawi.evaluate("[pref('startView'), pref('pcName'), toneFor('tonHinweis'), role]") == ['tasks', '', 'zweiklang', 'wawi'], "Zurücksetzen: Voreinstellungen, Arbeitsplatz bleibt")
+        check(await wawi.evaluate("[pref('startView'), pref('pcName'), toneFor('tonHinweis'), role]") == ['tasks', '', 'aus', 'wawi'], "Zurücksetzen (PC): Voreinstellungen, Arbeitsplatz und Benachrichtigungen des Arbeitsplatzes bleiben")
+        await wawi.evaluate("setSec='notif'; openSettings()"); await wawi.click("#setBody >> text=Zurücksetzen …"); await wawi.click("#dlgF >> text=Zurücksetzen"); await wawi.wait_for_timeout(400)
+        check(await wawi.evaluate("[toneFor('tonHinweis'), JSON.stringify(npOf('wawi'))]") == ['zweiklang', '{}'], "Benachrichtigungen des Arbeitsplatzes zurücksetzen")
         await wawi.screenshot(path='screenshot_v6_8_arbeitsplatz.png', full_page=True)
 
         # ---------- Rote Zahl in der Taskleiste abschaltbar ----------

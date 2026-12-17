@@ -52,7 +52,8 @@ async def main():
 
         # Einstellungen: Lautstärke + Wiederholen
         await wawi.click("#lnkSettings")
-        check(await wawi.input_value("#p_rep") == '5', "Voreinstellung: 5 Minuten wiederholen")
+        await wawi.click(".set-nav button[data-sec=nc_cal]")
+        check(await wawi.input_value("#p_calRep") == '5', "Voreinstellung: 5 Minuten wiederholen (Kalender)")
         await wawi.click(".set-nav button[data-sec=tone]")
         check(await wawi.input_value("#p_vol") == 'laut', "Voreinstellung: Laut")
         await wawi.select_option("#p_vol", "sehrlaut")
@@ -60,7 +61,7 @@ async def main():
         await wawi.click("text=Test-Benachrichtigung senden"); await wawi.wait_for_timeout(300)
         await wawi.screenshot(path='screenshot_benachr_1.png')
         await wawi.click("text=← Zurück")
-        check(await wawi.evaluate("lsGet('vol')") == 'sehrlaut', "Lautstärke 'Sehr laut' gespeichert")
+        check(await wawi.evaluate("pref('vol')") == 'sehrlaut', "Lautstärke 'Sehr laut' gespeichert")
         n = await wawi.evaluate("window.__notifs")
         check(len(n) == 1 and n[0]['title'] == 'Test-Benachrichtigung' and n[0]['requireInteraction'], f"Test-Benachrichtigung geht an Windows ({len(n)})")
         pl = await wawi.evaluate("window.__plays"); check(pl == ["rem"], f"Test spielt den Erinnerungston {pl}")
