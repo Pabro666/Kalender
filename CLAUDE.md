@@ -131,6 +131,18 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - Nach dem Speichern einer Aufgabe sagt `taskRemInfo(t)`, wann bzw. wo erinnert wird (am Chef-PC sind Aufgaben-Erinnerungen ab Werk aus).
   - Das Chef-Büro kann offene Aufgaben selbst abhaken (Knopf „✓ Erledigt“ → `markDone`).
   - Arbeitsplatz oben rechts ist ein Knopf mit ▾ (`#roleBtn`, `roleMenu`, `switchRole`): schneller Wechsel; das Chef-Büro fragt die PIN, beim Verlassen des Chef-Büros wird es wieder gesperrt.
+- **Version 7.3 – Team-Chat, Arbeitsbereiche: Wichtig, Deadline, Krank/Urlaub:**
+  - **Arbeitsbereiche – Wichtig:** Feld `imp` an `items` (Einrichten-Fenster oder Knopf ❗ in der Liste unter ⚙️ → 🧹, `arToggleImp`). `arImp(it)` = `imp` oder „wichtig“ im Titel/Kurztext. Wichtige stehen innerhalb ihres Zustands oben (`arSort`), sind rot umrandet und melden sich mit dem Ton für Wichtiges.
+  - **Deadline:** Feld `dl` an `items`: `''` (keine), `'0'`, `'1'`, `'2'`, `'3'`, `'5'`, `'7'`, `'14'` (Tage nach Erscheinen) oder `'week'` (Samstag derselben Woche), siehe `AR_DL`. `arDeadline(it, p)` zählt ab dem Tag, an dem die Aufgabe erscheint (`arWin(it,p)[0]`), schiebt Sonntag/Feiertag auf den nächsten Werktag (`arWorkday`) und geht nie über das Ende des Zeitraums (dann letzter Werktag davor). Nach der Deadline ist der Zustand `late`. Wurde die Aufgabe erst nach der Deadline angelegt, gilt `now` und die Deadline wird nicht angezeigt. Anzeige „⏳ Deadline: Morgen (Freitag)“ (`arRelDay`). Meldung „⏳ Deadline heute“ morgens zur Zeitraum-Uhrzeit.
+  - **Krank/Urlaub:** `data.areas.absent = [{id, name, why: krank|urlaub|sonst, from, to, by, at}]` (älter als 60 Tage wird entfernt). Auswahlfeld `#arAbsSel` neben dem Mitarbeiter-Filter, Fenster `arAbsDlg` (Woche + Dauer oder genaue Tage, Vorschau `arAbsPreview`), Leiste `arAbsBar`, Löschen `arAbsDel`. Jeder PC darf eintragen.
+  - **Vertretung:** `arWhoInfo(it, p, ref)` → `{text, names, parts}`. Fehlt die eingeteilte Person am Tag, an dem die Aufgabe dran ist, übernimmt, wer die Aufgabe im nächsten Monat hätte (`arBase`/`arCand`, Monat +1, +2 …; beim Tagesplan dieselbe Tageshälfte). Feste Person ohne Vertretung → „fehlt – Vertretung offen“. Der Mitarbeiter-Filter benutzt `names` (die tatsächlich Zuständigen).
+  - **Team-Chat** (Kalender-Seite, rechte Spalte unter dem Tag in `.cal-side` – die Kalender-Spalte bleibt gleich breit; Kopfzeilen-Knopf `#chatBtn` mit Zahl, `openChat()`):
+    - `data.chat = [{id ('c…'), at, pc, role, name, text (max. 1000), to ('' oder Rolle), imp}]`. Senden `chatSend` (Enter; Shift+Enter = neue Zeile), Emojis `EMOJIS`, Empfänger `chatTo`, ❗ `chatImp` (auch automatisch bei „wichtig“). Löschen: eigene Nachrichten, im Chef-Büro alle.
+    - Angezeigt: letzte 48 Stunden. „🕘 Ältere ▾“ (`chatOlder`) zeigt ältere mit Suche (`chatQ`) und das Archiv.
+    - **Archiv:** Nachrichten älter als 30 Tage (`CHAT_KEEP`) verschiebt `chatArchive()` (höchstens alle 6 Std. je PC) in den Ordner `Chat-Archiv/chat-JJJJ-MM.json` neben der Datendatei; aus `data.chat` entfernt wird nur, was danach nachweislich in der Archiv-Datei steht (doppelt sicher, keine Doppelten).
+    - Erkennen `chatDetect(d)` in `detectChanges` über localStorage `chatKnown` (bekannte IDs), ungelesen `chatUnread`; gelesen bei Klick in den Chat oder über 💬.
+    - Meldungen `chatAlert`/`chatShowAlert` mit eigenen PC-Einstellungen (Bereich `chat` in `SET_SECS`, `secChat`): `chatLevel` (alle/mich/wichtig/aus), `chatImpLoud`, Ton-Slot `tonChat` (Harfe), `chatVol` (eigene Lautstärke, `playSound(kind, tone, force, vol)`), `chatPopup`, `chatToastSec`, `chatWin`, `chatBell` (ab Werk aus), `chatBadge`. Die allgemeinen Schalter (Ton, Windows-Meldung, Hinweisfenster) und Stumm gelten zusätzlich. Nachrichten an einen anderen Arbeitsplatz: blass, keine Meldung, nicht ungelesen.
+  - Begrüßung `welcome73` („Neu in Version 7.3“) für schon eingerichtete PCs.
 - **Mehrere PCs:** Jeder PC wählt einmal seine Rolle (`chef`, `wawi`, `hv`, `backoffice`). Mehrere PCs dürfen dieselbe Rolle haben. Änderungen werden über die zufällige PC-Kennung (`updatedByPc`) dem anderen PC zugeordnet. Getestet ist das mit drei PCs.
 - **Automatische Updates:** `APP_VERSION`, `checkUpdate()` und `doUpdate()`. Bei `file://` (Notfall-Kopie auf X:) ist das abgeschaltet.
 
@@ -143,6 +155,7 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - `test_updates_drei_pcs.py`: drei PCs, automatisches Update (ändert `version.json` kurz und stellt sie wieder her) und Start ohne Internet.
   - `test_version5.py`: Termine abhaken, Aufgaben der Warenwirtschaft, Aufgaben-Erinnerungen, Töne.
   - `test_version7.py`: KW, „Wichtig“ automatisch, HV, Ziel-Arbeitsplatz, Arbeitsbereiche (Zeiträume, Abhaken, im Voraus, Zuteilung, Tagesplan, Import). Benutzt nur erfundene Namen.
+  - `test_version73.py`: Arbeitsbereiche (❗, ⏳ Deadline, Krank/Urlaub mit Vertretung) und Team-Chat (Senden, Emojis, Meldungen je Einstellung, gelesen, 48 Std., Archiv). Benutzt nur erfundene Namen.
   - `test_version6.py`: Einstellungen-Seite, Stumm, Meldungs-Arten und -Wege, PIN, Speichern/Sicherungen/Wiederherstellen, Feiertage, KW (dauert gut 1 Minute wegen der Auto-Sperre).
   - Alle Tests bestätigen das Schließen-Nachfragefenster automatisch (`pg.on('dialog', …)`).
 - Mehrere PCs simulieren die Tests über verschiedene Origins: `localhost`, `127.0.0.1` und `pc3.localhost`.
@@ -155,7 +168,7 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
 
 ## Stand beim Nutzer
 - Das GitHub-Repository ist `Pabro666/Kalender`, die Adresse des Programms lautet **https://pabro666.github.io/Kalender/**. GitHub Pages muss der Nutzer selbst einschalten (Settings → Pages); über die API geht das aus der Cloud-Sitzung nicht.
-- Ordner `X:\Kalender Büro Wawi` mit den Daten. Die beiden PCs Chef-Büro und Warenwirtschaft sind eingerichtet. HV und Backoffice gibt es ab Version 7 als Auswahl.
+- Ordner `X:\Kalender Büro Wawi` mit den Daten (ab Version 7.3 zusätzlich Unterordner `Chat-Archiv`). Die beiden PCs Chef-Büro und Warenwirtschaft sind eingerichtet. HV und Backoffice gibt es ab Version 7 als Auswahl.
 - Die Arbeitsbereiche hat der Nutzer als Word-/Excel-Datei geliefert; daraus wurde eine private `Arbeitsbereiche-Import.json` erzeugt (Zuteilung aus Excel „Tabelle3“). Offene Frage an den Nutzer: Im Tagesplan der Excel steht noch ein altes Kürzel („K“); die Zuordnung soll der Nutzer prüfen.
 - Vorher lief die Datei direkt von X: aus (`Aufgaben und Kalender.html`). Sie bleibt dort als **Notfall-Kopie ohne Internet** liegen; mit Version 7 wurde dem Nutzer eine aktuelle Kopie geliefert.
 - Die Desktop-Verknüpfungen hatten das Symbol `Kalender-Luisen-Apotheke.ico`, lokal auf dem Desktop gespeichert. Nach der Umstellung wird die Verknüpfung der installierten Edge-App benutzt.

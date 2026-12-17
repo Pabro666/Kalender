@@ -242,6 +242,72 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .ai.now{border-left-color:#d97706}
   .ai.late{border-left-color:var(--red);background:#fff7f6}
   .ai.later{border-left-color:#cbd2dc}
+  /* Team-Chat */
+  .cal-side{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .cal-side > .card{margin-bottom:0}
+  .chatbtn{position:relative}
+  .chatbtn .n{position:absolute;top:-5px;right:0;background:#e11d48;color:#fff;border-radius:10px;font-size:12px;padding:1px 6px;font-weight:700;font-family:"Segoe UI",Arial;line-height:1.3}
+  .chatcard{padding:14px 14px 12px}
+  .chatcard.flashme{animation:chatflash 1.4s ease-out}
+  @keyframes chatflash{0%{box-shadow:0 0 0 4px var(--gold)}100%{box-shadow:0 0 0 0 transparent}}
+  .chath{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .chath h2{margin:0;font-size:18px;display:flex;align-items:center;gap:6px}
+  .chath .btn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .cnew{background:#e11d48;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:700}
+  .chatlist,.chatold{border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+  .chatlist{height:320px;background:#faf8f4;scroll-behavior:auto}
+  .chatold{max-height:300px;background:#fff;margin-bottom:8px;border-style:dashed}
+  .chatold input,.chatold select{font-size:14px;padding:6px 8px}
+  .cold-h{font-size:12px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.03em;margin-top:4px}
+  .cm{background:#fff;border:1px solid var(--line);border-radius:12px 12px 12px 4px;padding:6px 9px 7px;max-width:94%;align-self:flex-start;box-shadow:0 1px 1px rgba(0,0,0,.04)}
+  .cm.own{align-self:flex-end;background:#f3ead8;border-color:#e3d1ac;border-radius:12px 12px 4px 12px}
+  .cm.imp{border-color:#e9a39b;background:#fff4f2}
+  .cm.own.imp{background:#fbe6df}
+  .cm.notme{opacity:.5}
+  .cm.unread{box-shadow:0 0 0 2px #f2c94c}
+  .cmh{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);margin-bottom:2px;flex-wrap:wrap}
+  .rtag{color:#fff;border-radius:5px;padding:0 6px;font-weight:700;font-size:11px;line-height:1.6}
+  .cn{font-weight:600;color:var(--navy)}
+  .cto{color:#25407a;font-weight:700}
+  .ct{margin-left:auto;padding-left:6px}
+  .cdel{border:0;background:none;color:#9aa1ad;cursor:pointer;font-size:12px;padding:0 2px;line-height:1;visibility:hidden}
+  .cm:hover .cdel{visibility:visible} .cdel:hover{color:var(--red)}
+  .cmt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;line-height:1.4;color:var(--text)}
+  .cimp{color:var(--red)}
+  .cday{text-align:center;font-size:11.5px;color:var(--muted);margin:2px 0}
+  .cday span{background:#ece6da;border-radius:10px;padding:1px 10px}
+  .chatin{margin-top:8px}
+  .chatin textarea{min-height:46px;height:52px;font-size:14.5px;padding:8px 10px}
+  .chatbar{display:flex;align-items:center;gap:6px;margin-top:6px}
+  .chatbar select{width:auto;max-width:130px;font-size:13px;padding:5px 6px}
+  .chatbar .sp{flex:1}
+  .chatbar .btn.small{padding:5px 9px;white-space:nowrap}
+  .emob.on{background:#faf5ea;border-color:var(--gold)}
+  .impb.on{background:var(--red);border-color:var(--red);color:#fff}
+  .chatnote{font-size:11.5px;color:var(--muted);margin-top:5px}
+  .emo{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px;margin-bottom:6px;max-height:156px;overflow-y:auto;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+  .emo button{border:0;background:none;font-size:20px;cursor:pointer;border-radius:6px;padding:3px 0;line-height:1.2}
+  .emo button:hover{background:#f3efe6}
+  .toast.chat{border-left-color:#5b7bd5}
+  .toast.chat.imp{border-left-color:#e11d48}
+  .ai.imp:not(.done){box-shadow:inset 0 0 0 1px #f3b8b2;background:#fffafa}
+  .ai.imp.late{background:#fff1ef}
+  .b-dl{background:#f4ecdc;color:#7a5a1c}
+  .b-dl.today{background:#fde7c7;color:#9a3412}
+  .b-dl.over{background:var(--red);color:#fff}
+  .subst{display:inline-block;background:#e8eefb;color:#25407a;border-radius:8px;padding:0 7px;font-size:12.5px;font-weight:600;margin-left:3px}
+  .subst.none{background:var(--red-l);color:var(--red)}
+  .ar-abs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-left:5px solid #5b7bd5;border-radius:10px;padding:8px 12px;margin:8px 0 4px;font-size:14px}
+  .ar-abs .lbl{font-weight:700;color:var(--navy)}
+  .abs-chip{background:#f1f4fb;border:1px solid #d6def0;border-radius:16px;padding:3px 4px 3px 10px;display:inline-flex;align-items:center;gap:5px}
+  .abs-chip.now{background:#e8eefb;border-color:#aebde3}
+  .abs-chip i{color:var(--muted);font-style:normal;font-size:12.5px}
+  .abs-chip button{border:0;background:transparent;color:#8a93a6;cursor:pointer;border-radius:50%;width:22px;height:22px;font-size:12px}
+  .abs-chip button:hover{background:var(--red-l);color:var(--red)}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg label{white-space:nowrap;display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;margin:0;color:var(--text);font-weight:400;background:#fff}
+  .seg label:has(input:checked){border-color:var(--gold);background:#faf5ea;font-weight:600}
+  .impq{padding:4px 8px;opacity:.45} .impq.on{opacity:1;border-color:var(--red);background:var(--red-l)}
   .ai.done{border-left-color:var(--green);background:#f7fbf8}
   .ai.done .at{text-decoration:line-through;color:var(--muted)}
   .ai .ab{flex:1;min-width:0}
@@ -290,6 +356,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   </div>
   <div class="hdr-right">
     <button class="hbtn" id="muteBtn" onclick="muteMenu()" title="Alle Benachrichtigungen stumm schalten">🔕<span class="hl">Stummschalten</span></button>
+    <button class="hbtn chatbtn" id="chatBtn" onclick="openChat()" title="Team-Chat öffnen">💬<span class="n" id="chatN" style="display:none"></span><span class="hl">Chat</span></button>
     <button class="bell" id="bellBtn" onclick="toggleNotes()" title="Benachrichtigungen">🔔<span class="n" id="bellN" style="display:none"></span></button>
     <button class="hbtn" id="saveBtn" onclick="saveNow()" title="Jetzt speichern (Strg + S)">💾<span class="hl">Speichern</span></button>
     <button class="hbtn" id="lockBtn" onclick="lockNow()" title="Chef-Büro sperren" style="display:none">🔒<span class="hl">Sperren</span></button>
@@ -321,7 +388,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.2';
+const APP_VERSION = '7.3';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -506,7 +573,9 @@ async function enterApp(){
   setStatus(true); render();
   detectChanges(data); checkReminders(); updateBadges(); ensureSeries(); updateNotifHint();
   if (audio() && actx.state === 'suspended' && lsGet('sound') !== 'aus') document.getElementById('soundHint').style.display = 'block';
-  if (!lsGet('welcome7')) { lsSet('welcome7', '1'); lsSet('welcome6', '1'); setTimeout(welcome, 300); }
+  updateChatBtn(); setTimeout(() => chatArchive(), 20000);
+  if (!lsGet('welcome7')) { lsSet('welcome7', '1'); lsSet('welcome6', '1'); lsSet('welcome73', '1'); setTimeout(welcome, 300); }
+  else if (!lsGet('welcome73')) { lsSet('welcome73', '1'); setTimeout(welcome73, 300); }
 }
 /* Einmalig: Begrüßung (neuer PC) bzw. „Neu in Version 6“ */
 function welcome(){
@@ -526,6 +595,14 @@ function welcome(){
     [['Zu den Einstellungen', 'gold', () => { closeDlg(); openSettings(); }], ['Schließen', 'ghost', closeDlg]]);
 }
 
+function welcome73(){
+  dialog('Neu in Version 7.3', `<ul class="infolist">
+    <li><b>💬 Team-Chat</b> auf der Kalender-Seite (rechts unter dem Tag): Nachrichten an alle oder an einen bestimmten Arbeitsplatz, mit 😊 Emojis und ❗ für Wichtiges. Oben gibt es den Knopf <b>💬 Chat</b> mit der Zahl der ungelesenen Nachrichten.</li>
+    <li>Wie sich der Chat meldet (Ton, Lautstärke, Fenster), stellen Sie unter <b>⚙️ → 💬 Team-Chat</b> ein.</li>
+    <li><b>🧹 ${esc(areasName())}</b>: Aufgaben können <b>❗ besonders wichtig</b> sein und eine <b>⏳ Deadline</b> haben (z. B. „Deadline: Morgen (Freitag)“).</li>
+    <li><b>🤒 Krank / Urlaub</b>: Fehlt jemand, übernimmt automatisch die Person, die die Aufgabe im nächsten Monat hätte.</li></ul>`,
+    [['💬 Zum Chat', 'gold', () => { closeDlg(); openChat(); }], ['Schließen', 'ghost', closeDlg]]);
+}
 /* ---------- PIN ---------- */
 async function hash(s){
   try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('luisen:' + s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
@@ -551,7 +628,8 @@ async function checkPin(){
    – „alle PCs“: gespeichert in der gemeinsamen Datendatei (data.settings)
    ============================================================ */
 const PREFS = { arAsk: 'an', sound: 'an', vol: 'laut', rep: '5', chWin: 'an', winStay: 'an', chPopup: 'an', chBadge: 'an', closeAsk: 'an',
-  startView: 'tasks', calStart: 'month', holidays: 'alle', kw: 'an', defEvRem: '15', defTaskRem: '0', defColor: 'blau', zoom: '100', autoLock: '0', pcName: '' };
+  startView: 'tasks', calStart: 'month', holidays: 'alle', kw: 'an', defEvRem: '15', defTaskRem: '0', defColor: 'blau', zoom: '100', autoLock: '0', pcName: '',
+  chatLevel: 'alle', chatImpLoud: 'an', chatVol: '', chatPopup: 'an', chatToastSec: '15', chatWin: 'an', chatBell: 'aus', chatBadge: 'an' };
 /* Arten von Meldungen: [Kürzel, Name, Erklärung, Voreinstellung Chef-Büro, Voreinstellung Warenwirtschaft] */
 const NTYPES = [
   ['remEv', '⏰ Erinnerungen an Termine', 'Vor einem Termin – so früh, wie es beim Termin eingestellt ist.', 'an', 'an'],
@@ -573,7 +651,8 @@ function myName(){ return pref('pcName').trim() || ROLES[role]; }
 function setPref(k, v){
   lsSet(k, v);
   if (k === 'zoom') applyZoom();
-  if (k === 'chBadge') updateBadges();
+  if (k === 'chBadge' || k === 'chatBadge') updateBadges();
+  if (k.startsWith('chat')) updateChatBtn();
   if (k === 'pcName' && role) document.getElementById('roleLbl').textContent = ROLES[role] + (v ? ' · ' + v : '');
   flash('✓ Gespeichert');
 }
@@ -636,7 +715,7 @@ function askSetPin(){
     }]]);
   setTimeout(() => document.getElementById('setPinIn')?.focus(), 50);
 }
-const SET_SECS = [['notif', '🔔', 'Benachrichtigungen'], ['tone', '🎵', 'Töne & Lautstärke'], ['cal', '📅', 'Kalender & Aufgaben'], ['areas', '🧹', 'Arbeitsbereiche'], ['pin', '🔒', 'PIN & Schutz'],
+const SET_SECS = [['notif', '🔔', 'Benachrichtigungen'], ['tone', '🎵', 'Töne & Lautstärke'], ['cal', '📅', 'Kalender & Aufgaben'], ['areas', '🧹', 'Arbeitsbereiche'], ['chat', '💬', 'Team-Chat'], ['pin', '🔒', 'PIN & Schutz'],
   ['save', '💾', 'Speichern & Sicherung'], ['pc', '🖥️', 'Arbeitsplatz & Programm'], ['info', '❓', 'So funktioniert es']];
 const openHelp = new Set();
 function qBtn(k){ return `<button class="q ${openHelp.has(k) ? 'on' : ''}" data-q="${k}" title="Erklärung anzeigen" onclick="toggleHelp('${k}')">?</button>`; }
@@ -655,7 +734,7 @@ const ONLY = '<span class="scope">gilt nur für diesen PC</span>', ALL = '<span 
 
 function renderSettings(){
   const sec = SET_SECS.find(x => x[0] === setSec) || SET_SECS[0];
-  const body = { notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, pin: secPin, save: secSave, pc: secPc, info: secInfo }[sec[0]]();
+  const body = { notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, chat: secChat, pin: secPin, save: secSave, pc: secPc, info: secInfo }[sec[0]]();
   app().innerHTML = `<div class="set-head"><button class="btn ghost" onclick="setView(prevView)">← Zurück</button><h2>⚙️ Einstellungen</h2>
       <span style="font-size:14px;color:var(--muted)">Jede Änderung wird <b>sofort gespeichert</b> – kein Speichern-Knopf nötig.</span></div>
     <div class="set-wrap"><nav class="set-nav">${SET_SECS.map(x => `<button class="${x[0] === sec[0] ? 'active' : ''}" data-sec="${x[0]}" onclick="setSec='${x[0]}';render();window.scrollTo(0,0)"><span>${x[1]}</span>${x[0] === 'areas' ? esc(areasName()) : x[2]}</button>`).join('')}</nav>
@@ -690,15 +769,19 @@ function secNotif(){
     <p class="sd" style="margin-top:0">Schalten Sie aus, was an diesem PC nicht gemeldet werden soll. ${qBtn('h_types')}</p>
     ${helpBox('h_types', 'Ausgeschaltete Meldungen erscheinen an diesem PC <b>gar nicht</b> – auch nicht unter der Glocke. Die anderen PCs sind davon nicht betroffen. So bekommt jeder Arbeitsplatz (Chef-Büro, Warenwirtschaft, HV, Backoffice) genau die Meldungen, die er braucht.<br><br>Voreinstellung im <b>Chef-Büro</b>: alles außer Aufgaben-Erinnerungen und Arbeitsbereichen. An <b>Warenwirtschaft, HV und Backoffice</b>: alles außer „Aufgabe erledigt“.<br><br>Einträge, die beim Anlegen nur <b>anderen Arbeitsplätzen</b> zugeordnet wurden, melden sich hier nie – sie erscheinen nur ausgegraut.<br><br>Wichtig: Offene Aufgaben zählen an Mitarbeiter-Arbeitsplätzen trotzdem in der roten Zahl – damit nichts vergessen wird.')}
     ${NTYPES.map(t => srow(t[1], t[2], sw('n_' + t[0]))).join('')}
+    ${srow('💬 Team-Chat', 'Neue Nachrichten: ' + esc((CHAT_LEVELS.find(x => x[0] === pref('chatLevel')) || CHAT_LEVELS[0])[1]) + '. Ton, Lautstärke und Anzeige extra einstellbar.', `<button class="btn ghost small" onclick="setSec='chat';render();window.scrollTo(0,0)">💬 Einstellen …</button>`)}
     ${srow('👥 Aufgaben für andere Arbeitsplätze trotzdem melden', 'Neue, erledigte und geänderte Aufgaben auch dann melden, wenn sie nur für einen anderen Arbeitsplatz bestimmt sind.', sw('allTasks'), 'h_allt',
       'Voreinstellung: im <b>Chef-Büro an</b> (dort behält man den Überblick über alle Aufgaben), an den anderen Arbeitsplätzen <b>aus</b>. Erinnerungen kommen in jedem Fall nur für eigene Aufgaben.')}
   </div>`;
 }
 
 function previewTone(t){ unlockAudio(); if (t === 'aus') return flash('Kein Ton ausgewählt'); playSound('rem', t, true); }
-function secTone(){
-  const toneSel = k => `<select id="p_${k}" class="tsel" data-pref="1" onchange="setPref('${k}', this.value)">${Object.entries(TONES).map(([v, t]) => `<option value="${v}" ${toneFor(k) === v ? 'selected' : ''}>${t[0]}</option>`).join('')}<option value="aus" ${toneFor(k) === 'aus' ? 'selected' : ''}>– Kein Ton –</option></select>
+function toneSelHtml(k){
+  return `<select id="p_${k}" class="tsel" data-pref="1" onchange="setPref('${k}', this.value)">${Object.entries(TONES).map(([v, t]) => `<option value="${v}" ${toneFor(k) === v ? 'selected' : ''}>${t[0]}</option>`).join('')}<option value="aus" ${toneFor(k) === 'aus' ? 'selected' : ''}>– Kein Ton –</option></select>
     <button class="btn ghost small" onclick="previewTone(document.getElementById('p_${k}').value)">▶ Anhören</button>`;
+}
+function secTone(){
+  const toneSel = toneSelHtml;
   return `
   <div class="card"><h2>Lautstärke ${ONLY}</h2>
     ${isOn('sound') ? '' : '<div class="warn">Der Ton ist an diesem PC zurzeit <b>ausgeschaltet</b> (unter „🔔 Benachrichtigungen“ → Ton).</div>'}
@@ -979,6 +1062,7 @@ function render(){
   const opened = [...app().querySelectorAll('details[id]')].filter(d => d.open).map(d => d.id);
   const picks = {}; app().querySelectorAll('.forpick[id]').forEach(b => picks[b.id] = [...b.querySelectorAll('input')].map(c => c.checked));
   document.getElementById('lockBtn').style.display = role === 'chef' && data.settings.pinHash ? '' : 'none';
+  const chatPos = chatScrollState(); updateChatBtn();
   if (view === 'tasks') role === 'chef' ? renderChef() : renderWawi();
   else if (view === 'settings') renderSettings();
   else if (view === 'areas') renderAreas();
@@ -986,8 +1070,8 @@ function render(){
   Object.entries(keep).forEach(([id, v]) => { const el = document.getElementById(id); if (el && app().contains(el)) el.value = v; });
   opened.forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
   Object.entries(picks).forEach(([id, st]) => { const b = document.getElementById(id); if (b && app().contains(b)) b.querySelectorAll('input').forEach((c, i) => { if (i < st.length) c.checked = st[i]; }); });
-  refreshAutoDue();
-  if (act) document.getElementById(act)?.focus();
+  refreshAutoDue(); chatScrollRestore(chatPos);
+  if (act) document.getElementById(act)?.focus({ preventScroll: true });
 }
 function roleOf(t){ return ROLES[t.createdByRole] ? t.createdByRole : (t.createdBy === ROLES.wawi ? 'wawi' : 'chef'); }
 function canEdit(t){ return role === 'chef' || roleOf(t) !== 'chef'; }
@@ -1481,12 +1565,12 @@ function renderCal(){
   }
   const evs = eventsOn(selDay), dueTasks = data.tasks.filter(t => t.due === selDay), dueSeries = seriesOn(selDay);
   app().innerHTML = `<div class="cal-wrap">${left}
-    <div class="card"><h2>${WD[wdIdx(selDay)]}, ${fmtDate(selDay)}<span class="kwr">KW ${isoWeek(selDay)}</span>${holiday(selDay) ? `<div style="font-size:14px;font-weight:600;color:${holiday(selDay).spec ? '#9a6b12' : 'var(--red)'};margin-top:3px">${esc(holiday(selDay).n)}</div>` : ''}</h2>
+    <div class="cal-side"><div class="card" id="dayCard"><h2>${WD[wdIdx(selDay)]}, ${fmtDate(selDay)}<span class="kwr">KW ${isoWeek(selDay)}</span>${holiday(selDay) ? `<div style="font-size:14px;font-weight:600;color:${holiday(selDay).spec ? '#9a6b12' : 'var(--red)'};margin-top:3px">${esc(holiday(selDay).n)}</div>` : ''}</h2>
       <button class="btn gold" style="width:100%;margin-bottom:12px" onclick="addEvent('${selDay}')">+ Termin eintragen</button>
       ${evs.length ? evs.map(e => eventCard(e, selDay)).join('') : '<div class="empty">Keine Termine.</div>'}
       ${dueTasks.length || dueSeries.length ? '<h3>Fällige Aufgaben</h3>' + dueTasks.map(t => `<div class="ev ${forMe(t) ? '' : 'notme'}"><div class="t">${t.status === 'erledigt' ? '✓ ' : '☐ '}${esc(t.title)}</div></div>`).join('')
         + dueSeries.map(x => `<div class="ev"><div class="t">🔁 ${esc(x.title)}</div><div class="evinfo">${esc(recText(x))} · erscheint an diesem Tag automatisch</div></div>`).join('') : ''}
-    </div></div>`;
+    </div>${renderChat()}</div></div>`;
 }
 
 /* Termin-Formular */
@@ -1649,6 +1733,12 @@ const AR_WIN = [['', 'ganzer Monat'], ['w1', '1. Woche (1.–7.)'], ['w12', '1.�
 const AR_ASSIGN = [['group', 'Gruppe – wechselt jeden Monat (Monats-Zuteilung)'], ['person', 'Feste Person'], ['plan', 'Tagesplan (gerader / ungerader Monat)'], ['none', 'Niemand Bestimmtes']];
 const AR_SECS = [['daily', 'Täglich', ['daily']], ['weekly', 'Wöchentlich', ['wdays', 'weekly']], ['half', 'Halbmonatlich', ['half']], ['monthly', 'Monatlich', ['monthly']],
   ['quarter', 'Vierteljährlich', ['quarter']], ['need', 'Bei Bedarf', ['need']]];
+/* Deadline: bis wann nach dem Erscheinen erledigt sein muss ('' = bis zum Ende des Zeitraums) */
+const AR_DL = [['', 'Keine – bis zum Ende des Zeitraums'], ['0', 'Am selben Tag'], ['1', '1 Tag nach Erscheinen'], ['2', '2 Tage nach Erscheinen'], ['3', '3 Tage nach Erscheinen'],
+  ['5', '5 Tage nach Erscheinen'], ['7', '1 Woche nach Erscheinen'], ['14', '2 Wochen nach Erscheinen'], ['week', 'Bis Ende derselben Woche (Samstag)']];
+/* Abwesenheit (Krank / Urlaub): data.areas.absent = [{ id, name, why, from, to, by, at }] */
+const AR_WHY = { krank: ['🤒', 'Krank'], urlaub: ['🏖️', 'Urlaub'], sonst: ['📅', 'Abwesend'] };
+let arAbsExtra = null; // nur für die Vorschau im Eintragen-Fenster
 const MON3 = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 let arFilter = 'offen', arOpen = new Set(), arPending = null;
 
@@ -1656,7 +1746,7 @@ function A(){
   const a = data.areas || {};
   return { items: Array.isArray(a.items) ? a.items : [], done: a.done || {}, people: Array.isArray(a.people) ? a.people : [],
     groups: Array.isArray(a.groups) && a.groups.length ? a.groups : ['A', 'B', 'C'], rot: a.rot || {}, rotCycle: +a.rotCycle === 12 ? 12 : 3,
-    hour: a.hour == null || isNaN(+a.hour) ? 8 : +a.hour, notes: a.notes || '' };
+    hour: a.hour == null || isNaN(+a.hour) ? 8 : +a.hour, notes: a.notes || '', absent: Array.isArray(a.absent) ? a.absent.filter(x => x && x.name && x.from && x.to) : [] };
 }
 function areasName(){ return String(data.settings.areasName || '').trim() || 'Arbeitsbereiche'; }
 function arMut(fn){
@@ -1665,6 +1755,7 @@ function arMut(fn){
     a.items ||= []; a.done ||= {};
     fn(a, d);
     const cut = Date.now() - 400 * 864e5; Object.keys(a.done).forEach(k => { if ((a.done[k].at || 0) < cut) delete a.done[k]; });
+    if (Array.isArray(a.absent)) { const old = isoFromDnum(dnum(today()) - 60); a.absent = a.absent.filter(x => x && x.to >= old); } // alte Abwesenheiten aufräumen
   });
 }
 function arId(v){ return String(v || '').replace(/[^\w-]/g, '').slice(0, 40); }
@@ -1713,43 +1804,89 @@ function arWhenText(it){
   return 'Bei Bedarf';
 }
 function arDone(it, key){ return A().done[it.id + '|' + key]; }
+/* Nächster Arbeitstag (kein Sonntag, kein gesetzlicher Feiertag) */
+function arWorkday(iso){ let n = dnum(iso); for (let i = 0; i < 7; i++) { const d = isoFromDnum(n + i), h = holiday(d); if (wdIdx(d) !== 6 && !(h && !h.spec)) return d; } return iso; }
+/* Deadline eines Zeitraums: gezählt ab dem Tag, an dem die Aufgabe erscheint; höchstens bis zum Ende des Zeitraums */
+function arDeadline(it, p){
+  if (!p || it.freq === 'need' || it.dl == null || it.dl === '' || !AR_DL.some(x => x[0] === String(it.dl))) return null;
+  const f = arWin(it, p)[0];
+  let d = it.dl === 'week' ? isoFromDnum(dnum(f) - wdIdx(f) + 5) : isoFromDnum(dnum(f) + (+it.dl || 0));
+  if (d < f) d = f;
+  d = arWorkday(d);
+  if (d > p.end) { d = p.end; for (let i = 0; i < 6 && d > f; i++) { const h = holiday(d); if (wdIdx(d) !== 6 && !(h && !h.spec)) break; d = isoFromDnum(dnum(d) - 1); } } // nicht über das Ende des Zeitraums hinaus (letzter Werktag)
+  return d;
+}
+function arImp(it){ return !!it.imp || saysWichtig(it.title, it.short); }
+/* „Morgen (Freitag)“ usw. */
+function arRelDay(iso){
+  const n = dnum(iso) - dnum(today()), w = WL[wdIdx(iso)];
+  return n === 0 ? 'Heute (' + w + ')' : n === 1 ? 'Morgen (' + w + ')' : n === 2 ? 'Übermorgen (' + w + ')' : n === -1 ? 'Gestern (' + w + ')' : w + ', ' + fmtDate(iso).slice(0, 6);
+}
+function arDlLabel(it){ const x = AR_DL.find(y => y[0] === String(it.dl ?? '')); return x && x[0] ? x[1] : ''; }
 /* Zustand: done | now (jetzt dran) | later (später im Zeitraum) | late (Zeitfenster vorbei) | need */
 function arState(it, ref){
   ref = ref || arRef();
   const p = arPeriod(it, ref);
   if (it.freq === 'need') return { p, dn: arDone(it, 'N'), st: 'need' };
-  const dn = arDone(it, p.key), [f, t] = arWin(it, p);
-  let st = dn ? 'done' : ref < f ? 'later' : ref > t ? 'late' : 'now';
-  if (st === 'late' && (it.createdAt || 0) > new Date(t + 'T23:59').getTime()) st = 'now'; // erst nach dem Zeitfenster angelegt: nicht „überfällig“
+  const dn = arDone(it, p.key), [f, t] = arWin(it, p), lim0 = arDeadline(it, p);
+  let dl = lim0, lim = dl && dl < t ? dl : t;
+  let st = dn ? 'done' : ref < f ? 'later' : ref > lim ? 'late' : 'now';
+  if (st === 'late' && (it.createdAt || 0) > new Date(lim + 'T23:59').getTime()) { st = 'now'; if (dl && dl < ref) dl = null; } // erst nach dem Zeitfenster / der Deadline angelegt: nicht „überfällig“
   const prev = arPeriod(it, isoFromDnum(dnum(p.start) - 1));
   const existed = (it.createdAt || 0) < new Date(prev.end + 'T23:59').getTime();
   const nx = arNext(it, p);
-  return { p, dn, st, missed: !dn && existed && !arDone(it, prev.key) ? prev : null, next: nx, nextDn: arDone(it, nx.key) };
+  return { p, dn, st, dl, missed: !dn && existed && !arDone(it, prev.key) ? prev : null, next: nx, nextDn: arDone(it, nx.key) };
 }
-/* Wer ist zuständig? Hängt vom Monat des Zeitraums ab. */
-function arWho(it, p){
-  const a = A(), mi = +p.start.slice(5, 7) - 1, cl = v => { v = String(v || '').trim(); return v === '-' || v === '–' ? '' : v; };
-  if (it.assign === 'person') return cl(it.person);
+/* Wer ist zuständig? Hängt vom Monat des Zeitraums ab.
+   arBase: Grund-Zuteilung eines Monats als Liste { n: Name, h: 0 vormittags | 1 nachmittags | null ganzer Tag } */
+function arCl(v){ v = String(v || '').trim(); return v === '-' || v === '–' ? '' : v; }
+function arBase(it, mi, wd){
+  if (it.assign === 'person') return [{ n: arCl(it.person), h: null }];
   if (it.assign === 'plan' && it.plan && dayBased(it)) {
-    const wd = wdIdx(p.start), row = ((it.plan[(mi + 1) % 2 ? 'odd' : 'even'] || [])[wd]) || [], v = cl(row[0]), n = cl(row[1]);
-    if (v && n) return v === n ? v : v + ' (vormittags), ' + n + ' (nachmittags)';
-    return v ? v + ' (vormittags)' : n ? n + ' (nachmittags)' : cl(it.person);
+    const row = ((it.plan[(mi + 1) % 2 ? 'odd' : 'even'] || [])[wd]) || [], v = arCl(row[0]), n = arCl(row[1]);
+    if (v && n) return v === n ? [{ n: v, h: null }] : [{ n: v, h: 0 }, { n, h: 1 }];
+    return v ? [{ n: v, h: 0 }] : n ? [{ n, h: 1 }] : [{ n: arCl(it.person), h: null }];
   }
-  if (it.assign === 'group' && it.group) return cl((a.rot[it.group] || [])[mi]);
-  return '';
+  if (it.assign === 'group' && it.group) return [{ n: arCl((A().rot[it.group] || [])[mi]), h: null }];
+  return [];
 }
-function arWhoMatch(who, name){ return !name || String(who).split(/[\s,()]+/).some(w => w.toLowerCase() === name.toLowerCase()); }
+/* Wer hätte die Aufgabe in einem anderen Monat? (für die Vertretung) */
+function arCand(it, mi, wd, h){ const b = arBase(it, mi, wd); const x = h == null ? b[0] : (b.find(y => y.h === h) || b.find(y => y.h == null) || b[0]); return x ? x.n : ''; }
+/* Ist jemand an diesem Tag krank / im Urlaub? */
+function arAbsent(name, iso){
+  if (!name) return null;
+  const l = String(name).toLowerCase(), list = arAbsExtra ? A().absent.concat([arAbsExtra]) : A().absent;
+  return list.find(x => String(x.name).toLowerCase() === l && x.from <= iso && iso <= x.to) || null;
+}
+/* Zuständig mit Vertretung: fehlt die eingeteilte Person, übernimmt automatisch, wer die Aufgabe im nächsten Monat hätte
+   (fehlt der/die auch, der übernächste Monat usw.). Geprüft wird der Tag, an dem die Aufgabe dran ist (frühestens heute). */
+function arWhoInfo(it, p, ref){
+  ref = ref || arRef();
+  const mi = +p.start.slice(5, 7) - 1, wd = wdIdx(p.start), f = it.freq === 'need' ? ref : arWin(it, p)[0];
+  const d = ref < f ? f : ref > p.end ? p.end : ref;
+  const parts = arBase(it, mi, wd).filter(x => x.n).map(x => {
+    const ab = arAbsent(x.n, d); let sub = '';
+    if (ab) for (let k = 1; k < 12 && !sub; k++) { const c = arCand(it, (mi + k) % 12, wd, x.h); if (c && c.toLowerCase() !== x.n.toLowerCase() && !arAbsent(c, d)) sub = c; }
+    return { ...x, ab, sub };
+  });
+  const suf = h => h === 0 ? ' (vormittags)' : h === 1 ? ' (nachmittags)' : '';
+  const text = parts.map(x => !x.ab ? x.n + suf(x.h) : x.sub ? x.sub + suf(x.h) + ' (Vertretung für ' + x.n + ')' : x.n + suf(x.h) + ' (fehlt – Vertretung offen)').join(', ');
+  return { text, names: parts.map(x => x.ab ? x.sub : x.n).filter(Boolean), parts, day: d };
+}
+function arWho(it, p){ return arWhoInfo(it, p).text; }
+function arWhoMatch(names, name){ return !name || (names || []).some(w => String(w).toLowerCase() === name.toLowerCase()); }
 function arRows(){
   const ref = arRef();
-  return A().items.filter(it => !it.off).map(it => { const s = arState(it, ref); return { it, ...s, who: arWho(it, s.p) }; });
+  return A().items.filter(it => !it.off).map(it => { const s = arState(it, ref), wi = arWhoInfo(it, s.p, ref); return { it, ...s, wi, who: wi.text }; });
 }
 function arDueCount(){ try { return arRows().filter(r => r.st === 'now' || r.st === 'late').length; } catch(e){ return 0; } }
 const AR_ORD = { late: 0, now: 1, later: 2, need: 3, done: 4 };
-function arSort(a, b){ return (AR_ORD[a.st] - AR_ORD[b.st]) || ((a.it.order ?? 999) - (b.it.order ?? 999)) || a.it.title.localeCompare(b.it.title, 'de'); }
+function arSort(a, b){ return (AR_ORD[a.st] - AR_ORD[b.st]) || (arImp(b.it) - arImp(a.it)) || ((a.dl || '9') < (b.dl || '9') ? -1 : (a.dl || '9') > (b.dl || '9') ? 1 : 0)
+  || ((a.it.order ?? 999) - (b.it.order ?? 999)) || a.it.title.localeCompare(b.it.title, 'de'); }
 
 function renderAreas(){
   const a = A(), ref = arRef(), who = lsGet('arWho') || '', chef = role === 'chef';
-  const all = arRows(), rows = all.filter(r => arWhoMatch(r.who, who));
+  const all = arRows(), rows = all.filter(r => arWhoMatch(r.wi.names, who));
   const pick = r => arFilter === 'alle' || (arFilter === 'offen' ? r.st !== 'done' : r.st === 'done' || (r.st === 'need' && r.dn));
   const names = [...new Set(a.people.map(p => p.name).filter(Boolean))];
   if (who && !names.includes(who)) names.push(who);
@@ -1771,7 +1908,10 @@ function renderAreas(){
   <div class="ar-top"><h2>🧹 ${esc(areasName())}</h2><span class="kwr">${WD[wdIdx(ref)]}, ${fmtDate(ref)} · KW ${isoWeek(ref)}</span><span class="sp"></span>
     <select id="arWhoSel" data-pref="1" onchange="lsSet('arWho', this.value || null); render()" title="Nur die Aufgaben einer Person anzeigen">
       <option value="">👥 Alle Mitarbeiter</option>${names.map(n => `<option value="${esc(n)}" ${n === who ? 'selected' : ''}>👤 Nur ${esc(n)}</option>`).join('')}</select>
+    <select id="arAbsSel" data-pref="1" onchange="arAbsPick(this)" title="Fehlende Mitarbeiter (krank / Urlaub) eintragen – ihre Aufgaben übernimmt automatisch eine Vertretung">
+      <option value="">🤒 Krank / Urlaub …</option>${names.map(n => `<option value="${esc(n)}">${esc(n)} fehlt …</option>`).join('')}<option value="*">✏️ Anderen Namen eintragen …</option></select>
     ${chef ? `<button class="btn ghost" onclick="openSettings('areas')">⚙️ Einrichten</button>` : ''}</div>
+  ${arAbsBar()}
   <div class="sub" style="margin-top:8px">
     <button class="${arFilter === 'offen' ? 'active' : ''}" onclick="arFilter='offen';render()">Noch offen (${rows.filter(r => r.st !== 'done' && r.st !== 'need').length})</button>
     <button class="${arFilter === 'erledigt' ? 'active' : ''}" onclick="arFilter='erledigt';render()">Erledigt (${rows.filter(r => r.st === 'done').length})</button>
@@ -1785,6 +1925,75 @@ function renderAreas(){
     ${hist.map(x => `<div class="hist">✓ <b>${esc(x.it.title)}</b> · ${esc(arKeyLabel(x.it, x.k.split('|')[1]))} · ${x.v.by ? esc(x.v.by) + ', ' : ''}${fmtDT(x.v.at)}${x.v.ahead ? ' · im Voraus' : ''}</div>`).join('')}</details>` : ''}
   <p class="sd" style="text-align:center">Ein neuer Zeitraum beginnt um ${a.hour} Uhr (z. B. montags für die Wochenaufgaben). Abgehaktes erscheint erst im nächsten Zeitraum wieder.</p>`;
 }
+/* Leiste „Abwesend“ oben in den Arbeitsbereichen (diese Woche und später) */
+function arAbsBar(){
+  const t = today(), list = A().absent.filter(x => x.to >= t).sort((a, b) => a.from < b.from ? -1 : 1);
+  if (!list.length) return '';
+  const span = x => { const kw1 = isoWeek(x.from), kw2 = isoWeek(x.to);
+    return (kw1 === kw2 ? 'KW ' + kw1 : 'KW ' + kw1 + '–' + kw2) + ' · ' + WD[wdIdx(x.from)] + ' ' + dm(x.from) + ' – ' + WD[wdIdx(x.to)] + ' ' + dm(x.to); };
+  return `<div class="ar-abs"><span class="lbl">Abwesend:</span>${list.map(x => { const w = AR_WHY[x.why] || AR_WHY.sonst, now = x.from <= t;
+    return `<span class="abs-chip ${now ? 'now' : ''}" title="Eingetragen von ${esc(x.by || '?')}, ${fmtDT(x.at)}">${w[0]} <b>${esc(x.name)}</b> ${w[1]} · ${span(x)}${now ? '' : ' <i>(kommt noch)</i>'}
+      <button title="Eintrag löschen" onclick="arAbsDel('${esc(x.id)}')">✕</button></span>`; }).join('')}
+    <span class="sd" style="margin:0">Ihre Aufgaben übernimmt in dieser Zeit automatisch die Vertretung (🔄).</span></div>`;
+}
+function arAbsPick(sel){ const v = sel.value; sel.value = ''; if (v) arAbsDlg(v === '*' ? '' : v); }
+function arAbsDlg(name){
+  const mo = dnum(today()) - wdIdx(today()), ppl = [...new Set(A().people.map(p => p.name).filter(Boolean))];
+  const weeks = Array.from({ length: 16 }, (_, i) => { const a = isoFromDnum(mo + i * 7), b = isoFromDnum(mo + i * 7 + 6);
+    return `<option value="${a}">${i === 0 ? 'Diese Woche – ' : i === 1 ? 'Nächste Woche – ' : ''}KW ${isoWeek(a)} (${dm(a)} – ${dm(b)})</option>`; }).join('');
+  dialog('🤒 Krank / Urlaub eintragen', `
+    <div><label>Wer fehlt?</label>${ppl.length ? `<select id="abName" onchange="arAbsPreview()">${ppl.map(n => `<option value="${esc(n)}" ${n === name ? 'selected' : ''}>${esc(n)}</option>`).join('')}
+        ${name && !ppl.includes(name) ? `<option selected>${esc(name)}</option>` : ''}<option value="*">Anderer Name …</option></select>` : ''}
+        <input id="abOther" maxlength="25" placeholder="Name" oninput="arAbsPreview()" style="${ppl.length && name !== '' ? 'display:none;' : ''}margin-top:6px"></div>
+    <div style="margin-top:10px"><label>Grund</label><div class="seg" id="abWhy">${Object.entries(AR_WHY).map(([k, w], i) => `<label><input type="radio" name="abWhy" value="${k}" ${i === 0 ? 'checked' : ''}> ${w[0]} ${w[1]}</label>`).join('')}</div></div>
+    <div class="grid g2" style="margin-top:10px"><div><label>Ab welcher Woche?</label><select id="abWeek" onchange="arAbsPreview()">${weeks}</select></div>
+      <div><label>Wie lange?</label><select id="abLen" onchange="arAbsPreview()">${[1, 2, 3, 4, 6].map(n => `<option value="${n}">${n} Woche${n > 1 ? 'n' : ''}</option>`).join('')}</select></div></div>
+    <details id="abExact" style="margin-top:10px" ontoggle="arAbsPreview()"><summary style="cursor:pointer;color:var(--navy);font-weight:600">📅 Oder genaue Tage wählen (z. B. nur Mi–Fr)</summary>
+      <div class="grid g2" style="margin-top:8px"><div><label>Von</label><input type="date" id="abFrom" onchange="arAbsPreview()"></div><div><label>Bis</label><input type="date" id="abTo" onchange="arAbsPreview()"></div></div></details>
+    <div class="hint" style="margin-top:12px" id="abPrev"></div>`,
+    [['Abbrechen', 'ghost', closeDlg], ['✓ Eintragen', 'gold', arAbsSave]]);
+  const sel = document.getElementById('abName');
+  if (sel) sel.addEventListener('change', () => { document.getElementById('abOther').style.display = sel.value === '*' ? '' : 'none'; });
+  if (sel && name === '') { sel.value = '*'; document.getElementById('abOther').style.display = ''; }
+  arAbsPreview();
+}
+function arAbsRead(){
+  const $ = i => document.getElementById(i), sel = $('abName');
+  const name = (sel && sel.value !== '*' ? sel.value : $('abOther').value).trim().slice(0, 25);
+  const why = (document.querySelector('input[name=abWhy]:checked') || {}).value || 'sonst';
+  let from = $('abWeek').value, to = isoFromDnum(dnum(from) + 7 * +$('abLen').value - 1);
+  if ($('abExact').open && $('abFrom').value) { from = $('abFrom').value; to = $('abTo').value || from; }
+  return { name, why, from, to };
+}
+/* Vorschau: wer übernimmt was (am ersten Tag der Abwesenheit) */
+function arAbsPreview(){
+  const box = document.getElementById('abPrev'); if (!box) return;
+  const v = arAbsRead();
+  if (!v.name) { box.innerHTML = 'Bitte den Namen wählen.'; return; }
+  if (v.to < v.from) { box.innerHTML = '<b style="color:var(--red)">„Bis“ liegt vor „Von“.</b>'; return; }
+  const d = v.from < arRef() ? arRef() : v.from, out = [];
+  arAbsExtra = { ...v, id: '_' };
+  try {
+    A().items.filter(it => !it.off).forEach(it => { const p = arPeriod(it, d), wi = arWhoInfo(it, p, d);
+      wi.parts.filter(x => x.ab && x.ab.id === '_').forEach(x => out.push(`<li>${esc(it.title)} → <b>${x.sub ? esc(x.sub) : 'niemand (bitte absprechen)'}</b></li>`)); });
+  } finally { arAbsExtra = null; }
+  box.innerHTML = `<b>${esc(v.name)}</b> fehlt ${WD[wdIdx(v.from)]}, ${fmtDate(v.from)} bis ${WD[wdIdx(v.to)]}, ${fmtDate(v.to)}.<br>`
+    + (out.length ? `Am ${WD[wdIdx(d)]}, ${dm(d)} übernimmt automatisch (wer es im nächsten Monat machen würde):<ul style="margin:6px 0 0;padding-left:20px">${out.join('')}</ul>`
+      : 'Am ersten Tag hat ' + esc(v.name) + ' keine Aufgaben in den ' + esc(areasName()) + '. An anderen Tagen wird trotzdem automatisch vertreten.');
+}
+function arAbsSave(){
+  const v = arAbsRead();
+  if (!v.name) return (document.getElementById('abOther').style.display = '', document.getElementById('abOther').focus());
+  if (v.to < v.from) return arAbsPreview();
+  closeDlg();
+  arMut(a => { (a.absent ||= []).push({ id: 'ab' + uid(), ...v, by: myName(), at: Date.now() }); })
+    .then(() => { if (lastSaveOk) flash('✓ ' + v.name + ' als abwesend eingetragen – Vertretung ist automatisch eingeteilt'); });
+}
+function arAbsDel(id){
+  const x = A().absent.find(y => y.id === id); if (!x) return;
+  dialog('Abwesenheit löschen?', `<p style="margin-top:0">„<b>${esc(x.name)}</b> – ${esc((AR_WHY[x.why] || AR_WHY.sonst)[1])}, ${fmtDate(x.from)} bis ${fmtDate(x.to)}“ wird gelöscht. Die Aufgaben gelten dann wieder für ${esc(x.name)}.</p>`,
+    [['Abbrechen', 'ghost', closeDlg], ['Löschen', 'danger', () => { closeDlg(); arMut(a => { a.absent = (a.absent || []).filter(y => y.id !== id); }).then(() => flash('✓ Gelöscht')); }]]);
+}
 function arKeyLabel(it, key){
   if (!key || key === 'N') return 'bei Bedarf';
   const t = key[0], v = key.slice(1);
@@ -1796,14 +2005,22 @@ function arKeyLabel(it, key){
   return key;
 }
 function arCard(r){
-  const it = r.it, id = it.id, open = arOpen.has(id), [f, t] = it.freq === 'need' ? ['', ''] : arWin(it, r.p);
-  let badge = '';
-  if (r.st === 'late') badge = `<span class="badge b-over">Überfällig (bis ${dm(t)})</span>`;
-  else if (r.st === 'now') badge = `<span class="badge b-now">Jetzt dran${t !== r.p.end || it.freq === 'monthly' ? ' – bis ' + dm(t) : ''}</span>`;
-  else if (r.st === 'later') badge = `<span class="badge b-later">ab ${WD[wdIdx(f)]}, ${dm(f)}</span>`;
+  const it = r.it, id = it.id, open = arOpen.has(id), [f, t] = it.freq === 'need' ? ['', ''] : arWin(it, r.p), imp = arImp(it);
+  const dlOver = r.dl && r.st === 'late' && r.dl < t;
+  let badge = imp ? '<span class="badge b-hoch">❗ Wichtig</span>' : '';
+  if (r.st === 'late' && !dlOver) badge += `<span class="badge b-over">Überfällig (bis ${dm(t)})</span>`;
+  else if (r.st === 'now') badge += `<span class="badge b-now">Jetzt dran${!r.dl && (t !== r.p.end || it.freq === 'monthly') ? ' – bis ' + dm(t) : ''}</span>`;
+  else if (r.st === 'later') badge += `<span class="badge b-later">ab ${WD[wdIdx(f)]}, ${dm(f)}</span>`;
+  if (r.dl && r.st !== 'done') badge += dlOver ? `<span class="badge b-dl over">⏳ Deadline überschritten: ${esc(arRelDay(r.dl))}</span>`
+    : `<span class="badge b-dl ${r.dl <= today() ? 'today' : ''}" title="${esc(arDlLabel(it))}">⏳ Deadline: ${esc(arRelDay(r.dl))}</span>`;
   if (r.missed && r.st !== 'done') badge += `<span class="badge b-miss" title="${esc(r.missed.label)}">Letztes Mal nicht abgehakt</span>`;
-  const meta = [];
-  meta.push(r.who ? `<span class="who">👤 Zu bearbeiten durch: ${esc(r.who)}</span>` : it.assign === 'group' && it.group ? `<span class="who none">Gruppe ${esc(it.group)} – noch niemand zugeteilt</span>` : '');
+  const meta = [], wi = r.wi || arWhoInfo(it, r.p);
+  const abTxt = ab => (AR_WHY[ab.why] || AR_WHY.sonst)[0] + ' ' + (AR_WHY[ab.why] || AR_WHY.sonst)[1] + ' bis ' + WD[wdIdx(ab.to)] + ' ' + dm(ab.to);
+  const suf = h => h === 0 ? ' (vormittags)' : h === 1 ? ' (nachmittags)' : '';
+  meta.push(wi.parts.length ? `<span class="who">👤 Zu bearbeiten durch: ${wi.parts.map(x => !x.ab ? esc(x.n + suf(x.h))
+      : x.sub ? `<b>${esc(x.sub + suf(x.h))}</b> <span class="subst" title="${esc(abTxt(x.ab))}">🔄 Vertretung für ${esc(x.n)} – ${esc(abTxt(x.ab))}</span>`
+      : `<s>${esc(x.n + suf(x.h))}</s> <span class="subst none">${esc(abTxt(x.ab))} – Vertretung bitte absprechen</span>`).join(', ')}</span>`
+    : it.assign === 'group' && it.group ? `<span class="who none">Gruppe ${esc(it.group)} – noch niemand zugeteilt</span>` : '');
   meta.push('🔁 ' + esc(arWhenText(it)));
   if (dayBased(it) && it.freq !== 'daily') meta.push('📅 ' + esc(r.p.label));
   if (it.mins) meta.push('⏱ ' + esc(it.mins));
@@ -1811,7 +2028,7 @@ function arCard(r){
   if (r.nextDn) meta.push(`<span class="badge b-ahead" style="margin:0">⏭ ${esc(r.next.label)} schon erledigt${r.nextDn.by ? ' – ' + esc(r.nextDn.by) : ''}</span>`);
   const ck = r.st === 'need' ? `<button class="ckbtn need" title="Erledigt eintragen" onclick="arCheck('${id}')">✓</button>`
     : `<button class="ckbtn ${r.st === 'done' ? 'on' : ''}" title="${r.st === 'done' ? 'Erledigt – zum Zurücknehmen klicken' : 'Als erledigt abhaken'}" onclick="arCheck('${id}')">${r.st === 'done' ? '✓' : ''}</button>`;
-  return `<div class="ai ${r.st}" data-ar="${id}">${ck}
+  return `<div class="ai ${r.st} ${imp ? 'imp' : ''}" data-ar="${id}">${ck}
     <div class="ab"><div class="at">${it.no ? `<span class="no">Nr. ${esc(it.no)}</span>` : ''}${esc(it.title)}${badge}</div>
       ${it.short ? `<div class="as">${esc(it.short)}</div>` : ''}
       <div class="am">${meta.filter(Boolean).map(x => x.startsWith('<span') ? x : `<span>${x}</span>`).join('')}</div>
@@ -1906,7 +2123,9 @@ function secAreas(){
     <div class="row" style="margin-bottom:10px"><button class="btn gold" onclick="arEdit()">+ Neue Aufgabe</button><span class="sd">Mit ▲▼ die Reihenfolge ändern. Pausierte Aufgaben erscheinen nicht.</span></div>
     ${a.items.length ? a.items.slice().sort((x, y) => (x.order ?? 999) - (y.order ?? 999)).map((it, i, arr) => `<div class="arl ${it.off ? 'off' : ''}">
       <div class="mv"><button class="btn ghost" ${i ? '' : 'disabled'} onclick="arMove('${it.id}', -1)">▲</button><button class="btn ghost" ${i < arr.length - 1 ? '' : 'disabled'} onclick="arMove('${it.id}', 1)">▼</button></div>
-      <div class="b"><b>${esc(it.title)}</b>${it.off ? ' <span class="badge b-later">pausiert</span>' : ''}<div class="sd" style="margin:0">${esc(arWhenText(it))} · ${esc(arAssignText(it))}</div></div>
+      <div class="b"><b>${esc(it.title)}</b>${it.off ? ' <span class="badge b-later">pausiert</span>' : ''}${arImp(it) ? ' <span class="badge b-hoch">❗ Wichtig</span>' : ''}${arDlLabel(it) ? ` <span class="badge b-dl">⏳ ${esc(arDlLabel(it))}</span>` : ''}
+        <div class="sd" style="margin:0">${esc(arWhenText(it))} · ${esc(arAssignText(it))}</div></div>
+      <button class="btn ghost small impq ${it.imp ? 'on' : ''}" title="${it.imp ? 'Nicht mehr als wichtig markieren' : 'Als besonders wichtig markieren'}" onclick="arToggleImp('${it.id}')">❗</button>
       <button class="btn ghost small" onclick="arEdit('${it.id}')">Bearbeiten</button><button class="btn danger small" onclick="arDel('${it.id}')">Löschen</button></div>`).join('') : '<div class="empty">Noch keine Aufgaben.</div>'}
   </div>
   <div class="card"><h2>📂 Importieren & Sichern</h2>
@@ -1914,6 +2133,10 @@ function secAreas(){
       'Die Datei bekommen Sie von Claude. Vorher legt das Programm automatisch eine Sicherungskopie an. Schon abgehakte Aufgaben bleiben abgehakt, wenn dieselbe Datei noch einmal eingelesen wird.')}
     ${srow('Einrichtung herunterladen', 'Speichert Aufgaben, Mitarbeiter und Zuteilung als Datei in „Downloads“ – z. B. als Sicherung oder um sie Claude für Änderungen zu geben.', '<button class="btn ghost" onclick="arExport()">⬇️ Herunterladen</button>')}
   </div>`;
+}
+function arToggleImp(id){
+  arMut(a => { const x = a.items.find(y => y.id === id); if (x) { x.imp = !x.imp; x.updatedAt = Date.now(); } })
+    .then(() => { const x = arItem(id); if (lastSaveOk && x) flash(x.imp ? '❗ Als wichtig markiert' : 'Nicht mehr als wichtig markiert'); });
 }
 function arAssignText(it){
   if (it.assign === 'person') return 'fest: ' + (it.person || '–');
@@ -2000,6 +2223,11 @@ function arEdit(id){
       <div id="arPBox"><label>Person (bzw. beim Tagesplan: Ersatz, wenn dort niemand steht)</label><input id="arP" list="arPList" value="${esc(it.person || '')}" maxlength="40"><datalist id="arPList">${a.people.map(p => `<option value="${esc(p.name)}">`).join('')}</datalist></div>
     </div>
     <div id="arPlanBox" style="margin-top:10px">${arPlanGrid(it)}<p class="sd">Gilt für Montag bis Freitag. Leer bzw. „–“ = niemand eingeteilt.</p></div>
+    <div class="grid g2" style="margin-top:12px">
+      <div id="arDlBox"><label>⏳ Deadline – bis wann muss es erledigt sein?</label><select id="arDl">${AR_DL.map(([k, l]) => `<option value="${k}" ${String(it.dl ?? '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <div class="sd" style="margin:4px 0 0">Gezählt ab dem Tag, an dem die Aufgabe erscheint. Fällt die Deadline auf einen Sonntag oder Feiertag, gilt der nächste Werktag. Angezeigt wird z. B. „⏳ Deadline: Morgen (Freitag)“.</div></div>
+      <div><label>Wichtigkeit</label><label class="chk" style="padding:8px 0"><input type="checkbox" id="arImp" ${it.imp ? 'checked' : ''}> <span>❗ <b>Besonders wichtig</b> – steht oben, ist rot markiert und meldet sich mit dem Ton für Wichtiges</span></label></div>
+    </div>
     <label class="chk" style="margin-top:12px"><input type="checkbox" id="arOff" ${it.off ? 'checked' : ''}> Pausiert (erscheint vorerst nicht)</label>`,
     [['Abbrechen', 'ghost', closeDlg], ['Speichern', 'gold', () => arSaveItem(id)]], true);
   arVis();
@@ -2013,6 +2241,7 @@ function arVis(){
   $('arGBox').style.display = as === 'group' ? '' : 'none';
   $('arPBox').style.display = as === 'person' || as === 'plan' ? '' : 'none';
   $('arPlanBox').style.display = as === 'plan' ? '' : 'none';
+  $('arDlBox').style.display = f === 'need' ? 'none' : '';
 }
 function arSaveItem(id){
   const $ = i => document.getElementById(i), title = $('arT').value.trim();
@@ -2021,7 +2250,8 @@ function arSaveItem(id){
   const v = { title, short: $('arS').value.trim(), desc: $('arD').value.trim(), mins: $('arMin').value.trim(), no: $('arNo').value.trim(), freq, assign,
     days: freq === 'daily' || freq === 'wdays' ? [...document.querySelectorAll('#arDaysBox input:checked')].map(c => +c.value) : [],
     day: freq === 'weekly' && $('arDay').value !== '' ? +$('arDay').value : '', win: freq === 'monthly' ? $('arW').value : '',
-    group: assign === 'group' ? $('arG').value : '', person: assign === 'person' || assign === 'plan' ? $('arP').value.trim() : '', off: $('arOff').checked };
+    group: assign === 'group' ? $('arG').value : '', person: assign === 'person' || assign === 'plan' ? $('arP').value.trim() : '', off: $('arOff').checked,
+    imp: $('arImp').checked, dl: freq === 'need' ? '' : $('arDl').value };
   if ((freq === 'wdays' || freq === 'daily') && !v.days.length) return alertBox('Tage fehlen', 'Bitte mindestens einen Wochentag ankreuzen.');
   if (assign === 'plan') v.plan = { odd: [0, 1, 2, 3, 4].map(d => [0, 1].map(h => $(`pl_odd_${d}_${h}`).value)), even: [0, 1, 2, 3, 4].map(d => [0, 1].map(h => $(`pl_even_${d}_${h}`).value)) };
   const now = Date.now();
@@ -2054,7 +2284,8 @@ function arClean(j){
   const items = (Array.isArray(j.items) ? j.items : []).filter(x => x && x.title).slice(0, 300).map((x, i) => {
     const it = { id: arId(x.id) || 'a' + uid() + i, title: S(x.title, 120).trim(), short: S(x.short, 300).trim(), desc: S(x.desc, 12000).trim(), mins: S(x.mins, 30), no: S(x.no, 8),
       freq: F.includes(x.freq) ? x.freq : 'weekly', days: Array.isArray(x.days) ? x.days.map(Number).filter(d => d >= 0 && d <= 6) : [], day: x.day === '' || x.day == null || isNaN(+x.day) ? '' : Math.min(6, Math.max(0, +x.day)),
-      win: W.includes(x.win) ? x.win : '', assign: AS.includes(x.assign) ? x.assign : 'none', group: S(x.group, 12), person: S(x.person, 40), off: !!x.off, order: isNaN(+x.order) ? i + 1 : +x.order, createdAt: now, updatedAt: now };
+      win: W.includes(x.win) ? x.win : '', assign: AS.includes(x.assign) ? x.assign : 'none', group: S(x.group, 12), person: S(x.person, 40), off: !!x.off, order: isNaN(+x.order) ? i + 1 : +x.order, createdAt: now, updatedAt: now,
+      imp: !!x.imp, dl: AR_DL.some(d => d[0] === String(x.dl ?? '')) ? String(x.dl ?? '') : '' };
     if (it.assign === 'plan') it.plan = plan(x.plan);
     return it;
   });
@@ -2090,6 +2321,255 @@ function arImportData(j, name){
     has ? [['Abbrechen', 'ghost', closeDlg], ['Nur ergänzen', 'ghost', () => go(false)], ['Alles ersetzen', 'gold', () => go(true)]] : [['Abbrechen', 'ghost', closeDlg], ['Einlesen', 'gold', () => go(true)]]);
 }
 
+/* ============================================================
+   TEAM-CHAT (Kalender-Seite, rechte Spalte unter dem gewählten Tag – der Kalender bleibt so groß wie vorher)
+   data.chat = [{ id ('c…'), at, pc (PC-Kennung), role, name (myName()), text, to ('' = an alle | Arbeitsplatz), imp }]
+   – In der Datendatei stehen die letzten CHAT_KEEP Tage. Ältere Nachrichten wandern monatsweise ins Archiv:
+     Ordner „Chat-Archiv“ neben der Datendatei, Datei chat-JJJJ-MM.json. Gelöscht wird erst, was sicher im Archiv steht.
+   – Angezeigt werden die letzten 48 Stunden; „🕘 Ältere“ klappt die älteren (und das Archiv) auf.
+   – Pro PC (localStorage): chatKnown (schon bekannte Nachrichten), chatUnread (ungelesen), Meldungs-Einstellungen chat*.
+   ============================================================ */
+const CHAT_DIR = 'Chat-Archiv', CHAT_KEEP = 30, CHAT_RECENT = 48 * 3600000, CHAT_MAX = 1000;
+const EMOJIS = ['👍', '👋', '👌', '🙏', '👏', '😊', '😄', '😂', '😅', '😉', '😎', '🤔', '😮', '😢', '😬', '🙈', '🤝', '💪', '🎉', '❤️', '✅', '❌', '❗', '❓', '⚠️',
+  '⏰', '📅', '📞', '📦', '🚚', '💊', '🧾', '🖨️', '💶', '🛒', '📋', '✏️', '🧹', '☕', '🍰', '🎂', '🤒', '🏖️', '🌞', '🌧️', '❄️', '🔥', '👀', '💡'];
+const ROLE_CLR = { chef: '#1f2a44', wawi: '#9a7a3c', hv: '#2f7d5b', backoffice: '#7a4fa0' };
+const CHAT_LEVELS = [['alle', 'Jede neue Nachricht'], ['mich', 'Nur Nachrichten an diesen Arbeitsplatz und wichtige (❗)'], ['wichtig', 'Nur wichtige Nachrichten (❗)'], ['aus', 'Gar nicht – nur die Zahl am 💬-Knopf']];
+let chatOlder = false, chatArc = null, chatArcMonthsCache = null, chatEmo = false, chatTo = '', chatImp = false, chatStick = false, chatQ = '';
+
+function chatList(){ return Array.isArray(data.chat) ? data.chat.filter(m => m && m.id && m.text) : []; }
+function chatSet(k){ try { return new Set(JSON.parse(lsGet(k) || '[]')); } catch(e){ return new Set(); } }
+function chatSave(k, set, keep){ lsSet(k, JSON.stringify([...set].filter(id => !keep || keep.has(id)))); }
+function chatForMe(m){ return !m.to || m.to === role || m.pc === PC; }
+function chatIsImp(m){ return !!m.imp || saysWichtig(m.text); }
+function chatAuthor(m){ return (ROLES[m.role] || 'Arbeitsplatz') + (m.name && m.name !== ROLES[m.role] ? ' (' + m.name + ')' : ''); }
+function chatUnread(){ const ids = new Set(chatList().map(m => m.id)); return [...chatSet('chatUnread')].filter(id => ids.has(id)).length; }
+
+/* Neue Nachrichten der anderen PCs erkennen (läuft bei jedem Einlesen der Datendatei) */
+function chatDetect(d){
+  if (!role) return;
+  const list = (Array.isArray(d.chat) ? d.chat : []).filter(m => m && m.id), ids = new Set(list.map(m => m.id));
+  if (lsGet('chatKnown') == null) { chatSave('chatKnown', ids); return; } // erster Start: Altes nicht melden
+  const known = chatSet('chatKnown'), fresh = list.filter(m => !known.has(m.id) && m.pc !== PC);
+  if (!fresh.length && known.size === ids.size && [...known].every(id => ids.has(id))) return;
+  chatSave('chatKnown', ids);
+  const mine = fresh.filter(chatForMe);
+  if (mine.length) { const un = chatSet('chatUnread'); mine.forEach(m => un.add(m.id)); chatSave('chatUnread', un, ids); }
+  chatAlert(mine.filter(m => Date.now() - m.at < 12 * 3600000).sort((a, b) => a.at - b.at));
+  updateChatBtn();
+}
+function chatWants(m){ const lv = pref('chatLevel'); return lv === 'alle' || (lv === 'mich' && (m.to === role || chatIsImp(m))) || (lv === 'wichtig' && chatIsImp(m)); }
+function chatAlert(list){
+  list = list.filter(chatWants); if (!list.length) return;
+  const m = list[list.length - 1], imp = list.some(chatIsImp);
+  const title = list.length === 1 ? '💬 ' + (imp ? '❗ ' : '') + chatAuthor(m) + (m.to ? ' → ' + (ROLES[m.to] || '') : '') : '💬 ' + list.length + ' neue Chat-Nachrichten' + (imp ? ' (❗ wichtig)' : '');
+  const text = list.length === 1 ? m.text : list.slice(-4).map(x => (chatIsImp(x) ? '❗ ' : '') + (ROLES[x.role] || '') + ': ' + x.text.replace(/\s+/g, ' ').slice(0, 90)).join('\n');
+  chatShowAlert(title, text, imp && isOn('chatImpLoud'), true);
+}
+/* Melden – so, wie es unter ⚙️ → 💬 Team-Chat eingestellt ist. loud = wichtige Nachricht: immer deutlich */
+function chatShowAlert(title, text, loud, store){
+  if (store && isOn('chatBell')) { notes.push({ id: uid(), ts: Date.now(), title, text, kind: 'chat', target: { view: 'cal', chat: true }, read: false }); saveNotes(); }
+  if (paused()) return;
+  if (isOn('chPopup') && (isOn('chatPopup') || loud)) chatToast(title, text, loud);
+  playSound('chat', loud ? toneFor('tonWichtig') : toneFor('tonChat'), false, loud ? '' : pref('chatVol'));
+  try {
+    if (isOn('chWin') && (isOn('chatWin') || loud) && 'Notification' in window && Notification.permission === 'granted') {
+      const w = new Notification(title, { body: text, tag: 'chat-' + Date.now(), requireInteraction: loud && isOn('winStay'), icon: document.querySelector('link[rel=icon]')?.href, silent: false });
+      w.onclick = () => { window.focus(); openChat(); w.close(); };
+    }
+  } catch(e){}
+}
+function chatToast(title, text, loud){
+  const box = document.getElementById('toasts'); if (!box) return;
+  box.querySelectorAll('.toast.chat').forEach(e => e.remove());
+  while (box.children.length >= 4) box.firstChild.remove();
+  const el = document.createElement('div'); el.className = 'toast chat' + (loud ? ' imp ring' : '');
+  el.innerHTML = `<h4>${esc(title)}</h4><p>${esc(text.length > 400 ? text.slice(0, 400) + ' …' : text)}</p>
+    <div class="row"><button class="btn gold small" onclick="this.closest('.toast').remove();openChat()">💬 Zum Chat</button><button class="btn ghost small" onclick="this.closest('.toast').remove()">OK</button></div>`;
+  box.appendChild(el);
+  const sec = +pref('chatToastSec'); if (sec > 0 && !loud) setTimeout(() => el.remove(), sec * 1000);
+}
+function chatTest(){
+  unlockAudio();
+  if (paused()) return alertBox('Stumm geschaltet', 'Alle Benachrichtigungen an diesem PC sind gerade stumm geschaltet (' + pauseText() + ').');
+  chatShowAlert('💬 Probe: ' + ROLES[role], 'So meldet sich eine neue Chat-Nachricht an diesem PC. 👋', false, false);
+}
+/* Gelesen: sobald man im Chat klickt oder ihn über 💬 öffnet */
+function chatMarkRead(){
+  if (!chatSet('chatUnread').size && !notes.some(n => n.kind === 'chat' && !n.read)) return;
+  lsSet('chatUnread', '[]');
+  let ch = false; notes.forEach(n => { if (n.kind === 'chat' && !n.read) { n.read = true; ch = true; } }); if (ch) saveNotes();
+  document.querySelectorAll('.toast.chat').forEach(e => e.remove());
+  updateChatBtn(); updateBadges();
+  const c = document.querySelector('#chatCard .cnew'); if (c) c.remove();
+}
+function chatTouch(){ if (chatUnread()) chatMarkRead(); }
+function updateChatBtn(){
+  const n = chatUnread(), b = document.getElementById('chatN');
+  if (b) { b.textContent = n > 99 ? '99+' : n; b.style.display = n ? '' : 'none'; }
+}
+function openChat(){
+  document.getElementById('npanel').style.display = 'none';
+  view = 'cal'; chatStick = true; render(); chatMarkRead();
+  const c = document.getElementById('chatCard');
+  if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.remove('flashme'); void c.offsetWidth; c.classList.add('flashme'); }
+  setTimeout(() => document.getElementById('chatIn')?.focus({ preventScroll: true }), 350);
+}
+
+/* ---------- Anzeige ---------- */
+function chatDayLabel(iso){ const n = dnum(today()) - dnum(iso); return n === 0 ? 'Heute' : n === 1 ? 'Gestern' : WL[wdIdx(iso)] + ', ' + fmtDate(iso); }
+function chatMsgHtml(m, un, arc){
+  const own = m.pc === PC, d = new Date(m.at), imp = chatIsImp(m), canDel = !arc && (own || role === 'chef');
+  return `<div class="cm ${own ? 'own' : ''} ${imp ? 'imp' : ''} ${chatForMe(m) ? '' : 'notme'} ${un.has(m.id) ? 'unread' : ''}" data-id="${esc(m.id)}">
+    <div class="cmh"><span class="rtag" style="background:${ROLE_CLR[m.role] || '#667085'}">${esc(ROLES[m.role] || 'Arbeitsplatz')}</span>${m.name && m.name !== ROLES[m.role] ? `<span class="cn">${esc(m.name)}</span>` : ''}${m.to ? `<span class="cto" title="Nur an diesen Arbeitsplatz">→ ${esc(ROLES[m.to] || m.to)}</span>` : ''}
+      <span class="ct" title="${fmtDT(m.at)}">${pad(d.getHours())}:${pad(d.getMinutes())}</span>${canDel ? `<button class="cdel" title="Nachricht löschen" onclick="chatDel('${esc(m.id)}')">✕</button>` : ''}</div>
+    <div class="cmt">${imp ? '<b class="cimp">❗</b> ' : ''}${esc(m.text)}</div></div>`;
+}
+function chatGroup(list, un, arc){
+  let out = '', last = '';
+  list.forEach(m => { const iso = isoDate(new Date(m.at)); if (iso !== last) { out += `<div class="cday"><span>${chatDayLabel(iso)}</span></div>`; last = iso; } out += chatMsgHtml(m, un, arc); });
+  return out;
+}
+function chatMatch(m){ if (!chatQ.trim()) return true; const q = chatQ.trim().toLowerCase(); return (m.text + ' ' + chatAuthor(m)).toLowerCase().includes(q); }
+function renderChat(){
+  const all = chatList().slice().sort((a, b) => a.at - b.at), cut = Date.now() - CHAT_RECENT, un = chatSet('chatUnread'), n = chatUnread();
+  const recent = all.filter(m => m.at >= cut), older = all.filter(m => m.at < cut).filter(chatMatch);
+  const months = chatArcMonthsCache || [], arcList = chatArc && chatArc.list ? chatArc.list.filter(chatMatch) : [];
+  return `<div class="card chatcard" id="chatCard" onmousedown="chatTouch()">
+    <div class="chath"><h2>💬 Team-Chat${n ? ` <span class="cnew">${n} neu</span>` : ''}</h2>
+      <button class="btn ghost small ${chatOlder ? 'on' : ''}" id="chatOldBtn" onclick="chatToggleOlder()" title="Nachrichten, die älter als 48 Stunden sind">🕘 Ältere ${chatOlder ? '▴' : '▾'}</button></div>
+    ${chatOlder ? `<div class="chatold" id="chatOld">
+      <input id="chatQIn" placeholder="🔍 In älteren Nachrichten suchen …" value="${esc(chatQ)}" oninput="chatQ=this.value;render()">
+      <div class="cold-h">Älter als 48 Stunden (bis ${CHAT_KEEP} Tage zurück)</div>
+      ${older.length ? chatGroup(older, un) : `<div class="empty" style="padding:6px">${chatQ.trim() ? 'Nichts gefunden.' : 'Keine älteren Nachrichten.'}</div>`}
+      <div class="cold-h">📚 Archiv (noch ältere Nachrichten, nach Monat)</div>
+      ${months.length ? `<select id="chatArcSel" data-pref="1" onchange="chatArcLoad(this.value)"><option value="">Monat wählen …</option>${months.map(ym => `<option value="${ym}" ${chatArc && chatArc.ym === ym ? 'selected' : ''}>${MONTHS[+ym.slice(5) - 1]} ${ym.slice(0, 4)}</option>`).join('')}</select>`
+        : `<div class="sd" style="margin:0">${demo ? 'Im Probemodus gibt es kein Archiv.' : 'Noch nichts im Archiv. Nachrichten kommen nach ' + CHAT_KEEP + ' Tagen automatisch dorthin.'}</div>`}
+      ${chatArc ? (chatArc.err ? '<div class="warn">Das Archiv konnte nicht gelesen werden.</div>' : arcList.length ? chatGroup(arcList, new Set(), true) : `<div class="empty" style="padding:6px">${chatQ.trim() ? 'Nichts gefunden.' : 'Keine Nachrichten.'}</div>`) : ''}
+    </div>` : ''}
+    <div class="chatlist" id="chatList">${recent.length ? chatGroup(recent, un) : '<div class="empty">Keine Nachrichten in den letzten 48 Stunden.<br>Schreiben Sie die erste! 👋</div>'}</div>
+    <div class="chatin">
+      ${chatEmo ? `<div class="emo" id="chatEmo">${EMOJIS.map(e => `<button type="button" onmousedown="event.preventDefault()" onclick="chatEmoji('${e}')">${e}</button>`).join('')}</div>` : ''}
+      <textarea id="chatIn" maxlength="${CHAT_MAX}" placeholder="Nachricht ${chatTo ? 'an ' + esc(ROLES[chatTo]) : 'an alle'} … (Enter = senden)" onkeydown="chatTouch();chatKey(event)"></textarea>
+      <div class="chatbar">
+        <button type="button" class="btn ghost small emob ${chatEmo ? 'on' : ''}" title="Emoji einfügen" onmousedown="event.preventDefault()" onclick="chatEmo=!chatEmo;render();document.getElementById('chatIn')?.focus()">😊</button>
+        <select id="chatToSel" data-pref="1" title="An wen geht die Nachricht?" onchange="chatTo=this.value;render()"><option value="">An alle</option>${Object.entries(ROLES).filter(([k]) => k !== role).map(([k, r]) => `<option value="${k}" ${chatTo === k ? 'selected' : ''}>An ${esc(r)}</option>`).join('')}</select>
+        <button type="button" class="btn ghost small impb ${chatImp ? 'on' : ''}" title="${chatImp ? 'Wird als WICHTIG gesendet' : 'Als wichtig senden (deutlicher Ton)'}" onmousedown="event.preventDefault()" onclick="chatImp=!chatImp;render();document.getElementById('chatIn')?.focus()">❗</button>
+        <span class="sp"></span>
+        <button type="button" class="btn gold small" onclick="chatSend()">Senden ➤</button>
+      </div>
+      <div class="chatnote">Keine Patientennamen oder Gesundheitsdaten · Shift + Enter = neue Zeile</div>
+    </div></div>`;
+}
+/* Scroll-Position beim Neuzeichnen: unten bleiben, wenn man unten war */
+function chatScrollState(){ const l = document.getElementById('chatList'); return l ? { top: l.scrollTop, bottom: l.scrollHeight - l.scrollTop - l.clientHeight < 40 } : null; }
+function chatScrollRestore(st){
+  const l = document.getElementById('chatList'); if (!l) return;
+  l.scrollTop = !st || st.bottom || chatStick ? l.scrollHeight : st.top; chatStick = false;
+}
+
+/* ---------- Schreiben ---------- */
+function chatKey(e){ if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); chatSend(); } }
+function chatEmoji(e){
+  const t = document.getElementById('chatIn'); if (!t) return;
+  const a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? a;
+  t.value = (t.value.slice(0, a) + e + t.value.slice(b)).slice(0, CHAT_MAX); t.focus(); t.selectionStart = t.selectionEnd = Math.min(a + e.length, t.value.length);
+}
+function chatSend(){
+  const t = document.getElementById('chatIn'); if (!t) return;
+  const text = t.value.trim().slice(0, CHAT_MAX); if (!text) return t.focus();
+  const m = { id: 'c' + uid(), at: Date.now(), pc: PC, role, name: myName(), text, to: chatTo || '', imp: !!chatImp };
+  t.value = ''; chatImp = false; chatEmo = false; chatStick = true;
+  chatMarkRead();
+  mutate(d => { (d.chat = Array.isArray(d.chat) ? d.chat : []).push(m); }).then(() => {
+    const x = document.getElementById('chatIn');
+    if (!lastSaveOk) { if (x && !x.value) x.value = text; return; }
+    if (x) x.focus({ preventScroll: true });
+  });
+}
+function chatDel(id){
+  const m = chatList().find(x => x.id === id); if (!m || !(m.pc === PC || role === 'chef')) return;
+  dialog('Nachricht löschen?', `<p style="margin-top:0">„${esc(m.text.length > 160 ? m.text.slice(0, 160) + ' …' : m.text)}“</p><p>Die Nachricht wird an <b>allen</b> PCs gelöscht.</p>`,
+    [['Abbrechen', 'ghost', closeDlg], ['Löschen', 'danger', () => { closeDlg(); mutate(d => { d.chat = (Array.isArray(d.chat) ? d.chat : []).filter(x => x.id !== id); }).then(() => { if (lastSaveOk) flash('✓ Nachricht gelöscht'); }); }]]);
+}
+
+/* ---------- Archiv (Ordner „Chat-Archiv“ auf X:) ---------- */
+async function chatArcDir(){ return dirHandle.getDirectoryHandle(CHAT_DIR, { create: true }); }
+async function chatArcRead(ym){
+  const dh = await chatArcDir(); let fh;
+  try { fh = await dh.getFileHandle('chat-' + ym + '.json'); } catch(e){ if (e.name === 'NotFoundError') return []; throw e; }
+  const t = await (await fh.getFile()).text(); if (!t.trim()) return [];
+  const j = JSON.parse(t); // kaputt → Fehler → es wird nichts verschoben
+  return Array.isArray(j.messages) ? j.messages.filter(m => m && m.id) : [];
+}
+async function chatArcWrite(ym, list){
+  const dh = await chatArcDir(), w = await (await dh.getFileHandle('chat-' + ym + '.json', { create: true })).createWritable();
+  await w.write(JSON.stringify({ type: 'luisen-chat-archiv', month: ym, messages: list }, null, 1)); await w.close();
+}
+/* Nachrichten älter als CHAT_KEEP Tage ins Archiv verschieben (höchstens alle 6 Stunden pro PC) */
+async function chatArchive(force){
+  if (demo || !dirHandle || !connected || !role) return;
+  if (!force && Date.now() - (+lsGet('chatArcAt') || 0) < 6 * 3600000) return;
+  lsSet('chatArcAt', Date.now());
+  const cut = Date.now() - CHAT_KEEP * 864e5, old = chatList().filter(m => m.at < cut);
+  if (!old.length) return;
+  try {
+    const by = {}; old.forEach(m => { const ym = isoDate(new Date(m.at)).slice(0, 7); (by[ym] ||= []).push(m); });
+    const safe = new Set();
+    for (const [ym, list] of Object.entries(by)) {
+      const cur = await chatArcRead(ym), have = new Set(cur.map(m => m.id)), add = list.filter(m => !have.has(m.id));
+      if (add.length) await chatArcWrite(ym, cur.concat(add).sort((a, b) => a.at - b.at));
+      (await chatArcRead(ym)).forEach(m => safe.add(m.id)); // nur entfernen, was nachweislich im Archiv steht
+    }
+    if (safe.size) await mutate(d => { d.chat = (Array.isArray(d.chat) ? d.chat : []).filter(m => !(m && safe.has(m.id) && m.at < cut)); });
+    chatArcMonthsCache = null;
+  } catch(e){ console.error('Chat-Archiv', e); }
+}
+async function chatArcMonths(){
+  if (demo || !dirHandle) { chatArcMonthsCache = []; return; }
+  try {
+    const dh = await chatArcDir(), out = [];
+    for await (const [nm, h] of dh.entries()) { const x = h.kind === 'file' && nm.match(/^chat-(\d{4}-\d\d)\.json$/); if (x) out.push(x[1]); }
+    chatArcMonthsCache = out.sort().reverse();
+  } catch(e){ chatArcMonthsCache = []; }
+}
+async function chatToggleOlder(){ chatOlder = !chatOlder; if (!chatOlder) { chatArc = null; chatQ = ''; } else await chatArcMonths(); render(); }
+async function chatArcLoad(ym){
+  if (!ym) { chatArc = null; return render(); }
+  try { chatArc = { ym, list: (await chatArcRead(ym)).sort((a, b) => a.at - b.at) }; } catch(e){ chatArc = { ym, err: true, list: [] }; }
+  render();
+}
+setInterval(() => chatArchive(), 30 * 60000);
+
+/* ---------- Einstellungen → 💬 Team-Chat ---------- */
+function secChat(){
+  const lv = (CHAT_LEVELS.find(x => x[0] === pref('chatLevel')) || CHAT_LEVELS[0])[1];
+  return `
+  <div class="card"><h2>💬 Welche Nachrichten sollen sich melden? ${ONLY}</h2>
+    ${srow('Meldung bei neuen Nachrichten', 'Nachrichten der <b>anderen</b> Arbeitsplätze. Eigene Nachrichten melden sich nie.', sel('chatLevel', CHAT_LEVELS), 'h_chl',
+      'Egal, was hier steht: Ungelesene Nachrichten zeigt immer die rote Zahl am Knopf <b>💬 Chat</b> oben, und im Chat sind sie gelb markiert.<br><br>Nachrichten, die nur an einen <b>anderen</b> Arbeitsplatz gerichtet sind („→ HV“), sieht dieser PC zwar (blass), sie melden sich hier aber nie.')}
+    ${srow('❗ Wichtige Nachrichten immer deutlich melden', 'Nachrichten mit ❗ (oder mit „wichtig“ im Text): Ton für Wichtiges, Hinweisfenster bleibt stehen, Windows-Meldung – auch wenn unten weniger eingestellt ist.', sw('chatImpLoud'))}
+  </div>
+  <div class="card"><h2>🔊 Ton ${ONLY}</h2>
+    ${isOn('sound') ? '' : '<div class="warn">Der Ton ist an diesem PC zurzeit ganz <b>ausgeschaltet</b> (unter „🔔 Benachrichtigungen“ → Ton).</div>'}
+    ${srow('Ton bei neuen Nachrichten', '„Kein Ton“ = Nachrichten erscheinen still.', toneSelHtml('tonChat'))}
+    ${srow('Lautstärke des Chat-Tons', 'Unabhängig von der Lautstärke der Erinnerungen – z. B. Chat leise, Erinnerungen laut.', sel('chatVol', [['', 'Wie die übrigen Töne (' + VOLUMES[volKey()][1] + ')']].concat(Object.entries(VOLUMES).map(([k, v]) => [k, v[1]])))
+      + `<button class="btn ghost small" onclick="unlockAudio();playSound('chat', toneFor('tonChat') === 'aus' ? 'harfe' : toneFor('tonChat'), true, pref('chatVol'))">▶ Probe</button>`)}
+  </div>
+  <div class="card"><h2>👀 Wie soll es erscheinen? ${ONLY}</h2>
+    ${srow('💬 Hinweisfenster im Programm', 'Kästchen unten rechts mit dem Text und dem Knopf „Zum Chat“.', sw('chatPopup'))}
+    ${srow('⏱ Hinweisfenster verschwindet nach', 'Wichtige Nachrichten (❗) bleiben stehen, bis man klickt.', sel('chatToastSec', [['8', '8 Sekunden'], ['15', '15 Sekunden'], ['30', '30 Sekunden'], ['60', '1 Minute'], ['0', 'Bleibt stehen, bis man klickt']]))}
+    ${srow('🪟 Windows-Meldung', 'Kasten unten rechts am Bildschirm – auch wenn gerade ein anderes Programm vorne ist.', sw('chatWin'))}
+    ${srow('🔔 Auch unter der Glocke sammeln', 'Chat-Nachrichten zusätzlich in der Liste der Benachrichtigungen.', sw('chatBell'))}
+    ${srow('🔴 In der roten Zahl mitzählen', 'Ungelesene Nachrichten zählen in der Zahl im Tab und in der Taskleiste mit.', sw('chatBadge'))}
+    <div class="row" style="margin-top:14px"><button class="btn ghost" onclick="chatTest()">🔊 Probe-Meldung anzeigen</button><span class="sd">Zurzeit: ${esc(lv)}${paused() ? ' · 🔕 stumm geschaltet' : ''}</span></div>
+    <p class="sd">Die allgemeinen Schalter unter „🔔 Benachrichtigungen“ (Ton, Windows-Meldung, Hinweisfenster) und der Knopf „🔕 Stummschalten“ gelten auch für den Chat.</p>
+  </div>
+  <div class="card"><h2>📚 Wo werden die Nachrichten gespeichert?</h2>
+    <p style="margin-top:0;line-height:1.55">Alle Nachrichten werden <b>dauerhaft</b> auf Laufwerk X: gespeichert: die letzten ${CHAT_KEEP} Tage in der Datendatei, ältere automatisch im Ordner <b>„Chat-Archiv“</b> (eine Datei je Monat). Es geht nichts verloren.</p>
+    <p style="line-height:1.55;margin-bottom:0">Im Chat sehen Sie die letzten <b>48 Stunden</b>. Ältere Nachrichten und das Archiv öffnen Sie im Chat mit <b>🕘 Ältere ▾</b> – dort können Sie auch suchen.</p>
+  </div>`;
+}
+
 /* ---------- Benachrichtigungen ---------- */
 const PC = lsGet('pc') || (() => { const v = uid(); lsSet('pc', v); return v; })();
 let notes = []; try { notes = JSON.parse(lsGet('notes') || '[]'); } catch(e){ notes = []; }
@@ -2114,10 +2594,11 @@ const TONES = {
 };
 /* [Kürzel, Name, Voreinstellung, Erklärung] */
 const TONE_SLOTS = [['tonTermin', '📅 Termine', 'dingdong', 'Erinnerungen an Termine.'], ['tonAufgabe', '📝 Aufgaben', 'aufsteigend', 'Neue Aufgaben und Erinnerungen an Aufgaben.'],
-  ['tonWichtig', '❗ Wichtiges', 'signal', 'Termine und Aufgaben, die als „Wichtig“ markiert sind.'], ['tonHinweis', '🔔 Sonstige Hinweise', 'zweiklang', 'Z. B. „Termin geändert“ oder „Aufgabe erledigt“.']];
+  ['tonWichtig', '❗ Wichtiges', 'signal', 'Termine und Aufgaben, die als „Wichtig“ markiert sind.'], ['tonHinweis', '🔔 Sonstige Hinweise', 'zweiklang', 'Z. B. „Termin geändert“ oder „Aufgabe erledigt“.'],
+  ['tonChat', '💬 Team-Chat', 'harfe', 'Neue Nachrichten im Team-Chat (Lautstärke extra unter „💬 Team-Chat“).']];
 function toneFor(slot){ const v = lsGet(slot); if (TONES[v] || v === 'aus') return v; const d = TONE_SLOTS.find(x => x[0] === slot); return d ? d[2] : 'dingdong'; }
 /* Klang erzeugen: Tiefpass (nimmt die Schärfe) + Kompressor (laut, ohne zu verzerren). force = Probehören, auch wenn der Ton aus ist */
-function playSound(kind, tone, force){
+function playSound(kind, tone, force, vol){
   if (!force && !isOn('sound')) return;
   const name = tone && (TONES[tone] || tone === 'aus') ? tone : toneFor(kind === 'chg' ? 'tonHinweis' : 'tonTermin');
   if (name === 'aus') return;
@@ -2127,7 +2608,7 @@ function playSound(kind, tone, force){
     const comp = a.createDynamicsCompressor();
     comp.threshold.value = -20; comp.knee.value = 8; comp.ratio.value = 10; comp.attack.value = 0.003; comp.release.value = 0.2;
     const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; lp.Q.value = 0.5;
-    const master = a.createGain(); master.gain.value = VOLUMES[volKey()][0];
+    const master = a.createGain(); master.gain.value = VOLUMES[vol && VOLUMES[vol] ? vol : volKey()][0];
     master.connect(lp); lp.connect(comp); comp.connect(a.destination);
     const T = a.currentTime + 0.05;
     // Einzelton: f = Frequenz, at = Startzeit, len = Dauer, parts = [[Faktor, Wellenform, Pegel], …]
@@ -2175,11 +2656,12 @@ function unreadCount(){ return notes.filter(n => !n.read).length; }
    Warenwirtschaft = offene Aufgaben + ungelesene Meldungen zu Terminen;
    Chef-Büro = ungelesene Meldungen (z. B. „Aufgabe erledigt“, Termin-Änderungen, Erinnerungen). */
 function attentionCount(){
+  const ch = isOn('chatBadge') ? chatUnread() : 0;
   if (worker()) {
     const openTasks = (data.tasks || []).filter(t => t.status !== 'erledigt' && forMe(t)).length;
-    return openTasks + notes.filter(n => !n.read && !(n.ref && n.ref.type === 'task') && !(n.target && n.target.view === 'tasks')).length;
+    return openTasks + ch + notes.filter(n => !n.read && n.kind !== 'chat' && !(n.ref && n.ref.type === 'task') && !(n.target && n.target.view === 'tasks')).length;
   }
-  return unreadCount();
+  return ch + notes.filter(n => !n.read && n.kind !== 'chat').length;
 }
 function updateBadges(){
   const u = unreadCount(), n = attentionCount(), b = document.getElementById('bellN');
@@ -2246,6 +2728,7 @@ function openNote(id){
   const n = notes.find(x => x.id === id); markRead(id);
   document.getElementById('npanel').style.display = 'none';
   if (!n || !n.target) return;
+  if (n.target.chat) return openChat();
   view = n.target.view;
   if (n.target.day) { selDay = n.target.day; calMonth = firstOfMonth(new Date(n.target.day + 'T12:00')); calMode = 'month'; }
   if (n.target.filter) chefFilter = n.target.filter;
@@ -2257,7 +2740,7 @@ function renderNotes(){
   document.getElementById('npanel').innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:6px"><b style="color:var(--navy)">Benachrichtigungen</b>
     <span><button class="btn ghost small" onclick="notes.forEach(n=>{ if(!stickyOpen(n)) n.read=true });saveNotes();document.getElementById('toasts').innerHTML='';renderNotes()">Alle gelesen</button>
     <button class="btn ghost small" onclick="toggleNotes()">✕</button></span></div>
-    ${list.length ? list.map(n => `<div class="nitem ${n.read ? '' : 'unread'}" onclick="openNote('${n.id}')"><div>${n.kind === 'rem' ? '⏰' : '🔔'} <b>${esc(n.title)}</b></div><div>${esc(n.text)}</div><div class="ts">${fmtDT(n.ts)}</div></div>`).join('') : '<div class="empty">Keine Benachrichtigungen.</div>'}`;
+    ${list.length ? list.map(n => `<div class="nitem ${n.read ? '' : 'unread'}" onclick="openNote('${n.id}')"><div>${n.kind === 'rem' ? '⏰' : n.kind === 'chat' ? '' : '🔔'} <b>${esc(n.title)}</b></div><div>${esc(n.text)}</div><div class="ts">${fmtDT(n.ts)}</div></div>`).join('') : '<div class="empty">Keine Benachrichtigungen.</div>'}`;
 }
 
 /* Änderungen des anderen Arbeitsplatzes erkennen */
@@ -2269,6 +2752,7 @@ function takeSnapshot(d){
 }
 function detectChanges(d){
   if (!role) return;
+  try { chatDetect(d); } catch(e){ console.error(e); }
   let s = null; try { s = JSON.parse(lsGet('snap') || 'null'); } catch(e){}
   if (!s) { takeSnapshot(d); return; }
   // Einträge: [Titel, Text, Ziel, Extra (Ton/Bezug), Art der Meldung]
@@ -2350,8 +2834,13 @@ function checkReminders(){
     if (!fired[key] && ref === today()) {
       fired[key] = now; changed = true;
       const due = A().items.filter(it => !it.off && it.freq !== 'need').filter(it => { const x = arState(it, ref); return x.st === 'now' && arWin(it, x.p)[0] === ref; });
+      due.sort((x, y) => arImp(y) - arImp(x));
       if (due.length) notify('🧹 ' + areasName() + ': ' + due.length + (due.length === 1 ? ' Aufgabe steht an' : ' Aufgaben stehen an'),
-        due.slice(0, 6).map(it => '• ' + it.title).join('\n') + (due.length > 6 ? '\n… und ' + (due.length - 6) + ' weitere' : ''), 'chg', { view: 'areas' }, false, { snd: toneFor('tonAufgabe') });
+        due.slice(0, 6).map(it => (arImp(it) ? '❗ ' : '• ') + it.title).join('\n') + (due.length > 6 ? '\n… und ' + (due.length - 6) + ' weitere' : ''), 'chg', { view: 'areas' }, false, { snd: due.some(arImp) ? toneFor('tonWichtig') : toneFor('tonAufgabe') });
+      // Deadline heute bei Aufgaben, die schon früher erschienen sind
+      const dlt = A().items.filter(it => !it.off && it.freq !== 'need').filter(it => { const x = arState(it, ref); return x.st === 'now' && x.dl === ref && arWin(it, x.p)[0] < ref; });
+      if (dlt.length) notify('⏳ ' + areasName() + ': Deadline heute', dlt.slice(0, 6).map(it => (arImp(it) ? '❗ ' : '• ') + it.title).join('\n') + (dlt.length > 6 ? '\n… und ' + (dlt.length - 6) + ' weitere' : ''),
+        'chg', { view: 'areas' }, false, { snd: dlt.some(arImp) ? toneFor('tonWichtig') : toneFor('tonAufgabe') });
     }
   }
   if (changed) { const cut = now - 14 * 864e5; Object.keys(fired).forEach(k => { if (fired[k] < cut) delete fired[k]; }); lsSet('fired', JSON.stringify(fired)); }

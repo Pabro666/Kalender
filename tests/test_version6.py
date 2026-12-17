@@ -83,7 +83,7 @@ async def main():
 
         # ---------- Chef: Meldungs-Art 'Termine' ausschalten ----------
         await chef.click("#p_n_ev + span"); await reset_seen(chef)
-        await wawi.click(".tab[data-view=cal]"); await wawi.click("text=+ Termin eintragen"); await wawi.fill("#evTitle", "Termin von WaWi")
+        await wawi.click(".tab[data-view=cal]"); await wawi.click("text=+ Termin eintragen"); await wawi.fill("#evTitle", "Termin von WaWi"); await wawi.select_option("#evRem", "-1")  # ohne Erinnerung: sonst klingelt es je nach Uhrzeit
         await wawi.click("#dlgF >> text=Speichern"); await wawi.wait_for_timeout(400)
         await sync(chef)
         check(not any('Termin' in n['title'] for n in await chef.evaluate("notes")), "Ausgeschaltete Meldungs-Art erscheint gar nicht (auch nicht unter der Glocke)")

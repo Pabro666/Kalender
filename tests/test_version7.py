@@ -77,7 +77,7 @@ async def main():
         kws = await chef.locator(".cal .kwcell").all_inner_texts()
         check(kws == ['KW 49', 'KW 50', 'KW 51', 'KW 52', 'KW 53'], f"Monat Dezember 2026: KW-Spalte {kws}")
         check('KW 49–53' in await chef.inner_text(".cal-head h2"), "Monatsüberschrift zeigt KW 49–53")
-        check('KW 51' in await chef.inner_text(".cal-wrap > .card:nth-child(2) h2"), "Tagesansicht zeigt 'KW 51'")
+        check('KW 51' in await chef.inner_text("#dayCard h2"), "Tagesansicht zeigt 'KW 51'")
         await chef.evaluate("lsSet('kw','aus'); render()")
         check(await chef.locator(".cal .kwcell").count() == 0, "KW-Spalte abschaltbar")
         await chef.evaluate("lsSet('kw',null); calMode='list'; render()")
@@ -340,7 +340,7 @@ async def main():
         await wawi.evaluate("arSet('t-woche', ['W2030-01'], true, 'X')"); await wawi.wait_for_timeout(500)
         raw = json.loads(await chef.evaluate("(async()=> await readRawText())()"))
         check(raw.get('zukunft') == {'x': 1} and 'areas' in raw and raw['tasks'] and raw['events'], "Datendatei: alles bleibt erhalten (auch unbekannte Felder)")
-        check(await chef.evaluate("APP_VERSION") == json.load(open('../version.json'))['version'] == '7.2', "Version 7.2 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open('../version.json'))['version'] == '7.3', "Version 7.3 in index.html und version.json")
 
         check(not errs, f"Keine JavaScript-Fehler {errs}")
         await b.close()
