@@ -447,7 +447,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.5';
+const APP_VERSION = '7.6';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -632,7 +632,7 @@ async function enterApp(){
   setStatus(true); render();
   detectChanges(data); checkReminders(); updateBadges(); ensureSeries(); updateNotifHint();
   if (audio() && actx.state === 'suspended' && lsGet('sound') !== 'aus') document.getElementById('soundHint').style.display = 'block';
-  updateChatBtn(); setTimeout(() => chatArchive(), 20000); npMigrate();
+  updateChatBtn(); setTimeout(() => chatArchive(), 20000); npFix76(); npMigrate();
   if (!lsGet('welcome7')) { ['welcome7', 'welcome6', 'welcome73', 'welcome74', 'welcome75'].forEach(k => lsSet(k, '1')); setTimeout(welcome, 300); }
   else if (!lsGet('welcome73')) { ['welcome73', 'welcome74', 'welcome75'].forEach(k => lsSet(k, '1')); setTimeout(welcome73, 300); }
   else if (!lsGet('welcome75')) { lsSet('welcome74', '1'); lsSet('welcome75', '1'); setTimeout(welcome75, 300); }
@@ -744,6 +744,15 @@ const NCATS = [
     what: 'neue Nachrichten der anderen Arbeitsplätze', imp: 'Nachrichten, die mit ❗ gesendet wurden (oder „wichtig“ im Text haben)' } ];
 const NSUF = ['Level', 'ImpLoud', 'Vol', 'Popup', 'ToastSec', 'Win', 'WinStay', 'Bell', 'Badge', 'Rep'];
 const NBASE = ['sound', 'vol', 'rep', 'chWin', 'winStay', 'chPopup', 'chBadge', 'allTasks'];
+const NMASTER = ['sound', 'chWin', 'chPopup', 'chBadge'];
+/* Einmalige Reparatur (Version 7.6): Beim Umzug in 7.5 konnte ein ausgeschalteter Hauptschalter eines einzelnen PCs
+   (z. B. „Ton aus“) für den ganzen Arbeitsplatz gelten. Alle Hauptschalter einmal wieder auf „an“ (Voreinstellung). */
+function npFix76(){
+  if (!connected || demo || !data.settings || data.settings.npFix76) return;
+  const fix = d => { const s = d.settings || (d.settings = {}); if (s.npFix76) return; s.npFix76 = 1;
+    if (s.np && typeof s.np === 'object') Object.values(s.np).forEach(o => { if (o && typeof o === 'object') NMASTER.forEach(k => { if (o[k] === 'aus') delete o[k]; }); }); };
+  fix(data); mutate(fix).then(() => { if (view === 'settings') render(); updateBadges(); });
+}
 function ncat(k){ return NCATS.find(c => c.k === k); }
 function catName(c){ c = typeof c === 'string' ? ncat(c) : c; return !c ? 'Sonstiges' : c.k === 'areas' ? areasName() : c.name; }
 function catLevels(c){ return typeof c.levels === 'function' ? c.levels() : NLEVELS; }
@@ -816,7 +825,9 @@ function npMigrate(){
   const keys = [];
   try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('la_') && isNKey(k.slice(3))) keys.push(k.slice(3)); } } catch(e){}
   if (!keys.length) return lsSet('npMig', '1');
-  const r = role, vals = {}, have = npOf(r); keys.forEach(k => { if (have[k] == null) vals[k] = lsGet(k); });
+  const r = role, vals = {}, have = npOf(r);
+  // Hauptschalter (Ton, Windows-Meldung, Hinweisfenster, rote Zahl), die an EINEM PC aus waren, NICHT für den ganzen Arbeitsplatz übernehmen (Fehler bis 7.5)
+  keys.forEach(k => { const v = lsGet(k); if (have[k] == null && !(NMASTER.includes(k) && v === 'aus')) vals[k] = v; });
   mutate(d => { const o = { ...((d.settings && d.settings.np && d.settings.np[r]) || {}) }, add = {}; Object.entries(vals).forEach(([k, v]) => { if (o[k] == null) add[k] = v; }); npApply(d, r, add); })
     .then(() => { if (!lastSaveOk) return; lsSet('npBackup', JSON.stringify(vals)); keys.forEach(k => lsSet(k, null)); lsSet('npMig', '1'); });
 }
@@ -1011,7 +1022,7 @@ function secCat(k){
     ${srow('❗ Wichtiges immer deutlich melden', 'Wichtige Einträge: Ton für Wichtiges, Fenster bleibt stehen, Windows-Meldung – auch wenn unten weniger eingestellt ist.', sw(K('ImpLoud')), hk('imp'), H.ImpLoud)}
   </div>
   <div class="card ${off ? 'dim' : ''}"><h2>🔊 Ton ${WP()}</h2>
-    ${epOn('sound') ? '' : '<div class="warn">Der Ton ist an diesem Arbeitsplatz zurzeit ganz <b>ausgeschaltet</b> (Hauptschalter unter „🔔 Benachrichtigungen“).</div>'}
+    ${soundOffWarn()}
     ${srow('🎵 Ton', '„Kein Ton“ = Meldungen erscheinen still.', toneSelHtml(c.tone), hk('tone'), H.Tone).replace('<div class="sc">', '<div class="sc nw">')}
     ${srow('🔉 Lautstärke', 'Unabhängig von den anderen Bereichen.', sel(K('Vol'), vols)
       + `<button class="btn ghost small" onclick="unlockAudio();playSound('x', toneForR(editRole(), '${c.tone}') === 'aus' ? 'harfe' : toneForR(editRole(), '${c.tone}'), true, ep('${K('Vol')}'))">▶ Probe</button>`, hk('vol'), H.Vol).replace('<div class="sc">', '<div class="sc nw">')}
@@ -1032,7 +1043,22 @@ function secCat(k){
     <p style="line-height:1.55;margin-bottom:0">Im Chat sehen Sie die letzten <b>48 Stunden</b>. Ältere Nachrichten und das Archiv öffnen Sie im Chat mit <b>🕘 Ältere ▾</b> – dort können Sie auch suchen.</p></div>` : ''}`;
 }
 /* Probe-Meldung so, wie sie am gerade eingestellten Arbeitsplatz ankäme */
+/* Hauptschalter Ton aus? Deutlicher Hinweis mit Knopf zum Einschalten (Version 7.6) */
+function soundOffWarn(){
+  return epOn('sound') ? '' : `<div class="warn">🔇 Der Ton ist am Arbeitsplatz <b>${esc(ROLES[editRole()])}</b> zurzeit ganz <b>ausgeschaltet</b> (Hauptschalter unter „🔔 Benachrichtigungen“). Deshalb klingelt dort nichts.
+    <button class="btn gold small" style="margin-left:8px" onclick="soundOn()">🔊 Ton jetzt einschalten</button></div>`;
+}
+function soundOn(){ setPref('sound', 'an'); render(); setTimeout(() => previewTone(toneForR(editRole(), 'tonTermin')), 100); }
+/* Vor einer Probe: Ist der Ton ganz aus, nicht still bleiben, sondern sagen warum – mit Knopf zum Einschalten */
+function soundOffAsk(){
+  if (epOn('sound')) return false;
+  dialog('🔇 Der Ton ist ausgeschaltet', `<p style="margin-top:0">Am Arbeitsplatz <b>${esc(ROLES[editRole()])}</b> ist der <b>Hauptschalter „Ton“</b> ausgeschaltet. Deshalb ist nichts zu hören.</p><p>Soll der Ton wieder eingeschaltet werden? Das gilt für alle PCs dieses Arbeitsplatzes.</p>`,
+    [['Nein, ohne Ton testen', 'ghost', () => { closeDlg(); window.__noSoundAsk = 1; try { return lastTest && lastTest(); } finally { window.__noSoundAsk = 0; } }], ['🔊 Ton einschalten', 'gold', () => { closeDlg(); setPref('sound', 'an'); if (view === 'settings') render(); lastTest && lastTest(); }]]);
+  return true;
+}
+let lastTest = null;
 function catTest(k){
+  lastTest = () => catTest(k); if (!window.__noSoundAsk && soundOffAsk()) return;
   unlockAudio();
   if (paused()) return alertBox('Stumm geschaltet', 'Alle Benachrichtigungen an diesem PC sind gerade stumm geschaltet (' + pauseText() + ').');
   if (k === 'chat') return withRole(() => chatShowAlert('💬 Probe: ' + ROLES[editRole()], 'So meldet sich eine neue Chat-Nachricht. 👋', false, false));
@@ -1049,7 +1075,7 @@ function toneSelHtml(k){
 function secTone(){
   return `${npBar()}
   <div class="card"><h2>Lautstärke ${WP()}</h2>
-    ${epOn('sound') ? '' : '<div class="warn">Der Ton ist an diesem Arbeitsplatz zurzeit <b>ausgeschaltet</b> (unter „🔔 Benachrichtigungen“ → Hauptschalter Ton).</div>'}
+    ${soundOffWarn()}
     ${srow('🔊 Lautstärke', 'Wie laut die Töne aus dem Programm kommen. Jeder Bereich kann zusätzlich eine eigene Lautstärke haben.', sel('vol', Object.entries(VOLUMES).map(([k, v]) => [k, v[1]])) + `<button class="btn ghost small" onclick="previewTone(toneForR(editRole(), 'tonTermin'))">▶ Probe</button>`, 'h_vol',
       'Die Töne laufen durch einen Begrenzer: Sie werden laut, aber nicht verzerrt. Wie laut es tatsächlich ist, hängt zusätzlich von der <b>Windows-Lautstärke</b> ab (Lautsprecher-Symbol unten rechts) – die sollte mindestens auf der Hälfte stehen.<br>Eine eigene Lautstärke je Bereich (z. B. Chat leise) stellen Sie unter 🔔 → Bereich ein.')}
   </div>
@@ -3053,6 +3079,7 @@ function playSound(kind, tone, force, vol){
 }
 function testNotify(){
   unlockAudio();
+  lastTest = testNotify; if (!window.__noSoundAsk && !paused() && soundOffAsk()) return;
   if (paused()) return alertBox('Stumm geschaltet', 'Alle Benachrichtigungen an diesem PC sind gerade stumm geschaltet (' + pauseText() + '). Klicken Sie oben auf „🔕 Stumm“, um sie wieder einzuschalten.');
   withRole(() => {
     const parts = [isOn('sound') && toneFor('tonTermin') !== 'aus' && 'Ton', isOn('chWin') && 'Notification' in window && Notification.permission === 'granted' && 'Windows-Meldung', isOn('chPopup') && 'Hinweisfenster'].filter(Boolean);

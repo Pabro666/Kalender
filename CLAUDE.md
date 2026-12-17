@@ -161,6 +161,10 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - **Arbeitsbereiche – Nummern:** je Abschnitt (`AR_SECS`) automatisch 1, 2, 3 … nach `order` (`arNums`, pausierte ohne Nummer). Ändern unter ⚙️ → 🧹 (Eingabefeld `.numin`, ▲▼) oder im Bearbeiten-Fenster (`#arNum`); `arPlace(a, id, pos)` setzt die Position und nummeriert alles lückenlos neu. Sortierung `arSort`: Zustand, dann Nummer. Die Anleitungs-Nr. `no` heißt in der Anzeige „Anl.“.
   - **Tägliche Aufgaben auf einen Blick:** eigene kompakte Liste `#ars_daily` (`arDayRow`, eine Zeile je Aufgabe, fest nach Nummer, Erledigtes bleibt abgehakt an seinem Platz) direkt unter den Filtern; sie ist nicht mehr in der Übersicht `.ar-sumc`.
   - Begrüßung `welcome75` („Neu in Version 7.5“).
+- **Version 7.6 – Ton-Hauptschalter repariert:**
+  - Fehler bis 7.5: `npMigrate` übernahm ein „aus“ der Hauptschalter (`NMASTER` = `sound`, `chWin`, `chPopup`, `chBadge`) eines einzelnen PCs für den ganzen Arbeitsplatz – beim Nutzer war dadurch an der Warenwirtschaft der Ton ganz aus. Jetzt übernimmt der Umzug ein „aus“ dieser Schalter nicht mehr.
+  - Einmalige Reparatur `npFix76()` (Merker `data.settings.npFix76`): löscht in `settings.np` aller Arbeitsplätze die Hauptschalter mit „aus“ (→ Voreinstellung „an“). Läuft nur einmal; danach bewusst Ausgeschaltetes bleibt aus.
+  - Ist der Ton aus: Hinweis mit Knopf „🔊 Ton jetzt einschalten“ (`soundOffWarn`, `soundOn`); Probe/Test fragt nach statt still zu bleiben (`soundOffAsk`, `lastTest`).
 - **Mehrere PCs:** Jeder PC wählt einmal seine Rolle (`chef`, `wawi`, `hv`, `backoffice`). Mehrere PCs dürfen dieselbe Rolle haben. Änderungen werden über die zufällige PC-Kennung (`updatedByPc`) dem anderen PC zugeordnet. Getestet ist das mit drei PCs.
 - **Automatische Updates:** `APP_VERSION`, `checkUpdate()` und `doUpdate()`. Bei `file://` (Notfall-Kopie auf X:) ist das abgeschaltet.
 
@@ -175,6 +179,7 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - `test_version7.py`: KW, „Wichtig“ automatisch, HV, Ziel-Arbeitsplatz, Arbeitsbereiche (Zeiträume, Abhaken, im Voraus, Zuteilung, Tagesplan, Import). Benutzt nur erfundene Namen.
   - `test_version73.py`: Arbeitsbereiche (❗, ⏳ Deadline, Krank/Urlaub mit Vertretung) und Team-Chat (Senden, Emojis, Meldungen je Einstellung, gelesen, 48 Std., Archiv). Benutzt nur erfundene Namen.
   - `test_version74.py` (prüft Version 7.5): Benachrichtigungen je Bereich (alle Einstellungen, ?), je Arbeitsplatz (Datei, Chef stellt HV ein, Umzug), Verhalten (nur wichtige, Fenster/Windows/Glocke aus, Lautstärke, Dauer, Ton, rote Zahl, Wiederholen), tägliche Aufgaben ohne Scrollen, Nummern, Desktop/Autostart-Anleitung. Nur erfundene Namen.
+  - `test_version76.py`: Reparatur des Ton-Hauptschalters, Umzug ohne „aus“, Hinweis und Probe bei ausgeschaltetem Ton.
   - `test_version6.py`: Einstellungen-Seite, Stumm, Meldungs-Arten und -Wege, PIN, Speichern/Sicherungen/Wiederherstellen, Feiertage, KW (dauert gut 1 Minute wegen der Auto-Sperre).
   - Alle Tests bestätigen das Schließen-Nachfragefenster automatisch (`pg.on('dialog', …)`).
 - Mehrere PCs simulieren die Tests über verschiedene Origins: `localhost`, `127.0.0.1` und `pc3.localhost`.

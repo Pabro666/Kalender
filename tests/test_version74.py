@@ -47,7 +47,7 @@ async def main():
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs, h=900)
         hv = await open_pc(b, 'http://pc3.localhost:8765', 'HV', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.5', "Version 7.5 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] != '', "Version in index.html und version.json gleich")
 
         # ================= 1. Bereiche: alle mit denselben genauen Einstellungen =================
         await wawi.click("#gearBtn"); await wawi.wait_for_timeout(200)
@@ -245,4 +245,5 @@ async def main():
         await b.close()
     print('\nERGEBNIS:', 'FEHLER' if check.failed else 'alles OK')
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())
