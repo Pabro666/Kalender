@@ -34,7 +34,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.8', "Version 7.8 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] != '', "Version in index.html und version.json gleich")
         T = await chef.evaluate("today()")
 
         # ---------- Kein eigener Reiter „Aufgaben“ mehr ----------
@@ -47,7 +47,7 @@ async def main():
         check(await chef.evaluate("[view, chefFilter]") == ['cal', 'erledigt'], "Meldung 'Ansehen' (alte Ziele) öffnet die Aufgaben im Kalender")
         await chef.evaluate("chefFilter = 'offen'; render()")
         opts = await chef.evaluate("[...document.querySelectorAll('select')].length && (openSettings('cal'), [...document.querySelectorAll('#p_startView option')].map(o => o.value))")
-        check(opts == ['cal', 'areas', 'apo'], f"Startansicht: kein 'Aufgaben' mehr ({opts})")
+        check(opts == ['cal', 'areas', 'apo', 'memo'], f"Startansicht: kein 'Aufgaben' mehr ({opts})")
         await chef.evaluate("lsSet('startView', 'tasks'); entered = false; enterApp()"); await chef.wait_for_timeout(300)
         check(await chef.evaluate("view") == 'cal', "Gespeicherte alte Startansicht 'Aufgaben' → Kalender & Aufgaben")
         await chef.evaluate("lsSet('startView', null); closeDlg && closeDlg(); setView('cal')"); await chef.wait_for_timeout(200)
@@ -57,7 +57,7 @@ async def main():
         bx = await chef.evaluate("['#tCol', '.cmain', '.cal-side'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width)]; })")
         check(bx[0][0] < bx[1][0] < bx[2][0] and abs(bx[0][1] - bx[1][1]) < 3 and abs(bx[1][1] - bx[2][1]) < 3, f"Breiter Bildschirm: drei Spalten nebeneinander {bx}")
         h2 = await chef.evaluate("[...document.querySelectorAll('#tCol .card h2')].map(h => h.textContent.trim())")
-        check(h2[0] == '➕ Aufgabe erstellen' and any(h.startswith('Anstehende Aufgaben') for h in h2), f"Spalte: 'Aufgabe erstellen', darunter 'Anstehende Aufgaben' {h2}")
+        check(h2[0].startswith('📋 Anstehende Aufgaben') and h2[1] == '➕ Aufgabe erstellen', f"Spalte: 'Anstehende Aufgaben', darunter 'Aufgabe erstellen' (seit 7.9) {h2}")
         await chef.screenshot(path='screenshot_v78_1_breit.png', full_page=True)
         await chef.set_viewport_size({'width': 1400, 'height': 1000}); await chef.wait_for_timeout(200)
         bx = await chef.evaluate("['#tCol', '.cmain', '.cal-side'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.height)]; })")
@@ -127,7 +127,7 @@ async def main():
         await wawi.click("#tLater summary"); await wawi.wait_for_timeout(600)
         check(await wawi.evaluate("!!data.tasks.find(t => t.title === 'Inventur planen').seenAt"), "Nach dem Aufklappen: gesehen")
         h2w = await wawi.evaluate("[...document.querySelectorAll('#tCol .card h2, #tCol summary h2')].map(h => h.textContent.trim())")
-        check(h2w[0] == '➕ Aufgabe erstellen' and h2w[1].startswith('Anstehende Aufgaben') and any('In den letzten 7 Tagen' in h for h in h2w) and h2w[-1].startswith('📅 Später fällig'), f"WaWi-Spalte vollständig {h2w}")
+        check(h2w[0].startswith('📋 Anstehende Aufgaben') and h2w[1] == '➕ Aufgabe erstellen' and await wawi.locator('#tOpen #tDoneBtn').count() == 1 and h2w[-1].startswith('📅 Später fällig'), f"WaWi-Spalte vollständig {h2w}")
         check(await wawi.locator("#tCol button:has-text('Wiederkehrend')").count() == 0 and await wawi.locator("#tCol button:has-text('Aus Datei')").count() == 1, "WaWi: Import ja, Serien wie bisher nur im Chef-Büro")
 
         # ---------- Import: Aufgaben-Datei (blaue Tonne) ----------

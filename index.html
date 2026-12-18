@@ -89,6 +89,14 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .impr{display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px solid #f0ebe2;font-size:14px;color:var(--text);margin:0}.impr:last-child{border-bottom:0}.impr.past{opacity:.55}
   .tbtns{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.tbtns .btn{width:100%;padding-left:8px;padding-right:8px}.tbtns .gold{grid-column:1/3}
   .tcol .meta{display:block;line-height:1.6}.tcol .meta > span{margin:0 5px;color:#c7bfb2}.tcol .meta b{font-weight:600}
+  .card.topen{border:3px solid #8b1a1a;box-shadow:0 2px 10px rgba(139,26,26,.13)}
+  .card.topen > h2{color:#8b1a1a}
+  .tfilt{flex-wrap:wrap}.tdonehint{margin:-4px 0 10px;font-weight:600;color:var(--green)}
+  .tsep{margin:16px 0 8px;color:var(--navy);font-size:15px}
+  .tolder{margin-top:12px}.tolder > summary{cursor:pointer;color:var(--navy);font-weight:600;padding:6px 0}
+  .tcol .ai{margin-bottom:8px}
+  .b-apo{background:#eef2f9;color:var(--navy)}
+  .apointw{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}.apoint{font-size:13.5px;margin:0}
   .tlater > summary{cursor:pointer;list-style:none}.tlater > summary::-webkit-details-marker{display:none}
   .tlater > summary h2{display:inline;margin:0}.tlater > summary h2::before{content:'▸ ';color:var(--gold)}.tlater[open] > summary h2::before{content:'▾ '}
   .tlater > summary .sd{display:block;margin:4px 0 2px}.tlater[open] > summary{margin-bottom:12px}
@@ -291,6 +299,50 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .forpick label:has(input:checked){border-color:var(--navy);background:var(--blue-l)}
   .forpick input{width:auto;margin:0}
   dialog.wide{max-width:780px}
+  /* ---------- Memos (7.9) ---------- */
+  dialog.memo{max-width:1000px}
+  .mhrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.mhrow h2{margin:0}
+  .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:18px}
+  .mcard{position:relative;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;cursor:pointer;transition:box-shadow .15s,transform .15s;display:flex;flex-direction:column;gap:5px}
+  .mcard:hover{box-shadow:0 6px 18px rgba(31,42,68,.16);transform:translateY(-2px)}
+  .mcard.imp{border-color:#f0b4ad;box-shadow:inset 0 0 0 1px #f3b8b2}
+  .mthumb{position:relative;display:flex;justify-content:center}
+  .mpg{width:150px;height:200px;background:#fff;border:1px solid #d9d3c6;box-shadow:0 2px 6px rgba(0,0,0,.12);overflow:hidden;position:relative;border-radius:2px}
+  .mpi{width:470px;padding:34px 30px;transform:scale(.3191);transform-origin:0 0;font-size:15px;line-height:1.45;color:#333;font-family:Calibri,Arial,sans-serif}
+  .mpi .ph{font-weight:700;font-size:21px;color:#1f2a44;margin:2px 0 10px}.mpi .pp{margin:0 0 8px;overflow-wrap:anywhere}
+  .mpg.wicon{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(#fff,#f3f6fb)}
+  .mpg.wicon span{width:64px;height:64px;border-radius:10px;background:#2b579a;color:#fff;font:700 40px/64px Arial;text-align:center}.mpg.wicon small{color:var(--muted)}
+  .mnew{position:absolute;top:-6px;right:4px;background:var(--red);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px}
+  .mtitle{font-weight:700;color:var(--navy);font-size:15px;line-height:1.3;overflow-wrap:anywhere;margin-top:4px}
+  .mdate{font-size:12.5px;color:var(--muted);line-height:1.35}
+  .mrd{font-size:12.5px;color:#9a6b00;font-weight:600}.mrd.all{color:var(--green)}
+  .mact{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+  .mperm{border:2px solid var(--gold);background:#fffdf8}
+  .mdrop > summary{cursor:pointer;list-style:none}.mdrop > summary::-webkit-details-marker{display:none}
+  .mdrop > summary h2{display:inline;margin:0}.mdrop > summary h2::before{content:'▸ ';color:var(--gold)}.mdrop[open] > summary h2::before{content:'▾ '}
+  .mdrop > summary .sd{display:block;margin:4px 0 2px}.mdrop[open] > summary{margin-bottom:12px}
+  .mrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;background:#fff}
+  .mrow:hover{background:#f8f6f1}.mri{font-size:24px}.mrb{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.mrb b{color:var(--navy);overflow-wrap:anywhere}
+  .mview-top{margin:-4px 0 12px}.mvinfo{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:8px}
+  .mreads{background:#f6f9f6;border:1px solid #d5e8dc;border-radius:10px;padding:10px 12px}.mrh{font-size:14px;margin-bottom:6px}
+  .kzrow{display:flex;flex-wrap:wrap;gap:6px}
+  .kzb{min-width:52px;padding:7px 12px;border-radius:8px;border:2px solid var(--green);background:#fff;color:var(--green);font-weight:700;cursor:pointer;font-size:14px}
+  .kzb:hover{background:var(--green-l)}.kzb.on{background:var(--green);color:#fff}.kzb.undo{background:var(--red);border-color:var(--red);color:#fff}
+  .mrsum{margin-top:6px}
+  .docview{background:#e9e6df;border-radius:10px;padding:18px;max-height:64vh;overflow:auto}
+  .docpage{background:#fff;max-width:800px;margin:0 auto;padding:46px 56px;box-shadow:0 2px 10px rgba(0,0,0,.15);font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.45;color:#222;overflow-wrap:anywhere}
+  .docpage p{margin:0 0 8px}.docpage p.dempty{min-height:1em;margin:0 0 8px}.docpage h2,.docpage h3,.docpage h4,.docpage h5,.docpage h6{color:#1f3864;margin:14px 0 8px;line-height:1.25}
+  .docpage h2{font-size:18pt}.docpage h3{font-size:14pt}.docpage h4{font-size:12pt}
+  .docpage img{max-width:100%;height:auto}.dtab{display:inline-block;width:3em}.dpage{display:block;border-top:1px dashed #bbb;margin:14px 0}
+  .dli{display:flex;gap:8px}.dnum{flex:0 0 auto;min-width:1.2em}
+  .dtbl{border-collapse:collapse;width:100%;margin:8px 0 12px}.dtbl td{border:1px solid #999;padding:4px 7px;vertical-align:top}.dtbl td p{margin:0 0 4px}
+  .mdocmsg{text-align:center;padding:30px 10px;line-height:1.6}
+  .memup{display:flex;gap:18px;align-items:flex-start;margin-top:14px}
+  .memimp{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
+  .mir{display:flex;gap:8px;align-items:center;padding:5px 4px;border-bottom:1px solid #f0ece4}.mir:last-child{border:0}.mir.dup{opacity:.6}
+  .mir input[type=checkbox]{width:auto}.mir .mit{flex:1;min-width:120px}.mir .mid{width:150px;flex:0 0 auto}
+  .b-perm{background:#f6efe0;color:#7a5a1c}
+  @media (max-width:640px){ .memup{flex-direction:column} .docpage{padding:22px 18px} }
   .dlg-b{max-height:72vh;overflow:auto}
   /* Arbeitsbereiche */
   .ar-top{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
@@ -448,6 +500,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
     <button class="tab" data-view="cal" onclick="setView('cal')">Kalender &amp; Aufgaben <span class="count" id="cntOpen"></span></button>
     <button class="tab" data-view="areas" id="tabAreas" onclick="setView('areas')"><span id="tabAreasN">Arbeitsbereiche</span> <span class="count" id="cntAreas"></span></button>
     <button class="tab" data-view="apo" id="tabApo" onclick="setView('apo')">💊 Apothekenaufgaben <span class="count" id="cntApo"></span></button>
+    <button class="tab" data-view="memo" id="tabMemo" onclick="setView('memo')">🗒️ Memos <span class="count" id="cntMemo"></span></button>
   </div>
   <div class="hdr-right">
     <button class="hbtn" id="muteBtn" onclick="muteMenu()" title="Alle Benachrichtigungen stumm schalten">🔕<span class="hl">Stummschalten</span></button>
@@ -483,7 +536,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.8';
+const APP_VERSION = '7.9';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -513,6 +566,19 @@ function fmtDate(iso){ if(!iso) return ''; const [y,m,d] = iso.slice(0,10).split
 function fmtDT(ts){ if(!ts) return ''; const d = new Date(ts); return pad(d.getDate()) + '.' + pad(d.getMonth()+1) + '.' + d.getFullYear() + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' Uhr'; }
 function today(){ return isoDate(new Date()); }
 const WD = ['Mo','Di','Mi','Do','Fr','Sa','So'];
+/* Datum mit zweistelliger Jahreszahl (seit 7.9): Wer in einem Datumsfeld „020327“ tippt, bekommt den 02.03.2027.
+   Edge macht aus „27“ sonst das Jahr 0027. Jahre 0000–0099 gelten deshalb überall als 2000–2099:
+   beim Verlassen des Feldes wird es sichtbar korrigiert, und beim Lesen (z. B. sofort „Speichern“ mit Enter) ist es schon richtig. */
+const DATE_FIX = v => typeof v === 'string' && /^00\d\d-\d\d-\d\d$/.test(v) ? '20' + v.slice(2) : v;
+(() => {
+  const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'); if (!d || !d.get || !d.set) return;
+  Object.defineProperty(HTMLInputElement.prototype, 'value', { configurable: true, enumerable: d.enumerable,
+    get(){ const v = d.get.call(this); return this.type === 'date' ? DATE_FIX(v) : v; }, set(v){ d.set.call(this, v); } });
+  const fix = e => { const el = e.target; if (!el || el.tagName !== 'INPUT' || el.type !== 'date') return;
+    const raw = d.get.call(el), v = DATE_FIX(raw); if (v === raw) return;
+    d.set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+  document.addEventListener('focusout', fix, true);
+})();
 const MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 
 /* ---------- Ordner-Handle merken (IndexedDB) ---------- */
@@ -654,7 +720,7 @@ function switchRole(r){
   closeDlg(); if (!ROLES[r] || r === role) return;
   if (role === 'chef') ssSet('chefOk', '');
   role = r; lsSet('rolle', r);
-  if (!['cal', 'areas', 'apo'].includes(view)) view = 'cal';
+  if (!['cal', 'areas', 'apo', 'memo'].includes(view)) view = 'cal';
   enterApp().then(() => { if (role === r && document.getElementById('hdr').style.display !== 'none') flash('✓ Arbeitsplatz: ' + ROLES[r]); });
 }
 function changeRole(){ role = null; lsSet('rolle', null); ssSet('chefOk', ''); chooseRole(); }
@@ -663,17 +729,18 @@ async function enterApp(){
   if (role === 'chef' && data.settings.pinHash && ssGet('chefOk') !== '1') return askPin();
   document.getElementById('hdr').style.display = ''; document.getElementById('ftr').style.display = '';
   document.getElementById('roleLbl').textContent = ROLES[role] + (pref('pcName') ? ' · ' + pref('pcName') : '');
-  if (!entered) { entered = true; view = ['areas', 'apo'].includes(pref('startView')) ? pref('startView') : 'cal'; /* „Aufgaben“ (bis 7.7) = Kalender */ calMode = pref('calStart') === 'list' ? 'list' : 'month'; }
+  if (!entered) { entered = true; view = ['areas', 'apo', 'memo'].includes(pref('startView')) ? pref('startView') : 'cal'; /* „Aufgaben“ (bis 7.7) = Kalender */ calMode = pref('calStart') === 'list' ? 'list' : 'month'; }
   applyZoom(); updatePauseUi(); lastAct = Date.now();
   setStatus(true); render();
   detectChanges(data); checkReminders(); updateBadges(); ensureSeries(); updateNotifHint();
   if (audio() && actx.state === 'suspended' && lsGet('sound') !== 'aus') document.getElementById('soundHint').style.display = 'block';
   updateChatBtn(); setTimeout(() => chatArchive(), 20000); npFix76(); npMigrate();
-  if (!lsGet('welcome7')) { ['welcome7', 'welcome6', 'welcome73', 'welcome74', 'welcome75', 'welcome77', 'welcome78'].forEach(k => lsSet(k, '1')); setTimeout(welcome, 300); }
+  if (!lsGet('welcome7')) { ['welcome7', 'welcome6', 'welcome73', 'welcome74', 'welcome75', 'welcome77', 'welcome78', 'welcome79'].forEach(k => lsSet(k, '1')); setTimeout(welcome, 300); }
   else if (!lsGet('welcome73')) { ['welcome73', 'welcome74', 'welcome75'].forEach(k => lsSet(k, '1')); setTimeout(welcome73, 300); }
   else if (!lsGet('welcome75')) { lsSet('welcome74', '1'); lsSet('welcome75', '1'); setTimeout(welcome75, 300); }
   else if (!lsGet('welcome77')) { lsSet('welcome77', '1'); setTimeout(welcome77, 300); }
   else if (!lsGet('welcome78')) { lsSet('welcome78', '1'); setTimeout(welcome78, 300); }
+  else if (!lsGet('welcome79')) { lsSet('welcome79', '1'); setTimeout(welcome79, 300); }
 }
 /* Einmalig: Begrüßung (neuer PC) bzw. „Neu in Version 6“ */
 function welcome(){
@@ -752,7 +819,9 @@ const NTYPES = [
   ['areasDl', '⏳ Deadline heute', 'Morgens, wenn bei einer schon länger offenen Aufgabe heute die Deadline ist.', 'aus', 'an'],
   ['remApo', '⏰ Erinnerungen an Apothekenaufgaben', 'Rezeptabholung, Notdienst, Notdienstbestellung usw. – zum eingestellten Zeitpunkt und jeden Morgen, solange nicht abgehakt.', 'an', 'an'],
   ['apoChg', '✏️ Apothekenaufgaben eingetragen oder geändert', 'Wenn an einem anderen Arbeitsplatz z. B. neue Notdienste oder Daten der Rezeptabholung eingetragen werden.', 'an', 'an'],
-  ['apoDone', '✅ Apothekenaufgabe abgehakt', 'Wenn an einem anderen Arbeitsplatz eine Apothekenaufgabe abgehakt wird.', 'an', 'aus'] ];
+  ['apoDone', '✅ Apothekenaufgabe abgehakt', 'Wenn an einem anderen Arbeitsplatz eine Apothekenaufgabe abgehakt wird.', 'an', 'aus'],
+  ['memoNew', '🗒️ Neue Memos', 'Wenn an einem anderen Arbeitsplatz ein Memo hochgeladen (oder aus dem Archiv geholt) wird.', 'an', 'an'],
+  ['memoRead', '✓ Memo gelesen', 'Wenn jemand an einem anderen Arbeitsplatz mit seinem Kürzel bestätigt, ein Memo gelesen zu haben.', 'an', 'aus'] ];
 /* Ausführliche Erklärungen zu den Arten (Fragezeichen) */
 const NT_HELP = {
   remEv: 'Wie früh erinnert wird, legen Sie <b>beim Termin</b> fest („Erinnerung: 15 Minuten vorher“ usw.). Termine, die nur für einen anderen Arbeitsplatz eingetragen sind, erinnern hier nie. Abgehakte Termine erinnern nicht mehr.',
@@ -765,7 +834,9 @@ const NT_HELP = {
   areasDl: 'Kommt morgens, wenn eine Aufgabe schon ein paar Tage offen ist und <b>heute</b> ihre ⏳ Deadline hat.',
   remApo: 'Kommt so früh, wie es bei der Apothekenaufgabe eingestellt ist (z. B. „1 Tag vorher“ beim Notdienst, „genau zum Zeitpunkt“ bei der Notdienstbestellung). Ist sie danach noch nicht abgehakt, erinnert das Programm <b>jeden Morgen um 8 Uhr</b> erneut – bis jemand abhakt. In der Meldung gibt es deshalb nur „✓ Abhaken“ oder „Später“.<br>Aufgaben, die nur für einen anderen Arbeitsplatz eingetragen sind, erinnern hier nie.',
   apoChg: 'Kommt, wenn ein anderer Arbeitsplatz eine Apothekenaufgabe neu anlegt oder ändert – z. B. neue Notdienste oder neue Daten der Rezeptabholung einträgt.',
-  apoDone: 'Kommt, wenn ein anderer Arbeitsplatz eine Apothekenaufgabe abhakt (mit Kürzel und Bemerkung). Voreinstellung: im Chef-Büro an, sonst aus.' };
+  apoDone: 'Kommt, wenn ein anderer Arbeitsplatz eine Apothekenaufgabe abhakt (mit Kürzel und Bemerkung). Voreinstellung: im Chef-Büro an, sonst aus.',
+  memoNew: 'Kommt, wenn ein anderer Arbeitsplatz ein neues Memo hochlädt oder eines aus dem Archiv zurückholt. Ein Klick auf „Ansehen“ öffnet das Memo direkt. Memos, die gleich als archiviert übernommen werden (alte Memos), melden sich nicht.',
+  memoRead: 'Kommt, wenn jemand an einem anderen Arbeitsplatz mit seinem Kürzel bestätigt, ein Memo gelesen zu haben – mit der Angabe, wie viele es schon gelesen haben. Voreinstellung: im Chef-Büro an, sonst aus.' };
 
 /* ============================================================
    BENACHRICHTIGUNGS-BEREICHE (ab Version 7.4)
@@ -786,6 +857,8 @@ const NCATS = [
     what: 'Aufgaben, die mit einem neuen Zeitraum anstehen, und Deadlines', imp: 'Aufgaben, die unter ⚙️ → 🧹 als „❗ besonders wichtig“ markiert sind' },
   { k: 'apo', ic: '💊', name: 'Apothekenaufgaben', tone: 'tonApo', types: ['remApo', 'apoChg', 'apoDone'], rep: true,
     what: 'Erinnerungen an Rezeptabholung, Notdienst, Notdienstbestellung und weitere Apothekenaufgaben', imp: 'Notdienste mit Bestellung und alle Apothekenaufgaben, die als „❗ Wichtig“ markiert sind' },
+  { k: 'memo', ic: '🗒️', name: 'Memos', tone: 'tonMemo', types: ['memoNew', 'memoRead'],
+    what: 'neue Memos und Lesebestätigungen', imp: 'Memos, die beim Hochladen als „❗ Wichtig“ markiert wurden' },
   { k: 'chat', ic: '💬', name: 'Team-Chat', tone: 'tonChat', types: [], levels: () => CHAT_LEVELS,
     what: 'neue Nachrichten der anderen Arbeitsplätze', imp: 'Nachrichten, die mit ❗ gesendet wurden (oder „wichtig“ im Text haben)' } ];
 const NSUF = ['Level', 'ImpLoud', 'Vol', 'Popup', 'ToastSec', 'Win', 'WinStay', 'Bell', 'Badge', 'Rep'];
@@ -947,7 +1020,7 @@ function askSetPin(){
     }]]);
   setTimeout(() => document.getElementById('setPinIn')?.focus(), 50);
 }
-const SET_SECS = [['setup', '🛠️', 'Installation und Initialisierung'], ['notif', '🔔', 'Benachrichtigungen'], ['tone', '🎵', 'Töne & Lautstärke'], ['cal', '📅', 'Kalender & Aufgaben'], ['areas', '🧹', 'Arbeitsbereiche'], ['apo', '💊', 'Apothekenaufgaben'], ['pin', '🔒', 'PIN & Schutz'],
+const SET_SECS = [['setup', '🛠️', 'Installation und Initialisierung'], ['notif', '🔔', 'Benachrichtigungen'], ['tone', '🎵', 'Töne & Lautstärke'], ['cal', '📅', 'Kalender & Aufgaben'], ['areas', '🧹', 'Arbeitsbereiche'], ['apo', '💊', 'Apothekenaufgaben'], ['memo', '🗒️', 'Memos'], ['pin', '🔒', 'PIN & Schutz'],
   ['save', '💾', 'Speichern & Sicherung'], ['pc', '🖥️', 'Arbeitsplatz & Programm'], ['info', '❓', 'So funktioniert es']];
 const openHelp = new Set();
 function qBtn(k){ return `<button class="q ${openHelp.has(k) ? 'on' : ''}" data-q="${k}" title="Erklärung anzeigen" onclick="toggleHelp('${k}')">?</button>`; }
@@ -968,7 +1041,7 @@ function renderSettings(){
   if (setSec === 'chat') setSec = 'nc_chat';
   const nc = setSec.startsWith('nc_') && ncat(setSec.slice(3)) ? setSec.slice(3) : '';
   const sec = nc ? ['nc_' + nc] : SET_SECS.find(x => x[0] === setSec) || SET_SECS[0];
-  const body = nc ? secCat(nc) : { setup: secSetup, notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, apo: secApo, pin: secPin, save: secSave, pc: secPc, info: secInfo }[sec[0]]();
+  const body = nc ? secCat(nc) : { setup: secSetup, notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, apo: secApo, memo: secMemo, pin: secPin, save: secSave, pc: secPc, info: secInfo }[sec[0]]();
   app().innerHTML = `<div class="set-head"><button class="btn ghost" onclick="setView(prevView)">← Zurück</button><h2>⚙️ Einstellungen</h2>
       <span style="font-size:14px;color:var(--muted)">Jede Änderung wird <b>sofort gespeichert</b> – kein Speichern-Knopf nötig.</span></div>
     <div class="set-wrap"><nav class="set-nav">${SET_SECS.map(x => `<button class="${x[0] === sec[0] ? 'active' : ''}" data-sec="${x[0]}" onclick="goSec('${x[0]}')"><span>${x[1]}</span>${x[0] === 'areas' ? esc(areasName()) : x[2]}</button>`
@@ -1137,7 +1210,7 @@ function secTone(){
 function secCal(){
   return `
   <div class="card"><h2>Ansicht ${ONLY}</h2>
-    ${srow('Beim Öffnen anzeigen', 'Womit das Programm startet.', sel('startView', [['cal', 'Kalender & Aufgaben'], ['areas', esc(areasName())], ['apo', '💊 Apothekenaufgaben']]))}
+    ${srow('Beim Öffnen anzeigen', 'Womit das Programm startet.', sel('startView', [['cal', 'Kalender & Aufgaben'], ['areas', esc(areasName())], ['apo', '💊 Apothekenaufgaben'], ['memo', '🗒️ Memos']]))}
     ${srow('Kalender zeigt zuerst', 'Ansicht, wenn Sie auf „Kalender & Aufgaben“ wechseln.', sel('calStart', [['month', 'Monat'], ['list', 'Nächste 30 Tage']]))}
     ${srow('Feiertage', 'Feiertage in Nordrhein-Westfalen im Kalender anzeigen.', sel('holidays', [['alle', 'Feiertage NRW + Rosenmontag, Heiligabend, Silvester'], ['gesetzlich', 'Nur gesetzliche Feiertage NRW'], ['aus', 'Keine anzeigen']]), 'h_hol',
       'Gesetzliche Feiertage in NRW: Neujahr, Karfreitag, Ostermontag, 1. Mai, Christi Himmelfahrt, Pfingstmontag, Fronleichnam, Tag der Deutschen Einheit, Allerheiligen, 1. und 2. Weihnachtstag (rot).<br>Zusätzlich auf Wunsch die in Aachen wichtigen Tage <b>Rosenmontag</b>, <b>Heiligabend</b> und <b>Silvester</b> (braun) – das sind keine gesetzlichen Feiertage.<br>Die Daten werden für jedes Jahr automatisch berechnet.')}
@@ -1501,6 +1574,8 @@ function secInfo(){
       <li><b>Notfall</b>: Auf X: liegt zusätzlich eine ältere Kopie des Programms („Aufgaben und Kalender.html“), die ganz ohne Internet läuft.</li>
       <li><b>Arbeitsplätze</b>: Chef-Büro, Warenwirtschaft, HV und Backoffice. Beim Anlegen lässt sich wählen, für welche Arbeitsplätze ein Eintrag gilt – die anderen sehen ihn ausgegraut und ohne Benachrichtigung.</li>
       <li><b>${esc(areasName())}</b>: feste Aufgaben, die sich jede Woche, jeden Monat usw. wiederholen. Abgehakt wird pro Zeitraum (mit Kürzel); danach erscheint die Aufgabe erst im nächsten Zeitraum wieder offen. Wer zuständig ist, ergibt sich aus der Monats-Zuteilung.</li>
+      <li><b>🗒️ Memos</b>: Word-Dateien liegen im Ordner „Memos“ neben der Datendatei auf X:. Ein Klick öffnet ein Memo; gelesen wird mit dem eigenen Kürzel bestätigt. Nach 2 Monaten kommen Memos automatisch ins Archiv (📌 dauerhafte nie).</li>
+      <li><b>Datum eintippen</b>: Eine zweistellige Jahreszahl reicht – „020327“ wird zum 02.03.2027.</li>
       <li><b>Datenschutz</b>: Bitte keine Patientennamen oder Gesundheitsdaten eintragen.</li>
     </ul></div>`;
 }
@@ -1515,6 +1590,7 @@ async function askNotif(){
 /* ---------- Darstellung ---------- */
 function app(){ return document.getElementById('app'); }
 function setView(v){ if (v === 'tasks') v = 'cal';   // Aufgaben stehen seit 7.8 im Kalender
+  if (v === 'cal' && view !== 'cal') chefFilter = 'offen';   // beim Wechsel in den Reiter immer zuerst die offenen Aufgaben
   if (v !== 'settings') { setUnlocked = false; npEdit = ''; } view = v; render(); window.scrollTo(0, 0); }
 function render(){
   if (!connected || !role) return;
@@ -1522,16 +1598,18 @@ function render(){
   if (view === 'tasks') view = 'cal';   // alter Reiter „Aufgaben“ → Kalender & Aufgaben
   document.body.classList.toggle('wide', view === 'cal');
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
-  const open = data.tasks.filter(t => t.status !== 'erledigt' && !isLater(t) && (role === 'chef' || forMe(t))).length;   // „Später fällig“ (> 1 Monat) zählt noch nicht
+  const open = data.tasks.filter(t => t.status !== 'erledigt' && !isLater(t) && (role === 'chef' || forMe(t))).length   // „Später fällig“ (> 1 Monat) zählt noch nicht
+    + apoTaskOpen().filter(o => role === 'chef' || forMe(o.it)).length;   // Apothekenaufgaben, die auch bei den Aufgaben stehen (nur hier am Reiter, nicht doppelt in der roten Zahl)
   document.getElementById('cntOpen').textContent = open || '';
   document.getElementById('tabAreasN').textContent = areasName();
   const arN = arDueCount(); document.getElementById('cntAreas').textContent = arN || ''; document.getElementById('cntAreas').style.display = arN ? '' : 'none';
   document.getElementById('cntOpen').style.display = open ? '' : 'none';
   const apN = apoDue(true).length; document.getElementById('cntApo').textContent = apN || ''; document.getElementById('cntApo').style.display = apN ? '' : 'none';
+  const meN = memoNewCount(); document.getElementById('cntMemo').textContent = meN || ''; document.getElementById('cntMemo').style.display = meN ? '' : 'none';   // Memos, die an diesem PC noch nicht geöffnet wurden
   syncNotes(); updateBadges();
   // Was gerade eingetippt wird, bleibt beim automatischen Neuzeichnen erhalten
   const keep = {}, act = document.activeElement && app().contains(document.activeElement) ? document.activeElement.id : '';
-  app().querySelectorAll('input[id],textarea[id],select[id]').forEach(el => { if (el.type !== 'checkbox' && !el.dataset.pref) keep[el.id] = el.value; });
+  app().querySelectorAll('input[id],textarea[id],select[id]').forEach(el => { if (el.type !== 'checkbox' && el.type !== 'file' && !el.dataset.pref) keep[el.id] = el.value; });
   const opened = [...app().querySelectorAll('details[id]')].filter(d => d.open).map(d => d.id);
   const picks = {}; app().querySelectorAll('.forpick[id]').forEach(b => picks[b.id] = [...b.querySelectorAll('input')].map(c => c.checked));
   document.getElementById('lockBtn').style.display = role === 'chef' && data.settings.pinHash ? '' : 'none';
@@ -1539,6 +1617,7 @@ function render(){
   if (view === 'settings') renderSettings();
   else if (view === 'areas') renderAreas();
   else if (view === 'apo') renderApo();
+  else if (view === 'memo') renderMemo();
   else renderCal();
   Object.entries(keep).forEach(([id, v]) => { const el = document.getElementById(id); if (el && app().contains(el)) el.value = v; });
   opened.forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
@@ -1676,44 +1755,90 @@ function newTaskCard(p){
   </div>`;
 }
 function taskColHtml(){ return role === 'chef' ? renderChef() : renderWawi(); }
+/* Apothekenaufgaben mit „📝 Auch bei den Aufgaben anzeigen“ (seit 7.9). Abhaken wie im Reiter 💊 – die Meldung kommt nur EINMAL (aus dem Bereich 💊). */
+function apoTaskOccs(){
+  try {
+    const t = today(), until = monthAhead();
+    return apoOccs(isoFromDnum(dnum(t) - APO_OVER_DAYS), until).filter(o => (o.part === 'o' ? o.it.bst.inTasks : o.it.inTasks)).map(o => ({ o, s: apoState(o, t) }));
+  } catch(e){ console.error(e); return []; }
+}
+function apoTaskOpen(){   // fällige/überfällige alle, von künftigen je Aufgabe nur die nächste (sonst stünde z. B. eine tägliche Aufgabe 30-mal da)
+  const seen = new Set();
+  return apoTaskOccs().filter(x => { if (x.s.st === 'now' || x.s.st === 'late') return true; if (x.s.st !== 'later') return false;
+    const k = x.o.it.id + '|' + x.o.part; if (seen.has(k)) return false; seen.add(k); return true; }).map(x => x.o);
+}
+function apoTaskDone(since){ return apoTaskOccs().filter(x => x.s.st === 'done' && (x.s.dn.at || 0) > since).map(x => x.o); }
+/* Gemeinsame Reihenfolge für Aufgaben und Apothekenaufgaben: überfällig, wichtig, Datum, Uhrzeit */
+function colItems(tasks, apos){
+  const t0 = today();
+  const a = tasks.map(t => ({ t, over: isOverdue(t), hi: isHigh(t), d: t.due || '9', tm: t.dueTime || '99', c: t.createdAt || 0 }));
+  const b = apos.map(o => ({ o, over: o.due < t0, hi: o.imp, d: o.due, tm: o.time || '99', c: 0 }));
+  return [...a, ...b].sort((x, y) => (y.over - x.over) || (y.hi - x.hi) || (x.d < y.d ? -1 : x.d > y.d ? 1 : 0) || (x.tm < y.tm ? -1 : x.tm > y.tm ? 1 : 0) || x.c - y.c);
+}
+function colHtml(items, forChef){ return items.map(x => x.t ? taskCard(x.t, forChef) : apoRow(x.o, true, true)).join(''); }
+/* Knöpfe oben in „Anstehende Aufgaben“: Offen / ✓ Erledigt (letzte 7 Tage) / Alle (nur Chef-Büro) */
+function tFilterBtns(nOpen, nDone, chef){
+  const f = taskFilter();
+  return `<div class="sub tfilt">
+      <button class="${f === 'offen' ? 'active' : ''}" onclick="setTFilter('offen')">Offen (${nOpen})</button>
+      <button class="${f === 'erledigt' ? 'active' : ''}" id="tDoneBtn" onclick="setTFilter('erledigt')" title="In den letzten 7 Tagen erledigt">✓ Erledigt (${nDone})</button>
+      ${chef ? `<button class="${f === 'alle' ? 'active' : ''}" onclick="setTFilter('alle')">Alle</button>` : ''}
+    </div>`;
+}
+let tFiltAt = 0;
+function setTFilter(f){ chefFilter = f; tFiltAt = Date.now(); render(); }
+/* „✓ Erledigt“/„Alle“ bleibt nicht ewig stehen – sonst sieht man neue Aufgaben nicht: nach 5 Minuten zurück auf „Offen“ */
+setInterval(() => { if (chefFilter !== 'offen' && view === 'cal' && Date.now() - tFiltAt > 5 * 60000 && !document.getElementById('dlg').open) { chefFilter = 'offen'; render(); } }, 30000);
+function taskFilter(){ return chefFilter === 'erledigt' || (chefFilter === 'alle' && role === 'chef') ? chefFilter : 'offen'; }
+function doneHint(){ return '<p class="sd tdonehint">✓ In den letzten 7 Tagen erledigt</p>'; }
 function renderChef(){
   const all = data.tasks.filter(t => t.status !== 'erledigt').sort(sortOpen);
-  const open = all.filter(t => !isLater(t)), later = all.filter(isLater);
+  const open = all.filter(t => !isLater(t)), later = all.filter(isLater), apo = apoTaskOpen();
+  const since = Date.now() - 7 * 864e5;
   const done = data.tasks.filter(t => t.status === 'erledigt').sort((a, b) => b.doneAt - a.doneAt);
-  const list = chefFilter === 'offen' ? open : chefFilter === 'erledigt' ? done : [...open, ...done];
-  return `${newTaskCard('n')}
-  ${seriesCard()}
-  <div class="card" id="tOpen"><h2>Anstehende Aufgaben</h2>
-    <div class="sub">
-      <button class="${chefFilter==='offen'?'active':''}" onclick="chefFilter='offen';render()">Offen (${open.length})</button>
-      <button class="${chefFilter==='erledigt'?'active':''}" onclick="chefFilter='erledigt';render()">Erledigt (${done.length})</button>
-      <button class="${chefFilter==='alle'?'active':''}" onclick="chefFilter='alle';render()">Alle</button>
-    </div>
-    ${list.length ? list.map(t => taskCard(t, true)).join('') : `<div class="empty">${chefFilter === 'offen' && later.length ? 'In den nächsten 4 Wochen steht nichts an.' : 'Keine Aufgaben in dieser Ansicht.'}</div>`}
+  const done7 = done.filter(t => t.doneAt > since), older = done.filter(t => !(t.doneAt > since)), apoDone = apoTaskDone(since);
+  const f = taskFilter(), nOpen = open.length + apo.length;
+  let body;
+  if (f === 'erledigt') {
+    const l = [...done7.map(t => ({ t, at: t.doneAt })), ...apoDone.map(o => ({ o, at: AP().done[o.key].at }))].sort((a, b) => b.at - a.at);
+    body = doneHint() + (l.length ? colHtml(l, true) : '<div class="empty">In den letzten 7 Tagen wurde nichts erledigt.</div>')
+      + (older.length ? `<details class="tolder" id="tDoneOld"><summary>Ältere erledigte Aufgaben (${older.length})</summary>${older.map(t => taskCard(t, true)).join('')}</details>` : '');
+  } else {
+    const l = colItems(open, apo);
+    body = (l.length ? colHtml(l, true) : `<div class="empty">${later.length ? 'In den nächsten 4 Wochen steht nichts an.' : 'Keine offenen Aufgaben.'}</div>`)
+      + (f === 'alle' && done.length ? `<h3 class="tsep">Erledigt (${done.length})</h3>` + done.map(t => taskCard(t, true)).join('') : '');
+  }
+  return `<div class="card topen" id="tOpen"><h2>📋 Anstehende Aufgaben${nOpen ? ' (' + nOpen + ')' : ''}</h2>
+    ${tFilterBtns(nOpen, done7.length + apoDone.length, true)}
+    ${body}
   </div>
-  ${chefFilter !== 'erledigt' ? laterCard(later, true) : ''}`;
+  ${newTaskCard('n')}
+  ${seriesCard()}
+  ${f !== 'erledigt' ? laterCard(later, true) : ''}`;
 }
 function renderWawi(){
   const mineAll = data.tasks.filter(t => t.status !== 'erledigt' && forMe(t)).sort(sortOpen);
   const otherAll = data.tasks.filter(t => t.status !== 'erledigt' && !forMe(t)).sort(sortOpen);
   const open = mineAll.filter(t => !isLater(t)), openOther = otherAll.filter(t => !isLater(t)), later = [...mineAll.filter(isLater), ...otherAll.filter(isLater)];
+  const apoAll = apoTaskOpen(), apo = apoAll.filter(o => forMe(o.it)), apoOther = apoAll.filter(o => !forMe(o.it));
   const since = Date.now() - 7 * 864e5;
-  const done = data.tasks.filter(t => t.status === 'erledigt' && t.doneAt > since).sort((a, b) => b.doneAt - a.doneAt);
-  return `${newTaskCard('w')}
-  <div class="card" id="tOpen"><h2>Anstehende Aufgaben (${open.length})</h2>
-    ${open.length ? open.map(t => taskCard(t, false)).join('') : '<div class="empty">🎉 Alles erledigt – keine offenen Aufgaben.</div>'}
+  const done = data.tasks.filter(t => t.status === 'erledigt' && t.doneAt > since).sort((a, b) => b.doneAt - a.doneAt), apoDone = apoTaskDone(since);
+  const f = taskFilter(), nOpen = open.length + apo.length, nOther = openOther.length + apoOther.length;
+  const l = f === 'erledigt' ? [...done.map(t => ({ t, at: t.doneAt })), ...apoDone.map(o => ({ o, at: AP().done[o.key].at }))].sort((a, b) => b.at - a.at) : colItems(open, apo);
+  return `<div class="card topen" id="tOpen"><h2>📋 Anstehende Aufgaben (${nOpen})</h2>
+    ${tFilterBtns(nOpen, done.length + apoDone.length, false)}
+    ${f === 'erledigt' ? doneHint() + (l.length ? colHtml(l, false) : '<div class="empty">In den letzten 7 Tagen wurde nichts erledigt.</div>')
+      : (l.length ? colHtml(l, false) : '<div class="empty">🎉 Alles erledigt – keine offenen Aufgaben.</div>')}
   </div>
-  ${openOther.length ? `<div class="card"><h2>Für andere Arbeitsplätze (${openOther.length})</h2>
+  ${newTaskCard('w')}
+  ${nOther && f !== 'erledigt' ? `<div class="card"><h2>Für andere Arbeitsplätze (${nOther})</h2>
     <p class="sd" style="margin-top:-6px">Nur zur Info – diese Aufgaben sind für andere Arbeitsplätze bestimmt. Dieser PC wird dazu nicht benachrichtigt.</p>
-    ${openOther.map(t => taskCard(t, false)).join('')}</div>` : ''}
-  <div class="card"><h2>In den letzten 7 Tagen erledigt</h2>
-    ${done.length ? done.map(t => taskCard(t, false)).join('') : '<div class="empty">Noch nichts.</div>'}
-  </div>
-  ${laterCard(later, false)}`;
+    ${colHtml(colItems(openOther, apoOther), false)}</div>` : ''}
+  ${f !== 'erledigt' ? laterCard(later, false) : ''}`;
 }
 /* Am Mitarbeiter-Arbeitsplatz: sichtbare Aufgaben gelten als „gesehen“ (das Chef-Büro sieht das). „Später fällig“ erst, wenn aufgeklappt. */
 function markSeen(){
-  if (!worker() || document.visibilityState !== 'visible' || view !== 'cal') return;
+  if (!worker() || document.visibilityState !== 'visible' || view !== 'cal' || taskFilter() !== 'offen') return;   // nur, was wirklich zu sehen ist
   const laterOpen = !!document.getElementById('tLater')?.open;
   const unseen = data.tasks.filter(t => t.status !== 'erledigt' && forMe(t) && !t.seenAt && (laterOpen || !isLater(t))).map(t => t.id);
   if (unseen.length) mutate(d => { d.tasks.forEach(t => { if (unseen.includes(t.id) && !t.seenAt) t.seenAt = Date.now(); }); });
@@ -3294,6 +3419,7 @@ const TONES = {
 /* [Kürzel, Name, Voreinstellung, Erklärung] */
 const TONE_SLOTS = [['tonTermin', '📅 Kalender & Termine', 'dingdong', 'Erinnerungen an Termine, neue und geänderte Termine.'], ['tonAufgabe', '📝 Aufgaben', 'aufsteigend', 'Erinnerungen an Aufgaben, neue, geänderte und erledigte Aufgaben.'],
   ['tonAreas', '🧹 Arbeitsbereiche', 'marimba', 'Aufgaben, die neu anstehen, und Deadlines.'], ['tonChat', '💬 Team-Chat', 'harfe', 'Neue Nachrichten im Team-Chat.'], ['tonApo', '💊 Apothekenaufgaben', 'glocke', 'Rezeptabholung, Notdienst, Notdienstbestellung und weitere Apothekenaufgaben.'],
+  ['tonMemo', '🗒️ Memos', 'zweiklang', 'Neue Memos und Lesebestätigungen.'],
   ['tonWichtig', '❗ Wichtiges', 'signal', 'Alles, was als „Wichtig“ markiert ist (Termine, Aufgaben, Arbeitsbereiche, Chat).'], ['tonHinweis', '🔔 Sonstige Hinweise', 'zweiklang', 'Z. B. „Neue Programmversion“ oder viele Änderungen auf einmal.']];
 function toneForR(r, slot){ const v = prefFor(r, slot); if (TONES[v] || v === 'aus') return v; const d = TONE_SLOTS.find(x => x[0] === slot); return d ? d[2] : 'dingdong'; }
 function toneFor(slot){ return toneForR(role, slot); }
@@ -3365,6 +3491,7 @@ function catOf(n){
   if ((n.ref && n.ref.type === 'ev') || (n.target && n.target.view === 'cal')) return 'cal';
   if (n.target && n.target.view === 'areas') return 'areas';
   if ((n.ref && n.ref.type === 'apo') || (n.target && n.target.view === 'apo')) return 'apo';
+  if (n.target && n.target.view === 'memo') return 'memo';
   return 'sys';
 }
 function cp(cat, s){ return pref(cat + s); }
@@ -3464,8 +3591,9 @@ function openNote(id){
   if (n.target.chat) return openChat();
   view = n.target.view === 'tasks' ? 'cal' : n.target.view;
   if (n.target.day) { selDay = n.target.day; calMonth = firstOfMonth(new Date(n.target.day + 'T12:00')); calMode = 'month'; }
-  if (n.target.filter) chefFilter = n.target.filter;
+  if (n.target.filter) { chefFilter = n.target.filter; tFiltAt = Date.now(); }
   render();
+  if (n.target.memo) setTimeout(() => memoOpen(n.target.memo), 30);   // „Neues Memo“ → gleich öffnen
 }
 function toggleNotes(){ const p = document.getElementById('npanel'); if (p.style.display === 'none') { p.style.display = ''; renderNotes(); } else p.style.display = 'none'; }
 function renderNotes(){
@@ -3482,7 +3610,7 @@ function takeSnapshot(d){
   d.events.forEach(e => s.ev[e.id] = { u: e.updatedAt || 0, t: e.title, d: e.date, f: forList(e) });
   d.tasks.forEach(t => s.tk[t.id] = { u: t.updatedAt || 0, s: t.status, t: t.title, f: forList(t) });
   lsSet('snap', JSON.stringify(s));
-  apoSnap(d);
+  apoSnap(d); memoSnap(d);
 }
 function detectChanges(d){
   if (!role) return;
@@ -3521,6 +3649,7 @@ function detectChanges(d){
   });
   Object.entries(s.tk).forEach(([id, o]) => { if (o.s !== 'erledigt' && (forMe({ for: o.f }) || isOn('allTasks')) && !d.tasks.some(t => t.id === id)) out.push(['Aufgabe gelöscht', o.t || '', { view: 'tasks' }, { cat: 'tasks' }, 'chgTask']); });
   try { out.push(...apoDetect(d)); } catch(e){ console.error(e); }
+  try { out.push(...memoDetect(d)); } catch(e){ console.error(e); }
   takeSnapshot(d);
   const show = out.filter(x => wants(x[4]) && catLevelOk(x[3].cat, x[3].imp));   // was dieser Arbeitsplatz gemeldet haben möchte
   if (show.length > 6) { notify(show.length + ' Änderungen', 'Seit dem letzten Öffnen gab es ' + show.length + ' Änderungen. Details unter der Glocke 🔔.', 'chg', null);
@@ -3639,13 +3768,13 @@ function apoNorm(x){
   const dates = [...new Set((Array.isArray(x.dates) ? x.dates : []).filter(apoIso))].sort();
   const it = { ...x, kind, title: String(x.title || d.title || APO_KINDS[kind][1]).trim() || APO_KINDS[kind][1], desc: String(x.desc || ''), dates,
     time: x.time === undefined ? (d.time || '') : apoTime(x.time), remind: apoRemV(x.remind, d.remind ?? 0), imp: x.imp === undefined ? !!d.imp : !!x.imp,
-    resp: String(x.resp || ''), person: String(x.person || ''), off: !!x.off,
+    resp: String(x.resp || ''), person: String(x.person || ''), off: !!x.off, inTasks: !!x.inTasks,
     start: apoIso(x.start) ? x.start : '', rec: x.rec && x.rec.freq && x.rec.freq !== 'none' ? x.rec : null, ex: Array.isArray(x.ex) ? x.ex.filter(apoIso) : [] };
   if (kind === 'notdienst') {
     const b = x.bst && typeof x.bst === 'object' ? x.bst : {}, db = (apoDefault('notdienst') || {}).bst;
     it.ndPh = x.ndPh && typeof x.ndPh === 'object' && !Array.isArray(x.ndPh) ? x.ndPh : {};
     it.bst = { on: b.on === undefined ? true : !!b.on, title: String(b.title || db.title).trim() || db.title, time: b.time === undefined ? db.time : apoTime(b.time),
-      remind: apoRemV(b.remind, db.remind), resp: String(b.resp || ''), person: String(b.person || ''), sat: !!b.sat };
+      remind: apoRemV(b.remind, db.remind), resp: String(b.resp || ''), person: String(b.person || ''), sat: !!b.sat, inTasks: !!b.inTasks };
     it.rec = null;
   }
   return it;
@@ -3698,7 +3827,9 @@ function apoRel(iso){
 }
 /* Datumsangaben aus beliebigem Text (z. B. aus einer E-Mail oder einer Liste der Kammer kopiert):
    05.01.2027 · 5.1.27 · 2027-01-05 · 05.01. (ohne Jahr: dieses Jahr, liegt das mehr als 2 Monate zurück: nächstes Jahr) */
-function apoParseDates(txt){
+function apoParseDates(txt, compact){
+  // compact (nur bei Eingaben von Hand): „020327“ bzw. „02032027“ ohne Punkte = 02.03.2027
+  if (compact) txt = String(txt || '').replace(/(?<![\d.\-\/])(\d{2})(\d{2})(\d{2}|\d{4})(?![\d.\-\/])/g, '$1.$2.$3');
   // Links darf keine Ziffer/kein Punkt stehen (sonst würden z. B. Versionsnummern „1.2.3“ zu Daten); Jahreszahlen nur 2- oder 4-stellig
   const ok = [], bad = [], re = /(?<![\d.])(?:(\d{4})[-.](\d{1,2})[-.](\d{1,2})(?!\d)|(\d{1,2})\.(\d{1,2})\.(\d+)?)/g, t0 = today();
   let m;
@@ -3804,13 +3935,14 @@ function apoNames(){
   a.pharmacists.forEach(p => s.add(p.name)); a.resp.forEach(r => { if (r.main) s.add(r.main); if (r.dep) s.add(r.dep); });
   return [...s].filter(Boolean);
 }
-function apoRow(o, compact){
+function apoRow(o, compact, inCol){
   const it = o.it, s = apoState(o), w = apoWho(o), me = forMe(it), sub = apoSubText(o);
   let b = '';
   if (o.imp && s.st !== 'done') b += '<span class="badge b-hoch">❗ Wichtig</span>';
   if (s.st === 'late') b += '<span class="badge b-over">Überfällig</span>';
   else if (s.st === 'now') b += '<span class="badge b-dl today">Heute fällig</span>';
   else if (s.st === 'old') b += '<span class="badge b-later">nicht abgehakt</span>';
+  if (inCol) b += '<span class="badge b-apo" title="Apothekenaufgabe – steht auch im Reiter 💊 Apothekenaufgaben">💊 Apothekenaufgabe</span>';
   const meta = [`<span>📅 ${esc(apoWhenText(o))}</span>`];
   if (sub) meta.push(`<span>${esc(sub)}</span>`);
   if (w.text) meta.push(`<span class="${w.warn ? 'apowarn' : ''}" title="Verantwortlich${w.area ? ' – Bereich „' + esc(w.area) + '“' : ''}">👤 ${esc(w.text)}</span>`);
@@ -3884,9 +4016,24 @@ function apoListAll(ed){
       return `<div class="ai ${it.off ? 'later' : 'now'}"><div class="ab"><div class="at">${APO_KINDS[it.kind][0]} ${esc(it.title)}${it.imp ? '<span class="badge b-hoch">❗ Wichtig</span>' : ''}${it.off ? '<span class="badge b-later">pausiert</span>' : ''}</div>
         <div class="am"><span>${nx ? 'Nächster Termin: <b>' + esc(apoWhenText(nx)) + '</b>' : 'Kein kommender Termin eingetragen'}</span>${cnt ? `<span>${cnt} kommende${cnt === 1 ? 's Datum' : ' Daten'}</span>` : ''}${it.rec ? `<span>🔁 ${esc(recText({ date: it.start, rec: it.rec }))}</span>` : ''}
           ${w.text ? `<span>👤 ${esc(w.text)}</span>` : ''}${it.kind === 'notdienst' && it.bst.on ? `<span>📦 mit ${esc(it.bst.title)} (letzter Werktag davor)</span>` : ''}${forText(it) ? forBadge(it) : ''}</div>
+        ${apoInTasksBox(it, ed)}
         ${ed ? `<div class="lk"><button class="linkbtn" data-k="${esc(it.id)}" onclick="apoEdit(this.dataset.k)">✏️ Bearbeiten${it.kind === 'custom' ? '' : ' / Daten eintragen'}</button></div>` : ''}</div></div>`;
     }).join('')}
     ${ed ? '' : '<p class="sd">Eingerichtet werden die Apothekenaufgaben im <b>Chef-Büro</b>.</p>'}</div>`;
+}
+
+/* Kästchen „📝 Auch bei den Aufgaben anzeigen“ direkt in der Liste (Notdienst: zusätzlich für die Bestellung) */
+function apoInTasksBox(it, ed){
+  const box = (part, on, txt) => `<label class="chk apoint"><input type="checkbox" ${on ? 'checked' : ''} ${ed ? '' : 'disabled'} data-k="${esc(it.id)}" onchange="apoSetInTasks(this.dataset.k,'${part}',this.checked)"> 📝 ${txt}</label>`;
+  return `<div class="apointw">${box('m', it.inTasks, (it.kind === 'notdienst' ? 'Notdienste' : 'Auch') + ' bei den Aufgaben anzeigen')}${it.kind === 'notdienst' && it.bst.on ? box('o', it.bst.inTasks, esc(it.bst.title) + ' bei den Aufgaben anzeigen') : ''}</div>`;
+}
+function apoSetInTasks(id, part, on){
+  if (!apoCanEdit()) { render(); return alertBox('Nur im Chef-Büro', 'Apothekenaufgaben richtet das <b>Chef-Büro</b> ein.'); }
+  const now = Date.now();
+  apoMut(a => { const x = apoStored(a, id); if (!x) return;
+    if (part === 'o') { if (!x.bst || typeof x.bst !== 'object') x.bst = { ...(apoDefault('notdienst') || {}).bst }; x.bst.inTasks = !!on; } else x.inTasks = !!on;
+    Object.assign(x, { updatedAt: now, updatedByPc: PC, lastEditBy: myName() }); })
+    .then(() => { if (lastSaveOk) flash(on ? '✓ Steht jetzt auch bei den Aufgaben (Kalender & Aufgaben)' : '✓ Nicht mehr bei den Aufgaben'); });
 }
 
 /* ---------- Abhaken ---------- */
@@ -3953,13 +4100,16 @@ function apoEdit(id){
       <div><label>${nd ? 'oder feste Person (wenn bei einem Datum niemand eingetragen ist)' : 'oder feste Person'}</label><select id="apoPerson">${apoPersonOpts(it.person)}</select></div></div>
     ${helpBox('h_apoResp', 'Verantwortungsbereiche (z. B. „Rezeptabrechnung“) legen Sie unter <b>⚙️ Einstellungen → 💊 Apothekenaufgaben</b> an – jeweils mit verantwortlicher Person und Vertretung. Ist die verantwortliche Person laut <b>🤒 Krank / Urlaub</b> (Reiter 🧹) abwesend, wird automatisch die Vertretung angezeigt. Eine <b>feste Person</b> hat Vorrang vor dem Bereich.')}
     <label class="chk" style="margin-top:10px"><input id="apoImp" type="checkbox" ${it.imp ? 'checked' : ''}> ❗ Wichtig (meldet sich deutlicher – mit dem Ton für Wichtiges)</label>
+    <label class="chk" style="margin-top:6px"><input id="apoInTasks" type="checkbox" ${it.inTasks ? 'checked' : ''}> 📝 Auch bei den Aufgaben anzeigen (Reiter „Kalender &amp; Aufgaben“ → „Anstehende Aufgaben“) ${qBtn('h_apoInT')}</label>
+    ${helpBox('h_apoInT', 'Ist der Haken gesetzt, steht ' + (nd ? 'jeder Notdienst' : 'diese Aufgabe') + ' zusätzlich links bei den <b>„Anstehenden Aufgaben“</b> – mit demselben Abhaken-Kästchen. Abgehakt ist sie dann überall. Die <b>Benachrichtigung kommt trotzdem nur einmal</b> (aus dem Bereich 💊 Apothekenaufgaben), nicht doppelt.')}
     <div style="margin-top:12px"><label>${nd ? '🚑 Notdienst-Termine' : '📅 Termine'} – ${nd ? 'mit Apotheker/in im Notdienst' : 'einzelne Daten'}</label><div id="apoDates"></div>
       <div class="row" style="margin-top:6px"><input id="apoAddD" type="date" style="width:auto"><button class="btn ghost small" onclick="apoAddDate()">+ Datum hinzufügen</button></div>
       <details style="margin-top:8px" id="apoBulkBox"><summary style="cursor:pointer;color:var(--navy);font-weight:600">📋 Viele Daten auf einmal eintragen (z. B. aus einer Liste kopieren)</summary>
-        <textarea id="apoBulk" placeholder="Daten einfügen, z. B.:\n05.01.2027\n19.01.2027\nMo, 02.02.2027 …" style="min-height:90px;margin-top:6px"></textarea>
+        <textarea id="apoBulk" placeholder="Daten einfügen, z. B.:\n05.01.2027\n19.01.27\n020227 (= 02.02.2027)" style="min-height:90px;margin-top:6px"></textarea>
         <div class="row" style="margin-top:6px"><button class="btn gold small" onclick="apoBulkAdd()">Daten übernehmen</button><span id="apoBulkMsg" class="sd"></span></div></details></div>
     ${nd ? `<div class="way" style="margin-top:12px"><h3>📦 Notdienstbestellung</h3>
       <label class="chk"><input id="apoBstOn" type="checkbox" ${it.bst.on ? 'checked' : ''}> Zu jedem Notdienst eine Bestellung als Aufgabe anlegen</label>
+      <label class="chk" style="margin-top:6px"><input id="apoBstInTasks" type="checkbox" ${it.bst.inTasks ? 'checked' : ''}> 📝 Bestellung auch bei den Aufgaben anzeigen („Anstehende Aufgaben“ – Meldung trotzdem nur einmal)</label>
       <div class="grid g2" style="margin-top:8px"><div><label>Titel</label><input id="apoBstTitle" value="${esc(it.bst.title)}" maxlength="60"></div>
         <div><label>Uhrzeit</label><input id="apoBstTime" type="time" value="${esc(it.bst.time)}"></div></div>
       <div class="grid g2" style="margin-top:8px"><div><label>Erinnerung</label>${apoRemSel('apoBstRem', it.bst.remind)}</div>
@@ -3997,7 +4147,7 @@ function apoAddDate(){
 }
 function apoDelDate(d){ apoDraft.dates = apoDraft.dates.filter(x => x !== d); apoDrawDates(); }
 function apoBulkAdd(){
-  const r = apoParseDates(document.getElementById('apoBulk').value), msg = document.getElementById('apoBulkMsg');
+  const r = apoParseDates(document.getElementById('apoBulk').value, true), msg = document.getElementById('apoBulkMsg');
   const neu = r.ok.filter(d => !apoDraft.dates.includes(d));
   apoDraft.dates.push(...neu); apoDrawDates();
   msg.innerHTML = r.ok.length || r.bad.length ? `<b style="color:var(--green)">✓ ${neu.length} ${neu.length === 1 ? 'Datum' : 'Daten'} übernommen</b>${r.ok.length - neu.length ? ` · ${r.ok.length - neu.length} schon vorhanden` : ''}${r.bad.length ? ` · <b style="color:var(--red)">nicht erkannt: ${esc(r.bad.slice(0, 5).join(', '))}</b>` : ''}`
@@ -4010,11 +4160,11 @@ function apoSave(){
   const title = $('apoTitle').value.trim() || (dr.id ? (apoItem(dr.id) || {}).title : '');
   if (!title) { $('apoTitle').focus(); return flash('Bitte einen Titel eingeben'); }
   const v = { title: title.slice(0, 80), time: apoTime($('apoTime').value), remind: apoRemV($('apoRem').value, 0), resp: $('apoResp').value, person: $('apoPerson').value,
-    imp: $('apoImp').checked, desc: $('apoDesc').value.trim().slice(0, 2000), for: readFor('apoFor'), dates: [...new Set(dr.dates.filter(apoIso))].sort() };
+    imp: $('apoImp').checked, inTasks: $('apoInTasks').checked, desc: $('apoDesc').value.trim().slice(0, 2000), for: readFor('apoFor'), dates: [...new Set(dr.dates.filter(apoIso))].sort() };
   if ($('apoOff')) v.off = $('apoOff').checked;
   if (nd) {
     v.bst = { on: $('apoBstOn').checked, title: $('apoBstTitle').value.trim().slice(0, 60) || 'Notdienstbestellung', time: apoTime($('apoBstTime').value),
-      remind: apoRemV($('apoBstRem').value, 0), resp: $('apoBstResp').value, person: $('apoBstPerson').value, sat: $('apoBstSat').checked };
+      remind: apoRemV($('apoBstRem').value, 0), resp: $('apoBstResp').value, person: $('apoBstPerson').value, sat: $('apoBstSat').checked, inTasks: $('apoBstInTasks').checked };
   } else {
     const start = apoIso($('evDate').value) ? $('evDate').value : today(), rec = readRec(start);
     v.rec = rec.freq === 'none' ? null : rec; v.start = v.rec ? start : '';
@@ -4190,10 +4340,605 @@ function apoReminders(now, fired){
   return ch;
 }
 
+/* ============================================================
+   MEMOS (ab Version 7.9) – eigener Reiter „🗒️ Memos“ (view = 'memo', renderMemo)
+   Die Word-Dateien liegen im Ordner „Memos“ neben der Datendatei (auf X:). In der Datendatei stehen nur die Angaben:
+   data.memos = {
+     items: [{ id ('m…'), title (Überschrift), file (Dateiname im Ordner „Memos“), name (ursprünglicher Dateiname), size, ext ('docx' | 'doc'),
+               date (Erstellungsdatum JJJJ-MM-TT), perm (dauerhaftes Memo), imp (wichtig),
+               arch: null | { at, by }   ← von Hand archiviert bzw. als archiviert übernommen,
+               back: 'JJJJ-MM-TT'        ← aus dem Archiv geholt: die 2 Monate zählen ab diesem Tag neu,
+               reads: { '<Kürzel>': { at, pc, pcid } }   ← Lesebestätigungen,
+               prev: [{ h (0 = Text, 1–3 = Überschrift), t }]   ← Text für das kleine Vorschaubild,
+               createdAt, createdBy, createdByRole, updatedAt, updatedByPc, lastEditBy }],
+     editAll: true/false   ← dürfen auch andere Arbeitsplätze Memos verwalten (hochladen, archivieren, löschen)?
+   }
+   Automatisch archiviert wird nur rechnerisch (memoArchived): 2 Monate nach dem Erstellungsdatum bzw. nach dem Zurückholen.
+   Dauerhafte Memos nie automatisch. Archivierte dauerhafte Memos stehen in BEIDEN Archiv-Listen.
+   Lesebestätigung mit Kürzel: Liste der Mitarbeiter aus ⚙️ → 🧹 (A().people).
+   ============================================================ */
+const MEMO_DIR = 'Memos', MEMO_MONTHS = 2, MEMO_MAX = 30 * 1048576, MEMO_IMP_MAX = 200 * 1048576;
+const MEMO_MIME = { docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', doc: 'application/msword' };
+let memoQ = '', memoUp = null, memoImp = null, memoUndo = '', memoUndoT = 0, memoBusy = false;
+const memoCache = new Map();
+
+function memoNorm(x){
+  const reads = x.reads && typeof x.reads === 'object' && !Array.isArray(x.reads) ? x.reads : {};
+  return { ...x, id: String(x.id), file: String(x.file), title: String(x.title || x.name || 'Memo').trim().slice(0, 120) || 'Memo',
+    date: apoIso(x.date) ? x.date : x.createdAt ? isoDate(new Date(x.createdAt)) : today(), perm: !!x.perm, imp: !!x.imp,
+    arch: x.arch && typeof x.arch === 'object' ? x.arch : null, back: apoIso(x.back) ? x.back : '', reads,
+    prev: Array.isArray(x.prev) ? x.prev.filter(p => p && typeof p === 'object').slice(0, 30) : [], ext: String(x.ext || '').toLowerCase() === 'doc' ? 'doc' : 'docx',
+    name: String(x.name || x.file), size: +x.size || 0 };
+}
+function MM(){
+  const m = data.memos && typeof data.memos === 'object' && !Array.isArray(data.memos) ? data.memos : {};
+  return { items: (Array.isArray(m.items) ? m.items : []).filter(x => x && typeof x === 'object' && x.id && x.file).map(memoNorm), editAll: !!m.editAll };
+}
+function memoGet(id){ return MM().items.find(m => m.id === id); }
+function memoCanEdit(){ return role === 'chef' || MM().editAll; }
+function memoMut(fn){
+  return mutate(d => {
+    const m = d.memos && typeof d.memos === 'object' && !Array.isArray(d.memos) ? d.memos : (d.memos = {});
+    if (!Array.isArray(m.items)) m.items = [];
+    fn(m, d);
+  });
+}
+function memoRaw(m, id){ return m.items.find(x => x && x.id === id); }
+/* Datum + n Monate (31.12. + 2 Monate = 28./29.02.) */
+function memoAddMonths(iso, n){
+  const [y, mo, d] = iso.split('-').map(Number), t = new Date(y, mo - 1 + n, 1), last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+  return isoDate(new Date(t.getFullYear(), t.getMonth(), Math.min(d, last)));
+}
+function memoArchDay(m){ return memoAddMonths(m.back && m.back > m.date ? m.back : m.date, MEMO_MONTHS); }
+function memoArchived(m){ return !!m.arch || (!m.perm && memoArchDay(m) <= today()); }
+function memoArchText(m){ return m.arch ? (m.arch.imp ? 'als archiviert übernommen' : 'archiviert am ' + fmtDate(isoDate(new Date(m.arch.at || Date.now())))) + (m.arch.by && !m.arch.imp ? ' von ' + m.arch.by : '') : 'automatisch archiviert am ' + fmtDate(memoArchDay(m)); }
+function memoByDate(a, b){ return a.date < b.date ? 1 : a.date > b.date ? -1 : (b.createdAt || 0) - (a.createdAt || 0); }
+/* Geöffnet an diesem PC (für „Neu“ und die Zahl am Reiter) */
+function memoOpenedSet(){
+  let a = null; try { a = JSON.parse(lsGet('memoOpened') || 'null'); } catch(e){}
+  if (!Array.isArray(a)) { a = MM().items.map(m => m.id); lsSet('memoOpened', JSON.stringify(a)); }   // erster Start: Vorhandenes gilt als bekannt
+  return new Set(a);
+}
+function memoMarkOpened(id){
+  const s = memoOpenedSet(); if (s.has(id)) return; s.add(id);
+  const ids = new Set(MM().items.map(m => m.id)); lsSet('memoOpened', JSON.stringify([...s].filter(x => ids.has(x) || x === id)));
+}
+function memoNewCount(){ const s = memoOpenedSet(); return MM().items.filter(m => !memoArchived(m) && !s.has(m.id)).length; }
+
+/* ---------- Kürzel (Mitarbeiter aus ⚙️ → 🧹) ---------- */
+function memoPeople(){
+  const out = [], seen = new Set();
+  A().people.forEach(p => { if (!p || !p.name) return; const k = String(p.short || p.name).trim(); if (!k || seen.has(k.toLowerCase())) return; seen.add(k.toLowerCase()); out.push({ k, name: String(p.name) }); });
+  return out;
+}
+function memoReadKey(m, k){ k = String(k).toLowerCase(); return Object.keys(m.reads).find(x => x.toLowerCase() === k); }
+function memoReadInfo(m){
+  const ppl = memoPeople(), done = ppl.filter(p => memoReadKey(m, p.k)), miss = ppl.filter(p => !memoReadKey(m, p.k));
+  return { ppl, n: done.length, total: ppl.length, miss, all: Object.keys(m.reads).length };
+}
+function memoReadsHtml(m){
+  const r = memoReadInfo(m), undo = memoUndo && Date.now() - memoUndoT < 6000 ? memoUndo : '';
+  const btn = (k, title) => { const has = memoReadKey(m, k), u = has && undo === m.id + '|' + has;
+    return `<button class="kzb ${has ? 'on' : ''} ${u ? 'undo' : ''}" data-m="${esc(m.id)}" data-k="${esc(has || k)}" onclick="memoReadTap(this.dataset.m,this.dataset.k)"
+      title="${esc(title)}${has ? ' – gelesen am ' + fmtDT(m.reads[has].at) + ' (zum Zurücknehmen 2× klicken)' : ' – zum Bestätigen klicken'}">${u ? '↩ zurücknehmen?' : (has ? '✓ ' : '') + esc(k)}</button>`; };
+  const extra = Object.keys(m.reads).filter(k => !r.ppl.some(p => p.k.toLowerCase() === k.toLowerCase())).sort();
+  return `<div class="mreads"><div class="mrh">✓ Gelesen? Bitte auf Ihr <b>Kürzel</b> klicken:</div>
+    <div class="kzrow">${r.ppl.map(p => btn(p.k, p.name)).join('')}${extra.map(k => btn(k, k)).join('')}</div>
+    ${r.ppl.length ? '' : `<div class="row" style="margin-top:6px"><input id="memKz" maxlength="10" placeholder="Kürzel" style="width:120px" data-m="${esc(m.id)}" onkeydown="if(event.key==='Enter')memoReadTap(this.dataset.m,this.value)"><button class="btn green small" data-m="${esc(m.id)}" onclick="memoReadTap(this.dataset.m,document.getElementById('memKz').value)">✓ Gelesen</button></div>
+      <div class="sd">Tipp: Die Mitarbeiter mit Kürzel trägt das Chef-Büro unter ⚙️ → 🧹 ${esc(areasName())} ein – dann erscheinen hier Knöpfe.</div>`}
+    <div class="sd mrsum">${r.total ? `<b>${r.n} von ${r.total}</b> gelesen${r.miss.length ? ' · noch nicht: ' + r.miss.map(p => esc(p.k)).join(', ') : ' – alle ✓'}` : r.all ? r.all + ' Lesebestätigung' + (r.all === 1 ? '' : 'en') : 'Noch niemand hat bestätigt.'}</div></div>`;
+}
+function memoReadTap(id, k){
+  k = String(k || '').trim().slice(0, 10); if (!k) return flash('Bitte ein Kürzel eingeben');
+  const m = memoGet(id); if (!m) return flash('Dieses Memo gibt es nicht mehr');
+  const has = memoReadKey(m, k);
+  if (has) {
+    const key = id + '|' + has;
+    if (memoUndo !== key || Date.now() - memoUndoT > 6000) { memoUndo = key; memoUndoT = Date.now(); memoRefreshTop(id); setTimeout(() => { if (memoUndo === key) { memoUndo = ''; memoRefreshTop(id); } }, 6100); return; }
+    memoUndo = '';
+    return memoMut(mm => { const x = memoRaw(mm, id); if (x && x.reads) { const kk = Object.keys(x.reads).find(z => z.toLowerCase() === has.toLowerCase()); if (kk) delete x.reads[kk]; } })
+      .then(() => { memoRefreshTop(id); if (lastSaveOk) flash('↩ Lesebestätigung von ' + has + ' zurückgenommen'); });
+  }
+  memoUndo = '';
+  memoMut(mm => { const x = memoRaw(mm, id); if (!x) return; if (!x.reads || typeof x.reads !== 'object' || Array.isArray(x.reads)) x.reads = {};
+    if (!Object.keys(x.reads).some(z => z.toLowerCase() === k.toLowerCase())) x.reads[k] = { at: Date.now(), pc: myName(), pcid: PC }; })
+    .then(() => { memoRefreshTop(id); if (lastSaveOk) flash('✓ Gelesen bestätigt – ' + k); });
+}
+function memoRefreshTop(id){ const el = document.getElementById('memTop'); const m = memoGet(id); if (el && el.dataset.id === id && m) el.innerHTML = memoTopHtml(m); }
+function memoTopHtml(m){
+  const arch = memoArchived(m);
+  return `<div class="mvinfo"><span>📅 Erstellt: <b>${fmtDate(m.date)}</b></span>${m.perm ? '<span class="badge b-perm">📌 Dauerhaft</span>' : ''}${m.imp ? '<span class="badge b-hoch">❗ Wichtig</span>' : ''}
+    ${arch ? `<span class="badge b-later">🗄️ ${esc(memoArchText(m))}</span>` : m.perm ? '' : `<span class="sd">wird am ${fmtDate(memoArchDay(m))} automatisch archiviert</span>`}
+    <span class="sd">📄 ${esc(m.name)}</span></div>${memoReadsHtml(m)}`;
+}
+
+/* ---------- Word-Datei (.docx) lesen: ZIP entpacken (ohne Bibliothek) und als Seite darstellen ---------- */
+async function zipOpen(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let e = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 22 - 65535); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('Das ist keine gültige Word-Datei (.docx).');
+  const n = dv.getUint16(e + 10, true), files = {}, td = new TextDecoder();
+  let p = dv.getUint32(e + 16, true);
+  for (let k = 0; k < n && p + 46 <= u8.length; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+    files[td.decode(u8.subarray(p + 46, p + 46 + nl))] = { method: dv.getUint16(p + 10, true), csize: dv.getUint32(p + 20, true), lo: dv.getUint32(p + 42, true) };
+    p += 46 + nl + xl + cl;
+  }
+  const get = async name => {
+    const f = files[name]; if (!f || f.lo + 30 > u8.length || dv.getUint32(f.lo, true) !== 0x04034b50) return null;
+    const st = f.lo + 30 + dv.getUint16(f.lo + 26, true) + dv.getUint16(f.lo + 28, true), raw = u8.subarray(st, st + f.csize);
+    if (f.method === 0) return raw.slice();
+    if (f.method !== 8) return null;
+    return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  };
+  return { files, get, text: async name => { const b = await get(name); return b ? new TextDecoder().decode(b) : null; } };
+}
+function memoKind(u8){
+  if (u8.length > 4 && u8[0] === 0x50 && u8[1] === 0x4b) return 'docx';
+  if (u8.length > 8 && u8[0] === 0xd0 && u8[1] === 0xcf && u8[2] === 0x11 && u8[3] === 0xe0) return 'doc';
+  return '';
+}
+/* Ergebnis: { html, prev, title, created } – opt.prevOnly: nur Vorschau-Text (z. B. beim Hochladen), ohne Bilder */
+async function docxRead(buf, opt){
+  opt = opt || {};
+  const z = await zipOpen(buf), urls = [];
+  const P = s => { const d = new DOMParser().parseFromString(s, 'application/xml'); if (d.getElementsByTagName('parsererror').length) throw new Error('Die Word-Datei ist beschädigt.'); return d; };
+  const at = (el, n) => { if (!el || !el.attributes) return null; for (const a of el.attributes) if (a.localName === n) return a.value; return null; };
+  const kid = (el, n) => el ? [...el.children].find(c => c.localName === n) : null;
+  const kids = (el, n) => el ? [...el.children].filter(c => c.localName === n) : [];
+  const resolve = (base, t) => { if (t.startsWith('/')) return t.slice(1); const ps = base.split('/'); ps.pop(); t.split('/').forEach(x => { if (x === '..') ps.pop(); else if (x && x !== '.') ps.push(x); }); return ps.join('/'); };
+  const relsOf = async path => { const i = path.lastIndexOf('/'), t = await z.text(path.slice(0, i + 1) + '_rels/' + path.slice(i + 1) + '.rels'), m = {};
+    if (t) [...P(t).getElementsByTagName('*')].forEach(r => { if (r.localName === 'Relationship') m[at(r, 'Id')] = { t: at(r, 'Target') || '', ext: at(r, 'TargetMode') === 'External', type: at(r, 'Type') || '' }; });
+    return m; };
+  const root = await relsOf(''), mr = Object.values(root).find(r => /\/officeDocument$/.test(r.type)), main = mr ? resolve('', mr.t) : 'word/document.xml';
+  const xml = await z.text(main); if (!xml) throw new Error('In der Datei steht kein Word-Dokument.');
+  const doc = P(xml), body = [...doc.getElementsByTagName('*')].find(e => e.localName === 'body');
+  if (!body) throw new Error('In der Datei steht kein Word-Dokument.');
+  const rels = await relsOf(main);
+  // Titel und Erstellungsdatum aus den Dokument-Eigenschaften
+  let title = '', created = '';
+  try { const cr = Object.values(root).find(r => /\/core-properties$/.test(r.type)), ct = await z.text(cr ? resolve('', cr.t) : 'docProps/core.xml');
+    if (ct) [...P(ct).getElementsByTagName('*')].forEach(e => { if (e.localName === 'title' && !title) title = e.textContent.trim(); if (e.localName === 'created' && !created) created = e.textContent.trim().slice(0, 10); }); } catch(e){}
+  const hLevel = p => { const sid = at(kid(kid(p, 'pPr'), 'pStyle'), 'val') || ''; if (/^(title|titel)$/i.test(sid)) return 1;
+    const m = /^(?:heading|berschrift|überschrift|ueberschrift)\s*([1-6])$/i.exec(sid); return m ? +m[1] : 0; };
+  // Vorschau-Text: die ersten Absätze (auch aus Tabellen)
+  const prev = []; let plen = 0;
+  for (const p of body.getElementsByTagName('*')) {
+    if (p.localName !== 'p') continue;
+    let t = ''; for (const e of p.getElementsByTagName('*')) { if (e.localName === 't') t += e.textContent; else if (e.localName === 'tab') t += ' '; }
+    t = t.replace(/\s+/g, ' ').trim(); if (!t) continue;
+    prev.push({ h: hLevel(p), t: t.slice(0, 200) }); plen += t.length;
+    if (prev.length >= 24 || plen > 2200) break;
+  }
+  if (opt.prevOnly) return { prev, title, created };
+  // Aufzählungen
+  const num = {}, abs = {};
+  try { const nr = Object.values(rels).find(r => /\/numbering$/.test(r.type)), nt = nr ? await z.text(resolve(main, nr.t)) : null;
+    if (nt) { const nd = P(nt);
+      [...nd.documentElement.children].forEach(e => {
+        if (e.localName === 'abstractNum') { const l = {}; kids(e, 'lvl').forEach(v => l[at(v, 'ilvl')] = { fmt: at(kid(v, 'numFmt'), 'val') || 'bullet', txt: at(kid(v, 'lvlText'), 'val') || '', start: +at(kid(v, 'start'), 'val') || 1 }); abs[at(e, 'abstractNumId')] = l; }
+        if (e.localName === 'num') num[at(e, 'numId')] = at(kid(e, 'abstractNumId'), 'val'); }); } } catch(e){}
+  const cnt = {};
+  const roman = n => { let r = '', v = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']]; for (const [a, s] of v) while (n >= a) { r += s; n -= a; } return r; };
+  const fmtN = (f, n) => f === 'lowerLetter' ? String.fromCharCode(96 + ((n - 1) % 26) + 1) : f === 'upperLetter' ? String.fromCharCode(64 + ((n - 1) % 26) + 1) : f === 'lowerRoman' ? roman(n) : f === 'upperRoman' ? roman(n).toUpperCase() : String(n);
+  const listMark = (id, il) => {
+    const l = (abs[num[id]] || {})[il] || { fmt: 'bullet', txt: '', start: 1 };
+    const c = cnt[id] || (cnt[id] = []); c[il] = (c[il] || l.start - 1) + 1; c.length = il + 1;
+    if (l.fmt === 'bullet' || l.fmt === 'none') return l.fmt === 'none' ? '' : '•';
+    return (l.txt || '%' + (il + 1) + '.').replace(/%(\d)/g, (x, d) => { const lv = +d - 1, ll = (abs[num[id]] || {})[lv] || l; return fmtN(ll.fmt, c[lv] || ll.start || 1); });
+  };
+  const HL = { yellow: '#fff59d', green: '#b9f6ca', cyan: '#b2ebf2', magenta: '#f8bbd0', blue: '#bbdefb', red: '#ffcdd2', lightGray: '#e0e0e0', darkGray: '#bdbdbd', darkYellow: '#ffe082' };
+  const imgs = [];
+  const img = x => {
+    if (x.localName === 'AlternateContent') { const ch = kid(x, 'Choice') || x.children[0]; return ch ? [...ch.children].map(img).join('') : ''; }
+    let rid = null, cx = 0;
+    for (const e of x.getElementsByTagName('*')) { if (!rid && e.localName === 'blip') rid = at(e, 'embed'); if (!rid && e.localName === 'imagedata') rid = at(e, 'id'); if (!cx && e.localName === 'extent') cx = +at(e, 'cx') || 0; }
+    const r = rid && rels[rid]; if (!r || r.ext) return '';
+    imgs.push({ path: resolve(main, r.t), w: cx ? Math.round(cx / 9525) : 0 }); return '\u0001' + (imgs.length - 1) + '\u0002';
+  };
+  const run = r => {
+    const rp = kid(r, 'rPr'); let st = '', o = '', c = '';
+    if (rp) {
+      const on = n => { const e = kid(rp, n); return !!e && !['0', 'false', 'off', 'none'].includes(String(at(e, 'val') ?? 'true')); };
+      if (on('b')) { o += '<b>'; c = '</b>' + c; }
+      if (on('i')) { o += '<i>'; c = '</i>' + c; }
+      const u = kid(rp, 'u'); if (u && at(u, 'val') !== 'none') { o += '<u>'; c = '</u>' + c; }
+      if (on('strike') || on('dstrike')) { o += '<s>'; c = '</s>' + c; }
+      const va = at(kid(rp, 'vertAlign'), 'val'); if (va === 'superscript') { o += '<sup>'; c = '</sup>' + c; } else if (va === 'subscript') { o += '<sub>'; c = '</sub>' + c; }
+      const col = at(kid(rp, 'color'), 'val'); if (col && /^[0-9a-f]{6}$/i.test(col) && col !== '000000') st += 'color:#' + col + ';';
+      const sz = +at(kid(rp, 'sz'), 'val'); if (sz >= 8 && sz <= 144) st += 'font-size:' + (sz / 2) + 'pt;';
+      const hl = at(kid(rp, 'highlight'), 'val'); if (HL[hl]) st += 'background:' + HL[hl] + ';';
+      if (on('caps')) st += 'text-transform:uppercase;';
+      if (on('vanish')) return '';
+    }
+    let t = '';
+    for (const x of r.children) {
+      const n = x.localName;
+      if (n === 't') t += esc(x.textContent);
+      else if (n === 'tab') t += '<span class="dtab"></span>';
+      else if (n === 'br' || n === 'cr') t += at(x, 'type') === 'page' ? '<span class="dpage"></span>' : '<br>';
+      else if (n === 'noBreakHyphen') t += '‑';
+      else if (n === 'sym') { const ch = at(x, 'char'); if (ch && /^[0-9a-f]{4}$/i.test(ch)) { const cp = parseInt(ch, 16); t += cp >= 0xF000 ? '•' : esc(String.fromCharCode(cp)); } }
+      else if (n === 'drawing' || n === 'pict' || n === 'object' || n === 'AlternateContent') t += img(x);
+    }
+    return t ? (st ? `<span style="${st}">` : '') + o + t + c + (st ? '</span>' : '') : '';
+  };
+  const inl = el => { let h = '';
+    for (const c of el.children) { const n = c.localName;
+      if (n === 'r') h += run(c);
+      else if (n === 'hyperlink') { const r = rels[at(c, 'id')], href = r && r.ext && /^(https?:|mailto:)/i.test(r.t) ? r.t : '', inner = inl(c);
+        h += href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : inner; }
+      else if (['ins', 'smartTag', 'fldSimple', 'sdt', 'sdtContent', 'customXml', 'bdo', 'dir', 'moveTo'].includes(n)) h += inl(c);
+    }
+    return h; };
+  const para = p => {
+    const pPr = kid(p, 'pPr'), hl = hLevel(p); let style = '', pre = '';
+    const jc = at(kid(pPr, 'jc'), 'val'), J = { center: 'center', right: 'right', end: 'right', both: 'justify', distribute: 'justify' };
+    if (J[jc]) style += 'text-align:' + J[jc] + ';';
+    const ind = kid(pPr, 'ind'), left = +(at(ind, 'left') ?? at(ind, 'start') ?? 0) || 0;
+    const np = kid(pPr, 'numPr'), nid = at(kid(np, 'numId'), 'val'), il = Math.max(0, Math.min(8, +(at(kid(np, 'ilvl'), 'val') || 0) || 0));
+    if (np && nid && nid !== '0') { pre = listMark(nid, il); style += 'padding-left:' + Math.min(300, Math.max((il + 1) * 24, left / 15)) + 'px;'; }
+    else if (left > 0) style += 'padding-left:' + Math.min(300, Math.round(left / 15)) + 'px;';
+    const inner = inl(p);
+    if (!inner.replace(/<span class="dtab"><\/span>/g, '').trim() && !pre) return '<p class="dempty"></p>';
+    const tag = hl ? 'h' + Math.min(hl + 1, 6) : 'p';
+    return `<${tag}${style ? ` style="${style}"` : ''}${pre ? ' class="dli"' : ''}>${pre ? `<span class="dnum">${esc(pre)}</span>` : ''}${inner}</${tag}>`;
+  };
+  const block = el => { const n = el.localName;
+    if (n === 'p') return para(el);
+    if (n === 'tbl') return '<table class="dtbl">' + kids(el, 'tr').map(tr => '<tr>' + kids(tr, 'tc').map(tc => {
+      const pr = kid(tc, 'tcPr'), span = Math.min(30, +at(kid(pr, 'gridSpan'), 'val') || 1), vm = kid(pr, 'vMerge');
+      const sh = at(kid(pr, 'shd'), 'fill'), bg = sh && /^[0-9a-f]{6}$/i.test(sh) && sh.toUpperCase() !== 'FFFFFF' ? ` style="background:#${sh}"` : '';
+      if (vm && at(vm, 'val') !== 'restart') return `<td class="dvm"${span > 1 ? ` colspan="${span}"` : ''}></td>`;
+      return `<td${span > 1 ? ` colspan="${span}"` : ''}${bg}>${[...tc.children].map(block).join('')}</td>`; }).join('') + '</tr>').join('') + '</table>';
+    if (n === 'sdt') { const c = kid(el, 'sdtContent'); return c ? [...c.children].map(block).join('') : ''; }
+    if (n === 'customXml' || n === 'ins') return [...el.children].map(block).join('');
+    return ''; };
+  let html = [...body.children].map(block).join('');
+  const IM = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp' };
+  const srcs = await Promise.all(imgs.map(async im => { const ext = (im.path.split('.').pop() || '').toLowerCase(); if (!IM[ext]) return '';
+    try { const b = await z.get(im.path); if (!b) return ''; const u = URL.createObjectURL(new Blob([b], { type: IM[ext] })); urls.push(u); return u; } catch(e){ return ''; } }));
+  html = html.replace(/\u0001(\d+)\u0002/g, (x, i) => srcs[i] ? `<img src="${srcs[i]}" alt="" style="${imgs[i].w ? 'width:' + Math.min(imgs[i].w, 1200) + 'px;' : ''}">` : '');
+  return { html, prev, title, created, urls };
+}
+async function memoDir(){ if (demo || !dirHandle) throw new Error('Im Probemodus können keine Dateien gespeichert werden.'); return dirHandle.getDirectoryHandle(MEMO_DIR, { create: true }); }
+async function memoWrite(name, u8){ const dh = await memoDir(), w = await (await dh.getFileHandle(name, { create: true })).createWritable(); await w.write(u8); await w.close(); }
+async function memoBytes(m){ const dh = await memoDir(), f = await (await dh.getFileHandle(m.file)).getFile(); return new Uint8Array(await f.arrayBuffer()); }
+function memoSlug(t){
+  return String(t).replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/Ä/g, 'Ae').replace(/Ö/g, 'Oe').replace(/Ü/g, 'Ue').replace(/ß/g, 'ss')
+    .replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'Memo';
+}
+function memoFileName(date, title, id, ext){ return date + '_' + memoSlug(title) + '_' + id.slice(-6) + '.' + ext; }
+/* Dokument darstellen (wird zwischengespeichert, damit das zweite Öffnen sofort geht) */
+async function memoRender(m){
+  const key = m.file + '|' + m.size, c = memoCache.get(key); if (c) return c;
+  const u8 = await memoBytes(m);
+  if (memoKind(u8) !== 'docx') { const r = { doc: true }; return r; }
+  const r = await docxRead(u8.buffer.byteLength === u8.length ? u8.buffer : u8.slice().buffer);
+  const c2 = memoCache.get(key); if (c2) { (r.urls || []).forEach(u => URL.revokeObjectURL(u)); return c2; }   // doppelt geöffnet: nur einmal behalten
+  memoCache.set(key, r);
+  if (memoCache.size > 25) { const [k, v] = memoCache.entries().next().value; (v.urls || []).forEach(u => URL.revokeObjectURL(u)); memoCache.delete(k); }
+  return r;
+}
+
+/* ---------- Öffnen (ein Klick) ---------- */
+async function memoOpen(id){
+  const m = memoGet(id); if (!m) return flash('Dieses Memo gibt es nicht mehr');
+  memoMarkOpened(id); memoUndo = '';
+  dialog('🗒️ ' + m.title, `<div class="mview-top" id="memTop" data-id="${esc(m.id)}">${memoTopHtml(m)}</div>
+    <div class="docview"><div class="docpage" id="memDoc" data-id="${esc(m.id)}"><div class="empty">⏳ Das Memo wird geöffnet …</div></div></div>`,
+    [...(memoCanEdit() ? [['✏️ Bearbeiten', 'ghost', () => memoEdit(id)]] : []), ['📄 In Word öffnen', 'ghost', () => memoDownload(id)], ['Schließen', 'gold', closeDlg]], true);
+  document.getElementById('dlg').classList.add('memo');
+  if (view === 'memo') render();   // „Neu“ und Zahl am Reiter sofort weg
+  let html;
+  try {
+    const r = await memoRender(m);
+    html = r.doc ? `<div class="mdocmsg">📄 <b>Ältere Word-Datei (.doc)</b><br>Diese Dateiart kann das Programm nicht selbst anzeigen.<br>Klicken Sie unten auf <b>„📄 In Word öffnen“</b>.</div>`
+      : r.html.trim() ? r.html : '<div class="mdocmsg">Das Dokument ist leer.</div>';
+  } catch(e){
+    console.error(e);
+    html = `<div class="mdocmsg warn">Das Memo konnte nicht angezeigt werden.<br><small>${esc(e.message || e)}</small><br><br>${e && e.name === 'NotFoundError' ? 'Die Word-Datei fehlt im Ordner „Memos“ auf X:.' : 'Versuchen Sie <b>„📄 In Word öffnen“</b>.'}</div>`;
+  }
+  const el = document.getElementById('memDoc'); if (el && el.dataset.id === id) el.innerHTML = html;
+}
+async function memoDownload(id){
+  const m = memoGet(id); if (!m) return;
+  try {
+    const u8 = await memoBytes(m), k = memoKind(u8) || m.ext, a = document.createElement('a');
+    let nm = m.name && /\.(docx?|DOCX?)$/.test(m.name) ? m.name : memoSlug(m.title) + '.' + k;
+    a.href = URL.createObjectURL(new Blob([u8], { type: MEMO_MIME[k] || 'application/octet-stream' })); a.download = nm; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    flash('📄 Word-Datei kommt – oben rechts in Edge auf „Datei öffnen“ klicken');
+  } catch(e){ console.error(e); alertBox('Öffnen hat nicht geklappt', 'Die Word-Datei konnte nicht gelesen werden. Ist das Laufwerk X: erreichbar?<br><br><small>' + esc(e.message || e) + '</small>'); }
+}
+
+/* ---------- Reiter „🗒️ Memos“ ---------- */
+function memoThumb(m){
+  if (m.ext === 'doc' || !m.prev.length) return `<div class="mpg wicon"><span>W</span><small>${m.ext === 'doc' ? 'Word-Datei (.doc)' : 'Word-Datei'}</small></div>`;
+  return `<div class="mpg"><div class="mpi">${m.prev.slice(0, 22).map(x => `<div class="${x.h ? 'ph' : 'pp'}">${esc(String(x.t || '').slice(0, 200))}</div>`).join('')}</div></div>`;
+}
+function memoCard(m, ed, seen){
+  const r = memoReadInfo(m), nu = !seen.has(m.id);
+  return `<div class="mcard ${m.imp ? 'imp' : ''}" data-id="${esc(m.id)}" onclick="memoOpen(this.dataset.id)" title="Zum Öffnen klicken">
+    <div class="mthumb">${memoThumb(m)}${nu ? '<span class="mnew">Neu</span>' : ''}</div>
+    <div class="mtitle">${m.imp ? '❗ ' : ''}${esc(m.title)}</div>
+    <div class="mdate">Erstellt: ${fmtDate(m.date)}${m.perm ? '' : `<br><span>archiviert am ${fmtDate(memoArchDay(m))}</span>`}</div>
+    <div class="mrd ${r.total && r.n === r.total ? 'all' : ''}">${r.total ? `✓ ${r.n} / ${r.total} gelesen` : r.all ? `✓ ${r.all} gelesen` : '✓ noch niemand gelesen'}</div>
+    ${ed ? `<div class="mact" onclick="event.stopPropagation()"><button class="btn ghost small" data-id="${esc(m.id)}" onclick="memoEdit(this.dataset.id)" title="Überschrift, Datum, dauerhaft …">✏️</button><button class="btn ghost small" data-id="${esc(m.id)}" onclick="memoArchive(this.dataset.id)" title="Ins Archiv">🗄️</button><button class="btn danger small" data-id="${esc(m.id)}" onclick="memoDelete(this.dataset.id)" title="Löschen">🗑</button></div>` : ''}
+  </div>`;
+}
+function memoRow(m, ed){
+  const r = memoReadInfo(m);
+  return `<div class="mrow" data-id="${esc(m.id)}" onclick="memoOpen(this.dataset.id)" title="Zum Öffnen klicken"><span class="mri">📄</span>
+    <div class="mrb"><b>${m.perm ? '📌 ' : ''}${m.imp ? '❗ ' : ''}${esc(m.title)}</b><span class="sd">Erstellt: ${fmtDate(m.date)} · ${esc(memoArchText(m))}${r.total ? ` · ✓ ${r.n}/${r.total} gelesen` : r.all ? ` · ✓ ${r.all} gelesen` : ''}</span></div>
+    ${ed ? `<div class="mact" onclick="event.stopPropagation()"><button class="btn ghost small" data-id="${esc(m.id)}" onclick="memoUnarchive(this.dataset.id)">↩ Aus dem Archiv holen</button><button class="btn danger small" data-id="${esc(m.id)}" onclick="memoDelete(this.dataset.id)" title="Löschen">🗑</button></div>` : ''}</div>`;
+}
+function memoArchList(list, ed){
+  const q = memoQ.trim().toLowerCase(), l = q ? list.filter(m => (m.title + ' ' + fmtDate(m.date) + ' ' + m.name).toLowerCase().includes(q)) : list;
+  return l.length ? l.map(m => memoRow(m, ed)).join('') : `<div class="empty">${q ? 'Nichts gefunden.' : 'Keine archivierten Memos.'}</div>`;
+}
+function memoDrawArch(){ const el = document.getElementById('memArchList'); if (!el) return; const ed = memoCanEdit(); el.innerHTML = memoArchList(MM().items.filter(memoArchived).sort(memoByDate), ed); }
+function renderMemo(){
+  const all = MM().items, ed = memoCanEdit(), seen = memoOpenedSet();
+  const act = all.filter(m => !memoArchived(m)).sort(memoByDate), perm = act.filter(m => m.perm), cur = act.filter(m => !m.perm);
+  const arch = all.filter(memoArchived).sort(memoByDate), permArch = arch.filter(m => m.perm);
+  const grid = l => `<div class="mgrid">${l.map(m => memoCard(m, ed, seen)).join('')}</div>`;
+  app().innerHTML = `<div class="memo-page">
+    <div class="card mhead"><div class="mhrow"><h2>🗒️ Memos</h2>${ed ? '<button class="btn gold" id="memUpBtn" onclick="memoNew()">➕ Memo hochladen (Word-Datei)</button>' : ''}</div>
+      <p class="sd" style="margin:6px 0 0">Einmal auf ein Memo klicken = öffnen. Nach dem Lesen bitte mit Ihrem <b>Kürzel</b> bestätigen. Memos kommen ${MEMO_MONTHS} Monate nach dem Erstellungsdatum automatisch ins Archiv (ganz unten) – <b>dauerhafte Memos nie</b>.${ed ? '' : ' Hochladen und Archivieren macht das Chef-Büro.'}</p></div>
+    <div class="card mperm" id="memPerm"><h2>📌 Dauerhafte Memos (${perm.length})</h2><p class="sd" style="margin-top:-6px">Langfristig wichtig – werden nie automatisch archiviert.</p>
+      ${perm.length ? grid(perm) : '<div class="empty">Noch keine dauerhaften Memos.' + (ed ? ' Beim Hochladen oder über ✏️ „📌 Dauerhaftes Memo“ ankreuzen.' : '') + '</div>'}</div>
+    <div class="card" id="memCur"><h2>🗒️ Aktuelle Memos (${cur.length})</h2>
+      ${cur.length ? grid(cur) : '<div class="empty">Keine aktuellen Memos.</div>'}</div>
+    <details class="card mdrop" id="memArchP"><summary><h2>📌 Archivierte dauerhafte Memos (${permArch.length})</h2><span class="sd">zum Anzeigen klicken – stehen zusätzlich im Archiv darunter</span></summary>
+      ${permArch.length ? permArch.map(m => memoRow(m, ed)).join('') : '<div class="empty">Keine.</div>'}</details>
+    <details class="card mdrop" id="memArch"><summary><h2>🗄️ Archiv (${arch.length})</h2><span class="sd">alle archivierten Memos nach Überschrift und Erstellungsdatum – zum Anzeigen klicken</span></summary>
+      <input id="memQ" placeholder="🔎 Im Archiv suchen (Überschrift oder Datum) …" value="${esc(memoQ)}" oninput="memoQ=this.value;memoDrawArch()" style="margin-bottom:10px">
+      <div id="memArchList">${memoArchList(arch, ed)}</div></details>
+  </div>`;
+}
+
+/* ---------- Hochladen ---------- */
+function memoNew(){
+  if (!memoCanEdit()) return alertBox('Nur im Chef-Büro', 'Memos lädt das <b>Chef-Büro</b> hoch.');
+  if (demo) return alertBox('Probemodus', 'Im Probemodus können keine Dateien gespeichert werden.');
+  memoUp = null;
+  dialog('🗒️ Memo hochladen', `<p style="margin-top:0">Wählen Sie eine <b>Word-Datei</b> (.docx oder .doc). Sie wird im Ordner <b>„Memos“</b> neben der Datendatei auf X: gespeichert. Keine Patientennamen oder Gesundheitsdaten.</p>
+    <label>1. Word-Datei auswählen</label><input type="file" id="memFile" accept=".docx,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" onchange="memoPick(this.files[0])">
+    <div id="memUpBody"></div>`,
+    [['Abbrechen', 'ghost', () => { memoUp = null; closeDlg(); }], ['✓ Memo speichern', 'gold', memoSaveNew]], true);
+}
+async function memoPick(f){
+  const box = document.getElementById('memUpBody'); if (!box || !f) return;
+  memoUp = null;
+  if (f.size > MEMO_MAX) { box.innerHTML = `<div class="warn">Die Datei ist zu groß (${(f.size / 1048576).toFixed(1)} MB). Höchstens ${MEMO_MAX / 1048576} MB.</div>`; return; }
+  box.innerHTML = '<div class="empty">⏳ Wird gelesen …</div>';
+  try {
+    const u8 = new Uint8Array(await f.arrayBuffer()), kind = memoKind(u8);
+    if (!kind) throw new Error('Das ist keine Word-Datei. Bitte eine Datei mit der Endung .docx oder .doc wählen.');
+    const r = kind === 'docx' ? await docxRead(u8.buffer, { prevOnly: true }) : { prev: [], title: '' };
+    const base = String(f.name).replace(/\.(docx?)$/i, '').replace(/[_]+/g, ' ').trim();
+    memoUp = { u8, name: String(f.name).slice(0, 150), size: u8.length, ext: kind, prev: r.prev };
+    const m = memoNorm({ id: 'x', file: 'x', title: r.title || base, prev: r.prev, ext: kind });
+    box.innerHTML = `<div class="memup"><div class="mthumb">${memoThumb(m)}</div><div style="flex:1;min-width:0">
+      <label>2. Überschrift * (so steht das Memo in der Übersicht)</label><input id="memTitle" maxlength="120" value="${esc(base || r.title)}">
+      <div class="grid g2" style="margin-top:10px"><div><label>Erstellungsdatum</label><input id="memDate" type="date" value="${today()}" onchange="memoUpHint()" oninput="memoUpHint()"></div>
+        <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding-bottom:6px"><label class="chk"><input id="memUpPerm" type="checkbox" onchange="memoUpHint()"> 📌 Dauerhaftes Memo</label><label class="chk"><input id="memUpImp" type="checkbox"> ❗ Wichtig</label></div></div>
+      <div id="memUpHint" class="sd" style="margin-top:6px"></div>
+      ${kind === 'doc' ? '<div class="sd" style="margin-top:6px">Hinweis: Ältere Word-Dateien (.doc) zeigt das Programm nicht selbst an – sie öffnen sich mit „📄 In Word öffnen“. Besser: in Word als .docx speichern.</div>' : ''}</div></div>`;
+    memoUpHint();
+    setTimeout(() => document.getElementById('memTitle')?.select(), 50);
+  } catch(e){ console.error(e); box.innerHTML = `<div class="warn">${esc(e.message || e)}</div>`; }
+}
+function memoUpHint(){
+  const el = document.getElementById('memUpHint'), d = document.getElementById('memDate')?.value, p = document.getElementById('memUpPerm')?.checked; if (!el) return;
+  if (p) { el.innerHTML = '📌 Dauerhaft: wird <b>nie</b> automatisch archiviert.'; return; }
+  if (!apoIso(d)) { el.textContent = ''; return; }
+  const a = memoAddMonths(d, MEMO_MONTHS);
+  el.innerHTML = a <= today() ? `<b style="color:var(--red)">Achtung: Mit diesem Datum ist das Memo älter als ${MEMO_MONTHS} Monate und kommt sofort ins Archiv.</b>` : `Kommt am <b>${fmtDate(a)}</b> automatisch ins Archiv.`;
+}
+async function memoSaveNew(){
+  if (memoBusy) return;
+  const u = memoUp; if (!u) return flash('Bitte zuerst eine Word-Datei auswählen');
+  const t = document.getElementById('memTitle'), title = (t?.value || '').trim().slice(0, 120); if (!title) { t?.focus(); return flash('Bitte eine Überschrift eingeben'); }
+  const dv = document.getElementById('memDate')?.value, date = apoIso(dv) ? dv : today(), perm = !!document.getElementById('memUpPerm')?.checked, imp = !!document.getElementById('memUpImp')?.checked;
+  const id = 'm' + uid(), file = memoFileName(date, title, id, u.ext);
+  memoBusy = true; flash('⏳ Memo wird gespeichert …');
+  try { await memoWrite(file, u.u8); }
+  catch(e){ memoBusy = false; console.error(e); return alertBox('Speichern hat nicht geklappt', 'Die Word-Datei konnte nicht im Ordner „Memos“ gespeichert werden. Ist das Laufwerk X: erreichbar?<br><br><small>' + esc(e.message || e) + '</small>'); }
+  memoUp = null; closeDlg();
+  const now = Date.now();
+  await memoMut(m => { m.items.push({ id, title, file, name: u.name, size: u.size, ext: u.ext, date, perm, imp, arch: null, reads: {}, prev: u.prev,
+    createdAt: now, createdBy: myName(), createdByRole: role, updatedAt: now, updatedByPc: PC }); });
+  memoBusy = false;
+  if (!lastSaveOk) { try { await (await memoDir()).removeEntry(file); } catch(e){} return; }   // Angaben nicht gespeichert → Datei nicht verwaist liegen lassen
+  if (lastSaveOk) { memoMarkOpened(id); if (view !== 'memo') setView('memo'); else render(); flash('✓ Memo „' + title + '“ hochgeladen'); }
+}
+
+/* ---------- Bearbeiten, archivieren, zurückholen, löschen ---------- */
+function memoEdit(id){
+  const m = memoGet(id); if (!m) return;
+  if (!memoCanEdit()) return alertBox('Nur im Chef-Büro', 'Memos verwaltet das <b>Chef-Büro</b>.');
+  const arch = memoArchived(m);
+  dialog('✏️ Memo bearbeiten', `<label>Überschrift *</label><input id="memETitle" maxlength="120" value="${esc(m.title)}">
+    <div class="grid g2" style="margin-top:10px"><div><label>Erstellungsdatum</label><input id="memEDate" type="date" value="${esc(m.date)}"></div>
+      <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding-bottom:6px"><label class="chk"><input id="memEPerm" type="checkbox" ${m.perm ? 'checked' : ''}> 📌 Dauerhaftes Memo (nie automatisch archivieren)</label>
+        <label class="chk"><input id="memEImp" type="checkbox" ${m.imp ? 'checked' : ''}> ❗ Wichtig</label></div></div>
+    <p class="sd">Datei: ${esc(m.name)} · Status: ${arch ? '🗄️ ' + esc(memoArchText(m)) : m.perm ? '📌 dauerhaft' : 'aktuell – kommt am ' + fmtDate(memoArchDay(m)) + ' ins Archiv'}</p>`,
+    [['🗑 Löschen', 'danger', () => memoDelete(id)], arch ? ['↩ Aus dem Archiv holen', 'ghost', () => { closeDlg(); memoUnarchive(id); }] : ['🗄️ Archivieren', 'ghost', () => { closeDlg(); memoArchive(id); }],
+     ['Abbrechen', 'ghost', closeDlg], ['Speichern', 'gold', () => {
+      const title = document.getElementById('memETitle').value.trim().slice(0, 120); if (!title) return flash('Bitte eine Überschrift eingeben');
+      const dv = document.getElementById('memEDate').value, date = apoIso(dv) ? dv : m.date, perm = document.getElementById('memEPerm').checked, imp = document.getElementById('memEImp').checked;
+      closeDlg(); const now = Date.now();
+      memoMut(mm => { const x = memoRaw(mm, id); if (x) Object.assign(x, { title, date, perm, imp, updatedAt: now, updatedByPc: PC, lastEditBy: myName() }); })
+        .then(() => { if (lastSaveOk) flash('✓ Gespeichert: ' + title); });
+    }]], true);
+}
+function memoArchive(id){
+  const m = memoGet(id); if (!m || !memoCanEdit()) return;
+  const now = Date.now();
+  memoMut(mm => { const x = memoRaw(mm, id); if (x) Object.assign(x, { arch: { at: now, by: myName() }, updatedAt: now, updatedByPc: PC, lastEditBy: myName() }); })
+    .then(() => { if (lastSaveOk) flash('🗄️ „' + m.title + '“ ist jetzt im Archiv' + (m.perm ? ' (auch unter „📌 Archivierte dauerhafte Memos“)' : '')); });
+}
+function memoUnarchive(id){
+  const m = memoGet(id); if (!m || !memoCanEdit()) return;
+  const now = Date.now(), t = today();
+  memoMut(mm => { const x = memoRaw(mm, id); if (x) Object.assign(x, { arch: null, back: t, updatedAt: now, updatedByPc: PC, lastEditBy: myName() }); })
+    .then(() => { if (lastSaveOk) flash('↩ „' + m.title + '“ ist wieder aktuell' + (m.perm ? '' : ' – bis ' + fmtDate(memoAddMonths(t, MEMO_MONTHS)))); });
+}
+function memoDelete(id){
+  const m = memoGet(id); if (!m || !memoCanEdit()) return;
+  dialog('Memo löschen?', `<p style="margin-top:0">„<b>${esc(m.title)}</b>“ (${fmtDate(m.date)}) <b>endgültig löschen</b> – auch die Word-Datei im Ordner „Memos“?</p><p class="sd">Tipp: Statt zu löschen können Sie es auch ins Archiv legen. Dort bleibt es auffindbar.</p>`,
+    [['Abbrechen', 'ghost', closeDlg], ...(memoArchived(m) ? [] : [['🗄️ Lieber archivieren', 'ghost', () => { closeDlg(); memoArchive(id); }]]), ['Ja, löschen', 'danger', async () => {
+      closeDlg();
+      await memoMut(mm => { mm.items = mm.items.filter(x => !(x && x.id === id)); });
+      if (!lastSaveOk) return;
+      try { await (await memoDir()).removeEntry(m.file); } catch(e){ if (!e || e.name !== 'NotFoundError') console.warn('Memo-Datei nicht gelöscht', e); }
+      const ck = m.file + '|' + m.size, cv = memoCache.get(ck); if (cv) (cv.urls || []).forEach(u => URL.revokeObjectURL(u)); memoCache.delete(ck); flash('🗑 Memo gelöscht');
+    }]]);
+}
+
+/* ---------- Einstellungen → 🗒️ Memos: wer darf verwalten, alte Memos auf einmal übernehmen (als archiviert) ---------- */
+function memoSetEditAll(on){ if (role !== 'chef') return; memoMut(m => { m.editAll = !!on; }).then(() => { if (lastSaveOk) flash('✓ Gespeichert'); }); }
+function secMemo(){
+  const mm = MM(), chef = role === 'chef', ed = memoCanEdit(), n = mm.items.length, na = mm.items.filter(memoArchived).length;
+  return `<div class="card"><h2>🗒️ Memos ${ALL}</h2>
+    <p class="sd" style="margin-top:0">${n} Memos gespeichert, davon ${na} im Archiv. Die Word-Dateien liegen im Ordner <b>„${MEMO_DIR}“</b> neben der Datendatei (Laufwerk X:).</p>
+    ${srow('Wer darf Memos verwalten? ' + ALL, 'Hochladen, bearbeiten, archivieren, aus dem Archiv holen und löschen. Öffnen und „Gelesen“ bestätigen darf jeder Arbeitsplatz.',
+      chef ? `<select id="memEditAll" data-pref="1" onchange="memoSetEditAll(this.value==='1')"><option value="0" ${mm.editAll ? '' : 'selected'}>Nur das Chef-Büro</option><option value="1" ${mm.editAll ? 'selected' : ''}>Alle Arbeitsplätze</option></select>` : `<b>${mm.editAll ? 'Alle Arbeitsplätze' : 'Nur das Chef-Büro'}</b>`)}
+    ${srow('Automatisch archivieren', `Memos kommen <b>${MEMO_MONTHS} Monate nach dem Erstellungsdatum</b> ins Archiv (Holt man eines zurück, zählen die ${MEMO_MONTHS} Monate ab diesem Tag neu). <b>📌 Dauerhafte Memos</b> nie.`, '')}
+    ${srow('Kürzel für „Gelesen“', `Die Knöpfe zum Bestätigen kommen aus der Mitarbeiter-Liste unter <b>⚙️ → 🧹 ${esc(areasName())}</b> (Name + Kürzel).`, `<button class="btn ghost" onclick="goSec('areas')">🧹 Mitarbeiter-Liste</button>`)}
+    ${srow('Benachrichtigungen', 'Neue Memos und Lesebestätigungen – Ton, Lautstärke, Fenster, Windows-Meldung …', `<button class="btn ghost" onclick="goSec('nc_memo')">🗒️ Benachrichtigungen einstellen</button>`)}</div>
+  <div class="card"><h2>📥 Alte Memos übernehmen (als archiviert)</h2>
+    <p class="sd" style="margin-top:0">Viele Memos auf einmal übernehmen – sie landen direkt im <b>🗄️ Archiv</b> (und lassen sich dort mit einem Klick öffnen oder zurückholen). Möglich sind:</p>
+    <ul class="infolist" style="margin-top:0"><li>eine <b>Memo-Datei</b> (endet auf <b>.json</b>), die Claude für Sie aus Ihren Word-Dateien erstellt hat – mit Überschrift und Datum,</li>
+      <li>oder <b>mehrere Word-Dateien</b> auf einmal (im Auswahlfenster mit <b>Strg</b> mehrere anklicken oder <b>Strg + A</b> für alle).</li></ul>
+    ${ed ? `<input type="file" id="memImpFile" multiple accept=".json,.docx,.doc,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" onchange="memoImpRead(this.files)">`
+      : '<p class="sd"><b>Nur das Chef-Büro</b> kann Memos übernehmen.</p>'}</div>`;
+}
+function memoB64(s){ s = String(s || '').replace(/^data:[^,]*,/, '').replace(/\s+/g, ''); const bin = atob(s), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; }
+async function memoImpRead(fl){
+  const files = [...(fl || [])]; const inp0 = document.getElementById('memImpFile'); if (inp0) inp0.value = ''; if (!files.length) return;
+  if (!memoCanEdit()) return;
+  if (demo) return alertBox('Probemodus', 'Im Probemodus können keine Dateien gespeichert werden.');
+  const tot = files.reduce((s, f) => s + f.size, 0);
+  if (tot > MEMO_IMP_MAX) return alertBox('Zu groß', `Zusammen ${(tot / 1048576).toFixed(0)} MB – höchstens ${MEMO_IMP_MAX / 1048576} MB auf einmal. Bitte in mehreren Teilen übernehmen.`);
+  flash('⏳ Dateien werden gelesen …');
+  const rows = [], bad = [];
+  // date = Datum aus der Memo-Datei; sonst das Erstellungsdatum aus Word, sonst fall (z. B. Änderungsdatum der Datei)
+  const addRow = async (u8, name, title, date, perm, imp, fall, label) => {
+    label = String(label || name);
+    const kind = memoKind(u8); if (!kind) { bad.push(label + ' (keine Word-Datei)'); return; }
+    let r = { prev: [], title: '', created: '' };
+    if (kind === 'docx') { try { r = await docxRead(u8.buffer.byteLength === u8.length ? u8.buffer : u8.slice().buffer, { prevOnly: true }); } catch(e){ bad.push(label + ' (beschädigt)'); return; } }
+    const base = String(name).replace(/\.(docx?)$/i, '').replace(/_+/g, ' ').trim();
+    const d = apoIso(date) ? date : apoIso(r.created) && r.created > '1990' ? r.created : apoIso(fall) ? fall : '';
+    rows.push({ u8, name: String(name).slice(0, 150), ext: kind, prev: r.prev, title: String(title || r.title || base || 'Memo').trim().slice(0, 120), date: d, perm: !!perm, imp: !!imp, sel: true });
+  };
+  for (const f of files) {
+    try {
+      if (/\.json$/i.test(f.name) || f.type === 'application/json') {
+        let j; try { j = JSON.parse(await f.text()); } catch(e){ bad.push(f.name + ' (keine gültige Memo-Datei)'); continue; }
+        const list = Array.isArray(j) ? j : Array.isArray(j.memos) ? j.memos : null;
+        if (!list) { bad.push(f.name + ' (keine Memo-Datei – es fehlt „memos“)'); continue; }
+        for (const x of list) {
+          if (!x || typeof x !== 'object') continue;
+          const nm = String(x.file || x.name || x.datei || ((x.title || x.titel || 'Memo') + '.docx')), lb = String(x.title || x.titel || nm);
+          let u8; try { u8 = memoB64(x.data || x.daten || ''); } catch(e){ bad.push(lb + ' (Inhalt nicht lesbar)'); continue; }
+          if (!u8.length) { bad.push(lb + ' (leer)'); continue; }
+          let dt = String(x.date || x.datum || '').trim(); if (!apoIso(dt)) { const p = /\d{1,2}\.\d{1,2}\.\d{2,4}|^\d{6}(\d\d)?$/.test(dt) ? apoParseDates(dt, true).ok : []; dt = p.length ? p[0] : ''; }   // ohne Jahreszahl: lieber Datum aus Word
+          await addRow(u8, nm, x.title || x.titel || x.ueberschrift || x['überschrift'], dt, x.perm || x.dauerhaft, x.imp || x.wichtig, '', lb);
+        }
+      } else await addRow(new Uint8Array(await f.arrayBuffer()), f.name, '', '', false, false, f.lastModified ? isoDate(new Date(f.lastModified)) : '');
+    } catch(e){ console.error(e); bad.push(f.name + ' (' + (e.message || e) + ')'); }
+  }
+  const have = MM().items;
+  rows.forEach(r => { if (!r.date) r.date = today(); r.dup = have.some(m => m.title.toLowerCase() === r.title.toLowerCase() && m.date === r.date); if (r.dup) r.sel = false; });
+  rows.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : a.title.localeCompare(b.title, 'de'));
+  memoImp = { rows, bad };
+  const inp = document.getElementById('memImpFile'); if (inp) inp.value = '';
+  memoImpDraw();
+}
+function memoImpDraw(){
+  const s = memoImp; if (!s) return;
+  const n = s.rows.filter(r => r.sel).length;
+  dialog('📥 Alte Memos übernehmen', `<p style="margin-top:0"><b>${s.rows.length}</b> Memo${s.rows.length === 1 ? '' : 's'} gefunden. Überschrift und Erstellungsdatum können Sie hier noch ändern. Alle kommen als <b>archiviert</b> ins 🗄️ Archiv.</p>
+    ${s.bad.length ? `<div class="warn">Nicht übernommen: ${s.bad.slice(0, 8).map(esc).join(' · ')}${s.bad.length > 8 ? ' … und ' + (s.bad.length - 8) + ' weitere' : ''}</div>` : ''}
+    ${s.rows.length ? `<div class="row" style="margin-bottom:6px"><button class="btn ghost small" onclick="memoImp.rows.forEach(r=>r.sel=!r.dup);memoImpDraw()">Alle neuen auswählen</button><button class="btn ghost small" onclick="memoImp.rows.forEach(r=>r.sel=false);memoImpDraw()">Keine</button><span class="sd" id="memImpN">${n} ausgewählt</span></div>
+    <div class="memimp">${s.rows.map((r, i) => `<div class="mir ${r.dup ? 'dup' : ''}"><input type="checkbox" ${r.sel ? 'checked' : ''} onchange="memoImp.rows[${i}].sel=this.checked;memoImpN()">
+      <input class="mit" maxlength="120" value="${esc(r.title)}" oninput="memoImp.rows[${i}].title=this.value">
+      <input class="mid" type="date" value="${esc(r.date)}" onchange="memoImp.rows[${i}].date=this.value">
+      <label class="chk" title="Dauerhaftes Memo"><input type="checkbox" ${r.perm ? 'checked' : ''} onchange="memoImp.rows[${i}].perm=this.checked"> 📌</label>
+      <span class="sd">${r.ext === 'doc' ? '.doc' : '.docx'}${r.dup ? ' · schon vorhanden' : ''}</span></div>`).join('')}</div>
+    <p class="sd">📌 = dauerhaftes Memo (steht dann zusätzlich unter „📌 Archivierte dauerhafte Memos“).</p><div id="memImpMsg"></div>` : ''}`,
+    [['Abbrechen', 'ghost', () => { memoImp = null; closeDlg(); }], ...(s.rows.length ? [['✓ Als archivierte Memos übernehmen', 'gold', memoImpSave]] : [])], true);
+}
+function memoImpN(){ const el = document.getElementById('memImpN'); if (el && memoImp) el.textContent = memoImp.rows.filter(r => r.sel).length + ' ausgewählt'; }
+async function memoImpSave(){
+  const s = memoImp; if (!s || memoBusy) return;
+  const sel = s.rows.filter(r => r.sel);
+  if (!sel.length) return flash('Bitte mindestens ein Memo auswählen');
+  if (sel.some(r => !r.title.trim())) return flash('Jedes Memo braucht eine Überschrift');
+  const msg = document.getElementById('memImpMsg'), now = Date.now(), items = [];
+  memoBusy = true; document.querySelectorAll('#dlgF button').forEach(b => b.disabled = true);
+  try {
+    for (let i = 0; i < sel.length; i++) {
+      const r = sel[i], id = 'm' + uid() + i, date = apoIso(r.date) ? r.date : today(), title = r.title.trim().slice(0, 120), file = memoFileName(date, title, id, r.ext);
+      if (msg) msg.innerHTML = `<div class="empty">⏳ Speichere ${i + 1} von ${sel.length} …</div>`;
+      await memoWrite(file, r.u8);
+      items.push({ id, title, file, name: r.name, size: r.u8.length, ext: r.ext, date, perm: r.perm, imp: r.imp, arch: { at: now, by: myName(), imp: true }, reads: {}, prev: r.prev,
+        createdAt: now, createdBy: myName(), createdByRole: role, updatedAt: now, updatedByPc: PC });
+    }
+  } catch(e){
+    console.error(e); memoBusy = false; document.querySelectorAll('#dlgF button').forEach(b => b.disabled = false);
+    if (!items.length) return alertBox('Übernehmen hat nicht geklappt', 'Die Word-Dateien konnten nicht im Ordner „Memos“ gespeichert werden. Ist das Laufwerk X: erreichbar?<br><br><small>' + esc(e.message || e) + '</small>');
+  }
+  await memoMut(m => { m.items.push(...items); });
+  memoBusy = false; memoImp = null;
+  if (!lastSaveOk) { try { const dh = await memoDir(); for (const x of items) await dh.removeEntry(x.file).catch(() => {}); } catch(e){} return; }
+  if (lastSaveOk) alertBox('✓ ' + items.length + ' Memo' + (items.length === 1 ? '' : 's') + ' übernommen', `Sie stehen im Reiter <b>🗒️ Memos</b> ganz unten im <b>🗄️ Archiv</b>${items.some(x => x.perm) ? ' (die dauerhaften zusätzlich unter „📌 Archivierte dauerhafte Memos“)' : ''}.${items.length < sel.length ? `<br><b style="color:var(--red)">${sel.length - items.length} konnten nicht gespeichert werden.</b>` : ''}`);
+}
+
+/* ---------- Meldungen (Bereich 🗒️ in NCATS) ---------- */
+function memoSnap(d){
+  const m = d && d.memos && typeof d.memos === 'object' ? d.memos : {}, s = { it: {}, rd: {} };
+  (Array.isArray(m.items) ? m.items : []).forEach(x => { if (!x || !x.id || !x.file) return; const n = memoNorm(x); s.it[n.id] = { u: x.updatedAt || 0, a: memoArchived(n) ? 1 : 0, b: n.back };
+    Object.keys(n.reads).forEach(k => s.rd[n.id + '|' + k] = 1); });
+  lsSet('memoSnap', JSON.stringify(s));
+}
+function memoDetect(d){
+  let s = null; try { s = JSON.parse(lsGet('memoSnap') || 'null'); } catch(e){}
+  if (!s || !s.it || !s.rd) { memoSnap(d); return []; }
+  const out = [], m = d.memos && typeof d.memos === 'object' ? d.memos : {}, list = (Array.isArray(m.items) ? m.items : []).filter(x => x && x.id && x.file).map(memoNorm);
+  const nu = list.filter(x => !s.it[x.id] && x.updatedByPc && x.updatedByPc !== PC && !memoArchived(x));
+  const back = list.filter(x => s.it[x.id] && s.it[x.id].a && !memoArchived(x) && x.back && x.back !== s.it[x.id].b && x.updatedByPc && x.updatedByPc !== PC);   // wirklich „aus dem Archiv geholt“
+  if (nu.length > 3) out.push(['🗒️ ' + nu.length + ' neue Memos', nu.slice(0, 5).map(x => '• ' + x.title).join('\n') + (nu.length > 5 ? '\n…' : ''), { view: 'memo' }, { cat: 'memo', imp: nu.some(x => x.imp) }, 'memoNew']);
+  else nu.forEach(x => out.push([(x.imp ? '❗ ' : '') + '🗒️ Neues Memo: ' + x.title, 'Erstellt: ' + fmtDate(x.date) + (x.createdBy ? '\nvon ' + x.createdBy : '') + '\nBitte lesen und mit Kürzel bestätigen.', { view: 'memo', memo: x.id }, { cat: 'memo', imp: x.imp }, 'memoNew']));
+  back.forEach(x => out.push(['🗒️ Memo wieder aktuell: ' + x.title, 'Aus dem Archiv geholt' + (x.lastEditBy ? ' von ' + x.lastEditBy : '') + '\nErstellt: ' + fmtDate(x.date), { view: 'memo', memo: x.id }, { cat: 'memo', imp: x.imp }, 'memoNew']));
+  list.forEach(x => {
+    const ks = Object.keys(x.reads).filter(k => !s.rd[x.id + '|' + k] && x.reads[k] && x.reads[k].pcid && x.reads[k].pcid !== PC);
+    if (ks.length) out.push(['✓ Memo gelesen: ' + x.title, 'Bestätigt von ' + ks.join(', ') + (memoReadInfo(x).total ? '\n' + memoReadInfo(x).n + ' von ' + memoReadInfo(x).total + ' haben gelesen' : ''), { view: 'memo' }, { cat: 'memo', imp: false }, 'memoRead']);   // Lesebestätigungen nie als „Wichtiges“ (kein Alarm)
+  });
+  memoSnap(d);
+  return out;
+}
+
+/* Einmalig ab Version 7.9 */
+function welcome79(){
+  dialog('Neu in Version 7.9', `<ul class="infolist">
+    <li>Links im Reiter <b>„Kalender &amp; Aufgaben“</b> stehen jetzt die <b>📋 Anstehenden Aufgaben</b> ganz oben (dunkelroter Rahmen), darunter „Aufgabe erstellen“. Mit dem Knopf <b>„✓ Erledigt“</b> sehen Sie, was in den letzten 7 Tagen erledigt wurde.</li>
+    <li><b>💊 Apothekenaufgaben</b> können zusätzlich bei den Aufgaben stehen (Kästchen „📝 Auch bei den Aufgaben anzeigen“) – die Meldung kommt trotzdem nur einmal.</li>
+    <li>Neuer Reiter <b>🗒️ Memos</b>: Word-Dateien als kleine Vorschaubilder, öffnen mit einem Klick, „Gelesen“ mit Kürzel bestätigen, 📌 dauerhafte Memos und ein Archiv.</li>
+    <li>Datum schneller eintippen: <b>020327</b> wird zu <b>02.03.2027</b>.</li></ul>`,
+    [['🗒️ Zu den Memos', 'gold', () => { closeDlg(); setView('memo'); }], ['Schließen', 'ghost', closeDlg]]);
+}
+
 /* Einmalig ab Version 7.8 */
 function welcome78(){
   dialog('Neu in Version 7.8', `<ul class="infolist">
-    <li>Die <b>Aufgaben</b> haben keinen eigenen Reiter mehr: Sie stehen jetzt <b>links neben dem Kalender</b> im Reiter <b>„Kalender &amp; Aufgaben“</b> – oben <b>„➕ Aufgabe erstellen“</b>, darunter <b>„Anstehende Aufgaben“</b>.</li>
+    <li>Die <b>Aufgaben</b> haben keinen eigenen Reiter mehr: Sie stehen jetzt <b>links neben dem Kalender</b> im Reiter <b>„Kalender &amp; Aufgaben“</b> – oben <b>„📋 Anstehende Aufgaben“</b>, darunter <b>„➕ Aufgabe erstellen“</b>.</li>
     <li>Aufgaben, die mehr als einen Monat in der Zukunft liegen, stehen ganz unten unter <b>„📅 Später fällig“</b> (zum Aufklappen).</li>
     <li>Neu: eine <b>zweite Erinnerung</b>, z.&nbsp;B. „1 Tag vorher“ und zusätzlich „genau zum Zeitpunkt“.</li>
     <li>Neu: <b>📥 Aus Datei …</b> – viele Termine auf einmal als Aufgaben übernehmen, z.&nbsp;B. die Abholtage der blauen Tonne.</li></ul>`,
@@ -4213,7 +4958,7 @@ function welcome77(){
 let dlgActions = [];
 function dialog(title, body, buttons, wide){
   const dl = document.getElementById('dlg');
-  dl.classList.toggle('wide', !!wide);
+  dl.classList.toggle('wide', !!wide); dl.classList.remove('memo');
   document.getElementById('dlgH').textContent = title;
   document.getElementById('dlgB').innerHTML = body;
   dlgActions = buttons.map(b => b[2]);

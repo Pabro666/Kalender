@@ -7,10 +7,11 @@ CHROME = os.environ.get('CHROME') or None
 # Simulierter Ordner X: – mit Auflisten und "Datei existiert nicht" (für Sicherungen)
 FAKE = """
 (()=>{ async function names(prefix){ return await (await fetch('/fs/?list=' + encodeURIComponent(prefix))).json(); }
- function fh(path){ return { kind:'file', async getFile(){ const r=await fetch('/fs/'+path); const t=await r.text(); return {lastModified:+r.headers.get('X-Mod'), text:async()=>t}; },
-  async createWritable(){ let buf=''; return { async write(x){buf+=x}, async close(){ await fetch('/fs/'+path,{method:'PUT',body:buf}); } }; } }; }
+ function fh(path){ return { kind:'file', async getFile(){ const r=await fetch('/fs/'+path); const b=await r.blob(); return {lastModified:+r.headers.get('X-Mod'), size:b.size, text:()=>b.text(), arrayBuffer:()=>b.arrayBuffer()}; },
+  async createWritable(){ const parts=[]; return { async write(x){parts.push(x)}, async close(){ await fetch('/fs/'+path,{method:'PUT',body:new Blob(parts)}); } }; } }; }
  function dh(prefix, name){ return { kind:'directory', name, async getFileHandle(n, o){ if (!(o && o.create) && !(await names(prefix+n)).includes('')) { const e=new Error('nicht gefunden'); e.name='NotFoundError'; throw e; } return fh(prefix+n); },
    async getDirectoryHandle(n){ return dh(prefix+n+'__', n); },
+   async removeEntry(n){ if (!(await names(prefix+n)).includes('')) { const e=new Error('nicht gefunden'); e.name='NotFoundError'; throw e; } await fetch('/fs/'+prefix+n,{method:'DELETE'}); },
    async *entries(){ for (const k of await names(prefix)) if (k && !k.includes('__')) yield [k, fh(prefix+k)]; } }; }
  window.__fake = dh('', 'Kalender Büro Wawi'); })();
 """
@@ -66,8 +67,8 @@ async def main():
 
         # Voreinstellungen je Rolle
         defs = lambda pg: pg.evaluate("NTYPES.map(t=>t[0]+':'+pref('n_'+t[0])).join(' ')")
-        check(await defs(chef) == 'remEv:an remTask:aus newTask:an doneTask:an chgTask:an ev:an areas:aus areasDl:aus remApo:an apoChg:an apoDone:an', f"Chef-Voreinstellung: {await defs(chef)}")
-        check(await defs(wawi) == 'remEv:an remTask:an newTask:an doneTask:aus chgTask:an ev:an areas:an areasDl:an remApo:an apoChg:an apoDone:aus', f"WaWi-Voreinstellung: {await defs(wawi)}")
+        check(await defs(chef) == 'remEv:an remTask:aus newTask:an doneTask:an chgTask:an ev:an areas:aus areasDl:aus remApo:an apoChg:an apoDone:an memoNew:an memoRead:an', f"Chef-Voreinstellung: {await defs(chef)}")
+        check(await defs(wawi) == 'remEv:an remTask:an newTask:an doneTask:aus chgTask:an ev:an areas:an areasDl:an remApo:an apoChg:an apoDone:aus memoNew:an memoRead:aus', f"WaWi-Voreinstellung: {await defs(wawi)}")
 
         # ---------- Chef: keine Windows-Meldungen, nur Ton ----------
         await chef.click(".srow:has(#p_chWin) .switch")

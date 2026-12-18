@@ -47,7 +47,7 @@ async def main():
         await wawi.evaluate("reload(true)"); await wawi.wait_for_timeout(800)
         await wawi.screenshot(path='screenshot_3.png')
         print('wawi notes', await wawi.evaluate("notes.map(n=>n.title)"), await wawi.title())
-        await wawi.click("text=✓ Erledigt >> nth=0"); await wawi.fill("#dName","MK"); await wawi.click("text=Als erledigt markieren"); await wawi.wait_for_timeout(500)
+        await wawi.click(".task button:has-text('✓ Erledigt') >> nth=0"); await wawi.fill("#dName","MK"); await wawi.click("text=Als erledigt markieren"); await wawi.wait_for_timeout(500)
         await chef.evaluate("reload(true)"); await chef.wait_for_timeout(600)
         print('chef notes', await chef.evaluate("notes.map(n=>n.title)"), await chef.title())
         await chef.click("#bellBtn"); await chef.wait_for_timeout(200)

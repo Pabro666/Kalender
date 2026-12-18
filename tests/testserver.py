@@ -15,4 +15,6 @@ class H(http.server.SimpleHTTPRequestHandler):
     def do_PUT(s):
         k=s.path[4:]; n=int(s.headers['Content-Length']); store[k]=(s.rfile.read(n),int(time.time()*1000))
         s.send_response(200); s.end_headers()
+    def do_DELETE(s):
+        store.pop(s.path[4:], None); s.send_response(200); s.end_headers()
 http.server.ThreadingHTTPServer(('0.0.0.0',8765),H).serve_forever()

@@ -45,7 +45,7 @@ async def main():
         for pg, name in ((wawi, 'WaWi'), (pc3, 'PC 3')):
             await pg.evaluate("reload(true)"); await pg.wait_for_timeout(500)
             check('Neue Aufgabe vom Chef-Büro' in await pg.evaluate("notes.map(n=>n.title)"), f"{name} bekommt die neue Aufgabe gemeldet")
-        await pc3.click("text=✓ Erledigt >> nth=0"); await pc3.fill("#dName", "AB")
+        await pc3.click(".task button:has-text('✓ Erledigt') >> nth=0"); await pc3.fill("#dName", "AB")
         await pc3.click("text=Als erledigt markieren"); await pc3.wait_for_timeout(500)
         await chef.evaluate("reload(true)"); await wawi.evaluate("reload(true)"); await chef.wait_for_timeout(600)
         n = await chef.evaluate("notes.filter(n=>n.title==='Aufgabe erledigt ✓').map(n=>n.text)")
