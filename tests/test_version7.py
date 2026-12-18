@@ -51,6 +51,7 @@ async def open_pc(b, origin, roleName, errs, perm=True):
     check(await pg.evaluate("document.getElementById('dlg').open && document.getElementById('dlgH').textContent") == 'Willkommen!', f"{roleName}: Begrüßung")
     await pg.click("#dlgF >> text=Schließen")
     await pg.evaluate("lsSet('notifHintOff','1'); updateNotifHint(); 0")
+    await pg.evaluate("lsSet('forDef','alle')")
     return pg
 
 async def sync(*pgs):
@@ -68,7 +69,7 @@ async def main():
         check(await hv.evaluate("[role, worker(), ROLES[role]]") == ['hv', True, 'HV'], "Dritter PC ist 'HV' und verhält sich wie ein Mitarbeiter-Arbeitsplatz")
         check(await hv.inner_text("#roleLbl") == 'HV', "Kopfzeile zeigt 'HV'")
         check(await hv.evaluate("NTYPES.map(t=>pref('n_'+t[0])).join()") == await wawi.evaluate("NTYPES.map(t=>pref('n_'+t[0])).join()"), "HV hat dieselben Meldungs-Voreinstellungen wie die Warenwirtschaft")
-        check(await hv.evaluate("pref('allTasks')") == 'aus' and await chef.evaluate("pref('allTasks')") == 'an', "'Aufgaben für andere melden': Chef an, Mitarbeiter aus")
+        check(await hv.evaluate("pref('allTasks')") == 'aus' and await chef.evaluate("pref('allTasks')") == 'aus', "'Aufgaben für andere melden': ab Werk überall aus (auch Chef-Büro)")
 
         # ---------- Kalenderwochen ----------
         kw = await chef.evaluate("isoWeek(today())")

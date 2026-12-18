@@ -295,6 +295,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .notme:hover{opacity:.8}
   .b-for{background:#eef1f6;color:#334155;font-weight:600}
   .forpick{display:flex;gap:6px;flex-wrap:wrap}
+  .forhint{flex-basis:100%;font-size:12.5px;color:var(--muted)}
   .forpick label{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:5px 9px;margin:0;color:var(--text);cursor:pointer;font-size:14px}
   .forpick label:has(input:checked){border-color:var(--navy);background:var(--blue-l)}
   .forpick input{width:auto;margin:0}
@@ -590,7 +591,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.13';
+const APP_VERSION = '7.14';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -862,7 +863,7 @@ async function checkPin(){
    – „alle PCs“: gespeichert in der gemeinsamen Datendatei (data.settings)
    ============================================================ */
 const PREFS = { arAsk: 'an', sound: 'an', vol: 'laut', rep: '5', chWin: 'an', winStay: 'an', chPopup: 'an', chBadge: 'an', closeAsk: 'an',
-  startView: 'cal', calStart: 'month', holidays: 'alle', kw: 'an', defEvRem: '15', defTaskRem: '0', defColor: 'blau', zoom: '100', autoLock: '0', pcName: '' };
+  startView: 'cal', calStart: 'month', holidays: 'alle', kw: 'an', defEvRem: '15', defTaskRem: '0', forDef: 'ohne', defColor: 'blau', zoom: '100', autoLock: '0', pcName: '' };
 /* Arten von Meldungen: [Kürzel, Name, Erklärung, Voreinstellung Chef-Büro, Voreinstellung Warenwirtschaft/HV/Backoffice] */
 const NTYPES = [
   ['remEv', '⏰ Erinnerungen an Termine', 'Vor einem Termin – so früh, wie es beim Termin eingestellt ist.', 'an', 'an'],
@@ -943,7 +944,7 @@ function isNKey(k){ return NBASE.includes(k) || k.startsWith('n_') || TONE_SLOTS
 function npOf(r){ const n = data && data.settings && data.settings.np, o = n && typeof n === 'object' ? n[r] : null; return o && typeof o === 'object' ? o : {}; }
 function defPref(r, k){
   if (k.startsWith('n_')) { const t = NTYPES.find(x => x[0] === k.slice(2)); return t ? (r === 'chef' ? t[3] : t[4]) : 'an'; }
-  if (k === 'allTasks') return r === 'chef' ? 'an' : 'aus';
+  if (k === 'allTasks') return 'aus';
   const ck = catKey(k);
   if (ck) {
     const [c, s] = ck;
@@ -1139,6 +1140,9 @@ function secNotif(){
   const permTxt = perm === 'granted' ? '<b style="color:var(--green)">✓ von Edge erlaubt</b>' : perm === 'denied' ? '<b style="color:var(--red)">von Edge blockiert</b>' : perm === 'na' ? 'in diesem Browser nicht verfügbar' : '<b style="color:var(--red)">noch nicht erlaubt</b>';
   const permBtn = perm === 'default' ? '<button class="btn gold small" onclick="askNotif()">Erlauben</button>' : perm === 'denied' ? '<button class="btn ghost small" onclick="openSettings(\'setup\')">Wie freigeben?</button>' : '';
   return `${npBar()}
+  ${editRole() === 'chef' ? `<div class="card"><h2>👔 Chef-Büro: nur Meldungen, die für mich bestimmt sind ${ONLY}</h2>
+    ${srow('Auch Meldungen zu Einträgen für andere Arbeitsplätze', '<b>Aus</b> (empfohlen): Ton, Fenster und Windows-Meldung kommen im Chef-Büro nur, wenn ein Eintrag ausdrücklich für das Chef-Büro bestimmt ist (Haken bei „Chef-Büro“) oder vom Chef-Büro selbst stammt. Sehen kann das Chef-Büro trotzdem alles. <b>An</b>: wie bisher alle Aufgaben melden.', sw('allTasks'), 'h_allt2', 'Neue Aufgaben, Termine und Importe bekommen ab Version 7.14 als Voreinstellung „alle Arbeitsplätze außer dem Chef-Büro“. Wenn das Chef-Büro eine Meldung oder Erinnerung bekommen soll, muss beim Eintrag „Chef-Büro“ angehakt werden. Dieser Schalter bestimmt, ob das Chef-Büro darüber hinaus auch Meldungen zu Aufgaben für andere Arbeitsplätze bekommt.')}
+  </div>` : ''}
   <div class="card"><h2>Alle Benachrichtigungen ${ONLY}</h2>
     <div class="bigstate ${u ? 'off' : ''}"><div class="ic">${u ? '🔕' : '🔔'}</div>
       <div class="tx"><b style="font-size:17px">${u ? 'Stumm geschaltet ' + pauseText() : 'Eingeschaltet'}</b><br><span style="font-size:14px">${u ? 'Meldungen werden still unter der Glocke 🔔 gesammelt.' : 'Dieser PC meldet sich so, wie es unten eingestellt ist.'}</span></div>
@@ -1198,8 +1202,8 @@ function secCat(k){
     <p class="sd" style="margin-top:0">Dieser Bereich meldet: ${esc(c.what)}.</p>
     ${srow('📣 Meldungen aus diesem Bereich', c.k === 'chat' ? 'Nachrichten der <b>anderen</b> Arbeitsplätze. Eigene Nachrichten melden sich nie.' : 'Grundeinstellung für den ganzen Bereich.', sel(K('Level'), catLevels(c)), hk('lv'), H.Level)}
     ${types.length ? `<div class="${off ? 'dim' : ''}"><div class="subh">Was genau? ${off ? '(zurzeit ist der ganze Bereich aus)' : ''}</div>${types.map(t => srow(t[1], t[2], sw('n_' + t[0]), 'h_n_' + t[0], NT_HELP[t[0]] || t[2])).join('')}</div>` : ''}
-    ${c.k === 'tasks' ? srow('👥 Aufgaben für andere Arbeitsplätze trotzdem melden', 'Neue, erledigte und geänderte Aufgaben auch dann melden, wenn sie nur für einen anderen Arbeitsplatz bestimmt sind.', sw('allTasks'), 'h_allt',
-      'Voreinstellung: im <b>Chef-Büro an</b> (dort behält man den Überblick über alle Aufgaben), an den anderen Arbeitsplätzen <b>aus</b>. Erinnerungen kommen in jedem Fall nur für eigene Aufgaben.') : ''}
+    ${c.k === 'tasks' ? srow('👥 Auch Aufgaben melden, die nicht für diesen Arbeitsplatz bestimmt sind', 'Neue, erledigte und geänderte Aufgaben auch dann melden, wenn sie nur für einen anderen Arbeitsplatz bestimmt sind.', sw('allTasks'), 'h_allt',
+      'Voreinstellung: <b>aus</b> an allen Arbeitsplätzen, auch im <b>Chef-Büro</b> – das Chef-Büro soll nicht mit unnötigen Meldungen belastet werden. Dann meldet sich das Chef-Büro nur bei Einträgen, bei denen das Chef-Büro ausdrücklich angehakt ist, und bei <b>seinen eigenen Aufgaben</b> (z. B. „erledigt“). Alles bleibt trotzdem sichtbar. Erinnerungen kommen in jedem Fall nur für eigene Aufgaben.') : ''}
     ${srow('❗ Wichtiges immer deutlich melden', 'Wichtige Einträge: Ton für Wichtiges, Fenster bleibt stehen, Windows-Meldung – auch wenn unten weniger eingestellt ist.', sw(K('ImpLoud')), hk('imp'), H.ImpLoud)}
   </div>
   <div class="card ${off ? 'dim' : ''}"><h2>🔊 Ton ${WP()}</h2>
@@ -1287,6 +1291,7 @@ function secCal(){
   <div class="card"><h2>Vorschläge für neue Einträge ${ONLY}</h2>
     <p class="sd" style="margin-top:0">Diese Werte sind beim Anlegen schon ausgewählt – Sie können sie dort jederzeit ändern. ${qBtn('h_def')}</p>
     ${helpBox('h_def', 'Das spart Klicks: Wenn Sie z. B. fast immer 30 Minuten vorher erinnert werden möchten, stellen Sie das hier einmal ein. Bereits angelegte Termine und Aufgaben werden dadurch <b>nicht</b> verändert.')}
+    ${srow('Neue Aufgaben und Termine sind voreingestellt für', 'Bei jedem neuen Eintrag lässt sich das ändern.', sel('forDef', [['ohne', 'alle außer Chef-Büro (empfohlen)'], ['alle', 'alle Arbeitsplätze, auch Chef-Büro']]), 'h_fordef', 'Ab Werk bekommt das <b>Chef-Büro keine Meldungen und Erinnerungen</b> zu neuen Einträgen, außer „Chef-Büro“ wird beim Eintrag angehakt. So wird das Chef-Büro nicht unnötig belastet. Wer es anders möchte, stellt hier „alle Arbeitsplätze“ ein. Gilt nur für diesen PC.')}
     ${srow('Erinnerung bei neuen Terminen', '', sel('defEvRem', REMINDERS))}
     ${srow('Farbe bei neuen Terminen', '', `<div class="colors">${Object.entries(COLORS).map(([k, c]) => `<span class="sw ${pref('defColor') === k ? 'on' : ''}" title="${c[2]}" style="background:${c[0]}" onclick="setPref('defColor','${k}');render()"></span>`).join('')}</div>`)}
     ${srow('Erinnerung bei neuen Aufgaben', 'Nur wirksam, wenn die Aufgabe ein Fälligkeitsdatum hat.', sel('defTaskRem', TASK_REM))}
@@ -1696,9 +1701,14 @@ function forList(x){ return x && Array.isArray(x.for) ? x.for.filter(r => ROLES[
 function forMe(x){ const f = forList(x); return !f.length || f.length >= Object.keys(ROLES).length || f.includes(role); }
 function forText(x){ const f = forList(x); return f.length && f.length < Object.keys(ROLES).length ? f.map(r => ROLES[r]).join(', ') : ''; }
 function forBadge(x){ const t = forText(x); return t ? `<span class="badge b-for" title="Gilt nur für diese Arbeitsplätze">👤 für ${esc(t)}</span>` : ''; }
-function forPicker(id, list){
-  list = Array.isArray(list) ? list : [];
-  return `<div class="forpick" id="${id}"><label><input type="checkbox" value="" ${list.length ? '' : 'checked'} onchange="forPick(this)"> Alle Arbeitsplätze</label>${Object.entries(ROLES).map(([k, n]) => `<label><input type="checkbox" value="${k}" ${list.includes(k) ? 'checked' : ''} onchange="forPick(this)"> ${n}</label>`).join('')}</div>`;
+/* Neue Einträge: Voreinstellung = alle Arbeitsplätze AUSSER dem Chef-Büro (das Chef-Büro soll nicht unnötig belastet werden; es muss aktiv angehakt werden). Bestehende Einträge behalten ihre Auswahl (leer = alle). */
+const forDefault = () => pref('forDef') === 'alle' ? [] : Object.keys(ROLES).filter(k => k !== 'chef');
+/* Meldungen zu Aufgaben: für diesen Arbeitsplatz bestimmt, vom Chef-Büro selbst angelegt (Rückmeldung „erledigt“) oder Schalter „auch für andere“ an */
+function taskForMe(t){ return forMe(t) || isOn('allTasks') || (role === 'chef' && roleOf(t) === 'chef'); }
+function notMe(x){ return role !== 'chef' && !forMe(x) ? 'notme' : ''; }   // das Chef-Büro sieht alles normal (nur andere Arbeitsplätze werden ausgegraut)
+function forPicker(id, list, isNew){
+  list = isNew ? forDefault() : Array.isArray(list) ? list : [];
+  return `<div class="forpick" id="${id}"><label><input type="checkbox" value="" ${list.length ? '' : 'checked'} onchange="forPick(this)"> Alle Arbeitsplätze (auch Chef-Büro)</label>${Object.entries(ROLES).map(([k, n]) => `<label><input type="checkbox" value="${k}" ${list.includes(k) ? 'checked' : ''} onchange="forPick(this)"> ${n}</label>`).join('')}<div class="forhint">👔 Das Chef-Büro bekommt nur dann Meldungen und Erinnerungen, wenn es hier angehakt ist.</div></div>`;
 }
 function forPick(el){
   const box = el.closest('.forpick'), all = box.querySelector('input[value=""]'), one = [...box.querySelectorAll('input:not([value=""])')];
@@ -1706,7 +1716,7 @@ function forPick(el){
   else all.checked = !one.some(c => c.checked);
 }
 function readFor(id){ const box = document.getElementById(id); if (!box) return []; const v = [...box.querySelectorAll('input:checked')].map(c => c.value).filter(r => ROLES[r]); return v.length >= Object.keys(ROLES).length ? [] : v; }
-function resetFor(id){ const box = document.getElementById(id); if (box) box.querySelectorAll('input').forEach(c => c.checked = c.value === ''); }
+function resetFor(id){ const box = document.getElementById(id); if (box) { const d = forDefault(); box.querySelectorAll('input').forEach(c => c.checked = c.value === '' ? !d.length : d.includes(c.value)); } }
 /* „Wichtig“ automatisch, wenn das Wort im Titel oder in der Beschreibung steht (abschaltbar, gilt für alle PCs) */
 const WICHTIG_RE = /(^|[^a-zäöüß])wichtig/i;
 function autoWichtig(){ return !data.settings.autoWichtigOff; }
@@ -1752,7 +1762,7 @@ function taskFields(p, t){
       <div><label>Erinnerung (nur mit Fälligkeitsdatum)</label><select id="${p}Rem">${TASK_REM.map(([v, l]) => `<option value="${v}" ${v === rem ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     </div>
     <div style="margin-top:10px"><label>Zweite Erinnerung (optional) – z. B. zusätzlich „1 Tag vorher“</label><select id="${p}Rem2">${TASK_REM.map(([v, l]) => `<option value="${v}" ${v === (t.id ? taskRem2(t) : -1) ? 'selected' : ''}>${v < 0 ? 'Keine zweite Erinnerung' : l}</option>`).join('')}</select></div>
-    <div style="margin-top:10px"><label>Für welchen Arbeitsplatz? <span style="font-weight:400">(die anderen sehen die Aufgabe ausgegraut und ohne Benachrichtigung)</span></label>${forPicker(p + 'For', t.for)}</div>
+    <div style="margin-top:10px"><label>Für welchen Arbeitsplatz? <span style="font-weight:400">(die anderen sehen die Aufgabe ausgegraut und ohne Benachrichtigung)</span></label>${forPicker(p + 'For', t.for, p !== 'e')}</div>
     <div style="margin-top:10px"><label>Beschreibung (optional)</label><textarea id="${p}Desc" oninput="liveWichtig('${p}Prio','${p}Desc')">${esc(t.desc || '')}</textarea></div>`;
 }
 function readTaskFields(p){
@@ -2083,7 +2093,7 @@ function impDraw(){
       <div><label>Zweite Erinnerung</label><select id="impRem2" onchange="impPrev()">${opts(rem2, true)}</select></div></div>
     <div id="impPrev" class="impprev"></div>
     <div class="grid g2" style="margin-top:10px"><div><label>Wichtigkeit</label><select id="impPrio"><option value="normal">Normal</option><option value="hoch" ${r.def.prio === 'hoch' ? 'selected' : ''}>❗ Wichtig</option></select></div><div></div></div>
-    <div style="margin-top:10px"><label>Für welchen Arbeitsplatz?</label>${forPicker('impFor', r.def.for || [])}</div>
+    <div style="margin-top:10px"><label>Für welchen Arbeitsplatz?</label>${forPicker('impFor', r.def.for, !r.def.for)}</div>
     <div style="margin-top:10px"><label>Beschreibung (optional, für alle)</label><textarea id="impDesc" maxlength="2000">${esc(r.def.desc || '')}</textarea></div>
     <label style="margin-top:12px">3. Welche Termine sollen übernommen werden?</label>
     ${tl.length > 1 ? `<div class="impgrp">${tl.map((t, i) => `<label><input type="checkbox" data-g="${i}" ${r.items.some(x => x.title === t && x.sel) ? 'checked' : ''} onchange="impGroup(this)"> ${esc(t)} <span class="sd">(${titles[t]})</span></label>`).join('')}</div>` : ''}
@@ -2194,7 +2204,7 @@ function seriesForm(x){
       <div><label>Wichtigkeit</label><select id="srPrio"><option value="normal">Normal</option><option value="hoch" ${isHigh(x) ? 'selected' : ''}>Wichtig</option></select></div></div>
     <div style="margin-top:12px"><label>Wiederholen</label>${recSelectHtml(false)}</div>
     ${recBoxHtml(x, 'Mal')}
-    <div style="margin-top:10px"><label>Für welchen Arbeitsplatz?</label>${forPicker('srFor', x.for)}</div>
+    <div style="margin-top:10px"><label>Für welchen Arbeitsplatz?</label>${forPicker('srFor', x.for, !x.id)}</div>
     <div style="margin-top:10px"><label>Beschreibung (optional)</label><textarea id="srDesc" oninput="liveWichtig('srPrio','srDesc')">${esc(x.desc || '')}</textarea></div>
     <p style="font-size:13px;color:var(--muted);margin-bottom:0">Die Aufgabe erscheint jeweils am Fälligkeitstag in der Aufgabenliste und wird dort wie gewohnt abgehakt.${x.id ? ' Änderungen gelten auch für noch offene Aufgaben dieser Serie.' : ''}</p>`;
 }
@@ -2352,7 +2362,7 @@ function isoWeek(iso){
 }
 function chipHtml(e, iso){
   const c = col(e), dn = evDone(e, iso);
-  return `<div class="chip ${dn ? 'done' : ''} ${forMe(e) ? '' : 'notme'}" style="background:${c[1]};color:${c[0]};border-left:3px solid ${c[0]}">${dn ? '✓' : ''}${isHigh(e) ? '❗' : ''}${hasRec(e) ? '🔁' : ''}${e.allDay ? '' : esc(e.start) + ' '}${esc(e.title)}</div>`;
+  return `<div class="chip ${dn ? 'done' : ''} ${notMe(e)}" style="background:${c[1]};color:${c[0]};border-left:3px solid ${c[0]}">${dn ? '✓' : ''}${isHigh(e) ? '❗' : ''}${hasRec(e) ? '🔁' : ''}${e.allDay ? '' : esc(e.start) + ' '}${esc(e.title)}</div>`;
 }
 /* Termin (an einem bestimmten Tag) als erledigt abhaken – keine weitere Erinnerung */
 function toggleEvDone(id, iso, on){
@@ -2370,7 +2380,7 @@ function eventCard(e, iso){
   const c = col(e);
   const info = [recText(e) && '🔁 ' + recText(e), remText(e) && '⏰ ' + remText(e)].filter(Boolean).join(' · ');
   const dn = evDone(e, iso);
-  return `<div class="ev ${isHigh(e) ? 'wichtig' : ''} ${dn ? 'done' : ''} ${forMe(e) ? '' : 'notme'}" style="border-left:5px solid ${c[0]}">
+  return `<div class="ev ${isHigh(e) ? 'wichtig' : ''} ${dn ? 'done' : ''} ${notMe(e)}" style="border-left:5px solid ${c[0]}">
     <label class="chk evdone"><input type="checkbox" ${dn ? 'checked' : ''} onchange="toggleEvDone('${e.id}','${iso}',this.checked)">
       ${dn ? `<span>✓ Erledigt – ${esc(dn.by || '')}, ${fmtDT(dn.at)}</span>` : '<span>Abhaken (erledigt, keine Erinnerung mehr)</span>'}</label>
     <div class="time">${e.allDay ? 'Ganztägig' : esc(e.start) + (e.end ? ' – ' + esc(e.end) : '') + ' Uhr'}${isHigh(e) ? ' <span class="badge b-hoch">Wichtig</span>' : ''}${forBadge(e)}</div>
@@ -2395,7 +2405,7 @@ function renderCal(){
       const hol = holiday(iso), kw = isoWeek(iso);
       if (kw !== lastKw && isOn('kw')) { const mo = dnum(iso) - wdIdx(iso); html += `<div class="agkw">KW ${kw} · ${fmtDate(isoFromDnum(mo)).slice(0, 6)} – ${fmtDate(isoFromDnum(mo + 6)).slice(0, 6)}</div>`; lastKw = kw; }
       html += `<div class="agday">${WD[wdIdx(iso)]}, ${fmtDate(iso)}${i === 0 ? ' · Heute' : i === 1 ? ' · Morgen' : ''}${hol ? ` · <span style="color:${hol.spec ? '#9a6b12' : 'var(--red)'}">${esc(hol.n)}</span>` : ''}</div>` + evs.map(e => eventCard(e, iso)).join('')
-        + tks.map(t => `<div class="ev ${forMe(t) ? '' : 'notme'}" style="border-left:5px solid var(--gold)"><div class="t">☐ Aufgabe fällig${t.dueTime ? ' um ' + t.dueTime + ' Uhr' : ''}: ${esc(t.title)}</div></div>`).join('')
+        + tks.map(t => `<div class="ev ${notMe(t)}" style="border-left:5px solid var(--gold)"><div class="t">☐ Aufgabe fällig${t.dueTime ? ' um ' + t.dueTime + ' Uhr' : ''}: ${esc(t.title)}</div></div>`).join('')
         + srs.map(x => `<div class="ev" style="border-left:5px dashed var(--gold)"><div class="t">🔁 Aufgabe fällig: ${esc(x.title)}</div><div class="evinfo">${esc(recText(x))}</div></div>`).join('')
         + aps.map(o => apoRow(o, true)).join('');
     }
@@ -2409,7 +2419,7 @@ function renderCal(){
       if (i >= 35 && d.getMonth() !== m) break;
       const evs = eventsOn(iso), tasks = data.tasks.filter(t => t.due === iso && t.status !== 'erledigt');
       const chips = evs.slice(0, 3).map(e => chipHtml(e, iso)).join('') + (evs.length > 3 ? `<div class="chip">+${evs.length - 3} weitere</div>` : '')
-        + tasks.slice(0, 2).map(t => `<div class="chip tk ${forMe(t) ? '' : 'notme'}">☐ ${t.dueTime ? esc(t.dueTime) + ' ' : ''}${esc(t.title)}</div>`).join('')
+        + tasks.slice(0, 2).map(t => `<div class="chip tk ${notMe(t)}">☐ ${t.dueTime ? esc(t.dueTime) + ' ' : ''}${esc(t.title)}</div>`).join('')
         + seriesOn(iso).slice(0, 2).map(x => `<div class="chip tk rep">🔁 ${esc(x.title)}</div>`).join('')
         + apoOn(iso).slice(0, 3).map(apoChip).join('');
       const hol = holiday(iso);
@@ -2429,7 +2439,7 @@ function renderCal(){
     <div class="cal-side"><div class="card" id="dayCard"><h2>${WD[wdIdx(selDay)]}, ${fmtDate(selDay)}<span class="kwr">KW ${isoWeek(selDay)}</span>${holiday(selDay) ? `<div style="font-size:14px;font-weight:600;color:${holiday(selDay).spec ? '#9a6b12' : 'var(--red)'};margin-top:3px">${esc(holiday(selDay).n)}</div>` : ''}</h2>
       <button class="btn gold" style="width:100%;margin-bottom:12px" onclick="addEvent('${selDay}')">+ Termin eintragen</button>
       ${evs.length ? evs.map(e => eventCard(e, selDay)).join('') : '<div class="empty">Keine Termine.</div>'}
-      ${dueTasks.length || dueSeries.length ? '<h3>Fällige Aufgaben</h3>' + dueTasks.map(t => `<div class="ev ${forMe(t) ? '' : 'notme'}"><div class="t">${t.status === 'erledigt' ? '✓ ' : '☐ '}${esc(t.title)}</div></div>`).join('')
+      ${dueTasks.length || dueSeries.length ? '<h3>Fällige Aufgaben</h3>' + dueTasks.map(t => `<div class="ev ${notMe(t)}"><div class="t">${t.status === 'erledigt' ? '✓ ' : '☐ '}${esc(t.title)}</div></div>`).join('')
         + dueSeries.map(x => `<div class="ev"><div class="t">🔁 ${esc(x.title)}</div><div class="evinfo">${esc(recText(x))} · erscheint an diesem Tag automatisch</div></div>`).join('') : ''}
       ${dayApo.length ? '<h3>💊 Apothekenaufgaben</h3><div class="daapo">' + dayApo.map(o => apoRow(o, true)).join('') + '</div>' : ''}
     </div>${renderChat()}</div></div>`;
@@ -2477,7 +2487,7 @@ function eventForm(e){
       <div><label>Erinnerung</label><select id="evRem">${REMINDERS.map(([v, l]) => `<option value="${v}" ${v === remDefault ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
     ${recBoxHtml(e, 'Terminen')}
     <div style="margin-top:12px"><label>Link / Verknüpfung (optional) – Webseite, E-Mail oder Datei/Ordner, z. B. X:\\Rechnungen</label><input id="evLink" value="${esc(e.link || '')}" placeholder="https://…  oder  X:\\Ordner\\Datei.pdf"></div>
-    <div style="margin-top:12px"><label>Für welchen Arbeitsplatz? <span style="font-weight:400">(die anderen sehen den Termin ausgegraut und ohne Erinnerung)</span></label>${forPicker('evFor', e.for)}</div>
+    <div style="margin-top:12px"><label>Für welchen Arbeitsplatz? <span style="font-weight:400">(die anderen sehen den Termin ausgegraut und ohne Erinnerung)</span></label>${forPicker('evFor', e.for, !e.id)}</div>
     <div style="margin-top:10px"><label>Notiz (optional)</label><textarea id="evNote" oninput="liveWichtig('evPrio','evNote')">${esc(e.note || '')}</textarea></div>
     ${hasRec(e) ? '<p style="font-size:13px;color:var(--muted);margin-bottom:0">Hinweis: Änderungen gelten für die ganze Serie.</p>' : ''}`;
 }
@@ -3698,7 +3708,7 @@ function detectChanges(d){
   const tref = t => ({ cat: 'tasks', imp: isHigh(t), ref: worker() && forMe(t) ? { type: 'task', id: t.id, clear: true } : undefined });
   // Aus einer Datei übernommene Aufgaben (z. B. 13 Abfuhrtermine) → nur EINE Meldung statt vieler
   const imp = {};
-  d.tasks.forEach(t => { if (t.importId && !s.tk[t.id] && other(t) && t.status !== 'erledigt' && (forMe(t) || isOn('allTasks'))) (imp[t.importId] = imp[t.importId] || []).push(t); });
+  d.tasks.forEach(t => { if (t.importId && !s.tk[t.id] && other(t) && t.status !== 'erledigt' && taskForMe(t)) (imp[t.importId] = imp[t.importId] || []).push(t); });
   Object.values(imp).forEach(g => { if (g.length < 2) { delete imp[g[0].importId]; return; }
     const ds = g.map(t => t.due).filter(Boolean).sort();
     out.push(['📥 ' + g.length + ' Aufgaben aus Datei übernommen', (g[0].importName || g[0].title) + (ds.length ? '\nVom ' + fmtDate(ds[0]) + ' bis ' + fmtDate(ds[ds.length - 1]) : '') + (g[0].createdBy ? '\nvon ' + g[0].createdBy : ''),
@@ -3707,7 +3717,7 @@ function detectChanges(d){
     const o = s.tk[t.id];
     if (!other(t)) return;
     if (!o && t.importId && imp[t.importId]) return;   // schon oben zusammengefasst
-    if (!forMe(t) && !isOn('allTasks')) return; // Aufgabe für einen anderen Arbeitsplatz
+    if (!taskForMe(t)) return; // Aufgabe nicht für diesen Arbeitsplatz (Chef-Büro: nur eigene bzw. ausdrücklich für das Chef-Büro)
     const info = t.title + (t.due ? '\nFällig: ' + dueText(t) : '') + (isHigh(t) ? '\n❗ Wichtig' : '');
     if (!o) { if (t.status !== 'erledigt') out.push(['Neue Aufgabe ' + ROLE_VON[roleOf(t)], info, { view: 'tasks', filter: 'offen' }, tref(t), 'newTask']); return; }
     if (o.s !== 'erledigt' && t.status === 'erledigt') { out.push(['Aufgabe erledigt ✓', t.title + (t.doneBy ? '\nvon ' + t.doneBy : '') + (t.doneNote ? '\n„' + t.doneNote + '“' : ''), { view: 'tasks', filter: 'erledigt' }, { cat: 'tasks', imp: isHigh(t) }, 'doneTask']); return; }
@@ -4188,7 +4198,7 @@ function apoEdit(id){
     <details style="margin-top:12px" id="apoRecBox" ${it.rec ? 'open' : ''}><summary style="cursor:pointer;color:var(--navy);font-weight:600">🔁 Regelmäßig wiederholen (zusätzlich zu den Daten oben)</summary>
       <div class="grid g2" style="margin-top:8px"><div><label>Ab</label><input id="evDate" type="date" value="${esc(it.start || today())}" onchange="recLabels()"></div><div><label>Wiederholen</label>${recSelectHtml(true)}</div></div>
       ${recBoxHtml({ date: it.start || today(), rec: it.rec || {} }, 'Mal')}</details>`}
-    <div style="margin-top:12px"><label>Für welchen Arbeitsplatz? <span style="font-weight:400">(die anderen sehen die Aufgabe ausgegraut und ohne Erinnerung)</span></label>${forPicker('apoFor', it.for)}</div>
+    <div style="margin-top:12px"><label>Für welchen Arbeitsplatz? <span style="font-weight:400">(die anderen sehen die Aufgabe ausgegraut und ohne Erinnerung)</span></label>${forPicker('apoFor', it.for, !it.id)}</div>
     <div style="margin-top:10px"><label>Beschreibung / Anleitung (freiwillig)</label><textarea id="apoDesc" oninput="liveWichtig('apoImp','apoTitle','apoDesc')">${esc(it.desc)}</textarea></div>
     ${!isNew ? `<label class="chk" style="margin-top:10px"><input id="apoOff" type="checkbox" ${it.off ? 'checked' : ''}> ⏸ Pausieren (erscheint nicht mehr und erinnert nicht)</label>` : ''}`,
     [...(it.kind === 'custom' && !isNew ? [['🗑 Löschen', 'danger', () => apoDelete(id)]] : []), ['Abbrechen', 'ghost', () => { apoDraft = null; closeDlg(); }], ['Speichern', 'gold', apoSave]], true);
@@ -4348,7 +4358,7 @@ function secApo(){
 
 /* ---------- Kalender: Apothekenaufgaben an einem Tag ---------- */
 function apoOn(iso){ try { return apoOccs(iso, iso); } catch(e){ console.error(e); return []; } }
-function apoChip(o){ const d = apoState(o).st === 'done'; return `<div class="chip apo ${d ? 'done' : ''} ${forMe(o.it) ? '' : 'notme'}" title="${esc(o.title)}">${d ? '✓' : ''}${o.icon}${o.time ? esc(o.time) + ' ' : ''}${esc(o.title)}</div>`; }
+function apoChip(o){ const d = apoState(o).st === 'done'; return `<div class="chip apo ${d ? 'done' : ''} ${notMe(o.it)}" title="${esc(o.title)}">${d ? '✓' : ''}${o.icon}${o.time ? esc(o.time) + ' ' : ''}${esc(o.title)}</div>`; }
 
 /* ---------- Meldungen ---------- */
 function apoSnap(d){

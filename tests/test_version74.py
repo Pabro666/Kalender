@@ -19,7 +19,7 @@ def check(cond, msg):
 check.failed = False
 CHROME = os.environ.get('CHROME') or None
 
-async def open_pc(b, origin, roleName, errs, h=1000):
+async def open_pc(b, origin, roleName, errs, h=1000, forDef='alle'):
     c = await b.new_context(viewport={'width': 1400, 'height': h}, locale='de-DE', timezone_id='Europe/Berlin')
     await c.grant_permissions(['notifications', 'clipboard-read', 'clipboard-write'], origin=origin)
     pg = await c.new_page(); pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
@@ -31,6 +31,7 @@ async def open_pc(b, origin, roleName, errs, h=1000):
     await pg.evaluate("(async()=>{dirHandle=window.__fake; await afterConnect();})()"); await pg.wait_for_timeout(300)
     await pg.click(f".choice button:has-text('{roleName}')"); await pg.wait_for_timeout(450)
     await pg.click("#dlgF >> text=Schließen")
+    await pg.evaluate(f"lsSet('forDef','{forDef}')") if forDef else None
     await pg.evaluate("lsSet('notifHintOff','1'); updateNotifHint(); window.__plays=[]; const _p=playSound; playSound=(k,t,f,v)=>{window.__plays.push([k,t,v||'']); _p(k,t,f,v);}; 0")
     return pg
 

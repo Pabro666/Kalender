@@ -35,6 +35,7 @@ async def open_pc(b, origin, roleName, errs, perm=True):
     check(await pg.evaluate("document.getElementById('dlg').open && document.getElementById('dlgH').textContent") == 'Willkommen!', f"{roleName}: Begrüßung beim ersten Start")
     await pg.click("#dlgF >> text=Schließen")
     await pg.evaluate("lsSet('notifHintOff','1'); updateNotifHint(); window.__plays=[]; const _p=playSound; playSound=(k,t,f)=>{window.__plays.push([k,t||null]); _p(k,t,f);}; 0")
+    await pg.evaluate("lsSet('forDef','alle')")
     return pg
 
 async def sync(*pgs):
@@ -75,7 +76,7 @@ async def main():
         check(await chef.evaluate("pref('chWin')") == 'aus' and await chef.is_visible("#flash"), "Schalter 'Windows-Meldung' aus – sofort gespeichert (✓ Gespeichert)")
         await chef.click("#gearBtn")  # Seite neu zeichnen
         check(not await chef.is_checked("#p_chWin"), "Schalter bleibt nach dem Neuzeichnen aus")
-        await reset_seen(chef)
+        await chef.evaluate("setPref('allTasks','an')"); await reset_seen(chef)
         await wawi.fill("#wTitle", "Test WaWi 1") if await wawi.is_visible("#wTitle") else None
         await wawi.fill("#wTitle", "Test WaWi 1"); await wawi.click("#wNew button:text-is('Aufgabe anlegen')"); await wawi.wait_for_timeout(400)
         await sync(chef)

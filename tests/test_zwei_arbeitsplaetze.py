@@ -13,6 +13,7 @@ async def open_pc(b, origin, roleName, errs):
     await pg.evaluate(FAKE)
     await pg.evaluate("(async()=>{dirHandle=window.__fake; await afterConnect();})()"); await pg.wait_for_timeout(300)
     await pg.click(f"text={roleName} >> nth=0"); await pg.wait_for_timeout(400)
+    await pg.evaluate("lsSet('forDef','alle')")
     return pg
 async def main():
     async with async_playwright() as p:

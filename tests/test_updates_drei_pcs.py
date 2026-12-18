@@ -25,6 +25,7 @@ async def open_pc(b, origin, roleName, errs):
     await pg.evaluate("(async()=>{dirHandle=window.__fake; await afterConnect();})()"); await pg.wait_for_timeout(300)
     await pg.click(f"text={roleName} >> nth=0"); await pg.wait_for_timeout(400)
     if await pg.evaluate("document.getElementById('dlg').open"): await pg.click("#dlgF >> text=Schließen")
+    await pg.evaluate("lsSet('forDef','alle')")
     return pg, c
 
 async def main():
