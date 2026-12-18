@@ -248,6 +248,20 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   /* Version 7: Arbeitsplätze, Ziel-Arbeitsplatz */
   .choice.c4 button{padding:20px 14px}
   .notme{opacity:.5;filter:grayscale(.6)}
+  .chip.apo{background:#e7f3ec;color:#1f5130;border-left:3px solid #2f7a4d}
+  .apotab{width:100%;border-collapse:collapse;font-size:15px}
+  .apotab th{text-align:left;font-size:13px;color:var(--muted);font-weight:600;padding:4px 8px;border-bottom:1px solid var(--line)}
+  .apotab td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .apomore{font-size:.82em;color:var(--muted,#6b7280);margin:-4px 0 8px 14px}
+.apochips{display:flex;flex-wrap:wrap;gap:8px}
+  .apochip{background:#e7f3ec;color:#1f5130;border-radius:8px;padding:5px 10px;font-size:14px;font-weight:600}
+  .apochip.done{opacity:.55;text-decoration:line-through}
+  .apodate{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+  .apodate select{width:auto;min-width:190px}
+  .apodate.past{opacity:.6}
+  .apowarn{color:var(--red);font-weight:600}
+  .b-ok{background:var(--green-l);color:var(--green)}
+  .daapo{margin-top:6px}
   .notme:hover{opacity:.8}
   .b-for{background:#eef1f6;color:#334155;font-weight:600}
   .forpick{display:flex;gap:6px;flex-wrap:wrap}
@@ -412,6 +426,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
     <button class="tab" data-view="tasks" onclick="setView('tasks')">Aufgaben <span class="count" id="cntOpen"></span></button>
     <button class="tab" data-view="cal" onclick="setView('cal')">Kalender</button>
     <button class="tab" data-view="areas" id="tabAreas" onclick="setView('areas')"><span id="tabAreasN">Arbeitsbereiche</span> <span class="count" id="cntAreas"></span></button>
+    <button class="tab" data-view="apo" id="tabApo" onclick="setView('apo')">💊 Apothekenaufgaben <span class="count" id="cntApo"></span></button>
   </div>
   <div class="hdr-right">
     <button class="hbtn" id="muteBtn" onclick="muteMenu()" title="Alle Benachrichtigungen stumm schalten">🔕<span class="hl">Stummschalten</span></button>
@@ -447,7 +462,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.6';
+const APP_VERSION = '7.7';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -618,7 +633,7 @@ function switchRole(r){
   closeDlg(); if (!ROLES[r] || r === role) return;
   if (role === 'chef') ssSet('chefOk', '');
   role = r; lsSet('rolle', r);
-  if (!['tasks', 'cal', 'areas'].includes(view)) view = 'tasks';
+  if (!['tasks', 'cal', 'areas', 'apo'].includes(view)) view = 'tasks';
   enterApp().then(() => { if (role === r && document.getElementById('hdr').style.display !== 'none') flash('✓ Arbeitsplatz: ' + ROLES[r]); });
 }
 function changeRole(){ role = null; lsSet('rolle', null); ssSet('chefOk', ''); chooseRole(); }
@@ -633,9 +648,10 @@ async function enterApp(){
   detectChanges(data); checkReminders(); updateBadges(); ensureSeries(); updateNotifHint();
   if (audio() && actx.state === 'suspended' && lsGet('sound') !== 'aus') document.getElementById('soundHint').style.display = 'block';
   updateChatBtn(); setTimeout(() => chatArchive(), 20000); npFix76(); npMigrate();
-  if (!lsGet('welcome7')) { ['welcome7', 'welcome6', 'welcome73', 'welcome74', 'welcome75'].forEach(k => lsSet(k, '1')); setTimeout(welcome, 300); }
+  if (!lsGet('welcome7')) { ['welcome7', 'welcome6', 'welcome73', 'welcome74', 'welcome75', 'welcome77'].forEach(k => lsSet(k, '1')); setTimeout(welcome, 300); }
   else if (!lsGet('welcome73')) { ['welcome73', 'welcome74', 'welcome75'].forEach(k => lsSet(k, '1')); setTimeout(welcome73, 300); }
   else if (!lsGet('welcome75')) { lsSet('welcome74', '1'); lsSet('welcome75', '1'); setTimeout(welcome75, 300); }
+  else if (!lsGet('welcome77')) { lsSet('welcome77', '1'); setTimeout(welcome77, 300); }
 }
 /* Einmalig: Begrüßung (neuer PC) bzw. „Neu in Version 6“ */
 function welcome(){
@@ -711,7 +727,10 @@ const NTYPES = [
   ['chgTask', '✏️ Aufgabe geändert, wieder geöffnet oder gelöscht', 'Änderungen an Aufgaben, die an einem anderen Arbeitsplatz gemacht wurden.', 'an', 'an'],
   ['ev', '📅 Termine eingetragen, geändert oder gelöscht', 'Änderungen im Kalender, die an einem anderen Arbeitsplatz gemacht wurden.', 'an', 'an'],
   ['areas', '🧹 Neue Aufgaben stehen an', 'Wenn ein neuer Zeitraum beginnt – z. B. montags um 8 Uhr die Wochenaufgaben.', 'aus', 'an'],
-  ['areasDl', '⏳ Deadline heute', 'Morgens, wenn bei einer schon länger offenen Aufgabe heute die Deadline ist.', 'aus', 'an'] ];
+  ['areasDl', '⏳ Deadline heute', 'Morgens, wenn bei einer schon länger offenen Aufgabe heute die Deadline ist.', 'aus', 'an'],
+  ['remApo', '⏰ Erinnerungen an Apothekenaufgaben', 'Rezeptabholung, Notdienst, Notdienstbestellung usw. – zum eingestellten Zeitpunkt und jeden Morgen, solange nicht abgehakt.', 'an', 'an'],
+  ['apoChg', '✏️ Apothekenaufgaben eingetragen oder geändert', 'Wenn an einem anderen Arbeitsplatz z. B. neue Notdienste oder Daten der Rezeptabholung eingetragen werden.', 'an', 'an'],
+  ['apoDone', '✅ Apothekenaufgabe abgehakt', 'Wenn an einem anderen Arbeitsplatz eine Apothekenaufgabe abgehakt wird.', 'an', 'aus'] ];
 /* Ausführliche Erklärungen zu den Arten (Fragezeichen) */
 const NT_HELP = {
   remEv: 'Wie früh erinnert wird, legen Sie <b>beim Termin</b> fest („Erinnerung: 15 Minuten vorher“ usw.). Termine, die nur für einen anderen Arbeitsplatz eingetragen sind, erinnern hier nie. Abgehakte Termine erinnern nicht mehr.',
@@ -721,7 +740,10 @@ const NT_HELP = {
   chgTask: 'Kommt, wenn ein anderer Arbeitsplatz eine Aufgabe ändert, wieder öffnet oder löscht.',
   ev: 'Kommt, wenn ein anderer Arbeitsplatz einen Termin neu einträgt, verschiebt, ändert oder löscht.',
   areas: 'Kommt einmal, wenn ein neuer Zeitraum beginnt (zu der Uhrzeit, die unter ⚙️ → 🧹 eingestellt ist), und zählt die Aufgaben auf, die jetzt dran sind.<br>Voreinstellung: im Chef-Büro aus, sonst an.',
-  areasDl: 'Kommt morgens, wenn eine Aufgabe schon ein paar Tage offen ist und <b>heute</b> ihre ⏳ Deadline hat.' };
+  areasDl: 'Kommt morgens, wenn eine Aufgabe schon ein paar Tage offen ist und <b>heute</b> ihre ⏳ Deadline hat.',
+  remApo: 'Kommt so früh, wie es bei der Apothekenaufgabe eingestellt ist (z. B. „1 Tag vorher“ beim Notdienst, „genau zum Zeitpunkt“ bei der Notdienstbestellung). Ist sie danach noch nicht abgehakt, erinnert das Programm <b>jeden Morgen um 8 Uhr</b> erneut – bis jemand abhakt. In der Meldung gibt es deshalb nur „✓ Abhaken“ oder „Später“.<br>Aufgaben, die nur für einen anderen Arbeitsplatz eingetragen sind, erinnern hier nie.',
+  apoChg: 'Kommt, wenn ein anderer Arbeitsplatz eine Apothekenaufgabe neu anlegt oder ändert – z. B. neue Notdienste oder neue Daten der Rezeptabholung einträgt.',
+  apoDone: 'Kommt, wenn ein anderer Arbeitsplatz eine Apothekenaufgabe abhakt (mit Kürzel und Bemerkung). Voreinstellung: im Chef-Büro an, sonst aus.' };
 
 /* ============================================================
    BENACHRICHTIGUNGS-BEREICHE (ab Version 7.4)
@@ -740,6 +762,8 @@ const NCATS = [
     what: 'Erinnerungen an Termine sowie neue, geänderte und gelöschte Termine', imp: 'Termine, die als „❗ Wichtig“ markiert sind (oder „wichtig“ im Text haben)' },
   { k: 'areas', ic: '🧹', name: 'Arbeitsbereiche', tone: 'tonAreas', types: ['areas', 'areasDl'],
     what: 'Aufgaben, die mit einem neuen Zeitraum anstehen, und Deadlines', imp: 'Aufgaben, die unter ⚙️ → 🧹 als „❗ besonders wichtig“ markiert sind' },
+  { k: 'apo', ic: '💊', name: 'Apothekenaufgaben', tone: 'tonApo', types: ['remApo', 'apoChg', 'apoDone'], rep: true,
+    what: 'Erinnerungen an Rezeptabholung, Notdienst, Notdienstbestellung und weitere Apothekenaufgaben', imp: 'Notdienste mit Bestellung und alle Apothekenaufgaben, die als „❗ Wichtig“ markiert sind' },
   { k: 'chat', ic: '💬', name: 'Team-Chat', tone: 'tonChat', types: [], levels: () => CHAT_LEVELS,
     what: 'neue Nachrichten der anderen Arbeitsplätze', imp: 'Nachrichten, die mit ❗ gesendet wurden (oder „wichtig“ im Text haben)' } ];
 const NSUF = ['Level', 'ImpLoud', 'Vol', 'Popup', 'ToastSec', 'Win', 'WinStay', 'Bell', 'Badge', 'Rep'];
@@ -768,7 +792,7 @@ function defPref(r, k){
     const [c, s] = ck;
     if (s === 'ToastSec') return c.k === 'chat' ? '15' : '0';
     if (s === 'Bell') return c.k === 'chat' ? 'aus' : 'an';
-    if (s === 'WinStay') return c.k === 'tasks' || c.k === 'cal' ? prefFor(r, 'winStay') : 'aus';
+    if (s === 'WinStay') return c.k === 'tasks' || c.k === 'cal' || c.k === 'apo' ? prefFor(r, 'winStay') : 'aus';
     if (s === 'Rep') return prefFor(r, 'rep');
     return { Level: 'alle', ImpLoud: 'an', Vol: '', Popup: 'an', Win: 'an', Badge: 'an' }[s] ?? '';
   }
@@ -901,7 +925,7 @@ function askSetPin(){
     }]]);
   setTimeout(() => document.getElementById('setPinIn')?.focus(), 50);
 }
-const SET_SECS = [['setup', '🛠️', 'Installation und Initialisierung'], ['notif', '🔔', 'Benachrichtigungen'], ['tone', '🎵', 'Töne & Lautstärke'], ['cal', '📅', 'Kalender & Aufgaben'], ['areas', '🧹', 'Arbeitsbereiche'], ['pin', '🔒', 'PIN & Schutz'],
+const SET_SECS = [['setup', '🛠️', 'Installation und Initialisierung'], ['notif', '🔔', 'Benachrichtigungen'], ['tone', '🎵', 'Töne & Lautstärke'], ['cal', '📅', 'Kalender & Aufgaben'], ['areas', '🧹', 'Arbeitsbereiche'], ['apo', '💊', 'Apothekenaufgaben'], ['pin', '🔒', 'PIN & Schutz'],
   ['save', '💾', 'Speichern & Sicherung'], ['pc', '🖥️', 'Arbeitsplatz & Programm'], ['info', '❓', 'So funktioniert es']];
 const openHelp = new Set();
 function qBtn(k){ return `<button class="q ${openHelp.has(k) ? 'on' : ''}" data-q="${k}" title="Erklärung anzeigen" onclick="toggleHelp('${k}')">?</button>`; }
@@ -922,7 +946,7 @@ function renderSettings(){
   if (setSec === 'chat') setSec = 'nc_chat';
   const nc = setSec.startsWith('nc_') && ncat(setSec.slice(3)) ? setSec.slice(3) : '';
   const sec = nc ? ['nc_' + nc] : SET_SECS.find(x => x[0] === setSec) || SET_SECS[0];
-  const body = nc ? secCat(nc) : { setup: secSetup, notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, pin: secPin, save: secSave, pc: secPc, info: secInfo }[sec[0]]();
+  const body = nc ? secCat(nc) : { setup: secSetup, notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, apo: secApo, pin: secPin, save: secSave, pc: secPc, info: secInfo }[sec[0]]();
   app().innerHTML = `<div class="set-head"><button class="btn ghost" onclick="setView(prevView)">← Zurück</button><h2>⚙️ Einstellungen</h2>
       <span style="font-size:14px;color:var(--muted)">Jede Änderung wird <b>sofort gespeichert</b> – kein Speichern-Knopf nötig.</span></div>
     <div class="set-wrap"><nav class="set-nav">${SET_SECS.map(x => `<button class="${x[0] === sec[0] ? 'active' : ''}" data-sec="${x[0]}" onclick="goSec('${x[0]}')"><span>${x[1]}</span>${x[0] === 'areas' ? esc(areasName()) : x[2]}</button>`
@@ -1229,7 +1253,7 @@ function confirmRestore(b, label){
     [['Abbrechen', 'ghost', closeDlg], ['Ja, wiederherstellen', 'danger', async () => {
       closeDlg();
       if (!(await backupNow('vor-wiederherstellung'))) return alertBox('Abgebrochen', 'Die Sicherheitskopie des jetzigen Stands konnte nicht angelegt werden. Es wurde <b>nichts</b> verändert.');
-      await mutate(d => { d.tasks = b.tasks; d.events = b.events; d.taskSeries = b.taskSeries || []; if (b.areas && typeof b.areas === 'object') d.areas = b.areas; });
+      await mutate(d => { d.tasks = b.tasks; d.events = b.events; d.taskSeries = b.taskSeries || []; if (b.areas && typeof b.areas === 'object') d.areas = b.areas; if (b.apo && typeof b.apo === 'object') d.apo = b.apo; });
       if (lastSaveOk) flash('✓ Sicherung wiederhergestellt');
     }]]);
 }
@@ -1478,6 +1502,7 @@ function render(){
   document.getElementById('tabAreasN').textContent = areasName();
   const arN = arDueCount(); document.getElementById('cntAreas').textContent = arN || ''; document.getElementById('cntAreas').style.display = arN ? '' : 'none';
   document.getElementById('cntOpen').style.display = open ? '' : 'none';
+  const apN = apoDue(true).length; document.getElementById('cntApo').textContent = apN || ''; document.getElementById('cntApo').style.display = apN ? '' : 'none';
   syncNotes(); updateBadges();
   // Was gerade eingetippt wird, bleibt beim automatischen Neuzeichnen erhalten
   const keep = {}, act = document.activeElement && app().contains(document.activeElement) ? document.activeElement.id : '';
@@ -1489,6 +1514,7 @@ function render(){
   if (view === 'tasks') role === 'chef' ? renderChef() : renderWawi();
   else if (view === 'settings') renderSettings();
   else if (view === 'areas') renderAreas();
+  else if (view === 'apo') renderApo();
   else renderCal();
   Object.entries(keep).forEach(([id, v]) => { const el = document.getElementById(id); if (el && app().contains(el)) el.value = v; });
   opened.forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
@@ -1954,13 +1980,14 @@ function renderCal(){
   if (calMode === 'list') {
     let html = '', lastKw = 0;
     for (let i = 0; i < 30; i++) {
-      const iso = isoFromDnum(dnum(today()) + i), evs = eventsOn(iso), tks = data.tasks.filter(t => t.due === iso && t.status !== 'erledigt'), srs = seriesOn(iso);
-      if (!evs.length && !tks.length && !srs.length && !holiday(iso)) continue;
+      const iso = isoFromDnum(dnum(today()) + i), evs = eventsOn(iso), tks = data.tasks.filter(t => t.due === iso && t.status !== 'erledigt'), srs = seriesOn(iso), aps = apoOn(iso);
+      if (!evs.length && !tks.length && !srs.length && !aps.length && !holiday(iso)) continue;
       const hol = holiday(iso), kw = isoWeek(iso);
       if (kw !== lastKw && isOn('kw')) { const mo = dnum(iso) - wdIdx(iso); html += `<div class="agkw">KW ${kw} · ${fmtDate(isoFromDnum(mo)).slice(0, 6)} – ${fmtDate(isoFromDnum(mo + 6)).slice(0, 6)}</div>`; lastKw = kw; }
       html += `<div class="agday">${WD[wdIdx(iso)]}, ${fmtDate(iso)}${i === 0 ? ' · Heute' : i === 1 ? ' · Morgen' : ''}${hol ? ` · <span style="color:${hol.spec ? '#9a6b12' : 'var(--red)'}">${esc(hol.n)}</span>` : ''}</div>` + evs.map(e => eventCard(e, iso)).join('')
         + tks.map(t => `<div class="ev ${forMe(t) ? '' : 'notme'}" style="border-left:5px solid var(--gold)"><div class="t">☐ Aufgabe fällig${t.dueTime ? ' um ' + t.dueTime + ' Uhr' : ''}: ${esc(t.title)}</div></div>`).join('')
-        + srs.map(x => `<div class="ev" style="border-left:5px dashed var(--gold)"><div class="t">🔁 Aufgabe fällig: ${esc(x.title)}</div><div class="evinfo">${esc(recText(x))}</div></div>`).join('');
+        + srs.map(x => `<div class="ev" style="border-left:5px dashed var(--gold)"><div class="t">🔁 Aufgabe fällig: ${esc(x.title)}</div><div class="evinfo">${esc(recText(x))}</div></div>`).join('')
+        + aps.map(o => apoRow(o, true)).join('');
     }
     left = `<div class="card"><div class="cal-head"><h2>Die nächsten 30 Tage</h2>${modeBtns}</div>${html || '<div class="empty">Keine Termine in den nächsten 30 Tagen.</div>'}</div>`;
   } else {
@@ -1973,7 +2000,8 @@ function renderCal(){
       const evs = eventsOn(iso), tasks = data.tasks.filter(t => t.due === iso && t.status !== 'erledigt');
       const chips = evs.slice(0, 3).map(e => chipHtml(e, iso)).join('') + (evs.length > 3 ? `<div class="chip">+${evs.length - 3} weitere</div>` : '')
         + tasks.slice(0, 2).map(t => `<div class="chip tk ${forMe(t) ? '' : 'notme'}">☐ ${t.dueTime ? esc(t.dueTime) + ' ' : ''}${esc(t.title)}</div>`).join('')
-        + seriesOn(iso).slice(0, 2).map(x => `<div class="chip tk rep">🔁 ${esc(x.title)}</div>`).join('');
+        + seriesOn(iso).slice(0, 2).map(x => `<div class="chip tk rep">🔁 ${esc(x.title)}</div>`).join('')
+        + apoOn(iso).slice(0, 3).map(apoChip).join('');
       const hol = holiday(iso);
       if (i % 7 === 0 && showKw) cells += `<div class="kwcell kw" title="Kalenderwoche ${isoWeek(iso)}">KW ${isoWeek(iso)}</div>`;
       cells += `<div class="day ${d.getMonth() !== m ? 'other' : ''} ${iso === today() ? 'today' : ''} ${iso === selDay ? 'sel' : ''} ${hol && !hol.spec ? 'holi' : ''}" onclick="selDay='${iso}';render()" ondblclick="addEvent('${iso}')"><div class="num">${d.getDate()}</div>${hol ? `<span class="hol ${hol.spec ? 'spec' : ''}" title="${esc(hol.n)}">${esc(hol.n)}</span>` : ''}${chips}</div>`;
@@ -1986,13 +2014,14 @@ function renderCal(){
       <div class="cal ${showKw ? 'kwc' : ''}">${cells}</div>
       <p style="font-size:13px;color:var(--muted);margin-bottom:0">Tag anklicken = Termine ansehen · Doppelklick = neuer Termin · 🔁 = wiederholt sich · ❗ = wichtig · ✓ = abgehakt · <span class="chip tk" style="display:inline">☐ fällige Aufgabe</span> · <span class="chip tk rep" style="display:inline">🔁 kommende wiederkehrende Aufgabe</span></p></div>`;
   }
-  const evs = eventsOn(selDay), dueTasks = data.tasks.filter(t => t.due === selDay), dueSeries = seriesOn(selDay);
+  const evs = eventsOn(selDay), dueTasks = data.tasks.filter(t => t.due === selDay), dueSeries = seriesOn(selDay), dayApo = apoOn(selDay);
   app().innerHTML = `<div class="cal-wrap">${left}
     <div class="cal-side"><div class="card" id="dayCard"><h2>${WD[wdIdx(selDay)]}, ${fmtDate(selDay)}<span class="kwr">KW ${isoWeek(selDay)}</span>${holiday(selDay) ? `<div style="font-size:14px;font-weight:600;color:${holiday(selDay).spec ? '#9a6b12' : 'var(--red)'};margin-top:3px">${esc(holiday(selDay).n)}</div>` : ''}</h2>
       <button class="btn gold" style="width:100%;margin-bottom:12px" onclick="addEvent('${selDay}')">+ Termin eintragen</button>
       ${evs.length ? evs.map(e => eventCard(e, selDay)).join('') : '<div class="empty">Keine Termine.</div>'}
       ${dueTasks.length || dueSeries.length ? '<h3>Fällige Aufgaben</h3>' + dueTasks.map(t => `<div class="ev ${forMe(t) ? '' : 'notme'}"><div class="t">${t.status === 'erledigt' ? '✓ ' : '☐ '}${esc(t.title)}</div></div>`).join('')
         + dueSeries.map(x => `<div class="ev"><div class="t">🔁 ${esc(x.title)}</div><div class="evinfo">${esc(recText(x))} · erscheint an diesem Tag automatisch</div></div>`).join('') : ''}
+      ${dayApo.length ? '<h3>💊 Apothekenaufgaben</h3><div class="daapo">' + dayApo.map(o => apoRow(o, true)).join('') + '</div>' : ''}
     </div>${renderChat()}</div></div>`;
 }
 
@@ -3041,7 +3070,7 @@ const TONES = {
 };
 /* [Kürzel, Name, Voreinstellung, Erklärung] */
 const TONE_SLOTS = [['tonTermin', '📅 Kalender & Termine', 'dingdong', 'Erinnerungen an Termine, neue und geänderte Termine.'], ['tonAufgabe', '📝 Aufgaben', 'aufsteigend', 'Erinnerungen an Aufgaben, neue, geänderte und erledigte Aufgaben.'],
-  ['tonAreas', '🧹 Arbeitsbereiche', 'marimba', 'Aufgaben, die neu anstehen, und Deadlines.'], ['tonChat', '💬 Team-Chat', 'harfe', 'Neue Nachrichten im Team-Chat.'],
+  ['tonAreas', '🧹 Arbeitsbereiche', 'marimba', 'Aufgaben, die neu anstehen, und Deadlines.'], ['tonChat', '💬 Team-Chat', 'harfe', 'Neue Nachrichten im Team-Chat.'], ['tonApo', '💊 Apothekenaufgaben', 'glocke', 'Rezeptabholung, Notdienst, Notdienstbestellung und weitere Apothekenaufgaben.'],
   ['tonWichtig', '❗ Wichtiges', 'signal', 'Alles, was als „Wichtig“ markiert ist (Termine, Aufgaben, Arbeitsbereiche, Chat).'], ['tonHinweis', '🔔 Sonstige Hinweise', 'zweiklang', 'Z. B. „Neue Programmversion“ oder viele Änderungen auf einmal.']];
 function toneForR(r, slot){ const v = prefFor(r, slot); if (TONES[v] || v === 'aus') return v; const d = TONE_SLOTS.find(x => x[0] === slot); return d ? d[2] : 'dingdong'; }
 function toneFor(slot){ return toneForR(role, slot); }
@@ -3112,14 +3141,15 @@ function catOf(n){
   if ((n.ref && n.ref.type === 'task') || (n.target && n.target.view === 'tasks')) return 'tasks';
   if ((n.ref && n.ref.type === 'ev') || (n.target && n.target.view === 'cal')) return 'cal';
   if (n.target && n.target.view === 'areas') return 'areas';
+  if ((n.ref && n.ref.type === 'apo') || (n.target && n.target.view === 'apo')) return 'apo';
   return 'sys';
 }
 function cp(cat, s){ return pref(cat + s); }
 function cOn(cat, s){ return cp(cat, s) === 'an'; }
 /* Was in der roten Zahl mitzählt, stellt jeder Bereich selbst ein („In der roten Zahl mitzählen“) */
 function attentionCount(){
-  const ch = isOn('chatBadge') ? chatUnread() : 0;
-  const un = notes.filter(n => !n.read && !n.nobell && catOf(n) !== 'chat' && (!ncat(catOf(n)) || cOn(catOf(n), 'Badge')));
+  const ch = (isOn('chatBadge') ? chatUnread() : 0) + (cOn('apo', 'Badge') && pref('apoLevel') !== 'aus' ? apoDue(true).length : 0);   // Apothekenaufgaben: zählen, bis sie abgehakt sind
+  const un = notes.filter(n => !n.read && !n.nobell && catOf(n) !== 'chat' && catOf(n) !== 'apo' && (!ncat(catOf(n)) || cOn(catOf(n), 'Badge')));
   if (worker()) {
     const openTasks = isOn('tasksBadge') ? (data.tasks || []).filter(t => t.status !== 'erledigt' && forMe(t)).length : 0;
     return openTasks + ch + un.filter(n => catOf(n) !== 'tasks').length;
@@ -3173,7 +3203,8 @@ function showToast(n){
   while (box.children.length >= 4) box.firstChild.remove();
   const el = document.createElement('div'); el.className = 'toast' + (n.kind === 'rem' || n.loud ? ' rem ring' : '') + (n.loud ? ' imp' : ''); el.dataset.id = n.id;
   let btns = '';
-  if (stickyOpen(n)) btns = `<button class="btn green small" onclick="markDone('${n.ref.id}')">✓ Erledigt</button><button class="btn small" onclick="openNote('${n.id}')">Zur Aufgabe</button><button class="btn ghost small" onclick="markRead('${n.id}')">Später</button>`;
+  if (stickyOpen(n) && n.ref.type === 'apo') btns = `<button class="btn green small" data-k="${esc(n.ref.key)}" onclick="apoCheck(this.dataset.k)">✓ Abhaken</button><button class="btn small" onclick="openNote('${n.id}')">Ansehen</button><button class="btn ghost small" onclick="markRead('${n.id}')">Später</button>`;
+  else if (stickyOpen(n)) btns = `<button class="btn green small" onclick="markDone('${n.ref.id}')">✓ Erledigt</button><button class="btn small" onclick="openNote('${n.id}')">Zur Aufgabe</button><button class="btn ghost small" onclick="markRead('${n.id}')">Später</button>`;
   else {
     if (n.ref && n.ref.type === 'ev' && n.ref.clear) btns += `<button class="btn green small" onclick="toggleEvDone('${n.ref.id}','${n.ref.day}',true)">✓ Abhaken</button>`;
     if (n.target) btns += `<button class="btn small" onclick="openNote('${n.id}')">Ansehen</button>`;
@@ -3186,7 +3217,10 @@ function showToast(n){
   if (sec > 0) setTimeout(() => el.remove(), sec * 1000);
 }
 /* Aufgaben-Meldungen an der Warenwirtschaft lassen sich nur „vertagen“ – weg sind sie erst, wenn die Aufgabe erledigt ist */
-function stickyOpen(n){ return worker() && n.ref && n.ref.type === 'task' && n.ref.clear && (data.tasks || []).some(t => t.id === n.ref.id && t.status !== 'erledigt'); }
+function stickyOpen(n){
+  if (n.ref && n.ref.type === 'apo' && n.ref.clear) { const o = apoOccByKey(n.ref.key); if (!o) return false; const st = apoState(o).st; return st !== 'done' && st !== 'old'; }   // Apothekenaufgaben: an jedem Arbeitsplatz
+  return worker() && n.ref && n.ref.type === 'task' && n.ref.clear && (data.tasks || []).some(t => t.id === n.ref.id && t.status !== 'erledigt');
+}
 function syncNotes(){
   let ch = false;
   notes.forEach(n => {
@@ -3194,6 +3228,7 @@ function syncNotes(){
     let gone = false;
     if (n.ref.type === 'task') { const t = data.tasks.find(x => x.id === n.ref.id); gone = !t || t.status === 'erledigt'; }
     if (n.ref.type === 'ev') { const e = data.events.find(x => x.id === n.ref.id); gone = !e || !!evDone(e, n.ref.day); }
+    if (n.ref.type === 'apo') { const o = apoOccByKey(n.ref.key); gone = !o || ['done', 'old'].includes(apoState(o).st); }
     if (gone) { n.read = true; ch = true; document.querySelector(`.toast[data-id="${n.id}"]`)?.remove(); }
   });
   if (ch) saveNotes();
@@ -3224,6 +3259,7 @@ function takeSnapshot(d){
   d.events.forEach(e => s.ev[e.id] = { u: e.updatedAt || 0, t: e.title, d: e.date, f: forList(e) });
   d.tasks.forEach(t => s.tk[t.id] = { u: t.updatedAt || 0, s: t.status, t: t.title, f: forList(t) });
   lsSet('snap', JSON.stringify(s));
+  apoSnap(d);
 }
 function detectChanges(d){
   if (!role) return;
@@ -3253,6 +3289,7 @@ function detectChanges(d){
     if (o.u !== (t.updatedAt || 0) && t.status !== 'erledigt') out.push(['Aufgabe geändert' + (t.lastEditBy ? ' (' + t.lastEditBy + ')' : ''), info, { view: 'tasks', filter: 'offen' }, tref(t), 'chgTask']);
   });
   Object.entries(s.tk).forEach(([id, o]) => { if (o.s !== 'erledigt' && (forMe({ for: o.f }) || isOn('allTasks')) && !d.tasks.some(t => t.id === id)) out.push(['Aufgabe gelöscht', o.t || '', { view: 'tasks' }, { cat: 'tasks' }, 'chgTask']); });
+  try { out.push(...apoDetect(d)); } catch(e){ console.error(e); }
   takeSnapshot(d);
   const show = out.filter(x => wants(x[4]) && catLevelOk(x[3].cat, x[3].imp));   // was dieser Arbeitsplatz gemeldet haben möchte
   if (show.length > 6) { notify(show.length + ' Änderungen', 'Seit dem letzten Öffnen gab es ' + show.length + ' Änderungen. Details unter der Glocke 🔔.', 'chg', null);
@@ -3322,7 +3359,608 @@ function checkReminders(){
       list(it => { const x = arState(it, ref); return x.st === 'now' && x.dl === ref && arWin(it, x.p)[0] < ref; }, () => '⏳ ' + areasName() + ': Deadline heute', 'areasDl');
     }
   }
+  try { if (apoReminders(now, fired)) changed = true; } catch(e){ console.error(e); }
   if (changed) { const cut = now - 14 * 864e5; Object.keys(fired).forEach(k => { if (fired[k] < cut) delete fired[k]; }); lsSet('fired', JSON.stringify(fired)); }
+}
+
+/* ============================================================
+   APOTHEKENAUFGABEN (ab Version 7.7) – eigener Reiter „💊 Apothekenaufgaben“
+   data.apo = {
+     items: [{ id, kind: 'rezept'|'notdienst'|'custom', title, desc, imp, dates: ['JJJJ-MM-TT'], time ('HH:MM' oder ''), remind (Minuten vorher, -1 = keine),
+               resp (Name eines Verantwortungsbereichs), person (feste Person), for: [Arbeitsplätze], start + rec (Wiederholung wie bei Terminen),
+               ndPh: { 'JJJJ-MM-TT': Apotheker im Notdienst },                       ← nur Notdienst
+               bst: { on, title, time, remind, resp, person, sat },                   ← nur Notdienst: Notdienstbestellung
+               off, createdAt, createdBy, updatedAt, updatedByPc }],
+     done: { '<id>|<Datum>|<m = Aufgabe / o = Notdienstbestellung>': { by, at, pc, pcid, note } },
+     pharmacists: [{ name, short }],                 ← Verantwortliche Apotheker (⚙️ → 💊)
+     resp: [{ name, main, dep }],                    ← Verantwortungsbereiche: verantwortlich + Vertretung
+     editAll: true/false                             ← dürfen auch andere Arbeitsplätze einrichten?
+   }
+   „Rezeptabholung“ und „Notdienst“ gibt es immer (Kennung 'rezept' / 'notdienst'); gespeichert wird erst beim ersten Bearbeiten.
+   Notdienstbestellung = letzter Werktag VOR dem Notdienst: Mo–Fr (Samstag nur, wenn eingestellt), keine gesetzlichen Feiertage NRW.
+   Abhaken ist Pflicht: Offenes bleibt rot stehen, erinnert jeden Morgen und lässt sich in der Meldung nur vertagen.
+   ============================================================ */
+const APO_KINDS = { rezept: ['📄', 'Rezeptabholung'], notdienst: ['🚑', 'Notdienst'], custom: ['💊', 'Weitere Aufgabe'] };
+const APO_REM = [[-1, 'Keine Erinnerung'], [0, '⏰ Genau zum Zeitpunkt (ohne Uhrzeit: 8 Uhr)'], [15, '15 Minuten vorher'], [30, '30 Minuten vorher'], [60, '1 Stunde vorher'],
+  [120, '2 Stunden vorher'], [1440, '1 Tag vorher'], [2880, '2 Tage vorher']];
+const APO_OVER_DAYS = 31;      // so lange gilt Nicht-Abgehaktes als „überfällig“ (danach nur noch in der Übersicht „Alle“)
+const APO_RESP_SUGG = ['Notdienst', 'Notdienstbestellung', 'Rezeptabrechnung', 'Betäubungsmittel (BtM)', 'Rezeptur & Labor', 'Qualitätsmanagement'];
+let apoFilter = 'offen', apoDraft = null, apoPending = null;
+
+function apoIso(s){ return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && isoDate(new Date(s + 'T12:00')) === s; }
+function apoTime(s){ return typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s) ? s : ''; }
+function apoRemV(v, def){ const n = v === '' || v == null ? NaN : +v; return APO_REM.some(r => r[0] === n) ? n : def; }
+function apoDefault(id){
+  if (id === 'rezept') return { id, kind: 'rezept', title: 'Rezeptabholung', desc: '', dates: [], time: '', remind: 0, imp: false };
+  if (id === 'notdienst') return { id, kind: 'notdienst', title: 'Notdienst', desc: '', dates: [], time: '08:30', remind: 1440, imp: true,
+    bst: { on: true, title: 'Notdienstbestellung', time: '10:00', remind: 0, sat: false } };
+  return null;
+}
+/* Ein Eintrag aus der Datei – immer geprüft und mit Voreinstellungen ergänzt (die Datei kann von älteren/anderen Ständen kommen) */
+function apoNorm(x){
+  const kind = APO_KINDS[x.kind] ? x.kind : 'custom', d = apoDefault(x.id) || {};
+  const dates = [...new Set((Array.isArray(x.dates) ? x.dates : []).filter(apoIso))].sort();
+  const it = { ...x, kind, title: String(x.title || d.title || APO_KINDS[kind][1]).trim() || APO_KINDS[kind][1], desc: String(x.desc || ''), dates,
+    time: x.time === undefined ? (d.time || '') : apoTime(x.time), remind: apoRemV(x.remind, d.remind ?? 0), imp: x.imp === undefined ? !!d.imp : !!x.imp,
+    resp: String(x.resp || ''), person: String(x.person || ''), off: !!x.off,
+    start: apoIso(x.start) ? x.start : '', rec: x.rec && x.rec.freq && x.rec.freq !== 'none' ? x.rec : null, ex: Array.isArray(x.ex) ? x.ex.filter(apoIso) : [] };
+  if (kind === 'notdienst') {
+    const b = x.bst && typeof x.bst === 'object' ? x.bst : {}, db = (apoDefault('notdienst') || {}).bst;
+    it.ndPh = x.ndPh && typeof x.ndPh === 'object' && !Array.isArray(x.ndPh) ? x.ndPh : {};
+    it.bst = { on: b.on === undefined ? true : !!b.on, title: String(b.title || db.title).trim() || db.title, time: b.time === undefined ? db.time : apoTime(b.time),
+      remind: apoRemV(b.remind, db.remind), resp: String(b.resp || ''), person: String(b.person || ''), sat: !!b.sat };
+    it.rec = null;
+  }
+  return it;
+}
+function apoNm(x){ return !!x && typeof x === 'object' && !!String(x.name || '').trim(); }
+function AP(){
+  const a = data.apo && typeof data.apo === 'object' && !Array.isArray(data.apo) ? data.apo : {};
+  const items = (Array.isArray(a.items) ? a.items : []).filter(x => x && typeof x === 'object' && x.id).map(apoNorm);
+  ['rezept', 'notdienst'].forEach(id => { if (!items.some(x => x.id === id)) items.push({ ...apoNorm(apoDefault(id)), virtual: true }); });
+  return { items, done: a.done && typeof a.done === 'object' && !Array.isArray(a.done) ? a.done : {},
+    pharmacists: (Array.isArray(a.pharmacists) ? a.pharmacists : []).filter(apoNm).map(p => ({ name: String(p.name).trim(), short: String(p.short || '').trim() })),
+    resp: (Array.isArray(a.resp) ? a.resp : []).filter(apoNm).map(r => ({ name: String(r.name).trim(), main: String(r.main || ''), dep: String(r.dep || '') })),
+    editAll: !!a.editAll };
+}
+function apoItem(id){ return AP().items.find(x => x.id === id); }
+function apoCanEdit(){ return role === 'chef' || AP().editAll; }
+function apoMut(fn){
+  return mutate(d => {
+    const a = d.apo && typeof d.apo === 'object' && !Array.isArray(d.apo) ? d.apo : (d.apo = {});
+    if (!Array.isArray(a.items)) a.items = [];
+    if (!a.done || typeof a.done !== 'object' || Array.isArray(a.done)) a.done = {};
+    if (!Array.isArray(a.pharmacists)) a.pharmacists = [];
+    if (!Array.isArray(a.resp)) a.resp = [];
+    fn(a, d);
+    const cut = Date.now() - 400 * 864e5; Object.keys(a.done).forEach(k => { if (!a.done[k] || (a.done[k].at || 0) < cut) delete a.done[k]; });
+    const old = isoFromDnum(dnum(today()) - 730);   // Daten älter als 2 Jahre aufräumen
+    a.items.forEach(it => { if (!it || typeof it !== 'object') return; if (Array.isArray(it.dates)) it.dates = it.dates.filter(x => !apoIso(x) || x >= old);
+      if (it.ndPh && typeof it.ndPh === 'object') Object.keys(it.ndPh).forEach(k => { if (k < old) delete it.ndPh[k]; }); });
+  });
+}
+/* Gespeicherten Eintrag holen bzw. (bei „Rezeptabholung“/„Notdienst“) beim ersten Mal anlegen */
+function apoStored(a, id){
+  let x = a.items.find(y => y && y.id === id);
+  if (!x) { const d = apoDefault(id); if (!d) return null; x = { ...d, createdAt: Date.now(), createdBy: myName() }; a.items.push(x); }
+  return x;
+}
+
+/* ---------- Datum & Werktage ---------- */
+function apoLegalHoliday(iso){ const h = holidaysOf(+iso.slice(0, 4))[iso]; return !!h && !h.spec; }   // immer gesetzliche Feiertage NRW – unabhängig von der Anzeige-Einstellung
+function apoWorkday(iso, sat){ const w = wdIdx(iso); return (w <= 4 || (sat && w === 5)) && !apoLegalHoliday(iso); }
+/* Notdienstbestellung: letzter Werktag VOR dem Notdienst (z. B. Notdienst Montag → Freitag; Ostern: Gründonnerstag) */
+function apoOrderDay(iso, sat){
+  let n = dnum(iso);
+  for (let i = 0; i < 21; i++) { n--; const d = isoFromDnum(n); if (apoWorkday(d, sat)) return d; }
+  return isoFromDnum(dnum(iso) - 1);
+}
+function apoRel(iso){
+  const n = dnum(iso) - dnum(today()), w = WL[wdIdx(iso)];
+  return n === 0 ? 'Heute (' + w + ')' : n === 1 ? 'Morgen (' + w + ')' : n === -1 ? 'Gestern (' + w + ')' : w + ', ' + fmtDate(iso);
+}
+/* Datumsangaben aus beliebigem Text (z. B. aus einer E-Mail oder einer Liste der Kammer kopiert):
+   05.01.2027 · 5.1.27 · 2027-01-05 · 05.01. (ohne Jahr: dieses Jahr, liegt das mehr als 2 Monate zurück: nächstes Jahr) */
+function apoParseDates(txt){
+  // Links darf keine Ziffer/kein Punkt stehen (sonst würden z. B. Versionsnummern „1.2.3“ zu Daten); Jahreszahlen nur 2- oder 4-stellig
+  const ok = [], bad = [], re = /(?<![\d.])(?:(\d{4})[-.](\d{1,2})[-.](\d{1,2})(?!\d)|(\d{1,2})\.(\d{1,2})\.(\d+)?)/g, t0 = today();
+  let m;
+  while ((m = re.exec(String(txt || '')))) {
+    let y, mo, d;
+    if (m[1]) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    else {
+      d = +m[4]; mo = +m[5];
+      if (m[6] && m[6].length !== 2 && m[6].length !== 4) { bad.push(m[0]); continue; }
+      if (m[6]) y = m[6].length === 2 ? 2000 + +m[6] : +m[6];
+      else { y = +t0.slice(0, 4); const iso = y + '-' + pad(mo) + '-' + pad(d); if (apoIso(iso) && dnum(iso) < dnum(t0) - 60) y++; }
+    }
+    const iso = y + '-' + pad(mo) + '-' + pad(d);
+    if (apoIso(iso) && y >= 2000 && y <= 2100) ok.push(iso); else bad.push(m[0]);
+  }
+  return { ok: [...new Set(ok)].sort(), bad };
+}
+
+/* ---------- Fälligkeiten („Vorkommen“) ----------
+   { it, part: 'm' (die Aufgabe selbst) | 'o' (Notdienstbestellung), date (Datum der Aufgabe bzw. des Notdienstes), due (fällig am), time, rem, key, title, icon } */
+function apoMk(it, part, date){
+  const o = part === 'o';
+  return { it, part, date, due: o ? apoOrderDay(date, it.bst.sat) : date, time: o ? it.bst.time : it.time, rem: o ? it.bst.remind : it.remind,
+    key: it.id + '|' + date + '|' + part, title: o ? it.bst.title : it.title, icon: o ? '📦' : APO_KINDS[it.kind][0], imp: !!it.imp || saysWichtig(it.title, it.desc) };
+}
+/* Alle Fälligkeiten von „from“ bis „to“ (fällig-Datum), sortiert */
+function apoOccs(from, to, items){
+  const out = [];
+  (items || AP().items).forEach(it => {
+    if (it.off) return;
+    if (it.kind === 'notdienst') {
+      it.dates.forEach(d => {
+        if (d >= from && d <= to) out.push(apoMk(it, 'm', d));
+        if (it.bst.on) { const o = apoMk(it, 'o', d); if (o.due >= from && o.due <= to) out.push(o); }
+      });
+      return;
+    }
+    const seen = new Set();
+    it.dates.forEach(d => { if (d >= from && d <= to) { seen.add(d); out.push(apoMk(it, 'm', d)); } });
+    if (it.rec && it.start) {
+      const pat = { date: it.start, rec: it.rec, exdates: it.ex };
+      for (let n = Math.max(dnum(from), dnum(it.start)), e = dnum(to); n <= e; n++) { const d = isoFromDnum(n); if (!seen.has(d) && occursOn(pat, d)) { seen.add(d); out.push(apoMk(it, 'm', d)); } }
+    }
+  });
+  return out.sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : (a.time || '99') < (b.time || '99') ? -1 : (a.time || '99') > (b.time || '99') ? 1 : a.title.localeCompare(b.title, 'de'));
+}
+function apoOccByKey(key){
+  const [id, date, part] = String(key).split('|'), it = apoItem(id);
+  if (!it || it.off || !apoIso(date) || (part !== 'm' && part !== 'o')) return null;
+  if (part === 'o') return it.kind === 'notdienst' && it.bst.on && it.dates.includes(date) ? apoMk(it, 'o', date) : null;
+  if (it.dates.includes(date)) return apoMk(it, 'm', date);
+  return it.kind !== 'notdienst' && it.rec && it.start && occursOn({ date: it.start, rec: it.rec, exdates: it.ex }, date) ? apoMk(it, 'm', date) : null;
+}
+/* Zustand: done | now (heute) | later | late (überfällig) | old (verpasst, zu alt oder vor dem Anlegen – erinnert nicht mehr) */
+function apoState(o, t){
+  t = t || today();
+  const dn = AP().done[o.key];
+  if (dn) return { st: 'done', dn };
+  if (o.due > t) return { st: 'later' };
+  if (o.due === t) return { st: 'now' };
+  const ad = o.it.added && typeof o.it.added === 'object' ? o.it.added[o.date] : '';
+  const made = apoIso(ad) ? ad : o.it.createdAt ? isoDate(new Date(o.it.createdAt)) : '';   // Tag, an dem dieses Datum eingetragen wurde
+  // Vor dem Anlegen liegende Daten (z. B. nachgetragene alte Notdienste) erinnern nicht. Eine Bestellung für einen NEU eingetragenen Notdienst,
+  // deren Bestelltag schon vorbei ist, gilt dagegen als überfällig – das soll man sehen.
+  return { st: dnum(o.due) < dnum(t) - APO_OVER_DAYS || (made && o.date < made) ? 'old' : 'late' };
+}
+/* Wer ist verantwortlich? Verantwortungsbereich → verantwortlich, bei Krank/Urlaub (Liste unter 🧹) automatisch die Vertretung */
+function apoRespInfo(rname, iso){
+  const r = AP().resp.find(x => x.name === rname); if (!r) return null;
+  const main = r.main, dep = r.dep, ab = main && arAbsent(main, iso);
+  if (main && !ab) return { text: main, names: [main], area: r.name };
+  if (main && ab) {
+    if (dep && !arAbsent(dep, iso)) return { text: dep + ' (Vertretung für ' + main + ')', names: [dep], area: r.name, sub: true };
+    return { text: main + ' (fehlt – Vertretung offen)', names: [main], area: r.name, warn: true };
+  }
+  if (dep) return { text: dep + ' (Vertretung)', names: [dep], area: r.name };
+  return { text: '', names: [], area: r.name };
+}
+function apoWho(o){
+  const it = o.it, src = o.part === 'o' ? it.bst : it;
+  if (o.part === 'm' && it.kind === 'notdienst' && it.ndPh[o.date]) {
+    const n = String(it.ndPh[o.date]), ab = arAbsent(n, o.date);
+    return { text: n + (ab ? ' – laut Krank/Urlaub-Liste abwesend!' : ''), names: [n], warn: !!ab, area: '' };
+  }
+  if (src.person) { const ab = arAbsent(src.person, o.due); return { text: src.person + (ab ? ' (fehlt!)' : ''), names: [src.person], warn: !!ab, area: '' }; }
+  return (src.resp && apoRespInfo(src.resp, o.due)) || { text: '', names: [], area: src.resp || '' };
+}
+/* Was gerade zu tun ist (heute fällig oder überfällig) – für die Zahl am Reiter und in der Taskleiste */
+function apoDue(onlyMine){
+  try { const t = today(); return apoOccs(isoFromDnum(dnum(t) - APO_OVER_DAYS), t).filter(o => (!onlyMine || forMe(o.it)) && ['now', 'late'].includes(apoState(o, t).st)); }
+  catch(e){ console.error(e); return []; }
+}
+function apoWhenText(o){ return apoRel(o.due) + (o.time ? ', ' + o.time + ' Uhr' : ''); }
+function apoSubText(o){
+  if (o.part === 'o') return 'für den Notdienst am ' + WL[wdIdx(o.date)] + ', ' + fmtDate(o.date);
+  if (o.it.kind === 'notdienst') return 'Notdienst' + (o.time ? ' ab ' + o.time + ' Uhr' : '');
+  return '';
+}
+
+/* ---------- Reiter „💊 Apothekenaufgaben“ ---------- */
+function apoNames(){
+  const a = AP(), s = new Set();
+  a.pharmacists.forEach(p => s.add(p.name)); a.resp.forEach(r => { if (r.main) s.add(r.main); if (r.dep) s.add(r.dep); });
+  return [...s].filter(Boolean);
+}
+function apoRow(o, compact){
+  const it = o.it, s = apoState(o), w = apoWho(o), me = forMe(it), sub = apoSubText(o);
+  let b = '';
+  if (o.imp && s.st !== 'done') b += '<span class="badge b-hoch">❗ Wichtig</span>';
+  if (s.st === 'late') b += '<span class="badge b-over">Überfällig</span>';
+  else if (s.st === 'now') b += '<span class="badge b-dl today">Heute fällig</span>';
+  else if (s.st === 'old') b += '<span class="badge b-later">nicht abgehakt</span>';
+  const meta = [`<span>📅 ${esc(apoWhenText(o))}</span>`];
+  if (sub) meta.push(`<span>${esc(sub)}</span>`);
+  if (w.text) meta.push(`<span class="${w.warn ? 'apowarn' : ''}" title="Verantwortlich${w.area ? ' – Bereich „' + esc(w.area) + '“' : ''}">👤 ${esc(w.text)}</span>`);
+  else if (w.area) meta.push(`<span class="apowarn">👤 Bereich „${esc(w.area)}“ – noch niemand eingetragen</span>`);
+  if (forText(it)) meta.push(forBadge(it));
+  if (s.dn) meta.push(`<span class="dn">✓ Erledigt${s.dn.by ? ' von ' + esc(s.dn.by) : ''}, ${fmtDT(s.dn.at)}${s.dn.note ? ' – „' + esc(s.dn.note) + '“' : ''}</span>`);
+  const ck = `<button class="ckbtn ${s.st === 'done' ? 'on' : ''}" title="${s.st === 'done' ? 'Erledigt – zum Zurücknehmen klicken' : 'Als erledigt abhaken'}" data-k="${esc(o.key)}" onclick="apoCheck(this.dataset.k)">${s.st === 'done' ? '✓' : ''}</button>`;
+  return `<div class="ai apo ${s.st === 'old' ? 'later' : s.st} ${o.imp ? 'imp' : ''} ${me ? '' : 'notme'}" data-apo="${esc(o.key)}">${ck}
+    <div class="ab"><div class="at">${o.icon} ${esc(o.title)}${b}</div>
+      ${!compact && it.desc && o.part === 'm' ? `<div class="as">${esc(it.desc)}</div>` : ''}
+      <div class="am">${meta.join('')}</div>
+      ${!compact && apoCanEdit() ? `<div class="lk"><button class="linkbtn" data-k="${esc(it.id)}" onclick="apoEdit(this.dataset.k)">✏️ Bearbeiten</button></div>` : ''}</div></div>`;
+}
+function renderApo(){
+  const a = AP(), t = today(), who = lsGet('apoWho') || '', ed = apoCanEdit();
+  const mine = o => !who || apoWho(o).names.some(n => n.toLowerCase() === who.toLowerCase());
+  const all = apoOccs(isoFromDnum(dnum(t) - 120), isoFromDnum(dnum(t) + 400)).filter(mine);
+  const withSt = all.map(o => ({ o, s: apoState(o, t) }));
+  const due = withSt.filter(x => x.s.st === 'late' || x.s.st === 'now');
+  // Demnächst: je Aufgabe nur der nächste Termin (sonst füllt eine tägliche Aufgabe die ganze Liste), dazu „+ N weitere“
+  const soon = [], seen = {};
+  withSt.filter(x => x.s.st === 'later' && x.o.due <= isoFromDnum(dnum(t) + 30)).forEach(x => { const g = x.o.it.id + '|' + x.o.part;
+    if (seen[g]) seen[g].more++; else { seen[g] = { ...x, more: 0 }; soon.push(seen[g]); } });
+  const done = withSt.filter(x => x.s.st === 'done').sort((x, y) => (y.s.dn.at || 0) - (x.s.dn.at || 0));
+  const old = withSt.filter(x => x.s.st === 'old' && x.o.due >= isoFromDnum(dnum(t) - 120)).reverse();
+  const names = apoNames(); if (who && !names.includes(who)) names.push(who);
+  const nd = a.items.find(x => x.id === 'notdienst'), rz = a.items.find(x => x.id === 'rezept');
+  const ndNext = nd && !nd.off ? nd.dates.filter(d => d >= t).slice(0, 8) : [];
+  const ndCard = nd && !nd.off ? `<div class="card" id="apoNd"><h2>🚑 Nächste Notdienste${ed ? `<button class="btn ghost small" style="float:right" onclick="apoEdit('notdienst')">✏️ Notdienste eintragen</button>` : ''}</h2>
+    ${ndNext.length ? `<table class="apotab"><tr><th>Notdienst</th><th>Apotheker/in</th>${nd.bst.on ? '<th>Bestellung</th>' : ''}<th>Stand</th></tr>
+      ${ndNext.map(d => { const m = apoMk(nd, 'm', d), o = apoMk(nd, 'o', d), sm = apoState(m, t), so = apoState(o, t), ph = nd.ndPh[d] ? String(nd.ndPh[d]) : '';
+        return `<tr><td><b>${WD[wdIdx(d)]}, ${fmtDate(d)}</b>${d === t ? ' <span class="badge b-dl today">heute</span>' : ''}</td><td>${ph ? esc(ph) : '<span class="sd">–</span>'}</td>
+        ${nd.bst.on ? `<td>${WD[wdIdx(o.due)]}, ${fmtDate(o.due).slice(0, 6)}${o.time ? ' ' + esc(o.time) : ''} ${so.st === 'done' ? '<span class="badge b-ok">✓ bestellt</span>' : so.st === 'late' ? '<span class="badge b-over">fehlt!</span>' : so.st === 'now' ? '<span class="badge b-dl today">heute</span>' : ''}</td>` : ''}
+        <td>${sm.st === 'done' ? '✓ erledigt' : ''}</td></tr>`; }).join('')}</table>`
+      : `<div class="empty" style="text-align:left">Noch keine kommenden Notdienste eingetragen.${ed ? ' Klicken Sie oben rechts auf <b>✏️ Notdienste eintragen</b> – auch eine ganze Liste auf einmal ist möglich.' : ''}</div>`}
+    ${nd.bst.on ? `<p class="sd" style="margin-bottom:0">📦 Die <b>${esc(nd.bst.title)}</b> ist immer am <b>letzten Werktag vor dem Notdienst</b> fällig (Montag bis Freitag${nd.bst.sat ? ' oder Samstag' : ''}, nie an Sonn- oder Feiertagen). Beispiel: Notdienst am Montag → Bestellung am Freitag davor.</p>` : ''}</div>` : '';
+  const rzNext = rz && !rz.off ? apoOccs(t, isoFromDnum(dnum(t) + 120), [rz]).slice(0, 6) : [];
+  const rzCard = rz && !rz.off ? `<div class="card" id="apoRz"><h2>📄 ${esc(rz.title)}: nächste Termine${ed ? `<button class="btn ghost small" style="float:right" onclick="apoEdit('rezept')">✏️ Daten eintragen</button>` : ''}</h2>
+    ${rzNext.length ? `<div class="apochips">${rzNext.map(o => `<span class="apochip ${apoState(o, t).st === 'done' ? 'done' : ''}">${WD[wdIdx(o.due)]}, ${fmtDate(o.due)}${o.time ? ', ' + esc(o.time) : ''}</span>`).join('')}</div>`
+      : `<div class="empty" style="text-align:left">Noch keine Daten eingetragen.${ed ? ' Klicken Sie oben rechts auf <b>✏️ Daten eintragen</b>.' : ''}</div>`}</div>` : '';
+  const list = (rows, empty) => rows.length ? rows.map(x => apoRow(x.o) + (x.more ? `<div class="apomore">+ ${x.more} weitere${x.more === 1 ? 'r Termin' : ' Termine'} in den nächsten 30 Tagen</div>` : '')).join('') : `<div class="empty">${empty}</div>`;
+  const nOpen = due.length;
+  app().innerHTML = `
+  <div class="ar-top"><h2>💊 Apothekenaufgaben</h2><span class="kwr">${WD[wdIdx(t)]}, ${fmtDate(t)} · KW ${isoWeek(t)}</span><span class="sp"></span>
+    <select id="apoWhoSel" data-pref="1" onchange="lsSet('apoWho', this.value || null); render()" title="Nur die Aufgaben anzeigen, für die eine Person verantwortlich ist">
+      <option value="">👥 Alle Verantwortlichen</option>${names.map(n => `<option value="${esc(n)}" ${n === who ? 'selected' : ''}>👤 Nur ${esc(n)}</option>`).join('')}</select>
+    ${ed ? `<button class="btn gold" onclick="apoEdit('')">+ Neue Aufgabe</button><button class="btn ghost" onclick="openSettings('apo')">⚙️ Einrichten</button>` : ''}</div>
+  <div class="sub" style="margin-top:8px">
+    <button class="${apoFilter === 'offen' ? 'active' : ''}" onclick="apoFilter='offen';render()">Offen &amp; demnächst (${nOpen + soon.length})</button>
+    <button class="${apoFilter === 'erledigt' ? 'active' : ''}" onclick="apoFilter='erledigt';render()">Erledigt (${done.length})</button>
+    <button class="${apoFilter === 'alle' ? 'active' : ''}" onclick="apoFilter='alle';render()">Alle Aufgaben</button></div>
+  ${apoFilter === 'offen' ? `
+    <div class="card ar-sec" id="apoDueCard"><h2>⚠️ Jetzt zu erledigen<small>${nOpen ? nOpen + (nOpen === 1 ? ' Aufgabe muss' : ' Aufgaben müssen') + ' abgehakt werden' : 'alles erledigt'}</small></h2>
+      ${list(due.sort((x, y) => (x.s.st === 'late' ? 0 : 1) - (y.s.st === 'late' ? 0 : 1) || (x.o.due < y.o.due ? -1 : 1)), '🎉 Heute ist nichts mehr offen.')}</div>
+    ${ndCard}
+    <div class="card ar-sec" id="apoSoonCard"><h2>📅 Demnächst<small>die nächsten 30 Tage</small></h2>${list(soon, 'In den nächsten 30 Tagen steht nichts an.')}</div>
+    ${rzCard}`
+  : apoFilter === 'erledigt' ? `<div class="card ar-sec"><h2>✓ Erledigt</h2>${list(done.slice(0, 80), 'Noch nichts abgehakt.')}</div>
+    ${old.length ? `<div class="card ar-sec"><h2>Nicht abgehakt<small>älter als ${APO_OVER_DAYS} Tage oder vor dem Anlegen – erinnert nicht mehr</small></h2>${list(old.slice(0, 40), '')}</div>` : ''}`
+  : apoListAll(ed)}
+  <p class="sd" style="text-align:center">Jede Apothekenaufgabe muss <b>abgehakt</b> werden. Bis dahin bleibt sie hier rot stehen und erinnert jeden Morgen erneut.</p>`;
+}
+/* Übersicht aller Apothekenaufgaben (Reiter „Alle Aufgaben“ und ⚙️ → 💊) */
+function apoListAll(ed){
+  const a = AP(), t = today();
+  const rows = a.items.slice().sort((x, y) => (x.kind === 'custom') - (y.kind === 'custom') || (x.kind === 'notdienst') - (y.kind === 'notdienst') || x.title.localeCompare(y.title, 'de'));
+  return `<div class="card"><h2>Alle Apothekenaufgaben${ed ? `<button class="btn gold small" style="float:right" onclick="apoEdit('')">+ Neue Aufgabe</button>` : ''}</h2>
+    ${rows.map(it => {
+      const nx = apoOccs(t, isoFromDnum(dnum(t) + 400), [it]).filter(o => o.part === 'm')[0], w = apoWho(nx || apoMk(it, 'm', t));
+      const cnt = it.dates.filter(d => d >= t).length;
+      return `<div class="ai ${it.off ? 'later' : 'now'}"><div class="ab"><div class="at">${APO_KINDS[it.kind][0]} ${esc(it.title)}${it.imp ? '<span class="badge b-hoch">❗ Wichtig</span>' : ''}${it.off ? '<span class="badge b-later">pausiert</span>' : ''}</div>
+        <div class="am"><span>${nx ? 'Nächster Termin: <b>' + esc(apoWhenText(nx)) + '</b>' : 'Kein kommender Termin eingetragen'}</span>${cnt ? `<span>${cnt} kommende${cnt === 1 ? 's Datum' : ' Daten'}</span>` : ''}${it.rec ? `<span>🔁 ${esc(recText({ date: it.start, rec: it.rec }))}</span>` : ''}
+          ${w.text ? `<span>👤 ${esc(w.text)}</span>` : ''}${it.kind === 'notdienst' && it.bst.on ? `<span>📦 mit ${esc(it.bst.title)} (letzter Werktag davor)</span>` : ''}${forText(it) ? forBadge(it) : ''}</div>
+        ${ed ? `<div class="lk"><button class="linkbtn" data-k="${esc(it.id)}" onclick="apoEdit(this.dataset.k)">✏️ Bearbeiten${it.kind === 'custom' ? '' : ' / Daten eintragen'}</button></div>` : ''}</div></div>`;
+    }).join('')}
+    ${ed ? '' : '<p class="sd">Eingerichtet werden die Apothekenaufgaben im <b>Chef-Büro</b>.</p>'}</div>`;
+}
+
+/* ---------- Abhaken ---------- */
+function apoCheck(key){
+  const o = apoOccByKey(key);
+  if (!o) return flash('Diese Aufgabe gibt es nicht mehr');
+  const s = apoState(o);
+  if (s.st === 'done') return dialog('Abhaken zurücknehmen?', `<p style="margin-top:0">„<b>${esc(o.title)}</b>“ (${esc(apoWhenText(o))}) wurde ${s.dn.by ? 'von <b>' + esc(s.dn.by) + '</b> ' : ''}am ${fmtDT(s.dn.at)} abgehakt.</p><p>Soll das zurückgenommen werden? Dann ist die Aufgabe wieder offen.</p>`,
+    [['Abbrechen', 'ghost', closeDlg], ['Ja, wieder öffnen', 'danger', () => { closeDlg(); apoSetDone(key, false); }]]);
+  const ppl = []; const seen = new Set();
+  [...AP().pharmacists, ...A().people].forEach(p => { if (!p || !p.name) return; const k = (p.short || p.name).toLowerCase(); if (!seen.has(k)) { seen.add(k); ppl.push(p); } });
+  apoPending = key;
+  const sub = apoSubText(o);
+  dialog('✓ Erledigt: ' + o.title, `<p style="margin-top:0"><b>${esc(apoWhenText(o))}</b>${sub ? '<br>' + esc(sub) : ''}</p>
+    ${isOn('arAsk') ? `<label>Wer hat es erledigt? ${ppl.length ? 'Einfach auf das Kürzel klicken' : 'Name oder Kürzel eintragen'} (freiwillig):</label>
+    ${ppl.length ? `<div class="kz">${ppl.map(p => `<button class="btn ghost" data-k="${esc(p.short || p.name)}" onclick="apoKz(this.dataset.k)"><b>${esc(p.short || p.name)}</b><small>${p.short ? esc(p.name) : ''}</small></button>`).join('')}</div><label>… oder anderes Kürzel:</label>` : ''}
+    <input id="apoKzIn" maxlength="20" placeholder="z. B. RO" autocomplete="off" value="${esc(lsGet('apoKz') || '')}" onkeydown="if(event.key==='Enter')apoKz(this.value)">` : ''}
+    <label style="margin-top:10px">Bemerkung (freiwillig)</label><input id="apoNote" maxlength="200" placeholder="${o.part === 'o' ? 'z. B. bestellt bei Großhandel, Auftrags-Nr. …' : 'z. B. 2 Kisten abgeholt'}" autocomplete="off">`,
+    [['Abbrechen', 'ghost', () => { apoPending = null; closeDlg(); }], ['✓ Abhaken', 'green', () => apoKz(document.getElementById('apoKzIn')?.value || '')]]);
+  setTimeout(() => document.getElementById(isOn('arAsk') ? 'apoKzIn' : 'apoNote')?.focus(), 50);
+}
+function apoKz(v){
+  if (!apoPending) return;
+  const key = apoPending, note = (document.getElementById('apoNote')?.value || '').trim().slice(0, 200), by = String(v || '').trim().slice(0, 20);
+  apoPending = null; closeDlg(); if (by) lsSet('apoKz', by);
+  apoSetDone(key, true, by, note);
+}
+function apoSetDone(key, on, by, note){
+  if (on) { notes.forEach(n => { if (n.ref && n.ref.type === 'apo' && n.ref.key === key) { n.read = true; document.querySelector(`.toast[data-id="${n.id}"]`)?.remove(); } }); saveNotes(); }
+  const now = Date.now();
+  return apoMut(a => { if (on) a.done[key] = { by: by || '', at: now, pc: myName(), pcid: PC, ...(note ? { note } : {}) }; else delete a.done[key]; })
+    .then(() => { if (lastSaveOk) flash(on ? '✓ Abgehakt' + (by ? ' – ' + by : '') : '↩ Wieder offen'); });
+}
+
+/* ---------- Einrichten: Aufgabe anlegen / bearbeiten (Chef-Büro oder alle, siehe ⚙️ → 💊) ---------- */
+function apoPersonOpts(v){
+  const names = [...new Set([...AP().pharmacists.map(p => p.name), ...A().people.map(p => p.name), v].filter(Boolean))];
+  return `<option value="">– niemand fest –</option>` + names.map(n => `<option value="${esc(n)}" ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('');
+}
+function apoRespOpts(v){
+  const rs = AP().resp, has = !v || rs.some(r => r.name === v);
+  return `<option value="">– kein Verantwortungsbereich –</option>` + rs.map(r => `<option value="${esc(r.name)}" ${r.name === v ? 'selected' : ''}>${esc(r.name)}${r.main ? ' (' + esc(r.main) + ')' : ''}</option>`).join('')
+    + (has ? '' : `<option value="${esc(v)}" selected>${esc(v)} (gibt es nicht mehr)</option>`);
+}
+function apoPhOpts(v){
+  const names = [...new Set([...AP().pharmacists.map(p => p.name), v].filter(Boolean))];
+  return `<option value="">– Apotheker/in –</option>` + names.map(n => `<option value="${esc(n)}" ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('');
+}
+function apoRemSel(id, v){ return `<select id="${id}">${APO_REM.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`; }
+function apoEdit(id){
+  if (!apoCanEdit()) return alertBox('Nur im Chef-Büro', 'Apothekenaufgaben richtet das <b>Chef-Büro</b> ein.');
+  const it = id ? apoItem(id) : apoNorm({ id: '', kind: 'custom', title: '', remind: 0 });
+  if (!it) return;
+  const nd = it.kind === 'notdienst', isNew = !id;
+  apoDraft = { id, kind: it.kind, dates: it.dates.slice(), ndPh: { ...(it.ndPh || {}) }, orig: it.dates.slice(), origPh: { ...(it.ndPh || {}) }, showPast: false };
+  const head = nd ? '🚑 Notdienste & Notdienstbestellung' : it.kind === 'rezept' ? '📄 ' + it.title : isNew ? '💊 Neue Apothekenaufgabe' : '💊 ' + it.title;
+  dialog(head, `
+    <label>Titel *</label><input id="apoTitle" value="${esc(isNew ? '' : it.title)}" placeholder="${it.kind === 'custom' ? 'z. B. Kühlschrank-Temperatur dokumentieren' : esc(it.title)}" maxlength="80" oninput="liveWichtig('apoImp','apoTitle','apoDesc')">
+    <div class="grid g2" style="margin-top:10px">
+      <div><label>${nd ? 'Notdienst beginnt um' : 'Uhrzeit (freiwillig)'}</label><input id="apoTime" type="time" value="${esc(it.time)}"></div>
+      <div><label>Erinnerung</label>${apoRemSel('apoRem', it.remind)}</div></div>
+    <div class="grid g2" style="margin-top:10px">
+      <div><label>Verantwortungsbereich ${qBtn('h_apoResp')}</label><select id="apoResp">${apoRespOpts(it.resp)}</select></div>
+      <div><label>${nd ? 'oder feste Person (wenn bei einem Datum niemand eingetragen ist)' : 'oder feste Person'}</label><select id="apoPerson">${apoPersonOpts(it.person)}</select></div></div>
+    ${helpBox('h_apoResp', 'Verantwortungsbereiche (z. B. „Rezeptabrechnung“) legen Sie unter <b>⚙️ Einstellungen → 💊 Apothekenaufgaben</b> an – jeweils mit verantwortlicher Person und Vertretung. Ist die verantwortliche Person laut <b>🤒 Krank / Urlaub</b> (Reiter 🧹) abwesend, wird automatisch die Vertretung angezeigt. Eine <b>feste Person</b> hat Vorrang vor dem Bereich.')}
+    <label class="chk" style="margin-top:10px"><input id="apoImp" type="checkbox" ${it.imp ? 'checked' : ''}> ❗ Wichtig (meldet sich deutlicher – mit dem Ton für Wichtiges)</label>
+    <div style="margin-top:12px"><label>${nd ? '🚑 Notdienst-Termine' : '📅 Termine'} – ${nd ? 'mit Apotheker/in im Notdienst' : 'einzelne Daten'}</label><div id="apoDates"></div>
+      <div class="row" style="margin-top:6px"><input id="apoAddD" type="date" style="width:auto"><button class="btn ghost small" onclick="apoAddDate()">+ Datum hinzufügen</button></div>
+      <details style="margin-top:8px" id="apoBulkBox"><summary style="cursor:pointer;color:var(--navy);font-weight:600">📋 Viele Daten auf einmal eintragen (z. B. aus einer Liste kopieren)</summary>
+        <textarea id="apoBulk" placeholder="Daten einfügen, z. B.:\n05.01.2027\n19.01.2027\nMo, 02.02.2027 …" style="min-height:90px;margin-top:6px"></textarea>
+        <div class="row" style="margin-top:6px"><button class="btn gold small" onclick="apoBulkAdd()">Daten übernehmen</button><span id="apoBulkMsg" class="sd"></span></div></details></div>
+    ${nd ? `<div class="way" style="margin-top:12px"><h3>📦 Notdienstbestellung</h3>
+      <label class="chk"><input id="apoBstOn" type="checkbox" ${it.bst.on ? 'checked' : ''}> Zu jedem Notdienst eine Bestellung als Aufgabe anlegen</label>
+      <div class="grid g2" style="margin-top:8px"><div><label>Titel</label><input id="apoBstTitle" value="${esc(it.bst.title)}" maxlength="60"></div>
+        <div><label>Uhrzeit</label><input id="apoBstTime" type="time" value="${esc(it.bst.time)}"></div></div>
+      <div class="grid g2" style="margin-top:8px"><div><label>Erinnerung</label>${apoRemSel('apoBstRem', it.bst.remind)}</div>
+        <div><label>Verantwortungsbereich</label><select id="apoBstResp">${apoRespOpts(it.bst.resp)}</select></div></div>
+      <div class="grid g2" style="margin-top:8px"><div><label>oder feste Person</label><select id="apoBstPerson">${apoPersonOpts(it.bst.person)}</select></div>
+        <div style="display:flex;align-items:flex-end;padding-bottom:8px"><label class="chk"><input id="apoBstSat" type="checkbox" ${it.bst.sat ? 'checked' : ''} onchange="apoDrawDates()"> Samstag zählt als Werktag</label></div></div>
+      <p class="sd" style="margin-bottom:0">Fällig ist die Bestellung immer am <b>letzten Werktag vor dem Notdienst</b>: Montag bis Freitag, nie an Sonn- und gesetzlichen Feiertagen (NRW). Notdienst am Montag → Bestellung am Freitag davor. Bei jedem Datum oben steht, wann bestellt werden muss.</p></div>` : `
+    <details style="margin-top:12px" id="apoRecBox" ${it.rec ? 'open' : ''}><summary style="cursor:pointer;color:var(--navy);font-weight:600">🔁 Regelmäßig wiederholen (zusätzlich zu den Daten oben)</summary>
+      <div class="grid g2" style="margin-top:8px"><div><label>Ab</label><input id="evDate" type="date" value="${esc(it.start || today())}" onchange="recLabels()"></div><div><label>Wiederholen</label>${recSelectHtml(true)}</div></div>
+      ${recBoxHtml({ date: it.start || today(), rec: it.rec || {} }, 'Mal')}</details>`}
+    <div style="margin-top:12px"><label>Für welchen Arbeitsplatz? <span style="font-weight:400">(die anderen sehen die Aufgabe ausgegraut und ohne Erinnerung)</span></label>${forPicker('apoFor', it.for)}</div>
+    <div style="margin-top:10px"><label>Beschreibung / Anleitung (freiwillig)</label><textarea id="apoDesc" oninput="liveWichtig('apoImp','apoTitle','apoDesc')">${esc(it.desc)}</textarea></div>
+    ${!isNew ? `<label class="chk" style="margin-top:10px"><input id="apoOff" type="checkbox" ${it.off ? 'checked' : ''}> ⏸ Pausieren (erscheint nicht mehr und erinnert nicht)</label>` : ''}`,
+    [...(it.kind === 'custom' && !isNew ? [['🗑 Löschen', 'danger', () => apoDelete(id)]] : []), ['Abbrechen', 'ghost', () => { apoDraft = null; closeDlg(); }], ['Speichern', 'gold', apoSave]], true);
+  if (!nd) initEventForm({ date: it.start || today(), rec: it.rec || {} });
+  apoDrawDates();
+  setTimeout(() => document.getElementById('apoTitle')?.focus(), 50);
+}
+function apoDrawDates(){
+  const box = document.getElementById('apoDates'); if (!box || !apoDraft) return;
+  const t = today(), nd = apoDraft.kind === 'notdienst', sat = !!document.getElementById('apoBstSat')?.checked, bstOn = !document.getElementById('apoBstOn') || document.getElementById('apoBstOn').checked;
+  const ds = apoDraft.dates.slice().sort(), past = ds.filter(d => d < t), fut = ds.filter(d => d >= t);
+  const row = d => { const od = apoOrderDay(d, sat), hol = holidaysOf(+d.slice(0, 4))[d];
+    return `<div class="apodate ${d < t ? 'past' : ''}"><b>${WD[wdIdx(d)]}, ${fmtDate(d)}</b>${hol ? ` <span class="sd">(${esc(hol.n)})</span>` : ''}
+      ${nd ? `<select data-d="${d}" onchange="apoDraft.ndPh[this.dataset.d]=this.value">${apoPhOpts(apoDraft.ndPh[d] || '')}</select>${bstOn ? `<span class="sd">📦 Bestellung: <b>${WD[wdIdx(od)]}, ${fmtDate(od).slice(0, 6)}</b></span>` : ''}` : ''}
+      <button class="linkbtn" title="Datum entfernen" onclick="apoDelDate('${d}')">✕</button></div>`; };
+  box.innerHTML = (fut.length ? fut.map(row).join('') : '<div class="sd" style="padding:4px 0">Noch keine kommenden Daten.</div>')
+    + (past.length ? `<div style="margin-top:4px"><button class="linkbtn" onclick="apoDraft.showPast=!apoDraft.showPast;apoDrawDates()">${apoDraft.showPast ? '▲ Vergangene ausblenden' : '▼ ' + past.length + ' vergangene Daten anzeigen'}</button></div>${apoDraft.showPast ? past.slice().reverse().map(row).join('') : ''}` : '');
+}
+function apoAddDate(){
+  const el = document.getElementById('apoAddD'), d = el && el.value;
+  if (!apoIso(d)) return flash('Bitte zuerst ein Datum auswählen');
+  if (apoDraft.dates.includes(d)) return flash('Dieses Datum ist schon eingetragen');
+  apoDraft.dates.push(d); el.value = ''; apoDrawDates(); flash('✓ ' + WL[wdIdx(d)] + ', ' + fmtDate(d) + ' hinzugefügt');
+}
+function apoDelDate(d){ apoDraft.dates = apoDraft.dates.filter(x => x !== d); apoDrawDates(); }
+function apoBulkAdd(){
+  const r = apoParseDates(document.getElementById('apoBulk').value), msg = document.getElementById('apoBulkMsg');
+  const neu = r.ok.filter(d => !apoDraft.dates.includes(d));
+  apoDraft.dates.push(...neu); apoDrawDates();
+  msg.innerHTML = r.ok.length || r.bad.length ? `<b style="color:var(--green)">✓ ${neu.length} ${neu.length === 1 ? 'Datum' : 'Daten'} übernommen</b>${r.ok.length - neu.length ? ` · ${r.ok.length - neu.length} schon vorhanden` : ''}${r.bad.length ? ` · <b style="color:var(--red)">nicht erkannt: ${esc(r.bad.slice(0, 5).join(', '))}</b>` : ''}`
+    : '<b style="color:var(--red)">Kein Datum gefunden. Bitte so schreiben: 05.01.2027</b>';
+  if (neu.length) document.getElementById('apoBulk').value = '';
+}
+function apoSave(){
+  if (!apoDraft) return closeDlg();
+  const $ = id => document.getElementById(id), dr = apoDraft, nd = dr.kind === 'notdienst';
+  const title = $('apoTitle').value.trim() || (dr.id ? (apoItem(dr.id) || {}).title : '');
+  if (!title) { $('apoTitle').focus(); return flash('Bitte einen Titel eingeben'); }
+  const v = { title: title.slice(0, 80), time: apoTime($('apoTime').value), remind: apoRemV($('apoRem').value, 0), resp: $('apoResp').value, person: $('apoPerson').value,
+    imp: $('apoImp').checked, desc: $('apoDesc').value.trim().slice(0, 2000), for: readFor('apoFor'), dates: [...new Set(dr.dates.filter(apoIso))].sort() };
+  if ($('apoOff')) v.off = $('apoOff').checked;
+  if (nd) {
+    v.bst = { on: $('apoBstOn').checked, title: $('apoBstTitle').value.trim().slice(0, 60) || 'Notdienstbestellung', time: apoTime($('apoBstTime').value),
+      remind: apoRemV($('apoBstRem').value, 0), resp: $('apoBstResp').value, person: $('apoBstPerson').value, sat: $('apoBstSat').checked };
+  } else {
+    const start = apoIso($('evDate').value) ? $('evDate').value : today(), rec = readRec(start);
+    v.rec = rec.freq === 'none' ? null : rec; v.start = v.rec ? start : '';
+    if (!v.rec && !v.dates.length && !dr.id) return flash('Bitte mindestens ein Datum eintragen oder eine Wiederholung wählen');
+  }
+  const id = dr.id || 'a' + uid(), now = Date.now();
+  apoDraft = null; closeDlg();
+  apoMut(a => {
+    let x = dr.id ? apoStored(a, dr.id) : null;
+    if (!x) { x = { id, kind: 'custom', createdAt: now, createdBy: myName() }; a.items.push(x); }
+    if (!x.createdAt) x.createdAt = now;
+    // Nur die Änderungen dieses Fensters übernehmen – was ein anderer PC inzwischen eingetragen hat, bleibt erhalten
+    const cur = Array.isArray(x.dates) ? x.dates.filter(apoIso) : [], add = v.dates.filter(d => !dr.orig.includes(d)), del = dr.orig.filter(d => !v.dates.includes(d));
+    v.dates = [...new Set(cur.filter(d => !del.includes(d)).concat(add))].sort();
+    const ad = x.added && typeof x.added === 'object' && !Array.isArray(x.added) ? x.added : {}, t = today();
+    v.added = {}; v.dates.forEach(d => { if (ad[d]) v.added[d] = ad[d]; else if (add.includes(d)) v.added[d] = t; });   // seit wann steht das Datum drin
+    if (nd) {
+      const ph = x.ndPh && typeof x.ndPh === 'object' && !Array.isArray(x.ndPh) ? { ...x.ndPh } : {};
+      Object.keys(dr.ndPh).forEach(d => { if ((dr.ndPh[d] || '') !== (dr.origPh[d] || '')) ph[d] = dr.ndPh[d]; });
+      v.ndPh = {}; v.dates.forEach(d => { if (ph[d]) v.ndPh[d] = ph[d]; });
+    }
+    Object.assign(x, v, { updatedAt: now, updatedByPc: PC, lastEditBy: myName() });
+  }).then(() => { if (lastSaveOk) flash('✓ Gespeichert: ' + title); });
+}
+function apoDelete(id){
+  const it = apoItem(id); if (!it || it.kind !== 'custom') return;
+  dialog('Aufgabe löschen?', `<p style="margin-top:0">„<b>${esc(it.title)}</b>“ mit allen Daten löschen? Bereits Abgehaktes bleibt in der Sicherung erhalten.</p><p class="sd">Tipp: Statt zu löschen können Sie die Aufgabe auch pausieren.</p>`,
+    [['Abbrechen', 'ghost', () => apoEdit(id)], ['Ja, löschen', 'danger', () => { apoDraft = null; closeDlg(); apoMut(a => { a.items = a.items.filter(x => x && x.id !== id); }).then(() => { if (lastSaveOk) flash('🗑 Gelöscht'); }); }]]);
+}
+
+/* ---------- Einstellungen → 💊 Apothekenaufgaben (gilt für alle PCs) ---------- */
+function apoSetEditAll(on){ if (role !== 'chef') return; apoMut(a => { a.editAll = !!on; }).then(() => { if (lastSaveOk) flash('✓ Gespeichert'); }); }
+function apoPhAdd(){
+  const n = document.getElementById('apoPhName').value.trim().slice(0, 40), s = document.getElementById('apoPhShort').value.trim().slice(0, 10);
+  if (!n) return flash('Bitte einen Namen eingeben');
+  if (AP().pharmacists.some(p => p.name.toLowerCase() === n.toLowerCase())) return flash('Diesen Namen gibt es schon');
+  document.getElementById('apoPhName').value = ''; document.getElementById('apoPhShort').value = '';
+  apoMut(a => { a.pharmacists.push({ name: n, short: s }); }).then(() => { if (lastSaveOk) flash('✓ ' + n + ' hinzugefügt'); });
+}
+/* Name ändern: auch überall, wo er benutzt wird (Bereiche, Notdienste, feste Personen) */
+function apoPhSet(i, field, val){
+  val = String(val || '').trim().slice(0, field === 'name' ? 40 : 10);
+  const cur = AP().pharmacists[i]; if (!cur) return;
+  if (field === 'name' && (!val || AP().pharmacists.some((p, j) => j !== i && p.name.toLowerCase() === val.toLowerCase()))) { render(); return flash(val ? 'Diesen Namen gibt es schon' : 'Der Name darf nicht leer sein'); }
+  const old = cur.name;
+  apoMut(a => {
+    const p = a.pharmacists.find(x => apoNm(x) && String(x.name).trim() === old); if (!p) return;
+    p[field] = val;
+    if (field === 'name' && old !== val) {
+      a.resp.forEach(r => { if (r && r.main === old) r.main = val; if (r && r.dep === old) r.dep = val; });
+      a.items.forEach(it => { if (!it) return; if (it.person === old) it.person = val; if (it.bst && it.bst.person === old) it.bst.person = val;
+        if (it.ndPh) Object.keys(it.ndPh).forEach(k => { if (it.ndPh[k] === old) it.ndPh[k] = val; }); });
+    }
+  }).then(() => { if (lastSaveOk) flash('✓ Gespeichert'); });
+}
+function apoPhDel(i){
+  const p = AP().pharmacists[i]; if (!p) return;
+  dialog('Entfernen?', `<p style="margin-top:0"><b>${esc(p.name)}</b> aus der Liste der Apotheker entfernen?</p><p class="sd">Wo der Name schon eingetragen ist (z. B. bei Notdiensten), bleibt er stehen.</p>`,
+    [['Abbrechen', 'ghost', closeDlg], ['Entfernen', 'danger', () => { closeDlg(); apoMut(a => { a.pharmacists = a.pharmacists.filter(y => !(apoNm(y) && String(y.name).trim() === p.name)); }); }]]);
+}
+function apoRespAdd(name){
+  name = String(name ?? document.getElementById('apoRespName').value).trim().slice(0, 50);
+  if (!name) return flash('Bitte einen Namen für den Bereich eingeben');
+  if (AP().resp.some(r => r.name.toLowerCase() === name.toLowerCase())) return flash('Diesen Bereich gibt es schon');
+  const inp = document.getElementById('apoRespName'); if (inp) inp.value = '';
+  apoMut(a => { a.resp.push({ name, main: '', dep: '' }); }).then(() => { if (lastSaveOk) flash('✓ Bereich „' + name + '“ angelegt'); });
+}
+function apoRespSet(i, field, val){
+  val = String(val || '').trim().slice(0, 50);
+  const cur = AP().resp[i]; if (!cur) return;
+  if (field === 'name' && (!val || AP().resp.some((r, j) => j !== i && r.name.toLowerCase() === val.toLowerCase()))) { render(); return flash(val ? 'Diesen Bereich gibt es schon' : 'Der Name darf nicht leer sein'); }
+  const old = cur.name;
+  apoMut(a => {
+    const r = a.resp.find(x => apoNm(x) && String(x.name).trim() === old); if (!r) return;
+    r[field] = val;
+    if (field === 'name' && old !== val) a.items.forEach(it => { if (!it) return; if (it.resp === old) it.resp = val; if (it.bst && it.bst.resp === old) it.bst.resp = val; });
+  }).then(() => { if (lastSaveOk) flash('✓ Gespeichert'); });
+}
+function apoRespDel(i){
+  const r = AP().resp[i]; if (!r) return;
+  dialog('Bereich löschen?', `<p style="margin-top:0">Verantwortungsbereich „<b>${esc(r.name)}</b>“ löschen? Aufgaben, die diesem Bereich zugeordnet sind, haben danach keinen Verantwortlichen mehr.</p>`,
+    [['Abbrechen', 'ghost', closeDlg], ['Löschen', 'danger', () => { closeDlg(); apoMut(a => { a.resp = a.resp.filter(y => !(apoNm(y) && String(y.name).trim() === r.name)); }); }]]);
+}
+function secApo(){
+  const a = AP(), ed = apoCanEdit(), chef = role === 'chef';
+  const phRows = a.pharmacists.map((p, i) => `<div class="srow"><div class="sl">${ed ? `<input value="${esc(p.name)}" maxlength="40" style="width:240px" onchange="apoPhSet(${i},'name',this.value)">` : `<b>${esc(p.name)}</b>`}</div>
+    <div class="sc">${ed ? `<input value="${esc(p.short)}" maxlength="10" placeholder="Kürzel" style="width:110px" onchange="apoPhSet(${i},'short',this.value)"><button class="btn ghost small" title="Entfernen" onclick="apoPhDel(${i})">🗑</button>` : esc(p.short)}</div></div>`).join('');
+  const phOpts = v => `<option value="">–</option>` + [...new Set([...a.pharmacists.map(p => p.name), v].filter(Boolean))].map(n => `<option value="${esc(n)}" ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  const rRows = a.resp.map((r, i) => `<div class="srow"><div class="sl">${ed ? `<input value="${esc(r.name)}" maxlength="50" style="width:100%" onchange="apoRespSet(${i},'name',this.value)">` : `<b>${esc(r.name)}</b>`}
+      ${(() => { const w = apoRespInfo(r.name, today()); return w && w.sub ? `<div class="sd">Heute: <b>${esc(w.text)}</b></div>` : w && w.warn ? `<div class="sd apowarn">Heute: ${esc(w.text)}</div>` : ''; })()}</div>
+    <div class="sc">${ed ? `<label class="sd">verantwortlich</label><select onchange="apoRespSet(${i},'main',this.value)">${phOpts(r.main)}</select><label class="sd">Vertretung</label><select onchange="apoRespSet(${i},'dep',this.value)">${phOpts(r.dep)}</select><button class="btn ghost small" title="Bereich löschen" onclick="apoRespDel(${i})">🗑</button>`
+      : `${esc(r.main || '–')}${r.dep ? ' · Vertretung: ' + esc(r.dep) : ''}`}</div></div>`).join('');
+  const sugg = APO_RESP_SUGG.filter(n => !a.resp.some(r => r.name.toLowerCase() === n.toLowerCase()));
+  return `
+  <div class="card"><h2>👩‍⚕️ Verantwortliche Apotheker ${ALL}</h2>
+    <p class="sd" style="margin-top:0">Diese Personen stehen bei den Verantwortungsbereichen und bei den Notdiensten zur Auswahl. Das Kürzel erscheint beim Abhaken. ${qBtn('h_apoPh')}</p>
+    ${helpBox('h_apoPh', 'Wird ein Name hier geändert, ändert er sich automatisch überall mit (Verantwortungsbereiche, Notdienste, feste Personen). <b>Krank oder Urlaub</b> tragen Sie wie gewohnt im Reiter <b>🧹 ' + esc(areasName()) + '</b> über „🤒 Krank / Urlaub“ ein (mit genau demselben Namen) – dann übernimmt bei den Verantwortungsbereichen automatisch die Vertretung.')}
+    ${phRows || '<div class="empty" style="text-align:left">Noch niemand eingetragen.</div>'}
+    ${ed ? `<div class="row" style="margin-top:10px"><input id="apoPhName" placeholder="Name, z. B. Dr. Anna Beispiel" maxlength="40" style="width:260px" onkeydown="if(event.key==='Enter')apoPhAdd()"><input id="apoPhShort" placeholder="Kürzel" maxlength="10" style="width:110px" onkeydown="if(event.key==='Enter')apoPhAdd()"><button class="btn gold" onclick="apoPhAdd()">+ Hinzufügen</button></div>` : ''}</div>
+  <div class="card"><h2>🗂️ Verantwortungsbereiche ${ALL}</h2>
+    <p class="sd" style="margin-top:0">Jeder Bereich hat eine verantwortliche Person und eine Vertretung. Jede Apothekenaufgabe kann einem Bereich zugeordnet werden. ${qBtn('h_apoRb')}</p>
+    ${helpBox('h_apoRb', 'Beispiel: Bereich „Rezeptabrechnung“ – verantwortlich Frau A., Vertretung Herr B. Die Aufgabe „Rezeptabholung“ wird diesem Bereich zugeordnet. Ist Frau A. unter 🤒 Krank / Urlaub eingetragen, steht bei der Rezeptabholung automatisch „Herr B. (Vertretung für Frau A.)“.<br>Über die Auswahl „👤 Nur …“ im Reiter 💊 sieht jede Person nur ihre eigenen Aufgaben.')}
+    ${rRows || '<div class="empty" style="text-align:left">Noch keine Bereiche angelegt.</div>'}
+    ${ed ? `<div class="row" style="margin-top:10px"><input id="apoRespName" placeholder="Neuer Bereich, z. B. Rezeptabrechnung" maxlength="50" style="width:300px" onkeydown="if(event.key==='Enter')apoRespAdd()"><button class="btn gold" onclick="apoRespAdd()">+ Bereich anlegen</button></div>
+      ${sugg.length ? `<div class="row" style="margin-top:8px"><span class="sd">Vorschläge:</span>${sugg.map(n => `<button class="btn ghost small" data-n="${esc(n)}" onclick="apoRespAdd(this.dataset.n)">+ ${esc(n)}</button>`).join('')}</div>` : ''}` : ''}</div>
+  ${apoListAll(ed)}
+  <div class="card"><h2>⚙️ Allgemein</h2>
+    ${srow('Wer darf Apothekenaufgaben einrichten? ' + ALL, 'Aufgaben anlegen, Notdienste und Rezeptabholung eintragen, Apotheker und Bereiche pflegen. Abhaken darf jeder Arbeitsplatz.',
+      chef ? `<select id="apoEditAll" data-pref="1" onchange="apoSetEditAll(this.value==='1')"><option value="0" ${a.editAll ? '' : 'selected'}>Nur das Chef-Büro</option><option value="1" ${a.editAll ? 'selected' : ''}>Alle Arbeitsplätze</option></select>` : `<b>${a.editAll ? 'Alle Arbeitsplätze' : 'Nur das Chef-Büro'}</b>`)}
+    ${srow('Kürzel beim Abhaken abfragen ' + ONLY, 'Gilt auch für die ' + esc(areasName()) + '.', sw('arAsk'))}
+    ${srow('Benachrichtigungen', 'Welche Meldungen kommen und wie (Ton, Lautstärke, Fenster, Windows-Meldung …).', `<button class="btn ghost" onclick="goSec('nc_apo')">💊 Benachrichtigungen einstellen</button>`)}</div>`;
+}
+
+/* ---------- Kalender: Apothekenaufgaben an einem Tag ---------- */
+function apoOn(iso){ try { return apoOccs(iso, iso); } catch(e){ console.error(e); return []; } }
+function apoChip(o){ const d = apoState(o).st === 'done'; return `<div class="chip apo ${d ? 'done' : ''} ${forMe(o.it) ? '' : 'notme'}" title="${esc(o.title)}">${d ? '✓' : ''}${o.icon}${o.time ? esc(o.time) + ' ' : ''}${esc(o.title)}</div>`; }
+
+/* ---------- Meldungen ---------- */
+function apoSnap(d){
+  const a = d && d.apo && typeof d.apo === 'object' ? d.apo : {}, s = { it: {}, dn: {} };
+  (Array.isArray(a.items) ? a.items : []).forEach(x => { if (x && x.id) s.it[x.id] = x.updatedAt || 0; });
+  Object.keys(a.done && typeof a.done === 'object' ? a.done : {}).forEach(k => s.dn[k] = 1);
+  lsSet('apoSnap', JSON.stringify(s));
+}
+/* Änderungen anderer PCs an den Apothekenaufgaben: [Titel, Text, Ziel, Extra, Art] für detectChanges */
+function apoDetect(d){
+  let s = null; try { s = JSON.parse(lsGet('apoSnap') || 'null'); } catch(e){}
+  if (!s || !s.it || !s.dn) { apoSnap(d); return []; }
+  const out = [], a = d.apo && typeof d.apo === 'object' ? d.apo : {};
+  (Array.isArray(a.items) ? a.items : []).forEach(x => {
+    if (!x || !x.id || !x.updatedByPc || x.updatedByPc === PC || s.it[x.id] === (x.updatedAt || 0)) return;
+    const it = apoNorm(x); if (!forMe(it)) return;
+    const nx = apoOccs(today(), isoFromDnum(dnum(today()) + 120), [it])[0];
+    out.push([(s.it[x.id] == null && !apoDefault(x.id) ? '💊 Neue Apothekenaufgabe: ' : '💊 Geändert: ') + it.title, (nx ? 'Nächster Termin: ' + apoWhenText(nx) : 'Kein kommender Termin') + (x.lastEditBy ? '\nvon ' + x.lastEditBy : ''),
+      { view: 'apo' }, { cat: 'apo', imp: it.imp }, 'apoChg']);
+  });
+  Object.entries(a.done && typeof a.done === 'object' ? a.done : {}).forEach(([k, v]) => {
+    if (s.dn[k] || !v || !v.pcid || v.pcid === PC) return;
+    const [id, date, part] = k.split('|'), x = (Array.isArray(a.items) ? a.items : []).find(y => y && y.id === id) || apoDefault(id); if (!x || !apoIso(date)) return;
+    const it = apoNorm(x); if (!forMe(it)) return;
+    const o = apoMk(it, part === 'o' ? 'o' : 'm', date);
+    out.push(['✓ Erledigt: ' + o.title, apoWhenText(o) + (v.by ? '\nvon ' + v.by : '') + (v.note ? '\n„' + v.note + '“' : ''), { view: 'apo' }, { cat: 'apo', imp: o.imp }, 'apoDone']);
+  });
+  apoSnap(d);
+  return out;
+}
+/* Erinnerungen (läuft mit checkReminders): zum eingestellten Zeitpunkt, danach jeden Morgen um 8 Uhr, bis abgehakt */
+function apoReminders(now, fired){
+  if (!wants('remApo')) return false;
+  let ch = false; const t = today();
+  for (const o of apoOccs(isoFromDnum(dnum(t) - APO_OVER_DAYS), isoFromDnum(dnum(t) + 3))) {
+    if (!forMe(o.it)) continue;
+    const s = apoState(o, t); if (s.st === 'done' || s.st === 'old') continue;
+    const w = apoWho(o), sub = apoSubText(o);
+    const txt = l => l + (sub ? '\n' + sub : '') + (w.text ? '\n👤 ' + w.text : '') + (o.part === 'm' && o.it.desc ? '\n' + o.it.desc : '');
+    const ex = { cat: 'apo', imp: o.imp, ref: { type: 'apo', key: o.key, clear: true } }, title = (o.imp ? '❗ ' : '') + o.icon + ' ' + o.title;
+    if (o.due >= t) {
+      if (o.rem < 0) continue;
+      const start = new Date(o.due + 'T' + (o.time || '08:00')).getTime(), at = start - o.rem * 60000, key = 'apo|' + o.key + '|' + (o.time || '') + '|' + o.rem;
+      if (fired[key] || now < at || now > start + 16 * 3600000) continue;
+      fired[key] = now; ch = true;
+      const mins = Math.round((start - now) / 60000);
+      const rel = o.due === t ? (o.time ? (mins > 0 ? (mins < 60 ? `In ${mins} Min.` : 'Heute') + ', ' + o.time + ' Uhr' : 'Fällig seit ' + o.time + ' Uhr') : 'Heute fällig') : 'Fällig: ' + apoWhenText(o);
+      notify(title, txt(rel), 'rem', { view: 'apo' }, false, ex);
+    } else {
+      const key = 'apou|' + o.key + '|' + t;
+      if (fired[key] || now < new Date(t + 'T08:00').getTime()) continue;
+      fired[key] = now; ch = true;
+      notes.forEach(n => { if (!n.read && n.ref && n.ref.type === 'apo' && n.ref.key === o.key) { n.read = true; document.querySelector(`.toast[data-id="${n.id}"]`)?.remove(); } });   // nur EINE Meldung je Aufgabe
+      notify(title, txt('⚠️ Noch nicht abgehakt – fällig war ' + apoWhenText(o)), 'rem', { view: 'apo' }, false, ex);
+    }
+  }
+  return ch;
+}
+
+/* Einmalig ab Version 7.7 */
+function welcome77(){
+  dialog('Neu in Version 7.7', `<ul class="infolist">
+    <li>Neuer Reiter <b>💊 Apothekenaufgaben</b>: <b>📄 Rezeptabholung</b>, <b>🚑 Notdienste</b> und weitere feste Aufgaben der Apotheke – jede muss <b>abgehakt</b> werden.</li>
+    <li>Zu jedem Notdienst gibt es automatisch die <b>📦 Notdienstbestellung</b> – immer am <b>letzten Werktag davor</b> (Notdienst am Montag → Bestellung am Freitag; Feiertage werden übersprungen).</li>
+    <li><b>Verantwortliche Apotheker</b> und <b>Verantwortungsbereiche</b> (mit Vertretung) unter <b>⚙️ → 💊 Apothekenaufgaben</b>.${role === 'chef' ? ' Dort tragen Sie auch die Notdienste und die Daten der Rezeptabholung ein.' : ''}</li>
+    <li>Eigene Benachrichtigungen unter <b>⚙️ → 🔔 → 💊</b>.</li></ul>`,
+    [['💊 Zu den Apothekenaufgaben', 'gold', () => { closeDlg(); setView('apo'); }], ['Schließen', 'ghost', closeDlg]]);
 }
 
 /* ---------- Dialog-Hilfen ---------- */
@@ -3347,7 +3985,7 @@ function ringAgain(){
   if (!role || paused()) return;
   const now = Date.now(); let any = null;
   notes.forEach(n => {
-    if (n.read || n.kind !== 'rem') return;
+    if (n.read || n.kind !== 'rem' || (n.snoozed && n.ref && n.ref.type === 'apo')) return;   // Apothekenaufgabe mit „Später“: erst die nächste Erinnerung (morgen 8 Uhr) meldet sich wieder
     const c = catOf(n), cc = ncat(c), v = cc && cc.rep ? +cp(c, 'Rep') : repeatMax(), max = isNaN(v) ? 5 : v;
     if (!max || (n.rings || 0) >= max) return;
     if (now - n.ts >= ((n.rings || 0) + 1) * 60000) { n.rings = (n.rings || 0) + 1; if (!any) any = n;
