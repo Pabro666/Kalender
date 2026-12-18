@@ -342,6 +342,18 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .mir{display:flex;gap:8px;align-items:center;padding:5px 4px;border-bottom:1px solid #f0ece4}.mir:last-child{border:0}.mir.dup{opacity:.6}
   .mir input[type=checkbox]{width:auto}.mir .mit{flex:1;min-width:120px}.mir .mid{width:150px;flex:0 0 auto}
   .b-perm{background:#f6efe0;color:#7a5a1c}
+  /* Memo-Suche (7.10) */
+  .msearch{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .msearch input{flex:1 1 280px;font-size:16px;padding:10px 12px;border:2px solid var(--gold)}
+  .msearch select{flex:0 0 auto;width:auto}
+  .msres{border:2px solid var(--gold)}.msres h2{margin-bottom:4px}
+  .msst{font-size:13.5px;color:var(--muted);margin:2px 0 10px}
+  .msrow .mrb .msnip{font-size:13.5px;color:#333;line-height:1.4}
+  .msrow .mrb .mswhere{font-size:12.5px;color:var(--muted)}
+  mark.mhit,.msres mark{background:#ffe066;color:inherit;padding:0 1px;border-radius:2px}
+  mark.mhit.cur{background:#ff9f1a;box-shadow:0 0 0 2px #ff9f1a}
+  .mhits{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff8dc;border:1px solid #f0d78a;border-radius:10px;padding:7px 12px;margin:0 0 10px;font-size:14px}
+  .b-st{background:#eef2f8;color:var(--navy)}.b-st.arch{background:#f1efea;color:#6b6457}
   @media (max-width:640px){ .memup{flex-direction:column} .docpage{padding:22px 18px} }
   .dlg-b{max-height:72vh;overflow:auto}
   /* Arbeitsbereiche */
@@ -536,7 +548,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.9';
+const APP_VERSION = '7.10';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -735,12 +747,13 @@ async function enterApp(){
   detectChanges(data); checkReminders(); updateBadges(); ensureSeries(); updateNotifHint();
   if (audio() && actx.state === 'suspended' && lsGet('sound') !== 'aus') document.getElementById('soundHint').style.display = 'block';
   updateChatBtn(); setTimeout(() => chatArchive(), 20000); npFix76(); npMigrate();
-  if (!lsGet('welcome7')) { ['welcome7', 'welcome6', 'welcome73', 'welcome74', 'welcome75', 'welcome77', 'welcome78', 'welcome79'].forEach(k => lsSet(k, '1')); setTimeout(welcome, 300); }
+  if (!lsGet('welcome7')) { ['welcome7', 'welcome6', 'welcome73', 'welcome74', 'welcome75', 'welcome77', 'welcome78', 'welcome79', 'welcome710'].forEach(k => lsSet(k, '1')); setTimeout(welcome, 300); }
   else if (!lsGet('welcome73')) { ['welcome73', 'welcome74', 'welcome75'].forEach(k => lsSet(k, '1')); setTimeout(welcome73, 300); }
   else if (!lsGet('welcome75')) { lsSet('welcome74', '1'); lsSet('welcome75', '1'); setTimeout(welcome75, 300); }
   else if (!lsGet('welcome77')) { lsSet('welcome77', '1'); setTimeout(welcome77, 300); }
   else if (!lsGet('welcome78')) { lsSet('welcome78', '1'); setTimeout(welcome78, 300); }
-  else if (!lsGet('welcome79')) { lsSet('welcome79', '1'); setTimeout(welcome79, 300); }
+  else if (!lsGet('welcome79')) { lsSet('welcome79', '1'); lsSet('welcome710', '1'); setTimeout(welcome79, 300); }
+  else if (!lsGet('welcome710')) { lsSet('welcome710', '1'); setTimeout(welcome710, 300); }
 }
 /* Einmalig: Begrüßung (neuer PC) bzw. „Neu in Version 6“ */
 function welcome(){
@@ -4357,9 +4370,9 @@ function apoReminders(now, fired){
    Dauerhafte Memos nie automatisch. Archivierte dauerhafte Memos stehen in BEIDEN Archiv-Listen.
    Lesebestätigung mit Kürzel: Liste der Mitarbeiter aus ⚙️ → 🧹 (A().people).
    ============================================================ */
-const MEMO_DIR = 'Memos', MEMO_MONTHS = 2, MEMO_MAX = 30 * 1048576, MEMO_IMP_MAX = 200 * 1048576;
+const MEMO_DIR = 'Memos', MEMO_TXT_MAX = 100000, MEMO_MONTHS = 2, MEMO_MAX = 30 * 1048576, MEMO_IMP_MAX = 200 * 1048576;
 const MEMO_MIME = { docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', doc: 'application/msword' };
-let memoQ = '', memoUp = null, memoImp = null, memoUndo = '', memoUndoT = 0, memoBusy = false;
+let memoUp = null, memoImp = null, memoUndo = '', memoUndoT = 0, memoBusy = false;
 const memoCache = new Map();
 
 function memoNorm(x){
@@ -4480,7 +4493,7 @@ function memoKind(u8){
   if (u8.length > 8 && u8[0] === 0xd0 && u8[1] === 0xcf && u8[2] === 0x11 && u8[3] === 0xe0) return 'doc';
   return '';
 }
-/* Ergebnis: { html, prev, title, created } – opt.prevOnly: nur Vorschau-Text (z. B. beim Hochladen), ohne Bilder */
+/* Ergebnis: { html, prev, title, created } – opt.prevOnly: nur Vorschau-Text (z. B. beim Hochladen), ohne Bilder; opt.textOnly: { text } für die Suche */
 async function docxRead(buf, opt){
   opt = opt || {};
   const z = await zipOpen(buf), urls = [];
@@ -4513,6 +4526,17 @@ async function docxRead(buf, opt){
     if (prev.length >= 24 || plen > 2200) break;
   }
   if (opt.prevOnly) return { prev, title, created };
+  if (opt.textOnly) {   // ganzer Text für die Suche (Absätze, Tabellen, Textfelder; gelöschte Änderungen und verborgener Text nicht)
+    const out = []; let len = 0;
+    const walk = el => { for (const c of el.children) { if (len > MEMO_TXT_MAX) return; const n = c.localName;
+      if (n === 't') { out.push(c.textContent); len += c.textContent.length; }
+      else if (n === 'tab' || n === 'br' || n === 'cr') out.push(' ');
+      else if (n === 'rPr' || n === 'pPr' || n === 'del' || n === 'delText' || n === 'instrText') continue;
+      else if (n === 'r' && [...c.children].some(x => x.localName === 'rPr' && [...x.children].some(y => y.localName === 'vanish' && !['0', 'false', 'off'].includes(String(at(y, 'val') ?? 'true'))))) continue;
+      else { walk(c); if (n === 'p' || n === 'tc') out.push('\n'); } } };
+    walk(body);
+    return { text: out.join('').replace(/[ \t\u00a0]+/g, ' ').replace(/ *\n[\s]*/g, '\n').trim().slice(0, MEMO_TXT_MAX), title };
+  }
   // Aufzählungen
   const num = {}, abs = {};
   try { const nr = Object.values(rels).find(r => /\/numbering$/.test(r.type)), nt = nr ? await z.text(resolve(main, nr.t)) : null;
@@ -4624,24 +4648,34 @@ async function memoRender(m){
 }
 
 /* ---------- Öffnen (ein Klick) ---------- */
-async function memoOpen(id){
+async function memoOpen(id, q){
   const m = memoGet(id); if (!m) return flash('Dieses Memo gibt es nicht mehr');
   memoMarkOpened(id); memoUndo = '';
+  const words = typeof q === 'string' ? memoWords(q) : [];
   dialog('🗒️ ' + m.title, `<div class="mview-top" id="memTop" data-id="${esc(m.id)}">${memoTopHtml(m)}</div>
+    ${words.length ? '<div class="mhits" id="memHits">🔎 Suche wird markiert …</div>' : ''}
     <div class="docview"><div class="docpage" id="memDoc" data-id="${esc(m.id)}"><div class="empty">⏳ Das Memo wird geöffnet …</div></div></div>`,
     [...(memoCanEdit() ? [['✏️ Bearbeiten', 'ghost', () => memoEdit(id)]] : []), ['📄 In Word öffnen', 'ghost', () => memoDownload(id)], ['Schließen', 'gold', closeDlg]], true);
   document.getElementById('dlg').classList.add('memo');
   if (view === 'memo') render();   // „Neu“ und Zahl am Reiter sofort weg
-  let html;
+  let html, docOk = false;
   try {
     const r = await memoRender(m);
+    docOk = !r.doc && !!r.html.trim();
     html = r.doc ? `<div class="mdocmsg">📄 <b>Ältere Word-Datei (.doc)</b><br>Diese Dateiart kann das Programm nicht selbst anzeigen.<br>Klicken Sie unten auf <b>„📄 In Word öffnen“</b>.</div>`
       : r.html.trim() ? r.html : '<div class="mdocmsg">Das Dokument ist leer.</div>';
   } catch(e){
     console.error(e);
     html = `<div class="mdocmsg warn">Das Memo konnte nicht angezeigt werden.<br><small>${esc(e.message || e)}</small><br><br>${e && e.name === 'NotFoundError' ? 'Die Word-Datei fehlt im Ordner „Memos“ auf X:.' : 'Versuchen Sie <b>„📄 In Word öffnen“</b>.'}</div>`;
   }
-  const el = document.getElementById('memDoc'); if (el && el.dataset.id === id) el.innerHTML = html;
+  const el = document.getElementById('memDoc'); if (!el || el.dataset.id !== id) return;
+  el.innerHTML = html;
+  const bar = document.getElementById('memHits'); if (!bar || !words.length) return;
+  const ok = docOk, n = ok ? memoMarkDoc(el, words) : 0;
+  el.dataset.hits = n; memoHitI = 0;
+  const qs = esc(String(q).trim());
+  if (n) { bar.innerHTML = `<span>🔎 „<b>${qs}</b>“: <b>${n === 1 ? '1 Stelle' : n + ' Stellen'}</b> gelb markiert</span>${n > 1 ? '<span id="memHitN" class="sd"></span>' : ''}${n > 1 ? '<button class="btn ghost small" onclick="memoHitGo(-1)">▲ Vorherige</button><button class="btn ghost small" onclick="memoHitGo(1)">▼ Nächste</button>' : ''}`; memoHitGo(0); }
+  else bar.innerHTML = ok ? `<span>🔎 „<b>${qs}</b>“ steht nicht im Text, sondern in der Überschrift, im Datum oder im Dateinamen.</span>` : `<span>🔎 Zum Suchen im Text: „📄 In Word öffnen“ und dort mit <b>Strg + F</b> nach „<b>${qs}</b>“ suchen.</span>`;
 }
 async function memoDownload(id){
   const m = memoGet(id); if (!m) return;
@@ -4652,6 +4686,220 @@ async function memoDownload(id){
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
     flash('📄 Word-Datei kommt – oben rechts in Edge auf „Datei öffnen“ klicken');
   } catch(e){ console.error(e); alertBox('Öffnen hat nicht geklappt', 'Die Word-Datei konnte nicht gelesen werden. Ist das Laufwerk X: erreichbar?<br><br><small>' + esc(e.message || e) + '</small>'); }
+}
+
+/* ---------- Suche (7.10): in Überschrift und/oder Inhalt, aktuelle und archivierte Memos ----------
+   Die Texte der Word-Dateien werden an jedem PC einmal gelesen und in IndexedDB ('memoTxt', Schlüssel „Datei|Größe“) gemerkt.
+   Neue Memos kommen beim Hochladen/Übernehmen gleich hinein. Auf X: wird dafür nichts zusätzlich gespeichert. */
+let memoS = '', memoSM = 'all', memoSScope = 'all', memoSTimer = 0, memoTxtLoaded = null, memoTxtSaveT = 0, memoIdx = null, memoIdxRun = null, memoHitI = 0;
+const memoTxt = new Map(), memoTxtN = new Map(), memoIdxFail = new Map();   // nicht lesbar: Schlüssel → Zeit (nach 2 Min. neuer Versuch)
+const MEMO_FOLD = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss', 'é': 'e', 'è': 'e', 'ê': 'e', 'á': 'a', 'à': 'a', 'â': 'a', 'ó': 'o', 'ò': 'o', 'ô': 'o', 'í': 'i', 'ì': 'i', 'î': 'i', 'ú': 'u', 'ù': 'u', 'û': 'u', 'ç': 'c', 'ñ': 'n' };
+const MEMO_FOLD_RE = /[äöüßéèêáàâóòôíìîúùûçñ]/g;
+function memoKey(m){ return m.file + '|' + m.size; }
+/* Vergleichsform: klein, ä = ae, ö = oe, ü = ue, ß = ss (Groß-/Kleinschreibung und Umlaute egal) */
+function memoFoldN(s){ return String(s ?? '').toLowerCase().replace(MEMO_FOLD_RE, c => MEMO_FOLD[c]).replace(/\s/g, ' '); }
+/* dasselbe Zeichen für Zeichen, mit Rückverweis auf die Stelle im Original (zum Markieren) */
+function memoFold(s){
+  const src = String(s ?? ''), map = []; let n = '';
+  for (let i = 0; i < src.length; i++) {
+    let c = src[i].toLowerCase(); if (c.length !== 1) c = src[i];
+    c = MEMO_FOLD[c] || (/\s/.test(c) ? ' ' : c);
+    for (let k = 0; k < c.length; k++) { n += c[k]; map.push(i); }
+  }
+  map.push(src.length);
+  return { n, map };
+}
+/* Suchwörter: alle müssen vorkommen (egal wo); Wörter mit nur 1 Zeichen zählen nicht */
+function memoWords(q){
+  return [...new Set(memoFoldN(String(q ?? '').normalize('NFC')).split(/[\s,;]+/)
+    .map(w => w.replace(/^["„“”'‚‘’.:!?()\[\]*]+|["„“”'‚‘’.:!?()\[\]*]+$/g, '')).filter(w => w.length >= 2))].slice(0, 12);
+}
+/* Fundstellen als [von, bis] im Original, sortiert und ohne Überschneidung */
+function memoRanges(f, words){
+  const r = [];
+  words.forEach(w => { let i = f.n.indexOf(w); while (i >= 0 && r.length < 5000) { r.push([f.map[i], f.map[i + w.length - 1] + 1]); i = f.n.indexOf(w, i + w.length); } });
+  r.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  const out = []; r.forEach(x => { const l = out[out.length - 1]; if (l && x[0] < l[1]) l[1] = Math.max(l[1], x[1]); else out.push([x[0], x[1]]); });
+  return out;
+}
+function memoHl(text, words){
+  text = String(text ?? ''); if (!words || !words.length) return esc(text);
+  let h = '', p = 0; memoRanges(memoFold(text), words).forEach(([a, b]) => { h += esc(text.slice(p, a)) + '<mark>' + esc(text.slice(a, b)) + '</mark>'; p = b; });
+  return h + esc(text.slice(p));
+}
+/* Text aus einer älteren Word-Datei (.doc): lesbare Zeichenfolgen (ungefähr – reicht für die Suche) */
+function memoDocText(u8){
+  const out = [], CP = { 0x80: '€', 0x84: '„', 0x85: '…', 0x91: '‘', 0x92: '’', 0x93: '“', 0x94: '”', 0x96: '–', 0x97: '—' };
+  const P16 = new Set([0x2013, 0x2014, 0x2018, 0x2019, 0x201a, 0x201c, 0x201d, 0x201e, 0x2022, 0x2026, 0x20ac]);
+  let len = 0, run = '';
+  const flush = () => { const t = run.replace(/\s+/g, ' ').trim(); run = ''; if (t.length >= 5 && (t.match(/[A-Za-zÄÖÜäöüß]/g) || []).length >= 3 && len < MEMO_TXT_MAX) { out.push(t); len += t.length; } };
+  for (const st of [0, 1]) {   // Unicode-Text (UTF-16), gerade und ungerade Lage
+    for (let i = st; i + 1 < u8.length; i += 2) {
+      const c = u8[i] | (u8[i + 1] << 8);
+      if ((c >= 0x20 && c < 0x7f) || (c >= 0xa0 && c <= 0xff) || P16.has(c)) run += String.fromCharCode(c);
+      else if (c === 13 || c === 9 || c === 11 || c === 7) run += ' ';
+      else flush();
+    }
+    flush();
+  }
+  for (let i = 0; i < u8.length; i++) {   // 8-Bit-Text (Windows-1252)
+    const c = u8[i];
+    if ((c >= 0x20 && c < 0x7f) || c >= 0xa0) run += String.fromCharCode(c);
+    else if (CP[c]) run += CP[c];
+    else if (c === 13 || c === 9 || c === 11 || c === 7) run += ' ';
+    else flush();
+  }
+  flush();
+  return out.join('\n').slice(0, MEMO_TXT_MAX);
+}
+async function memoExtract(u8){
+  const k = memoKind(u8);
+  if (k === 'docx') return (await docxRead(u8.buffer.byteLength === u8.length ? u8.buffer : u8.slice().buffer, { textOnly: true })).text;
+  if (k === 'doc') return memoDocText(u8);
+  return '';
+}
+function memoTxtLoad(){
+  if (!memoTxtLoaded) memoTxtLoaded = (async () => {
+    const o = await idbGet('memoTxt');
+    if (o && typeof o === 'object') Object.entries(o).forEach(([k, v]) => { if (typeof v === 'string' && !memoTxt.has(k)) memoTxt.set(k, v); });
+  })();
+  return memoTxtLoaded;
+}
+function memoTxtSet(k, v){ if (v == null) memoTxt.delete(k); else memoTxt.set(k, String(v).slice(0, MEMO_TXT_MAX)); memoTxtN.delete(k); }
+function memoTxtSave(){ clearTimeout(memoTxtSaveT); memoTxtSaveT = setTimeout(async () => { await memoTxtLoad(); idbSet('memoTxt', Object.fromEntries(memoTxt)); }, 1200); }
+/* gleich beim Hochladen/Übernehmen merken (die Datei ist schon da) */
+async function memoTxtPut(key, u8){ try { const t = await memoExtract(u8); await memoTxtLoad(); memoTxtSet(key, t); memoIdxFail.delete(key); memoTxtSave(); } catch(e){ console.warn('Memo-Text nicht gelesen', e); } }
+function memoTxtFold(k){ let n = memoTxtN.get(k); if (n == null) { const t = memoTxt.get(k); if (t == null) return null; n = memoFoldN(t); memoTxtN.set(k, n); } return n; }
+function memoIdxNeed(){ return MM().items.filter(m => { const k = memoKey(m); return !memoTxt.has(k) && !(Date.now() - (memoIdxFail.get(k) || 0) < 120000); }); }
+/* Texte aller Memos lesen, die dieser PC noch nicht kennt (nacheinander, mit Fortschritt) */
+function memoIdxBuild(){
+  if (memoIdxRun) return memoIdxRun;
+  memoIdxRun = (async () => {
+    try {
+      await memoTxtLoad();
+      for (let round = 0; round < 3; round++) {   // falls währenddessen neue Memos dazukommen
+        const need = memoIdxNeed(); if (!need.length) break;
+        memoIdx = { n: 0, total: need.length }; memoDrawRes();
+        for (const m of need) {
+          const k = memoKey(m);
+          if (!memoTxt.has(k)) {
+            try { if (demo || !dirHandle) throw new Error('kein Ordner'); memoTxtSet(k, await memoExtract(await memoBytes(m))); memoIdxFail.delete(k); }
+            catch(e){ memoIdxFail.set(k, Date.now()); console.warn('Memo nicht durchsuchbar: ' + m.title, e); }
+          }
+          memoIdx.n++;
+          if (memoIdx.n % 4 === 0 || memoIdx.n === memoIdx.total) memoDrawRes();
+          if (memoIdx.n % 20 === 0) memoTxtSave();
+        }
+      }
+      const items = MM().items;   // Texte gelöschter Memos wegräumen
+      if (items.length) { const keys = new Set(items.map(memoKey)); [...memoTxt.keys()].forEach(k => { if (!keys.has(k)) memoTxtSet(k, null); }); }
+      memoTxtSave();
+    } finally { memoIdx = null; memoIdxRun = null; memoDrawRes(); }
+  })();
+  return memoIdxRun;
+}
+function memoMatch(m, words, content){
+  const T = memoFoldN(m.title), D = memoFoldN(fmtDate(m.date) + ' ' + m.date), N = memoFoldN(m.name), B = content ? memoTxtFold(memoKey(m)) || '' : '';
+  const r = { m, t: 0, d: 0, n: 0, b: 0, cnt: 0 };
+  for (const w of words) {
+    const t = T.includes(w), d = D.includes(w), n = N.includes(w), b = !!B && B.includes(w);
+    if (!t && !d && !n && !b) return null;
+    r.t += t; r.d += d; r.n += n; r.b += b;
+    if (b) { let i = B.indexOf(w); while (i >= 0 && r.cnt < 999) { r.cnt++; i = B.indexOf(w, i + w.length); } }
+  }
+  r.allT = words.every(w => T.includes(w)) ? 1 : 0;
+  return r;
+}
+/* Textausschnitt rund um die erste Fundstelle */
+const MEMO_EXP = new Set('äöüßÄÖÜẞ');
+function memoSnip(txt, F, words){   // F = memoFoldN(txt) (zwischengespeichert)
+  txt = String(txt || ''); F = F || memoFoldN(txt); let best = -1;
+  words.forEach(w => { const i = F.indexOf(w); if (i >= 0 && (best < 0 || i < best)) best = i; });
+  if (best < 0) return '';
+  let p = 0, fl = 0;   // Stelle im Original (ä → ae macht die Vergleichsform länger)
+  while (p < txt.length && fl < best) { const c = txt[p]; fl += MEMO_EXP.has(c) ? 2 : c.toLowerCase().length; p++; }
+  let a = Math.max(0, p - 70), b = Math.min(txt.length, p + 170);
+  if (a > 0) { const k = txt.slice(a, p).search(/\s/); if (k >= 0) a += k + 1; }
+  if (b < txt.length) { const k = txt.slice(p + 20, b).search(/\s\S*$/); if (k >= 0) b = p + 20 + k; }
+  return (a > 0 ? '… ' : '') + memoHl(txt.slice(a, b).replace(/\s*\n\s*/g, ' · ').replace(/\s+/g, ' '), words) + (b < txt.length ? ' …' : '');
+}
+function memoHitRow(h, words){
+  const m = h.m, arch = memoArchived(m);
+  const st = arch ? '<span class="badge b-st arch">🗄️ Archiv</span>' : m.perm ? '<span class="badge b-st">📌 Dauerhaft</span>' : '<span class="badge b-st">🗒️ Aktuell</span>';
+  const where = [];
+  if (h.t) where.push('in der Überschrift');
+  if (h.b) where.push(`im Text (${h.cnt >= 999 ? 'sehr oft' : h.cnt === 1 ? '1 Stelle' : h.cnt + ' Stellen'})`);
+  if (h.d && !h.t && !h.b) where.push('im Datum');
+  if (h.n && !h.t && !h.b && !h.d) where.push('im Dateinamen „' + esc(m.name) + '“');
+  return `<div class="mrow msrow" data-id="${esc(m.id)}" onclick="memoOpen(this.dataset.id, memoS)" title="Zum Öffnen klicken"><span class="mri">📄</span>
+    <div class="mrb"><b>${m.imp ? '❗ ' : ''}${memoHl(m.title, words)}</b><span class="sd">${st} Erstellt: ${memoHl(fmtDate(m.date), words)}${arch ? ' · ' + esc(memoArchText(m)) : ''}</span>
+      ${h.b ? `<span class="msnip">${memoSnip(memoTxt.get(memoKey(m)), memoTxtFold(memoKey(m)), words)}</span>` : ''}
+      <span class="mswhere">🔎 Gefunden ${where.join(' und ')}${h.b && m.ext === 'doc' ? ' – ältere Word-Datei: zum Lesen „📄 In Word öffnen“' : ''}</span></div></div>`;
+}
+const MEMO_SCOPE = { all: 'aktuelle und archivierte Memos', cur: 'nur aktuelle Memos', arch: 'nur archivierte Memos' };
+function memoResHtml(){
+  const q = memoS.trim(); if (!q) return '';
+  const words = memoWords(q), content = memoSM !== 'title';
+  if (!words.length) return '<div class="card msres" id="memSCard"><div class="empty">Bitte mindestens 2 Buchstaben eingeben.</div></div>';
+  let list = MM().items;
+  if (memoSScope === 'cur') list = list.filter(m => !memoArchived(m)); else if (memoSScope === 'arch') list = list.filter(memoArchived);
+  const hits = []; list.forEach(m => { const h = memoMatch(m, words, content); if (h) hits.push(h); });
+  hits.sort((a, b) => (b.allT - a.allT) || memoByDate(a.m, b.m));
+  const pend = content ? list.filter(m => !memoTxt.has(memoKey(m)) && !memoIdxFail.has(memoKey(m))).length : 0;
+  const fail = content ? list.filter(m => !memoTxt.has(memoKey(m)) && memoIdxFail.has(memoKey(m))).length : 0, busy = content && (memoIdx || pend), MAX = 60;
+  return `<div class="card msres" id="memSCard"><h2>🔎 Suchergebnisse (${hits.length}${busy ? ' bisher' : ''})</h2>
+    <div class="msst">Gesucht: „<b>${esc(q)}</b>“ ${content ? 'in Überschrift und Inhalt' : 'nur in der Überschrift'} · ${MEMO_SCOPE[memoSScope] || MEMO_SCOPE.all}${words.length > 1 ? ' · alle Wörter müssen vorkommen' : ''}
+      ${busy ? `<br><b id="memSProg">⏳ Die Inhalte werden einmalig gelesen: ${memoIdx ? memoIdx.n : 0} von ${memoIdx ? memoIdx.total : pend} …</b> (beim nächsten Mal geht es sofort)` : ''}
+      ${fail ? `<br>⚠️ ${fail === 1 ? '1 Memo konnte' : fail + ' Memos konnten'} nicht gelesen werden – dort wurde nur die Überschrift durchsucht.` : ''}</div>
+    ${hits.length ? hits.slice(0, MAX).map(h => memoHitRow(h, words)).join('') + (hits.length > MAX ? `<div class="empty">… und ${hits.length - MAX} weitere. Bitte genauer suchen (z. B. ein zweites Wort dazuschreiben).</div>` : '')
+      : `<div class="empty">${busy ? 'Bisher nichts gefunden – die Suche läuft noch …' : 'Nichts gefunden.'}${content ? '' : ' Tipp: „in Überschrift und Inhalt“ wählen.'}${memoSScope !== 'all' ? ' Tipp: „aktuelle und archivierte“ wählen.' : ''}</div>`}</div>`;
+}
+function memoDrawRes(){
+  const el = document.getElementById('memSRes'); if (el) el.innerHTML = memoResHtml();
+  const x = document.getElementById('memSX'); if (x) x.style.display = memoS.trim() ? '' : 'none';
+}
+function memoSGo(){
+  clearTimeout(memoSTimer);
+  if (memoSM !== 'title' && memoWords(memoS).length) memoIdxBuild();
+  memoDrawRes();
+}
+function memoSInput(v){ memoS = String(v || ''); clearTimeout(memoSTimer); memoSTimer = setTimeout(memoSGo, 250); }
+function memoSFocus(){ if (memoSM !== 'title') memoIdxBuild(); }   // schon mal anfangen zu lesen
+function memoSClear(){ memoS = ''; const i = document.getElementById('memS'); if (i) { i.value = ''; i.focus(); } memoDrawRes(); }
+function memoSearchBar(){
+  return `<div class="msearch"><input id="memS" type="search" autocomplete="off" maxlength="200" placeholder="🔎 Memos suchen – Wort aus der Überschrift oder aus dem Text …" value="${esc(memoS)}" oninput="memoSInput(this.value)" onfocus="memoSFocus()" onkeydown="if(event.key==='Enter'){memoSGo()}">
+    <select id="memSM" title="Wo suchen?" onchange="memoSM=this.value;memoSGo()"><option value="all" ${memoSM !== 'title' ? 'selected' : ''}>in Überschrift und Inhalt</option><option value="title" ${memoSM === 'title' ? 'selected' : ''}>nur in der Überschrift</option></select>
+    <select id="memSA" title="Welche Memos?" onchange="memoSScope=this.value;memoSGo()">${Object.entries(MEMO_SCOPE).map(([k, t]) => `<option value="${k}" ${memoSScope === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <button class="btn ghost small" id="memSX" onclick="memoSClear()" style="${memoS.trim() ? '' : 'display:none'}">✕ Suche leeren</button></div>`;
+}
+/* Fundstellen im geöffneten Memo gelb markieren (auch wenn Word ein Wort in mehrere Stücke teilt) */
+function memoMarkDoc(root, words){
+  const groups = new Map(), tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = tw.nextNode());) { if (!n.nodeValue) continue; const b = n.parentElement.closest('p,h1,h2,h3,h4,h5,h6,td,li,div') || root; if (!groups.has(b)) groups.set(b, []); groups.get(b).push(n); }
+  let cnt = 0;
+  groups.forEach(nodes => {
+    const rs = memoRanges(memoFold(nodes.map(n => n.nodeValue).join('')), words); if (!rs.length) return;
+    const base = cnt; cnt += rs.length; let off = 0;
+    nodes.forEach(n => {
+      const s = n.nodeValue, a = off, b = off + s.length; off = b;
+      const mine = rs.map((r, i) => [r[0], r[1], base + i]).filter(r => r[0] < b && r[1] > a); if (!mine.length) return;
+      const frag = document.createDocumentFragment(); let pos = 0;
+      mine.forEach(([r0, r1, gi]) => { const x = Math.max(r0, a) - a, y = Math.min(r1, b) - a; if (x > pos) frag.append(s.slice(pos, x));
+        const mk = document.createElement('mark'); mk.className = 'mhit'; mk.dataset.h = gi; mk.textContent = s.slice(x, y); frag.append(mk); pos = y; });
+      if (pos < s.length) frag.append(s.slice(pos));
+      n.replaceWith(frag);
+    });
+  });
+  return cnt;
+}
+function memoHitGo(d){
+  const doc = document.getElementById('memDoc'); if (!doc) return;
+  const n = +(doc.dataset.hits || 0); if (!n) return;
+  memoHitI = ((memoHitI + d) % n + n) % n;
+  doc.querySelectorAll('mark.mhit.cur').forEach(x => x.classList.remove('cur'));
+  const ms = doc.querySelectorAll(`mark.mhit[data-h="${memoHitI}"]`); ms.forEach(x => x.classList.add('cur'));
+  if (ms[0]) ms[0].scrollIntoView({ block: 'center', behavior: d ? 'smooth' : 'auto' });
+  const c = document.getElementById('memHitN'); if (c) c.textContent = (memoHitI + 1) + ' von ' + n;
 }
 
 /* ---------- Reiter „🗒️ Memos“ ---------- */
@@ -4676,10 +4924,8 @@ function memoRow(m, ed){
     ${ed ? `<div class="mact" onclick="event.stopPropagation()"><button class="btn ghost small" data-id="${esc(m.id)}" onclick="memoUnarchive(this.dataset.id)">↩ Aus dem Archiv holen</button><button class="btn danger small" data-id="${esc(m.id)}" onclick="memoDelete(this.dataset.id)" title="Löschen">🗑</button></div>` : ''}</div>`;
 }
 function memoArchList(list, ed){
-  const q = memoQ.trim().toLowerCase(), l = q ? list.filter(m => (m.title + ' ' + fmtDate(m.date) + ' ' + m.name).toLowerCase().includes(q)) : list;
-  return l.length ? l.map(m => memoRow(m, ed)).join('') : `<div class="empty">${q ? 'Nichts gefunden.' : 'Keine archivierten Memos.'}</div>`;
+  return list.length ? list.map(m => memoRow(m, ed)).join('') : '<div class="empty">Keine archivierten Memos.</div>';
 }
-function memoDrawArch(){ const el = document.getElementById('memArchList'); if (!el) return; const ed = memoCanEdit(); el.innerHTML = memoArchList(MM().items.filter(memoArchived).sort(memoByDate), ed); }
 function renderMemo(){
   const all = MM().items, ed = memoCanEdit(), seen = memoOpenedSet();
   const act = all.filter(m => !memoArchived(m)).sort(memoByDate), perm = act.filter(m => m.perm), cur = act.filter(m => !m.perm);
@@ -4687,7 +4933,9 @@ function renderMemo(){
   const grid = l => `<div class="mgrid">${l.map(m => memoCard(m, ed, seen)).join('')}</div>`;
   app().innerHTML = `<div class="memo-page">
     <div class="card mhead"><div class="mhrow"><h2>🗒️ Memos</h2>${ed ? '<button class="btn gold" id="memUpBtn" onclick="memoNew()">➕ Memo hochladen (Word-Datei)</button>' : ''}</div>
-      <p class="sd" style="margin:6px 0 0">Einmal auf ein Memo klicken = öffnen. Nach dem Lesen bitte mit Ihrem <b>Kürzel</b> bestätigen. Memos kommen ${MEMO_MONTHS} Monate nach dem Erstellungsdatum automatisch ins Archiv (ganz unten) – <b>dauerhafte Memos nie</b>.${ed ? '' : ' Hochladen und Archivieren macht das Chef-Büro.'}</p></div>
+      <p class="sd" style="margin:6px 0 0">Einmal auf ein Memo klicken = öffnen. Nach dem Lesen bitte mit Ihrem <b>Kürzel</b> bestätigen. Memos kommen ${MEMO_MONTHS} Monate nach dem Erstellungsdatum automatisch ins Archiv (ganz unten) – <b>dauerhafte Memos nie</b>.${ed ? '' : ' Hochladen und Archivieren macht das Chef-Büro.'}</p>
+      ${memoSearchBar()}</div>
+    <div id="memSRes">${memoResHtml()}</div>
     <div class="card mperm" id="memPerm"><h2>📌 Dauerhafte Memos (${perm.length})</h2><p class="sd" style="margin-top:-6px">Langfristig wichtig – werden nie automatisch archiviert.</p>
       ${perm.length ? grid(perm) : '<div class="empty">Noch keine dauerhaften Memos.' + (ed ? ' Beim Hochladen oder über ✏️ „📌 Dauerhaftes Memo“ ankreuzen.' : '') + '</div>'}</div>
     <div class="card" id="memCur"><h2>🗒️ Aktuelle Memos (${cur.length})</h2>
@@ -4695,7 +4943,7 @@ function renderMemo(){
     <details class="card mdrop" id="memArchP"><summary><h2>📌 Archivierte dauerhafte Memos (${permArch.length})</h2><span class="sd">zum Anzeigen klicken – stehen zusätzlich im Archiv darunter</span></summary>
       ${permArch.length ? permArch.map(m => memoRow(m, ed)).join('') : '<div class="empty">Keine.</div>'}</details>
     <details class="card mdrop" id="memArch"><summary><h2>🗄️ Archiv (${arch.length})</h2><span class="sd">alle archivierten Memos nach Überschrift und Erstellungsdatum – zum Anzeigen klicken</span></summary>
-      <input id="memQ" placeholder="🔎 Im Archiv suchen (Überschrift oder Datum) …" value="${esc(memoQ)}" oninput="memoQ=this.value;memoDrawArch()" style="margin-bottom:10px">
+      <p class="sd" style="margin-top:0">🔎 Suchen (auch im Text der Memos): ganz oben im Suchfeld.</p>
       <div id="memArchList">${memoArchList(arch, ed)}</div></details>
   </div>`;
 }
@@ -4754,7 +5002,7 @@ async function memoSaveNew(){
     createdAt: now, createdBy: myName(), createdByRole: role, updatedAt: now, updatedByPc: PC }); });
   memoBusy = false;
   if (!lastSaveOk) { try { await (await memoDir()).removeEntry(file); } catch(e){} return; }   // Angaben nicht gespeichert → Datei nicht verwaist liegen lassen
-  if (lastSaveOk) { memoMarkOpened(id); if (view !== 'memo') setView('memo'); else render(); flash('✓ Memo „' + title + '“ hochgeladen'); }
+  if (lastSaveOk) { memoTxtPut(file + '|' + u.size, u.u8); memoMarkOpened(id); if (view !== 'memo') setView('memo'); else render(); flash('✓ Memo „' + title + '“ hochgeladen'); }
 }
 
 /* ---------- Bearbeiten, archivieren, zurückholen, löschen ---------- */
@@ -4796,7 +5044,9 @@ function memoDelete(id){
       await memoMut(mm => { mm.items = mm.items.filter(x => !(x && x.id === id)); });
       if (!lastSaveOk) return;
       try { await (await memoDir()).removeEntry(m.file); } catch(e){ if (!e || e.name !== 'NotFoundError') console.warn('Memo-Datei nicht gelöscht', e); }
-      const ck = m.file + '|' + m.size, cv = memoCache.get(ck); if (cv) (cv.urls || []).forEach(u => URL.revokeObjectURL(u)); memoCache.delete(ck); flash('🗑 Memo gelöscht');
+      const ck = m.file + '|' + m.size, cv = memoCache.get(ck); if (cv) (cv.urls || []).forEach(u => URL.revokeObjectURL(u)); memoCache.delete(ck);
+      if (memoTxt.has(ck)) { memoTxtSet(ck, null); memoTxtSave(); }
+      flash('🗑 Memo gelöscht');
     }]]);
 }
 
@@ -4881,13 +5131,14 @@ async function memoImpSave(){
   const sel = s.rows.filter(r => r.sel);
   if (!sel.length) return flash('Bitte mindestens ein Memo auswählen');
   if (sel.some(r => !r.title.trim())) return flash('Jedes Memo braucht eine Überschrift');
-  const msg = document.getElementById('memImpMsg'), now = Date.now(), items = [];
+  const msg = document.getElementById('memImpMsg'), now = Date.now(), items = [], bytes = [];
   memoBusy = true; document.querySelectorAll('#dlgF button').forEach(b => b.disabled = true);
   try {
     for (let i = 0; i < sel.length; i++) {
       const r = sel[i], id = 'm' + uid() + i, date = apoIso(r.date) ? r.date : today(), title = r.title.trim().slice(0, 120), file = memoFileName(date, title, id, r.ext);
       if (msg) msg.innerHTML = `<div class="empty">⏳ Speichere ${i + 1} von ${sel.length} …</div>`;
       await memoWrite(file, r.u8);
+      bytes.push(r.u8);
       items.push({ id, title, file, name: r.name, size: r.u8.length, ext: r.ext, date, perm: r.perm, imp: r.imp, arch: { at: now, by: myName(), imp: true }, reads: {}, prev: r.prev,
         createdAt: now, createdBy: myName(), createdByRole: role, updatedAt: now, updatedByPc: PC });
     }
@@ -4898,6 +5149,7 @@ async function memoImpSave(){
   await memoMut(m => { m.items.push(...items); });
   memoBusy = false; memoImp = null;
   if (!lastSaveOk) { try { const dh = await memoDir(); for (const x of items) await dh.removeEntry(x.file).catch(() => {}); } catch(e){} return; }
+  (async () => { for (let i = 0; i < items.length; i++) await memoTxtPut(items[i].file + '|' + items[i].size, bytes[i]); })();   // gleich durchsuchbar
   if (lastSaveOk) alertBox('✓ ' + items.length + ' Memo' + (items.length === 1 ? '' : 's') + ' übernommen', `Sie stehen im Reiter <b>🗒️ Memos</b> ganz unten im <b>🗄️ Archiv</b>${items.some(x => x.perm) ? ' (die dauerhaften zusätzlich unter „📌 Archivierte dauerhafte Memos“)' : ''}.${items.length < sel.length ? `<br><b style="color:var(--red)">${sel.length - items.length} konnten nicht gespeichert werden.</b>` : ''}`);
 }
 
@@ -4925,13 +5177,24 @@ function memoDetect(d){
   return out;
 }
 
+/* Einmalig ab Version 7.10 */
+function welcome710(){
+  dialog('Neu in Version 7.10', `<ul class="infolist">
+    <li><b>🔎 Memos suchen:</b> Im Reiter <b>🗒️ Memos</b> steht oben ein Suchfeld. Gesucht wird in der <b>Überschrift</b> und im <b>Text</b> der Word-Dateien – in aktuellen <b>und</b> archivierten Memos.</li>
+    <li>Daneben können Sie wählen: „nur in der Überschrift“ und „nur aktuelle“ bzw. „nur archivierte“ Memos.</li>
+    <li>Ein Klick auf ein Ergebnis öffnet das Memo – die Fundstellen sind <mark>gelb markiert</mark>.</li>
+    <li>Beim allerersten Suchen liest jeder PC die Memos einmal durch (das kann kurz dauern), danach geht es sofort.</li></ul>`,
+    [['🗒️ Zu den Memos', 'gold', () => { closeDlg(); setView('memo'); setTimeout(() => document.getElementById('memS')?.focus(), 100); }], ['Schließen', 'ghost', closeDlg]]);
+}
+
 /* Einmalig ab Version 7.9 */
 function welcome79(){
   dialog('Neu in Version 7.9', `<ul class="infolist">
     <li>Links im Reiter <b>„Kalender &amp; Aufgaben“</b> stehen jetzt die <b>📋 Anstehenden Aufgaben</b> ganz oben (dunkelroter Rahmen), darunter „Aufgabe erstellen“. Mit dem Knopf <b>„✓ Erledigt“</b> sehen Sie, was in den letzten 7 Tagen erledigt wurde.</li>
     <li><b>💊 Apothekenaufgaben</b> können zusätzlich bei den Aufgaben stehen (Kästchen „📝 Auch bei den Aufgaben anzeigen“) – die Meldung kommt trotzdem nur einmal.</li>
     <li>Neuer Reiter <b>🗒️ Memos</b>: Word-Dateien als kleine Vorschaubilder, öffnen mit einem Klick, „Gelesen“ mit Kürzel bestätigen, 📌 dauerhafte Memos und ein Archiv.</li>
-    <li>Datum schneller eintippen: <b>020327</b> wird zu <b>02.03.2027</b>.</li></ul>`,
+    <li>Datum schneller eintippen: <b>020327</b> wird zu <b>02.03.2027</b>.</li>
+    <li><b>🔎 Memos suchen</b>: oben im Reiter 🗒️ Memos – nach der Überschrift oder nach Wörtern im Text, in aktuellen und archivierten Memos.</li></ul>`,
     [['🗒️ Zu den Memos', 'gold', () => { closeDlg(); setView('memo'); }], ['Schließen', 'ghost', closeDlg]]);
 }
 
