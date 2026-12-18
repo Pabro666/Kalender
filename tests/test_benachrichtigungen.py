@@ -106,7 +106,7 @@ async def main():
         check(await wawi.evaluate("window.__plays") == [], "Einstellung 'nur einmal' wird beachtet")
 
         # Aufgabe erledigt -> Zahl sinkt; Chef bekommt Meldung + Zahl
-        await wawi.click(".tab[data-view=tasks]"); await wawi.wait_for_timeout(200)
+        await wawi.click(".tab[data-view=cal]"); await wawi.wait_for_timeout(200)
         await wawi.click("text=✓ Erledigt >> nth=0"); await wawi.fill("#dName", "MK")
         await wawi.click("text=Als erledigt markieren"); await wawi.wait_for_timeout(500)
         check(await wawi.evaluate("attentionCount()") == 2, f"WaWi nach Abhaken: 1 Aufgabe + 1 Termin-Meldung = {await wawi.evaluate('attentionCount()')}")

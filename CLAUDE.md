@@ -66,7 +66,7 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - Windows-Benachrichtigung über die Notification API. In der installierten App ist das zuverlässig; ob es auch bei `file://` klappt, wurde auf den echten PCs nicht geprüft.
   - `navigator.setAppBadge` funktioniert nur bei einer installierten App.
   - Erkannt werden Änderungen des **anderen** PCs, über einen Snapshot in localStorage.
-- **Ansichten:** Monat und „Nächste 30 Tage“.
+- **Ansichten:** Monat und „Nächste 30 Tage“ (ab 7.8 mit der Aufgaben-Spalte links, siehe Version 7.8).
 - **Ton und Benachrichtigungen (Version 4):**
   - `playSound` spielt Dreiklang-Töne über einen DynamicsCompressor. Lautstärke `VOLUMES` (normal/laut/sehrlaut), gespeichert in localStorage `vol`, Standard ist „laut“.
   - `ringAgain` lässt ungelesene Erinnerungen jede Minute erneut klingeln, höchstens `rep` Mal (Standard 5, 0 = aus).
@@ -180,6 +180,16 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - Benachrichtigungen: Bereich `apo` in `NCATS` (Arten `remApo`, `apoChg`, `apoDone`, Ton `tonApo`). Erinnerung zum Zeitpunkt, danach jeden Morgen ab 8 Uhr „⚠️ Noch nicht abgehakt“ (ersetzt die alte Meldung). Hinweisfenster nur „✓ Abhaken“/„Ansehen“/„Später“; „Später“ klingelt nicht nach. Meldungen bleiben stehen, bis abgehakt (oder „old“). Rote Zahl zählt offene Apothekenaufgaben (`apoDue(true)`), außer `apoBadge` aus oder `apoLevel` „Gar keine“.
   - Kalender: Chips `apoChip`, Tagesansicht-Abschnitt, Liste. „Demnächst“ zeigt je Aufgabe nur den nächsten Termin plus „+ N weitere“.
   - Begrüßung `welcome77`.
+- **Version 7.8 – Aufgaben im Reiter „Kalender & Aufgaben“, zweite Erinnerung, Aufgaben aus Datei:**
+  - Der eigene Reiter „Aufgaben“ ist weg. Die Aufgaben stehen im Reiter `cal` („Kalender & Aufgaben“, Zahl `#cntOpen`) in einer linken Spalte `#tCol` (`taskColHtml` → `renderChef`/`renderWawi` liefern jetzt HTML): oben „➕ Aufgabe erstellen“ (`newTaskCard`, Formular `n` bzw. `w`, Karte `#nNew`/`#wNew`, immer offen), darunter „Anstehende Aufgaben“ (`#tOpen`; Chef mit Filtern Offen/Erledigt/Alle und „Wiederkehrende Aufgaben“; Mitarbeiter zusätzlich „Für andere Arbeitsplätze“ und „In den letzten 7 Tagen erledigt“). Alle Funktionen von vorher bleiben.
+  - Alter Wert `view = 'tasks'` (Meldungs-Ziele, gespeicherte Startansicht) wird überall zu `cal` (`setView`, `render`, `openNote`, `enterApp`). Meldungen behalten `target.view = 'tasks'` (wichtig für `catOf`).
+  - Aufbau `.cal-wrap.cal3` (CSS-Grid, `body.wide` macht die Seite breiter): ab 1500 px drei Spalten (Aufgaben 390 px | Kalender | Tag + Chat 330 px), darunter zwei Spalten (Tag + Chat unter dem Kalender), unter 1000 px alles untereinander.
+  - **„📅 Später fällig“** (`<details id="tLater">`, ganz unten in der Spalte, zugeklappt): offene Aufgaben mit Fälligkeit nach `monthAhead()` (heute + 1 Kalendermonat, am Monatsende gekürzt), `isLater(t)`. Sie zählen nicht in `#cntOpen` und nicht in der roten Zahl, ihre Meldungen bleiben nicht stehen (`stickyOpen`). `markSeen()`: am Mitarbeiter-PC gelten sichtbare Aufgaben als gesehen, „Später fällig“ erst beim Aufklappen.
+  - **Zweite Erinnerung:** Feld `remind2` (Minuten vorher wie `remind`, −1/fehlt = keine), Auswahl `#<p>Rem2`. `taskRems(t)` = aktive Erinnerungen (früheste zuerst). `checkReminders` löst jede einmal aus (Merker `t|id|Datum|Uhrzeit|Minuten`, für die erste unverändert wie bisher); sind mehrere gleichzeitig fällig, kommt nur eine Meldung. Text „Morgen fällig (…)“ am Vortag.
+  - **Aufgaben aus Datei** (Knopf „📥 Aus Datei …“, `impOpen`/`impRead`/`impParse`, alle Arbeitsplätze): `.json` im Format `{type: 'luisen-aufgaben', title, hinweis, defaults: {title, time, remind, remind2, prio, desc, for}, tasks: [{due, title?, time?, desc?}]}` (`impJson`), `.ics` (`impIcs`: VEVENT, DTSTART als Datum/Ortszeit/UTC, SUMMARY, DESCRIPTION, verschachtelte VALARM werden übersprungen, RRULE → nur erster Termin, STATUS:CANCELLED weg) oder Text mit Daten (`impText` über `apoParseDates`). Vorschau `impDraw` mit Auswahl (vergangene und schon eingetragene abgewählt, Auswahl je Titel), Uhrzeit, Erinnerungen mit Beispiel (`impPrev`), Wichtig, Arbeitsplatz, Beschreibung. `impSave` legt alles in einem `mutate` an, mit `importId`/`importName`; Doppelte (gleicher Titel + Datum) werden übersprungen. Höchstens 500 Termine, 2 MB.
+  - Andere PCs bekommen für mehrere Aufgaben aus einer Datei **eine** Meldung „📥 N Aufgaben aus Datei übernommen“ (`detectChanges`). Löschen einer solchen Aufgabe bietet „Alle N aus dieser Datei löschen“ (`deleteImport`).
+  - Die Datei für die blaue Tonne (2027, vorläufig berechnet aus dem Abfuhrkalender 2026) hat der Nutzer als `Blaue-Tonne-2027.json` bekommen – sie liegt bewusst **nicht** im Repository.
+  - Begrüßung `welcome78`.
 - **Mehrere PCs:** Jeder PC wählt einmal seine Rolle (`chef`, `wawi`, `hv`, `backoffice`). Mehrere PCs dürfen dieselbe Rolle haben. Änderungen werden über die zufällige PC-Kennung (`updatedByPc`) dem anderen PC zugeordnet. Getestet ist das mit drei PCs.
 - **Automatische Updates:** `APP_VERSION`, `checkUpdate()` und `doUpdate()`. Bei `file://` (Notfall-Kopie auf X:) ist das abgeschaltet.
 
@@ -195,6 +205,7 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - `test_version73.py`: Arbeitsbereiche (❗, ⏳ Deadline, Krank/Urlaub mit Vertretung) und Team-Chat (Senden, Emojis, Meldungen je Einstellung, gelesen, 48 Std., Archiv). Benutzt nur erfundene Namen.
   - `test_version74.py` (prüft Version 7.5): Benachrichtigungen je Bereich (alle Einstellungen, ?), je Arbeitsplatz (Datei, Chef stellt HV ein, Umzug), Verhalten (nur wichtige, Fenster/Windows/Glocke aus, Lautstärke, Dauer, Ton, rote Zahl, Wiederholen), tägliche Aufgaben ohne Scrollen, Nummern, Desktop/Autostart-Anleitung. Nur erfundene Namen.
   - `test_version76.py`: Reparatur des Ton-Hauptschalters, Umzug ohne „aus“, Hinweis und Probe bei ausgeschaltetem Ton.
+  - `test_version78.py`: Aufgaben-Spalte im Kalender (Aufbau je Bildschirmbreite, alte Sprungziele), „Später fällig“, zweite Erinnerung, Aufgaben aus Datei (JSON/ICS/Text, Doppelte, Sammel-Meldung, Sammel-Löschen, kaputte Dateien, HTML-Schutz). Nur erfundene Namen.
   - `test_version77.py`: Apothekenaufgaben (Bestelltag-Regeln, Daten einfügen, Verantwortliche/Vertretung, Abhaken mit Kürzel, Erinnerungen, rote Zahl, gleichzeitiges Bearbeiten, Rechte, kaputte Daten). Nur erfundene Namen.
   - `test_version6.py`: Einstellungen-Seite, Stumm, Meldungs-Arten und -Wege, PIN, Speichern/Sicherungen/Wiederherstellen, Feiertage, KW (dauert gut 1 Minute wegen der Auto-Sperre).
   - Alle Tests bestätigen das Schließen-Nachfragefenster automatisch (`pg.on('dialog', …)`).

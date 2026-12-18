@@ -56,7 +56,6 @@ async def main():
         check(await wawi.evaluate("[toneFor('tonTermin'),toneFor('tonAufgabe'),toneFor('tonWichtig')]") == ['glocke', 'marimba', 'signal'], "Töne gespeichert (Glocke / Marimba / Signal)")
 
         # ---------- 4. WaWi legt eigene Aufgabe an, bearbeitet sie; Chef sieht es ----------
-        await wawi.click("#wNew summary")
         await wawi.fill("#wTitle", "Lieferschein Phoenix prüfen"); await wawi.fill("#wDue", today)
         await wawi.click("#wNew button:text-is('Aufgabe anlegen')"); await wawi.wait_for_timeout(500)
         t = await wawi.evaluate("data.tasks.find(t=>t.title.startsWith('Lieferschein'))")
@@ -163,11 +162,11 @@ async def main():
         await wawi.screenshot(path='screenshot_v5_4.png', full_page=True)
 
         # ---------- Eingaben gehen beim automatischen Neuzeichnen nicht verloren ----------
-        await wawi.click(".tab[data-view=tasks]"); await wawi.wait_for_timeout(200)
-        await wawi.click("#wNew summary"); await wawi.fill("#wTitle", "halb getippt")
-        await chef.click(".tab[data-view=tasks]"); await chef.fill("#nTitle", "Noch eine"); await chef.click("button:text-is('Aufgabe anlegen')"); await chef.wait_for_timeout(400)
+        await wawi.click(".tab[data-view=cal]"); await wawi.wait_for_timeout(200)
+        await wawi.fill("#wTitle", "halb getippt")
+        await chef.click(".tab[data-view=cal]"); await chef.fill("#nTitle", "Noch eine"); await chef.click("button:text-is('Aufgabe anlegen')"); await chef.wait_for_timeout(400)
         await sync(wawi)
-        check(await wawi.input_value("#wTitle") == 'halb getippt' and await wawi.evaluate("document.getElementById('wNew').open"), "Getippter Text bleibt beim Aktualisieren stehen")
+        check(await wawi.input_value("#wTitle") == 'halb getippt', "Getippter Text bleibt beim Aktualisieren stehen")
 
         # ---------- Ältere Daten (ohne neue Felder) funktionieren ----------
         await chef.evaluate("mutate(d=>{d.tasks.push({id:'alt1',title:'Alte Aufgabe',due:'',status:'offen',prio:'normal',createdAt:Date.now(),createdBy:'Chef-Büro',updatedAt:Date.now()})})"); await chef.wait_for_timeout(300)

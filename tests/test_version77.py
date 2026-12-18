@@ -11,7 +11,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.7', "Version 7.7 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'], "Version in index.html und version.json gleich")
 
         # ---------- Rechenregeln: Notdienstbestellung am letzten Werktag VOR dem Notdienst ----------
         cases = {  # Notdienst: erwarteter Bestelltag (Samstag kein Werktag)

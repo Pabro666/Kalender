@@ -126,8 +126,10 @@ async def main():
         # ================= Team-Chat =================
         for pg in (chef, wawi, hv): await pg.click(".tab[data-view=cal]")
         # Kalender bleibt gleich groß
-        w = await chef.evaluate("[document.querySelector('.cal-wrap').getBoundingClientRect().width, document.querySelector('.cal-wrap > .card').getBoundingClientRect().width, document.querySelector('.cal-side').getBoundingClientRect().width]")
-        check(abs(w[2] - 330) < 1 and abs(w[1] - (w[0] - 330 - 16)) < 1, f"Kalender wird nicht kleiner: Chat steht in der rechten Spalte (330 px) {w}")
+        await chef.set_viewport_size({'width': 1900, 'height': 1000}); await chef.wait_for_timeout(200)   # ab 7.8: links Aufgaben, Mitte Kalender, rechts Tag + Chat
+        w = await chef.evaluate("[document.querySelector('.cmain').getBoundingClientRect().width, document.querySelector('.cal-side').getBoundingClientRect().width, !!document.querySelector('.cal-side #chatCard')]")
+        check(abs(w[1] - 330) < 1 and w[0] > 900 and w[2], f"Kalender bleibt groß: Chat steht in der rechten Spalte (330 px) {w}")
+        await chef.set_viewport_size({'width': 1400, 'height': 1000}); await chef.wait_for_timeout(200)
         check(await chef.locator("#chatCard").count() == 1 and await chef.locator("#dayCard").count() == 1, "Chat unter der Tagesansicht")
         # Senden mit Emoji
         await chef.click("#chatIn"); await chef.type("#chatIn", "Hallo Team ")
@@ -193,7 +195,7 @@ async def main():
         await wawi.evaluate("lsSet('chatBell','an'); 0"); await chef.fill("#chatIn", "Glocke"); await chef.press("#chatIn", "Enter"); await chef.wait_for_timeout(500); await sync(wawi)
         check(any(n['kind'] == 'chat' for n in await wawi.evaluate("notes")), "…auf Wunsch auch unter der Glocke")
         # Über den 💬-Knopf öffnen (aus einer anderen Ansicht)
-        await wawi.click(".tab[data-view=tasks]"); await wawi.click("#chatBtn"); await wawi.wait_for_timeout(600)
+        await wawi.click(".tab[data-view=cal]"); await wawi.click("#chatBtn"); await wawi.wait_for_timeout(600)
         check(await wawi.evaluate("view") == 'cal' and await wawi.evaluate("chatUnread()") == 0 and await wawi.evaluate("document.activeElement.id") == 'chatIn', "💬-Knopf öffnet den Chat, markiert gelesen, Cursor im Eingabefeld")
         # Ältere als 48 Stunden
         await chef.evaluate("mutate(d => { d.chat.push({ id: 'cAlt3', at: Date.now() - 3*864e5, pc: 'x', role: 'hv', name: 'HV', text: 'Drei Tage alt', to: '' }); })"); await chef.wait_for_timeout(500)

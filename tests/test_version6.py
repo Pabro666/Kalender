@@ -76,7 +76,7 @@ async def main():
         check(not await chef.is_checked("#p_chWin"), "Schalter bleibt nach dem Neuzeichnen aus")
         await reset_seen(chef)
         await wawi.fill("#wTitle", "Test WaWi 1") if await wawi.is_visible("#wTitle") else None
-        await wawi.click("#wNew summary"); await wawi.fill("#wTitle", "Test WaWi 1"); await wawi.click("#wNew button:text-is('Aufgabe anlegen')"); await wawi.wait_for_timeout(400)
+        await wawi.fill("#wTitle", "Test WaWi 1"); await wawi.click("#wNew button:text-is('Aufgabe anlegen')"); await wawi.wait_for_timeout(400)
         await sync(chef)
         check(await chef.evaluate("window.__notifs.length") == 0, "Chef: keine Windows-Meldung mehr")
         check(len(await chef.evaluate("window.__plays")) == 1 and await chef.locator(".toast").count() == 1, "… aber Ton und Hinweisfenster kommen")
@@ -98,7 +98,7 @@ async def main():
         mt = await chef.inner_text("#muteBtn")
         check(mt.startswith('🔕 Stumm bis') and mt.endswith('Einschalten') and 'mute-on' in await chef.get_attribute("#muteBtn", 'class'), f"Oben steht rot '{mt}'")
         await reset_seen(chef); await chef.evaluate("lsSet('chWin','an'); 0")
-        await wawi.click(".tab[data-view=tasks]"); await wawi.click("#wNew summary") if not await wawi.evaluate("document.getElementById('wNew').open") else None
+        await wawi.click(".tab[data-view=cal]")
         await wawi.fill("#wTitle", "Während stumm"); await wawi.click("#wNew button:text-is('Aufgabe anlegen')"); await wawi.wait_for_timeout(400)
         await sync(chef)
         check(await chef.evaluate("window.__plays.length + window.__notifs.length") == 0 and await chef.locator(".toast").count() == 0, "Stumm: kein Ton, keine Windows-Meldung, kein Hinweisfenster")
@@ -253,13 +253,13 @@ async def main():
         await wawi.evaluate("setSec='pc'; openSettings()"); await wawi.wait_for_timeout(200)
         await wawi.fill("#p_pcName", "WaWi 2"); await wawi.press("#p_pcName", "Tab"); await wawi.wait_for_timeout(200)
         check('WaWi 2' in await wawi.inner_text("#roleLbl"), "Name des PCs erscheint oben")
-        await wawi.click("text=← Zurück"); await wawi.click("#wNew summary") if not await wawi.evaluate("document.getElementById('wNew').open") else None
+        await wawi.click("text=← Zurück")
         await wawi.fill("#wTitle", "Mit Namen"); await wawi.click("#wNew button:text-is('Aufgabe anlegen')"); await wawi.wait_for_timeout(400)
         check(await wawi.evaluate("data.tasks.find(t=>t.title==='Mit Namen').createdBy") == 'WaWi 2', "'Angelegt von WaWi 2'")
         await wawi.evaluate("lsSet('startView','cal'); entered=false; enterApp()"); await wawi.wait_for_timeout(300)
         check(await wawi.evaluate("view") == 'cal', "Startansicht 'Kalender' wird beim Öffnen benutzt")
         await wawi.evaluate("setSec='pc'; openSettings()"); await wawi.click("text=Zurücksetzen …"); await wawi.click("#dlgF >> text=Zurücksetzen"); await wawi.wait_for_timeout(300)
-        check(await wawi.evaluate("[pref('startView'), pref('pcName'), toneFor('tonHinweis'), role]") == ['tasks', '', 'aus', 'wawi'], "Zurücksetzen (PC): Voreinstellungen, Arbeitsplatz und Benachrichtigungen des Arbeitsplatzes bleiben")
+        check(await wawi.evaluate("[pref('startView'), pref('pcName'), toneFor('tonHinweis'), role]") == ['cal', '', 'aus', 'wawi'], "Zurücksetzen (PC): Voreinstellungen, Arbeitsplatz und Benachrichtigungen des Arbeitsplatzes bleiben")
         await wawi.evaluate("setSec='notif'; openSettings()"); await wawi.click("#setBody >> text=Zurücksetzen …"); await wawi.click("#dlgF >> text=Zurücksetzen"); await wawi.wait_for_timeout(400)
         check(await wawi.evaluate("[toneFor('tonHinweis'), JSON.stringify(npOf('wawi'))]") == ['zweiklang', '{}'], "Benachrichtigungen des Arbeitsplatzes zurücksetzen")
         await wawi.screenshot(path='screenshot_v6_8_arbeitsplatz.png', full_page=True)

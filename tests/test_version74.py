@@ -117,7 +117,7 @@ async def main():
         check(r[5] == [await wawi.evaluate("toneFor('tonTermin')") + '/leise'], f"… aber der Kalender-Ton in eigener Lautstärke 'leise' {r[5]}")
         # Aufgaben: Hinweisfenster verschwindet nach eingestellter Zeit, Ton je Bereich
         await wawi.evaluate("setPref('tasksToastSec','1'); setPref('tonAufgabe','marimba')"); await wawi.wait_for_timeout(300); await fresh(wawi)
-        await chef.click(".tab[data-view=tasks]"); await chef.fill("#nTitle", "Neue Testaufgabe"); await chef.click("text=Aufgabe anlegen"); await chef.wait_for_timeout(300)
+        await chef.click(".tab[data-view=cal]"); await chef.fill("#nTitle", "Neue Testaufgabe"); await chef.click("text=Aufgabe anlegen"); await chef.wait_for_timeout(300)
         await sync(wawi)
         check(await wawi.locator(".toast").count() == 1 and await wawi.evaluate("window.__plays.map(x=>x[1])") == ['marimba'], "Aufgaben: Fenster + eigener Ton (Marimba)")
         await wawi.wait_for_timeout(1300)

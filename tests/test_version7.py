@@ -87,7 +87,7 @@ async def main():
         await chef.evaluate("calMode='month'; render()")
 
         # ---------- „Wichtig“ automatisch ----------
-        await chef.click(".tab[data-view=tasks]")
+        await chef.click(".tab[data-view=cal]")
         await chef.fill("#nTitle", "Lieferung WICHTIG prüfen"); await chef.dispatch_event("#nTitle", "input")
         check(await chef.input_value("#nPrio") == 'hoch', "Beim Tippen von 'WICHTIG' springt die Wichtigkeit sofort auf ❗ Wichtig")
         await chef.select_option("#nPrio", "normal")
@@ -108,7 +108,7 @@ async def main():
         await chef.click("#dlgF >> text=Abbrechen")
 
         # ---------- Ziel-Arbeitsplatz ----------
-        await chef.click(".tab[data-view=tasks]")
+        await chef.click(".tab[data-view=cal]")
         await chef.fill("#nTitle", "Nur für HV")
         await chef.click("#nFor label:has-text('HV')")
         check(not await chef.is_checked("#nFor input[value='']"), "Arbeitsplatz anklicken nimmt 'Alle' weg")
@@ -121,10 +121,10 @@ async def main():
         wn = [n['title'] for n in await wawi.evaluate("notes")]
         check(not any('Nur für HV' in (n.get('text') or '') for n in await wawi.evaluate("notes")), f"Warenwirtschaft wird zur HV-Aufgabe NICHT benachrichtigt")
         check(any('Nur für HV' in (n.get('text') or '') for n in await hv.evaluate("notes")), "HV wird benachrichtigt")
-        await wawi.click(".tab[data-view=tasks]")
+        await wawi.click(".tab[data-view=cal]")
         check(await wawi.locator(".card:has(h2:has-text('Für andere Arbeitsplätze')) .task.notme:has-text('Nur für HV')").count() == 1, "Warenwirtschaft sieht die HV-Aufgabe ausgegraut unter 'Für andere Arbeitsplätze'")
         check(await wawi.evaluate("data.tasks.find(t=>t.title==='Nur für HV').seenAt") in (None, 0), "Nicht als 'gesehen' markiert, nur weil die WaWi sie sieht")
-        await hv.click(".tab[data-view=tasks]"); await hv.wait_for_timeout(300)
+        await hv.click(".tab[data-view=cal]"); await hv.wait_for_timeout(300)
         check(await hv.locator(".task:not(.notme):has-text('Nur für HV')").count() == 1, "HV sieht sie normal in den offenen Aufgaben")
         cw = await wawi.inner_text("#cntOpen"); ch = await hv.inner_text("#cntOpen")
         check(int(ch) == int(cw) + 1, f"Zähler am Reiter: HV {ch}, WaWi {cw}")
@@ -303,7 +303,7 @@ async def main():
             print('  (Erinnerungs-Test übersprungen: kurz vor Mitternacht)')
 
         # ---------- Version 7.2: Vorschlag Datum/Uhrzeit, „genau zum Zeitpunkt“, Chef hakt ab, Arbeitsplatz schnell wechseln ----------
-        await chef.click(".tab[data-view=tasks]")
+        await chef.click(".tab[data-view=cal]")
         exp = await chef.evaluate("autoDue()")
         check(await chef.input_value("#nDue") == exp['Due'] and await chef.input_value("#nTime") == exp['Time'], f"Neue Aufgabe: Datum heute und Uhrzeit in 15 Minuten vorausgefüllt ({exp})")
         check(await chef.input_value("#nRem") == '0' and 'Genau zum Aufgabenzeitpunkt' in await chef.inner_text("#nRem option[value='0']"), "Erinnerung: 'Genau zum Aufgabenzeitpunkt' ist vorgewählt")
@@ -318,14 +318,14 @@ async def main():
         await chef.evaluate("autoDue=window.__ad; resetAutoDue('n')")
         check('Genau zum Terminzeitpunkt' in await chef.evaluate("REMINDERS.find(r=>r[0]===0)[1]"), "Termine: Auswahl 'Genau zum Terminzeitpunkt'")
         # Chef-Büro hakt ab
-        await chef.click(".tab[data-view=tasks]")
+        await chef.click(".tab[data-view=cal]")
+        await chef.click("#tLater summary")   # ab 7.8: fällig 2031 → steht unter „Später fällig“
         await chef.click(".task:has-text('Vorschlag-Aufgabe') >> text=✓ Erledigt"); await chef.fill("#dName", "Chef"); await chef.click("#dlgF >> text=Als erledigt markieren"); await chef.wait_for_timeout(500)
         check(await chef.evaluate("data.tasks.find(t=>t.title==='Vorschlag-Aufgabe').status") == 'erledigt', "Chef-Büro kann Aufgaben abhaken")
         # Erinnerung genau zum Aufgabenzeitpunkt (WaWi)
         if await wawi.evaluate("new Date(Date.now()+10*60000).getDate()===new Date().getDate()"):
-            await sync(wawi); await wawi.click(".tab[data-view=tasks]")
+            await sync(wawi); await wawi.click(".tab[data-view=cal]")
             t1 = await wawi.evaluate("(()=>{const d=new Date(Date.now()+60000); return pad(d.getHours())+':'+pad(d.getMinutes());})()")
-            if not await wawi.evaluate("document.getElementById('wNew').open"): await wawi.click("#wNew summary")
             await wawi.fill("#wTitle", "Punkt-Aufgabe"); await wawi.fill("#wTime", t1); await wawi.click("button:text-is('Aufgabe anlegen')"); await wawi.wait_for_timeout(600)
             pc = "notes.filter(n=>n.kind==='rem' && n.title.includes('Punkt-Aufgabe')).length"
             check(await wawi.evaluate(pc) == 0, "Vor dem Aufgabenzeitpunkt: noch keine Erinnerung")

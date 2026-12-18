@@ -72,6 +72,28 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .empty{color:var(--muted);padding:18px;text-align:center}
   /* Kalender */
   .cal-wrap{display:grid;grid-template-columns:1fr 330px;gap:16px}
+  /* Seit 7.8: Aufgaben links neben dem Kalender */
+  body.wide main{max-width:1880px}
+  .cal-wrap.cal3{grid-template-columns:390px minmax(0,1fr) 330px;grid-template-areas:"tasks cal side";align-items:start}
+  .cal3 > .tcol{grid-area:tasks;min-width:0}.cal3 > .cmain{grid-area:cal;min-width:0}.cal3 > .cal-side{grid-area:side}
+  .tcol > .card{margin-bottom:16px}
+  .tcol .g3{grid-template-columns:1fr 1fr}.tcol .g3 > div:first-child{grid-column:1/3}.tcol .g2{grid-template-columns:1fr}
+  .tcol textarea{min-height:54px}
+  .tcol .task{flex-direction:column;gap:8px;padding:10px 12px}.tcol .task .title{font-size:15.5px}
+  .tcol .actions{flex-direction:row;flex-wrap:wrap;align-items:center}.tcol .series{flex-direction:column}
+  .tcol .meta{font-size:13px}
+  .impfile{margin-top:12px;padding:8px 12px;background:#f8f6f1;border-radius:8px;border-left:4px solid var(--gold)}
+  .impprev{margin-top:8px;font-size:14px;background:#eef6f0;border-radius:8px;padding:8px 12px}
+  .impgrp{display:flex;flex-wrap:wrap;gap:6px 16px;margin:4px 0}.impgrp label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--text)}
+  .implist{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+  .impr{display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px solid #f0ebe2;font-size:14px;color:var(--text);margin:0}.impr:last-child{border-bottom:0}.impr.past{opacity:.55}
+  .tbtns{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.tbtns .btn{width:100%;padding-left:8px;padding-right:8px}.tbtns .gold{grid-column:1/3}
+  .tcol .meta{display:block;line-height:1.6}.tcol .meta > span{margin:0 5px;color:#c7bfb2}.tcol .meta b{font-weight:600}
+  .tlater > summary{cursor:pointer;list-style:none}.tlater > summary::-webkit-details-marker{display:none}
+  .tlater > summary h2{display:inline;margin:0}.tlater > summary h2::before{content:'▸ ';color:var(--gold)}.tlater[open] > summary h2::before{content:'▾ '}
+  .tlater > summary .sd{display:block;margin:4px 0 2px}.tlater[open] > summary{margin-bottom:12px}
+  @media (max-width:1499px){ .cal-wrap.cal3{grid-template-columns:350px minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:"tasks cal" "tasks side"} }
+  @media (max-width:999px){ .cal-wrap.cal3{grid-template-columns:minmax(0,1fr);grid-template-areas:"cal" "side" "tasks"} }
   .cal-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
   .cal-head h2{margin:0;flex:1}
   .cal{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--line);border-left:1px solid var(--line)}
@@ -423,8 +445,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
 <header id="hdr" style="display:none">
   <h1>Luisen-Apotheke · <span>Aufgaben &amp; Kalender</span></h1>
   <div class="tabs">
-    <button class="tab" data-view="tasks" onclick="setView('tasks')">Aufgaben <span class="count" id="cntOpen"></span></button>
-    <button class="tab" data-view="cal" onclick="setView('cal')">Kalender</button>
+    <button class="tab" data-view="cal" onclick="setView('cal')">Kalender &amp; Aufgaben <span class="count" id="cntOpen"></span></button>
     <button class="tab" data-view="areas" id="tabAreas" onclick="setView('areas')"><span id="tabAreasN">Arbeitsbereiche</span> <span class="count" id="cntAreas"></span></button>
     <button class="tab" data-view="apo" id="tabApo" onclick="setView('apo')">💊 Apothekenaufgaben <span class="count" id="cntApo"></span></button>
   </div>
@@ -462,7 +483,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.7';
+const APP_VERSION = '7.8';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -474,9 +495,9 @@ const ROLE_VON = { chef: 'vom Chef-Büro', wawi: 'von der Warenwirtschaft', hv: 
 function worker(){ return !!role && role !== 'chef'; }
 
 let dirHandle = null, demo = false, data = emptyData(), lastMod = 0;
-let view = 'tasks', chefFilter = 'offen', calMonth = firstOfMonth(new Date()), selDay = isoDate(new Date());
+let view = 'cal', chefFilter = 'offen', calMonth = firstOfMonth(new Date()), selDay = isoDate(new Date());
 let role = lsGet('rolle'), connected = false, queue = Promise.resolve(), lastSaveOk = true;
-let entered = false, prevView = 'tasks', setSec = 'notif', setUnlocked = false;
+let entered = false, prevView = 'cal', setSec = 'notif', setUnlocked = false;
 
 function emptyData(){ return { format: 1, tasks: [], events: [], taskSeries: [], settings: {} }; }
 function lsGet(k){ try { return localStorage.getItem('la_' + k); } catch(e){ return null; } }
@@ -633,7 +654,7 @@ function switchRole(r){
   closeDlg(); if (!ROLES[r] || r === role) return;
   if (role === 'chef') ssSet('chefOk', '');
   role = r; lsSet('rolle', r);
-  if (!['tasks', 'cal', 'areas', 'apo'].includes(view)) view = 'tasks';
+  if (!['cal', 'areas', 'apo'].includes(view)) view = 'cal';
   enterApp().then(() => { if (role === r && document.getElementById('hdr').style.display !== 'none') flash('✓ Arbeitsplatz: ' + ROLES[r]); });
 }
 function changeRole(){ role = null; lsSet('rolle', null); ssSet('chefOk', ''); chooseRole(); }
@@ -642,16 +663,17 @@ async function enterApp(){
   if (role === 'chef' && data.settings.pinHash && ssGet('chefOk') !== '1') return askPin();
   document.getElementById('hdr').style.display = ''; document.getElementById('ftr').style.display = '';
   document.getElementById('roleLbl').textContent = ROLES[role] + (pref('pcName') ? ' · ' + pref('pcName') : '');
-  if (!entered) { entered = true; view = pref('startView') === 'cal' ? 'cal' : 'tasks'; calMode = pref('calStart') === 'list' ? 'list' : 'month'; }
+  if (!entered) { entered = true; view = ['areas', 'apo'].includes(pref('startView')) ? pref('startView') : 'cal'; /* „Aufgaben“ (bis 7.7) = Kalender */ calMode = pref('calStart') === 'list' ? 'list' : 'month'; }
   applyZoom(); updatePauseUi(); lastAct = Date.now();
   setStatus(true); render();
   detectChanges(data); checkReminders(); updateBadges(); ensureSeries(); updateNotifHint();
   if (audio() && actx.state === 'suspended' && lsGet('sound') !== 'aus') document.getElementById('soundHint').style.display = 'block';
   updateChatBtn(); setTimeout(() => chatArchive(), 20000); npFix76(); npMigrate();
-  if (!lsGet('welcome7')) { ['welcome7', 'welcome6', 'welcome73', 'welcome74', 'welcome75', 'welcome77'].forEach(k => lsSet(k, '1')); setTimeout(welcome, 300); }
+  if (!lsGet('welcome7')) { ['welcome7', 'welcome6', 'welcome73', 'welcome74', 'welcome75', 'welcome77', 'welcome78'].forEach(k => lsSet(k, '1')); setTimeout(welcome, 300); }
   else if (!lsGet('welcome73')) { ['welcome73', 'welcome74', 'welcome75'].forEach(k => lsSet(k, '1')); setTimeout(welcome73, 300); }
   else if (!lsGet('welcome75')) { lsSet('welcome74', '1'); lsSet('welcome75', '1'); setTimeout(welcome75, 300); }
   else if (!lsGet('welcome77')) { lsSet('welcome77', '1'); setTimeout(welcome77, 300); }
+  else if (!lsGet('welcome78')) { lsSet('welcome78', '1'); setTimeout(welcome78, 300); }
 }
 /* Einmalig: Begrüßung (neuer PC) bzw. „Neu in Version 6“ */
 function welcome(){
@@ -717,7 +739,7 @@ async function checkPin(){
    – „alle PCs“: gespeichert in der gemeinsamen Datendatei (data.settings)
    ============================================================ */
 const PREFS = { arAsk: 'an', sound: 'an', vol: 'laut', rep: '5', chWin: 'an', winStay: 'an', chPopup: 'an', chBadge: 'an', closeAsk: 'an',
-  startView: 'tasks', calStart: 'month', holidays: 'alle', kw: 'an', defEvRem: '15', defTaskRem: '0', defColor: 'blau', zoom: '100', autoLock: '0', pcName: '' };
+  startView: 'cal', calStart: 'month', holidays: 'alle', kw: 'an', defEvRem: '15', defTaskRem: '0', defColor: 'blau', zoom: '100', autoLock: '0', pcName: '' };
 /* Arten von Meldungen: [Kürzel, Name, Erklärung, Voreinstellung Chef-Büro, Voreinstellung Warenwirtschaft/HV/Backoffice] */
 const NTYPES = [
   ['remEv', '⏰ Erinnerungen an Termine', 'Vor einem Termin – so früh, wie es beim Termin eingestellt ist.', 'an', 'an'],
@@ -1026,7 +1048,7 @@ function catHelp(c, s){
     WinStay: c.k === 'tasks' || c.k === 'cal' ? 'An: Erinnerungen' + (c.k === 'tasks' ? ' (und an Warenwirtschaft, HV und Backoffice auch neue Aufgaben)' : '') + ' bleiben als Windows-Meldung sichtbar, bis jemand darauf klickt. Aus: Windows blendet sie nach einigen Sekunden aus.<br>Änderungs-Meldungen (z. B. „Termin geändert“) verschwinden immer nach einigen Sekunden.'
       : 'An: Die Windows-Meldung bleibt sichtbar, bis jemand darauf klickt. Aus: Windows blendet sie nach einigen Sekunden aus. Wichtige Meldungen (❗) bleiben immer stehen, wenn „Wichtiges immer deutlich melden“ an ist.',
     Bell: 'Die Glocke 🔔 oben ist die Liste aller Meldungen mit Datum und Uhrzeit. Ist das aus, erscheinen Meldungen aus diesem Bereich dort nicht – nur als Ton, Hinweisfenster bzw. Windows-Meldung.' + (c.k === 'chat' ? '<br>Beim Chat ab Werk aus, weil der Chat seine eigene Liste hat.' : ''),
-    Badge: c.k === 'tasks' ? 'An Warenwirtschaft, HV und Backoffice zählt die rote Zahl die <b>offenen Aufgaben</b> für diesen Arbeitsplatz – damit nichts vergessen wird. Im Chef-Büro zählt sie die ungelesenen Aufgaben-Meldungen. Ist das aus, zählen Aufgaben nicht in der Zahl im Tab und in der Taskleiste.'
+    Badge: c.k === 'tasks' ? 'An Warenwirtschaft, HV und Backoffice zählt die rote Zahl die <b>offenen Aufgaben</b> für diesen Arbeitsplatz (ohne „📅 Später fällig“, also ohne Aufgaben, die mehr als einen Monat in der Zukunft liegen) – damit nichts vergessen wird. Im Chef-Büro zählt sie die ungelesenen Aufgaben-Meldungen. Ist das aus, zählen Aufgaben nicht in der Zahl im Tab und in der Taskleiste.'
       : c.k === 'chat' ? 'Ungelesene Chat-Nachrichten zählen in der Zahl im Tab und in der Taskleiste mit. Die Zahl am Knopf 💬 Chat bleibt in jedem Fall.'
       : 'Ungelesene Meldungen aus diesem Bereich (unter der Glocke) zählen in der Zahl im Tab und in der Taskleiste mit.' };
 }
@@ -1115,8 +1137,8 @@ function secTone(){
 function secCal(){
   return `
   <div class="card"><h2>Ansicht ${ONLY}</h2>
-    ${srow('Beim Öffnen anzeigen', 'Womit das Programm startet.', sel('startView', [['tasks', 'Aufgaben'], ['cal', 'Kalender'], ['areas', esc(areasName())]]))}
-    ${srow('Kalender zeigt zuerst', 'Ansicht, wenn Sie auf „Kalender“ wechseln.', sel('calStart', [['month', 'Monat'], ['list', 'Nächste 30 Tage']]))}
+    ${srow('Beim Öffnen anzeigen', 'Womit das Programm startet.', sel('startView', [['cal', 'Kalender & Aufgaben'], ['areas', esc(areasName())], ['apo', '💊 Apothekenaufgaben']]))}
+    ${srow('Kalender zeigt zuerst', 'Ansicht, wenn Sie auf „Kalender & Aufgaben“ wechseln.', sel('calStart', [['month', 'Monat'], ['list', 'Nächste 30 Tage']]))}
     ${srow('Feiertage', 'Feiertage in Nordrhein-Westfalen im Kalender anzeigen.', sel('holidays', [['alle', 'Feiertage NRW + Rosenmontag, Heiligabend, Silvester'], ['gesetzlich', 'Nur gesetzliche Feiertage NRW'], ['aus', 'Keine anzeigen']]), 'h_hol',
       'Gesetzliche Feiertage in NRW: Neujahr, Karfreitag, Ostermontag, 1. Mai, Christi Himmelfahrt, Pfingstmontag, Fronleichnam, Tag der Deutschen Einheit, Allerheiligen, 1. und 2. Weihnachtstag (rot).<br>Zusätzlich auf Wunsch die in Aachen wichtigen Tage <b>Rosenmontag</b>, <b>Heiligabend</b> und <b>Silvester</b> (braun) – das sind keine gesetzlichen Feiertage.<br>Die Daten werden für jedes Jahr automatisch berechnet.')}
     ${srow('Kalenderwochen', 'Die Kalenderwoche (KW) als eigene Spalte im Monatskalender und als Überschrift in der Liste anzeigen. Oben in der Kopfzeile steht die aktuelle KW immer.', sw('kw'))}
@@ -1292,7 +1314,7 @@ function secSave(){
 
 /* ---------- Arbeitsplatz & Programm ---------- */
 function confirmRole(){ dialog('Arbeitsplatz ändern?', `<p style="margin-top:0">Dieser PC ist eingerichtet als <b>${ROLES[role]}</b>. Danach wählen Sie neu: Chef-Büro, Warenwirtschaft, HV oder Backoffice.</p><p style="font-size:14px">Aufgaben und Termine bleiben erhalten.</p>`,
-  [['Abbrechen', 'ghost', closeDlg], ['Arbeitsplatz ändern', 'gold', () => { closeDlg(); view = 'tasks'; changeRole(); }]]); }
+  [['Abbrechen', 'ghost', closeDlg], ['Arbeitsplatz ändern', 'gold', () => { closeDlg(); view = 'cal'; changeRole(); }]]); }
 function confirmFolder(){ dialog('Anderen Datenordner wählen?', `<div class="warn" style="margin-top:0">Nur nötig, wenn der Ordner umgezogen ist! Alle PCs müssen <b>denselben</b> Ordner benutzen – sonst sehen sie nicht dieselben Aufgaben und Termine.</div><p>Richtig ist: <b>X:\\Kalender Büro Wawi</b></p>`,
   [['Abbrechen', 'ghost', closeDlg], ['Ordner wählen …', 'gold', () => { closeDlg(); pickFolder(); }]]); }
 async function manualUpdate(){
@@ -1492,12 +1514,15 @@ async function askNotif(){
 
 /* ---------- Darstellung ---------- */
 function app(){ return document.getElementById('app'); }
-function setView(v){ if (v !== 'settings') { setUnlocked = false; npEdit = ''; } view = v; render(); window.scrollTo(0, 0); }
+function setView(v){ if (v === 'tasks') v = 'cal';   // Aufgaben stehen seit 7.8 im Kalender
+  if (v !== 'settings') { setUnlocked = false; npEdit = ''; } view = v; render(); window.scrollTo(0, 0); }
 function render(){
   if (!connected || !role) return;
   if (role === 'chef' && data.settings.pinHash && ssGet('chefOk') !== '1') return;
+  if (view === 'tasks') view = 'cal';   // alter Reiter „Aufgaben“ → Kalender & Aufgaben
+  document.body.classList.toggle('wide', view === 'cal');
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
-  const open = data.tasks.filter(t => t.status !== 'erledigt' && (role === 'chef' || forMe(t))).length;
+  const open = data.tasks.filter(t => t.status !== 'erledigt' && !isLater(t) && (role === 'chef' || forMe(t))).length;   // „Später fällig“ (> 1 Monat) zählt noch nicht
   document.getElementById('cntOpen').textContent = open || '';
   document.getElementById('tabAreasN').textContent = areasName();
   const arN = arDueCount(); document.getElementById('cntAreas').textContent = arN || ''; document.getElementById('cntAreas').style.display = arN ? '' : 'none';
@@ -1511,8 +1536,7 @@ function render(){
   const picks = {}; app().querySelectorAll('.forpick[id]').forEach(b => picks[b.id] = [...b.querySelectorAll('input')].map(c => c.checked));
   document.getElementById('lockBtn').style.display = role === 'chef' && data.settings.pinHash ? '' : 'none';
   const chatPos = chatScrollState(); updateChatBtn();
-  if (view === 'tasks') role === 'chef' ? renderChef() : renderWawi();
-  else if (view === 'settings') renderSettings();
+  if (view === 'settings') renderSettings();
   else if (view === 'areas') renderAreas();
   else if (view === 'apo') renderApo();
   else renderCal();
@@ -1552,7 +1576,14 @@ function liveWichtig(prioId, ...ids){
 }
 const TASK_REM = [[-1, 'Keine Erinnerung'], [0, '⏰ Genau zum Aufgabenzeitpunkt (ohne Uhrzeit: 8 Uhr)'], [5, '5 Minuten vorher'], [15, '15 Minuten vorher'], [30, '30 Minuten vorher'], [60, '1 Stunde vorher'], [120, '2 Stunden vorher'], [1440, '1 Tag vorher']];
 function taskRem(t){ return t.remind == null ? 0 : +t.remind; }
-function taskRemText(t){ const r = TASK_REM.find(x => x[0] === taskRem(t)); return !t.due || taskRem(t) < 0 || !r ? '' : taskRem(t) === 0 ? (t.dueTime ? 'genau zum Aufgabenzeitpunkt' : 'am Fälligkeitstag um 8 Uhr') : r[1]; }
+/* Zweite Erinnerung (ab 7.8, Feld remind2, fehlt = keine) – z. B. „1 Tag vorher“ UND „genau zum Zeitpunkt“ */
+function taskRem2(t){ const v = t.remind2 == null || t.remind2 === '' ? -1 : +t.remind2; return TASK_REM.some(r => r[0] === v) ? v : -1; }
+function taskRems(t){ return [...new Set([taskRem(t), taskRem2(t)].filter(v => v >= 0 && TASK_REM.some(r => r[0] === v)))].sort((a, b) => b - a); }   // früheste zuerst
+function remLabel(t, v){ const r = TASK_REM.find(x => x[0] === v); return !r ? '' : v === 0 ? (t.dueTime ? 'genau zum Aufgabenzeitpunkt' : 'am Fälligkeitstag um 8 Uhr') : r[1]; }
+function taskRemText(t){ return !t.due ? '' : taskRems(t).map(v => remLabel(t, v)).filter(Boolean).join(' und '); }
+/* Aufgaben, die mehr als einen Monat in der Zukunft fällig sind, stehen unten unter „Später fällig“ und zählen noch nicht in den Zahlen */
+function monthAhead(){ const t = new Date(today() + 'T12:00'), y = t.getFullYear(), m = t.getMonth() + 1; return isoDate(new Date(y, m, Math.min(t.getDate(), new Date(y, m + 1, 0).getDate()), 12)); }
+function isLater(t){ return t.status !== 'erledigt' && !!t.due && t.due > monthAhead(); }
 /* Neue Aufgabe: Datum = heute, Uhrzeit = in 15 Minuten. Die Werte bleiben aktuell, bis man sie selbst ändert. */
 const autoEdited = new Set();
 function autoDue(){ const d = new Date(Date.now() + 15 * 60000); return { Due: isoDate(d), Time: pad(d.getHours()) + ':' + pad(d.getMinutes()) }; }
@@ -1577,6 +1608,7 @@ function taskFields(p, t){
       <div><label>Wichtigkeit</label><select id="${p}Prio"><option value="normal">Normal</option><option value="hoch" ${isHigh(t) ? 'selected' : ''}>❗ Wichtig</option></select></div>
       <div><label>Erinnerung (nur mit Fälligkeitsdatum)</label><select id="${p}Rem">${TASK_REM.map(([v, l]) => `<option value="${v}" ${v === rem ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     </div>
+    <div style="margin-top:10px"><label>Zweite Erinnerung (optional) – z. B. zusätzlich „1 Tag vorher“</label><select id="${p}Rem2">${TASK_REM.map(([v, l]) => `<option value="${v}" ${v === (t.id ? taskRem2(t) : -1) ? 'selected' : ''}>${v < 0 ? 'Keine zweite Erinnerung' : l}</option>`).join('')}</select></div>
     <div style="margin-top:10px"><label>Für welchen Arbeitsplatz? <span style="font-weight:400">(die anderen sehen die Aufgabe ausgegraut und ohne Benachrichtigung)</span></label>${forPicker(p + 'For', t.for)}</div>
     <div style="margin-top:10px"><label>Beschreibung (optional)</label><textarea id="${p}Desc" oninput="liveWichtig('${p}Prio','${p}Desc')">${esc(t.desc || '')}</textarea></div>`;
 }
@@ -1584,7 +1616,7 @@ function readTaskFields(p){
   const $ = id => document.getElementById(p + id);
   const title = $('Title').value.trim(); if (!title) { $('Title').focus(); return null; }
   const desc = $('Desc').value.trim();
-  return { title, due: $('Due').value, dueTime: $('Due').value ? $('Time').value : '', prio: $('Prio').value === 'hoch' || saysWichtig(title, desc) ? 'hoch' : 'normal', remind: +$('Rem').value, desc, for: readFor(p + 'For') };
+  return { title, due: $('Due').value, dueTime: $('Due').value ? $('Time').value : '', prio: $('Prio').value === 'hoch' || saysWichtig(title, desc) ? 'hoch' : 'normal', remind: +$('Rem').value, remind2: $('Rem2') ? +$('Rem2').value : -1, desc, for: readFor(p + 'For') };
 }
 function isOverdue(t){ return t.status !== 'erledigt' && t.due && t.due < today(); }
 function sortOpen(a, b){
@@ -1606,6 +1638,7 @@ function taskCard(t, forChef){
   const meta = [];
   if (t.due) meta.push('Fällig: <b>' + dueText(t) + '</b> (KW ' + isoWeek(t.due) + ')');
   if (!done && taskRemText(t)) meta.push('⏰ ' + taskRemText(t));
+  if (t.importName) meta.push('📥 aus Datei „' + esc(t.importName) + '“');
   meta.push((t.seriesId ? 'Erzeugt: ' : 'Angelegt' + (t.createdBy ? ' von ' + esc(t.createdBy) : '') + ': ') + fmtDT(t.createdAt));
   if (t.lastEditBy && t.lastEditAt) meta.push('Geändert von ' + esc(t.lastEditBy) + ': ' + fmtDT(t.lastEditAt));
   if (forChef && t.seenAt && !done) meta.push('Gesehen: ' + fmtDT(t.seenAt));
@@ -1627,38 +1660,47 @@ function taskCard(t, forChef){
     <div class="meta">${meta.join('<span>·</span>')}</div>${doneBox}</div>
     ${actions ? `<div class="actions">${actions}</div>` : ''}</div>`;
 }
+/* ---------- Aufgaben: eigene Spalte links im Reiter „Kalender & Aufgaben“ (seit 7.8; vorher eigener Reiter) ----------
+   Oben „Aufgabe erstellen“, darunter „Anstehende Aufgaben“. Was mehr als einen Monat in der Zukunft fällig ist,
+   steht ganz unten aufklappbar unter „Später fällig“. */
+function laterCard(list, forChef){
+  if (!list.length) return '';
+  return `<details class="card tlater" id="tLater"><summary><h2>📅 Später fällig (${list.length})</h2><span class="sd">mehr als 1 Monat in der Zukunft (nach dem ${fmtDate(monthAhead())}) – zum Anzeigen klicken</span></summary>
+    ${list.map(t => taskCard(t, forChef)).join('')}</details>`;
+}
+function newTaskCard(p){
+  return `<div class="card" id="${p === 'w' ? 'wNew' : 'nNew'}"><h2>➕ Aufgabe erstellen</h2>
+    <div class="hint">Keine Patientennamen oder Gesundheitsdaten eintragen${p === 'w' ? ' – das Chef-Büro sieht neue und geänderte Aufgaben' : ''}.</div>
+    ${taskFields(p)}
+    <div class="row tbtns"><button class="btn ghost" onclick="impOpen()" title="Termine aus einer Datei (z. B. Abfuhrkalender) als Aufgaben übernehmen">📥 Aus Datei …</button>${p === 'n' ? '<button class="btn ghost" onclick="addSeries()">🔁 Wiederkehrend …</button>' : ''}<button class="btn gold" onclick="addTask('${p}')">Aufgabe anlegen</button></div>
+  </div>`;
+}
+function taskColHtml(){ return role === 'chef' ? renderChef() : renderWawi(); }
 function renderChef(){
-  const open = data.tasks.filter(t => t.status !== 'erledigt').sort(sortOpen);
+  const all = data.tasks.filter(t => t.status !== 'erledigt').sort(sortOpen);
+  const open = all.filter(t => !isLater(t)), later = all.filter(isLater);
   const done = data.tasks.filter(t => t.status === 'erledigt').sort((a, b) => b.doneAt - a.doneAt);
   const list = chefFilter === 'offen' ? open : chefFilter === 'erledigt' ? done : [...open, ...done];
-  app().innerHTML = `
-  <div class="card"><h2>Neue Aufgabe</h2>
-    <div class="hint">Bitte keine Patientennamen oder Gesundheitsdaten eintragen – z.&nbsp;B. „Bestellung Kunde 4711 prüfen“.</div>
-    ${taskFields('n')}
-    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" onclick="addSeries()">🔁 Wiederkehrend anlegen …</button><button class="btn gold" onclick="addTask('n')">Aufgabe anlegen</button></div>
-  </div>
+  return `${newTaskCard('n')}
   ${seriesCard()}
-  <div class="card"><h2>Übersicht</h2>
+  <div class="card" id="tOpen"><h2>Anstehende Aufgaben</h2>
     <div class="sub">
       <button class="${chefFilter==='offen'?'active':''}" onclick="chefFilter='offen';render()">Offen (${open.length})</button>
       <button class="${chefFilter==='erledigt'?'active':''}" onclick="chefFilter='erledigt';render()">Erledigt (${done.length})</button>
       <button class="${chefFilter==='alle'?'active':''}" onclick="chefFilter='alle';render()">Alle</button>
     </div>
-    ${list.length ? list.map(t => taskCard(t, true)).join('') : '<div class="empty">Keine Aufgaben in dieser Ansicht.</div>'}
-  </div>`;
+    ${list.length ? list.map(t => taskCard(t, true)).join('') : `<div class="empty">${chefFilter === 'offen' && later.length ? 'In den nächsten 4 Wochen steht nichts an.' : 'Keine Aufgaben in dieser Ansicht.'}</div>`}
+  </div>
+  ${chefFilter !== 'erledigt' ? laterCard(later, true) : ''}`;
 }
 function renderWawi(){
-  const open = data.tasks.filter(t => t.status !== 'erledigt' && forMe(t)).sort(sortOpen);
-  const openOther = data.tasks.filter(t => t.status !== 'erledigt' && !forMe(t)).sort(sortOpen);
+  const mineAll = data.tasks.filter(t => t.status !== 'erledigt' && forMe(t)).sort(sortOpen);
+  const otherAll = data.tasks.filter(t => t.status !== 'erledigt' && !forMe(t)).sort(sortOpen);
+  const open = mineAll.filter(t => !isLater(t)), openOther = otherAll.filter(t => !isLater(t)), later = [...mineAll.filter(isLater), ...otherAll.filter(isLater)];
   const since = Date.now() - 7 * 864e5;
   const done = data.tasks.filter(t => t.status === 'erledigt' && t.doneAt > since).sort((a, b) => b.doneAt - a.doneAt);
-  app().innerHTML = `
-  <details class="card" id="wNew"><summary><h2>➕ Eigene Aufgabe anlegen</h2></summary>
-    <div class="hint">Bitte keine Patientennamen oder Gesundheitsdaten eintragen. Das Chef-Büro sieht neue und geänderte Aufgaben.</div>
-    ${taskFields('w')}
-    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn gold" onclick="addTask('w')">Aufgabe anlegen</button></div>
-  </details>
-  <div class="card"><h2>Offene Aufgaben (${open.length})</h2>
+  return `${newTaskCard('w')}
+  <div class="card" id="tOpen"><h2>Anstehende Aufgaben (${open.length})</h2>
     ${open.length ? open.map(t => taskCard(t, false)).join('') : '<div class="empty">🎉 Alles erledigt – keine offenen Aufgaben.</div>'}
   </div>
   ${openOther.length ? `<div class="card"><h2>Für andere Arbeitsplätze (${openOther.length})</h2>
@@ -1666,10 +1708,15 @@ function renderWawi(){
     ${openOther.map(t => taskCard(t, false)).join('')}</div>` : ''}
   <div class="card"><h2>In den letzten 7 Tagen erledigt</h2>
     ${done.length ? done.map(t => taskCard(t, false)).join('') : '<div class="empty">Noch nichts.</div>'}
-  </div>`;
-  // Als "gesehen" markieren (Chef sieht das)
-  const unseen = open.filter(t => !t.seenAt).map(t => t.id); // nur Aufgaben für diesen Arbeitsplatz
-  if (unseen.length && document.visibilityState === 'visible') mutate(d => { d.tasks.forEach(t => { if (unseen.includes(t.id) && !t.seenAt) t.seenAt = Date.now(); }); });
+  </div>
+  ${laterCard(later, false)}`;
+}
+/* Am Mitarbeiter-Arbeitsplatz: sichtbare Aufgaben gelten als „gesehen“ (das Chef-Büro sieht das). „Später fällig“ erst, wenn aufgeklappt. */
+function markSeen(){
+  if (!worker() || document.visibilityState !== 'visible' || view !== 'cal') return;
+  const laterOpen = !!document.getElementById('tLater')?.open;
+  const unseen = data.tasks.filter(t => t.status !== 'erledigt' && forMe(t) && !t.seenAt && (laterOpen || !isLater(t))).map(t => t.id);
+  if (unseen.length) mutate(d => { d.tasks.forEach(t => { if (unseen.includes(t.id) && !t.seenAt) t.seenAt = Date.now(); }); });
 }
 
 /* ---------- Aufgaben-Aktionen ---------- */
@@ -1682,6 +1729,7 @@ function addTask(p){
   ['Title', 'Desc'].forEach(k => { const el = document.getElementById(p + k); if (el) el.value = ''; }); resetAutoDue(p);
   const pr = document.getElementById(p + 'Prio'); if (pr) pr.value = 'normal';
   const rm = document.getElementById(p + 'Rem'); if (rm) rm.value = pref('defTaskRem');
+  const r2 = document.getElementById(p + 'Rem2'); if (r2) r2.value = '-1';
   resetFor(p + 'For');
   chefFilter = 'offen';
   mutate(d => d.tasks.push(t)).then(() => { if (lastSaveOk) flash(taskRemInfo(t)); });
@@ -1698,16 +1746,19 @@ function editTask(id){
 }
 function deleteTask(id){
   const t = data.tasks.find(x => x.id === id); if (!t || !canEdit(t)) return;
-  dialog('Aufgabe löschen?', `<p>„<b>${esc(t.title)}</b>“ wird endgültig gelöscht.</p>`,
-    [['Abbrechen', 'ghost', closeDlg], ['Löschen', 'danger', () => { mutate(d => { d.tasks = d.tasks.filter(x => x.id !== id); }); closeDlg(); }]]);
+  const grp = t.importId && t.status !== 'erledigt' ? data.tasks.filter(x => x.importId === t.importId && x.status !== 'erledigt') : [];
+  const many = grp.length > 1 && (role === 'chef' || grp.every(canEdit));
+  dialog('Aufgabe löschen?', `<p>„<b>${esc(t.title)}</b>“ wird endgültig gelöscht.</p>${many ? `<p>Diese Aufgabe stammt aus der Datei „<b>${esc(t.importName || '')}</b>“. Daraus sind noch <b>${grp.length}</b> Aufgaben offen.</p>` : ''}`,
+    [['Abbrechen', 'ghost', closeDlg], ...(many ? [['Alle ' + grp.length + ' aus dieser Datei löschen', 'danger', () => deleteImport(t.importId)]] : []), [many ? 'Nur diese löschen' : 'Löschen', 'danger', () => { mutate(d => { d.tasks = d.tasks.filter(x => x.id !== id); }); closeDlg(); }]]);
 }
 function reopenTask(id){ const now = Date.now(); mutate(d => { const x = d.tasks.find(x => x.id === id); if (x) { x.status = 'offen'; delete x.doneAt; delete x.doneBy; delete x.doneNote; x.updatedAt = now; x.lastEditBy = myName(); x.lastEditAt = now; } }); }
 /* Nach dem Speichern einer Aufgabe: Wann kommt die Erinnerung an diesem PC – oder warum nicht? */
 function taskRemInfo(t){
   if (!t.due) return '✓ Aufgabe gespeichert – ohne Fälligkeitsdatum, daher ohne Erinnerung';
-  if (taskRem(t) < 0) return '✓ Aufgabe gespeichert – ohne Erinnerung';
-  const at = new Date(new Date(t.due + 'T' + (t.dueTime || '08:00')).getTime() - taskRem(t) * 60000);
-  const when = at.getTime() <= Date.now() + 30000 ? 'sofort' : (isoDate(at) === today() ? 'heute' : WD[wdIdx(isoDate(at))] + ', ' + fmtDate(isoDate(at))) + ' um ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) + ' Uhr';
+  if (!taskRems(t).length) return '✓ Aufgabe gespeichert – ohne Erinnerung';
+  const start = new Date(t.due + 'T' + (t.dueTime || '08:00')).getTime();
+  const one = v => { const at = new Date(start - v * 60000); return at.getTime() <= Date.now() + 30000 ? 'sofort' : (isoDate(at) === today() ? 'heute' : WD[wdIdx(isoDate(at))] + ', ' + fmtDate(isoDate(at))) + ' um ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) + ' Uhr'; };
+  const when = [...new Set(taskRems(t).map(one))].join(' und ');
   if (!forMe(t)) return '✓ Gespeichert – ⏰ Erinnerung ' + when + ' am Arbeitsplatz ' + forText(t);
   if (!wants('remTask')) return '✓ Gespeichert – ⏰ Erinnerung ' + when + ' (an diesem Arbeitsplatz sind Aufgaben-Erinnerungen aus: ⚙️ → 🔔 → 📝)';
   return '✓ Gespeichert – ⏰ Erinnerung kommt ' + when + (paused() ? ' (zurzeit stumm geschaltet 🔕)' : '');
@@ -1725,6 +1776,176 @@ function markDone(id){
       closeDlg();
     }]]);
   setTimeout(() => document.getElementById(lsGet('name') ? 'dNote' : 'dName')?.focus(), 50);
+}
+
+/* ---------- Aufgaben aus einer Datei übernehmen (seit 7.8) ----------
+   Erlaubt: Aufgaben-Datei (.json, Format unten – z. B. von Claude erstellt), Kalender-Datei (.ics, z. B. Abfuhrkalender
+   zum Herunterladen) oder Text mit Datumsangaben (.txt/.csv). Vor dem Übernehmen: Vorschau, Auswahl, Uhrzeit, Erinnerungen,
+   Arbeitsplatz. Jede übernommene Aufgabe bekommt importId/importName (eine Meldung statt vieler, gemeinsam löschbar).
+   JSON: { "type": "luisen-aufgaben", "title": "…", "defaults": { "title", "time": "08:40", "remind": 0, "remind2": 1440, "prio", "desc", "for": [] },
+           "tasks": [ { "due": "2027-01-07", "title"?, "time"?, "desc"? }, … ] } */
+const IMP_MAX = 500;
+let impState = null;
+function impOpen(){
+  impState = null;
+  dialog('📥 Aufgaben aus einer Datei übernehmen', `
+    <p style="margin-top:0">Hier übernehmen Sie viele Termine auf einmal als Aufgaben – zum Beispiel die Abholtage der <b>blauen Tonne</b>.</p>
+    <ul class="infolist" style="margin-top:0">
+      <li><b>Aufgaben-Datei</b> (endet auf <b>.json</b>) – z. B. von Claude für Sie erstellt</li>
+      <li><b>Kalender-Datei</b> (endet auf <b>.ics</b>) – z. B. der Abfuhrkalender zum Herunterladen</li>
+      <li><b>Text-Datei</b> mit Datumsangaben (z. B. 07.01.2027) – endet auf .txt oder .csv</li></ul>
+    <label>1. Datei auswählen</label><input type="file" id="impFile" accept=".json,.ics,.ical,.ifb,.txt,.csv,application/json,text/calendar,text/plain,text/csv" onchange="impRead(this)">
+    <div id="impBody"></div>`,
+    [['Abbrechen', 'ghost', () => { impState = null; closeDlg(); }], ['✓ Aufgaben übernehmen', 'gold', impSave]], true);
+}
+async function impRead(inp){
+  const f = inp.files && inp.files[0], box = document.getElementById('impBody'); if (!f || !box) return;
+  impState = null;
+  if (f.size > 2 * 1024 * 1024) { box.innerHTML = '<div class="apowarn">Die Datei ist zu groß (mehr als 2 MB). Bitte eine kleinere Datei wählen.</div>'; return; }
+  let txt = ''; try { txt = await f.text(); } catch(e) { box.innerHTML = '<div class="apowarn">Die Datei ließ sich nicht lesen.</div>'; return; }
+  const r = impParse(txt, f.name);
+  if (!r.items.length) { box.innerHTML = `<div class="apowarn">In der Datei „${esc(f.name)}“ wurden <b>keine Termine</b> gefunden.${r.warn.length ? '<br>' + r.warn.map(esc).join('<br>') : ''}</div>`; return; }
+  impState = r; impDraw();
+}
+function impParse(txt, fname){
+  txt = String(txt || '').replace(/^\uFEFF/, '');
+  const base = String(fname || '').replace(/\.[^.]*$/, '').replace(/[_]+/g, ' ').trim();
+  let r;
+  if (/^\s*[\[{]/.test(txt)) { let o; try { o = JSON.parse(txt); } catch(e) { return { name: base, def: {}, items: [], warn: ['Die Datei ist keine gültige Aufgaben-Datei (JSON-Fehler).'] }; } r = impJson(o); }
+  else if (/BEGIN:VEVENT/i.test(txt)) r = impIcs(txt);
+  else r = impText(txt);
+  r.name = String(r.name || base || 'Datei').trim().slice(0, 80);
+  // gleiche Termine nur einmal, sortiert, höchstens IMP_MAX
+  const seen = new Set(); r.items = r.items.filter(x => { const k = x.due + '|' + (x.title || '').toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
+  if (r.items.length > IMP_MAX) { r.warn.push('Es werden nur die ersten ' + IMP_MAX + ' Termine angezeigt.'); r.items = r.items.slice(0, IMP_MAX); }
+  const t = today();
+  r.items.forEach(x => { x.past = x.due < t;
+    const ti = (r.def.title || x.title || '').toLowerCase();
+    x.dup = !!ti && data.tasks.some(k => k.due === x.due && String(k.title || '').toLowerCase() === ti);
+    x.sel = !x.past && !x.dup; });
+  return r;
+}
+function impDate(v){ if (typeof v !== 'string') return ''; v = v.trim(); if (apoIso(v)) return v; const p = apoParseDates(v); return p.ok.length === 1 && !p.bad.length ? p.ok[0] : ''; }
+function impTime(v){ return apoTime(impStr(v, 8).replace(/^(\d)(:\d\d)$/, '0$1$2').replace(/^(\d\d?)\.(\d\d)$/, (m, h, mi) => pad(+h) + ':' + mi)); }
+function impStr(v, n){ return typeof v === 'string' || typeof v === 'number' ? String(v).trim().slice(0, n) : ''; }
+function impRemV(v, def){ const n = v === '' || v == null ? NaN : +v; return TASK_REM.some(r => r[0] === n) ? n : def; }
+function impJson(o){
+  const warn = [], arr = Array.isArray(o) ? o : o && typeof o === 'object' ? (o.tasks || o.aufgaben || o.termine) : null;
+  if (!Array.isArray(arr)) return { name: '', def: {}, items: [], warn: ['In der Datei steht keine Liste mit Terminen („tasks“).'] };
+  const d = o && !Array.isArray(o) && o.defaults && typeof o.defaults === 'object' ? o.defaults : {};
+  const def = { title: impStr(d.title, 120), time: impTime(d.time), remind: impRemV(d.remind, null), remind2: impRemV(d.remind2, null),
+    prio: d.prio === 'hoch' ? 'hoch' : '', desc: impStr(d.desc, 2000), for: Array.isArray(d.for) ? d.for.filter(r => ROLES[r]) : null };
+  const items = []; let bad = 0;
+  arr.forEach(x => {
+    if (typeof x === 'string') x = { due: x };
+    if (!x || typeof x !== 'object') { bad++; return; }
+    const due = impDate(x.due || x.date || x.datum); if (!due) { bad++; return; }
+    items.push({ due, title: impStr(x.title || x.titel, 120), time: impTime(x.time || x.uhrzeit), desc: impStr(x.desc || x.beschreibung, 2000) });
+  });
+  if (bad) warn.push(bad + ' Eintrag/Einträge ohne gültiges Datum wurden übersprungen.');
+  return { name: !Array.isArray(o) ? impStr(o.title || o.titel, 80) : '', info: !Array.isArray(o) ? impStr(o.hinweis || o.note, 600) : '', def, items, warn };
+}
+function icsTxt(v){ return String(v).replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1').trim(); }
+function impIcs(txt){
+  const lines = txt.replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n'), items = [], warn = [];
+  let ev = null, rr = 0, bad = 0, cal = '', sub = 0;
+  for (const ln of lines) {
+    if (/^BEGIN:VEVENT\s*$/i.test(ln)) { ev = {}; sub = 0; continue; }
+    if (ev && /^BEGIN:/i.test(ln)) { sub++; continue; }                 // z. B. VALARM (Erinnerung) im Termin – gehört nicht zum Termin selbst
+    if (ev && sub && /^END:/i.test(ln)) { sub--; continue; }
+    if (sub) continue;
+    if (/^END:VEVENT\s*$/i.test(ln)) {
+      if (ev && !ev.cancel) { if (ev.due) { items.push({ due: ev.due, title: (ev.title || '').slice(0, 120), time: ev.time || '', desc: (ev.desc || '').slice(0, 2000) }); if (ev.rr) rr++; } else bad++; }
+      ev = null; continue; }
+    const m = ln.match(/^([A-Za-z0-9-]+)((?:;(?:[^:;"]|"[^"]*")*)*):(.*)$/); if (!m) continue;
+    const k = m[1].toUpperCase(), v = m[3].trim();
+    if (!ev) { if (k === 'X-WR-CALNAME') cal = icsTxt(v); continue; }
+    if (k === 'SUMMARY') ev.title = icsTxt(v);
+    else if (k === 'DESCRIPTION') ev.desc = icsTxt(v);
+    else if (k === 'RRULE') ev.rr = true;
+    else if (k === 'STATUS' && /CANCELLED/i.test(v)) ev.cancel = true;
+    else if (k === 'DTSTART') {
+      const d = v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/); if (!d) continue;
+      if (d[7]) { const x = new Date(Date.UTC(+d[1], +d[2] - 1, +d[3], +d[4], +d[5])); ev.due = isoDate(x); ev.time = pad(x.getHours()) + ':' + pad(x.getMinutes()); }
+      else { const iso = d[1] + '-' + d[2] + '-' + d[3]; ev.due = apoIso(iso) ? iso : ''; ev.time = d[4] ? apoTime(d[4] + ':' + d[5]) : ''; }
+    }
+  }
+  if (rr) warn.push(rr + ' Termin(e) wiederholen sich in der Datei – übernommen wird jeweils nur der erste Termin.');
+  if (bad) warn.push(bad + ' Termin(e) ohne lesbares Datum wurden übersprungen.');
+  return { name: cal.slice(0, 80), def: {}, items, warn };
+}
+function impText(txt){
+  const p = apoParseDates(txt), warn = p.bad.length ? ['Nicht als Datum erkannt und übersprungen: ' + p.bad.slice(0, 8).join(', ') + (p.bad.length > 8 ? ' …' : '')] : [];
+  return { name: '', def: {}, items: p.ok.map(due => ({ due, title: '', time: '', desc: '' })), warn };
+}
+function impDraw(){
+  const r = impState, box = document.getElementById('impBody'); if (!r || !box) return;
+  const titles = {}; r.items.forEach(x => { if (x.title) titles[x.title] = (titles[x.title] || 0) + 1; });
+  const tl = Object.keys(titles), common = r.def.title || (tl.length === 1 && r.items.every(x => x.title) ? tl[0] : '');
+  const nPast = r.items.filter(x => x.past).length, nDup = r.items.filter(x => x.dup).length;
+  const rem = r.def.remind ?? +pref('defTaskRem'), rem2 = r.def.remind2 ?? -1, opts = (cur, two) => TASK_REM.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${two && v < 0 ? 'Keine zweite Erinnerung' : l}</option>`).join('');
+  box.innerHTML = `
+    <div class="impfile">📄 <b>${esc(r.name)}</b> – ${r.items.length} Termin${r.items.length === 1 ? '' : 'e'} erkannt${nPast ? ` · ${nPast} schon vorbei` : ''}${nDup ? ` · ${nDup} schon eingetragen` : ''}${r.info ? `<div class="sd">ℹ️ ${esc(r.info)}</div>` : ''}</div>
+    ${r.warn.length ? `<div class="apowarn">${r.warn.map(esc).join('<br>')}</div>` : ''}
+    <label style="margin-top:12px">2. So sollen die Aufgaben aussehen</label>
+    <div class="grid g2"><div><label>Titel der Aufgaben${tl.length > 1 ? ' <span style="font-weight:400">(leer = Titel aus der Datei)</span>' : ' *'}</label><input id="impTitle" maxlength="120" value="${esc(common)}" placeholder="${tl.length > 1 ? 'Titel aus der Datei' : 'z. B. Blaue Tonne rausstellen'}" oninput="impPrev()"></div>
+      <div><label>Uhrzeit <span style="font-weight:400">(leer = ohne Uhrzeit, Erinnerung dann 8 Uhr)</span></label><input id="impTime" type="time" value="${esc(r.def.time || '')}" oninput="impPrev()"></div></div>
+    <div class="grid g2" style="margin-top:10px"><div><label>Erinnerung</label><select id="impRem" onchange="impPrev()">${opts(rem, false)}</select></div>
+      <div><label>Zweite Erinnerung</label><select id="impRem2" onchange="impPrev()">${opts(rem2, true)}</select></div></div>
+    <div id="impPrev" class="impprev"></div>
+    <div class="grid g2" style="margin-top:10px"><div><label>Wichtigkeit</label><select id="impPrio"><option value="normal">Normal</option><option value="hoch" ${r.def.prio === 'hoch' ? 'selected' : ''}>❗ Wichtig</option></select></div><div></div></div>
+    <div style="margin-top:10px"><label>Für welchen Arbeitsplatz?</label>${forPicker('impFor', r.def.for || [])}</div>
+    <div style="margin-top:10px"><label>Beschreibung (optional, für alle)</label><textarea id="impDesc" maxlength="2000">${esc(r.def.desc || '')}</textarea></div>
+    <label style="margin-top:12px">3. Welche Termine sollen übernommen werden?</label>
+    ${tl.length > 1 ? `<div class="impgrp">${tl.map((t, i) => `<label><input type="checkbox" data-g="${i}" ${r.items.some(x => x.title === t && x.sel) ? 'checked' : ''} onchange="impGroup(this)"> ${esc(t)} <span class="sd">(${titles[t]})</span></label>`).join('')}</div>` : ''}
+    <div class="row" style="gap:12px;margin:4px 0"><button class="linkbtn" onclick="impAll(true)">Alle kommenden auswählen</button><button class="linkbtn" onclick="impAll(false)">Keine</button><span class="sd" id="impN"></span></div>
+    <div class="implist" id="impList">${r.items.map((x, i) => `<label class="impr ${x.past ? 'past' : ''}"><input type="checkbox" data-i="${i}" ${x.sel ? 'checked' : ''} onchange="impCount()">
+      <b>${WD[wdIdx(x.due)]}, ${fmtDate(x.due)}</b>${x.time ? ' · ' + esc(x.time) + ' Uhr' : ''}${x.title ? ' · ' + esc(x.title) : ''}${x.past ? ' <span class="sd">(schon vorbei)</span>' : ''}${x.dup ? ' <span class="sd">(schon eingetragen)</span>' : ''}</label>`).join('')}</div>`;
+  impState.tl = tl; impCount(); impPrev();
+}
+function impGroup(el){ const t = impState.tl[+el.dataset.g]; document.querySelectorAll('#impList input[data-i]').forEach(c => { const x = impState.items[+c.dataset.i]; if (x.title === t) c.checked = el.checked && !x.past && !x.dup; }); impCount(); }
+function impAll(on){ document.querySelectorAll('#impList input[data-i]').forEach(c => { const x = impState.items[+c.dataset.i]; c.checked = on && !x.past && !x.dup; }); document.querySelectorAll('.impgrp input').forEach(c => c.checked = on); impCount(); }
+function impCount(){ const n = document.querySelectorAll('#impList input[data-i]:checked').length, el = document.getElementById('impN'); if (el) el.textContent = n + ' ausgewählt'; }
+/* Vorschau: wann wird beim ersten ausgewählten Termin erinnert? */
+function impPrev(){
+  const el = document.getElementById('impPrev'); if (!el || !impState) return;
+  const c = document.querySelector('#impList input[data-i]:checked'), x = c ? impState.items[+c.dataset.i] : impState.items.find(y => !y.past) || impState.items[0];
+  const t = { due: x.due, dueTime: apoTime(document.getElementById('impTime').value) || x.time || '', remind: +document.getElementById('impRem').value, remind2: +document.getElementById('impRem2').value };
+  const start = new Date(t.due + 'T' + (t.dueTime || '08:00')).getTime(), at = v => { const d = new Date(start - v * 60000); return WD[wdIdx(isoDate(d))] + ', ' + fmtDate(isoDate(d)) + ' um ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' Uhr'; };
+  const rs = taskRems(t);
+  el.innerHTML = rs.length ? `⏰ Beispiel – Termin <b>${WD[wdIdx(t.due)]}, ${fmtDate(t.due)}</b>: Erinnerung ${rs.map(v => '<b>' + at(v) + '</b>').join(' und ')}` : '⏰ Ohne Erinnerung';
+}
+function impSave(){
+  const r = impState; if (!r) return flash('Bitte zuerst eine Datei auswählen');
+  const $ = id => document.getElementById(id);
+  const sel = [...document.querySelectorAll('#impList input[data-i]:checked')].map(c => r.items[+c.dataset.i]).filter(Boolean);
+  if (!sel.length) return flash('Bitte mindestens einen Termin auswählen');
+  const gTitle = $('impTitle').value.trim().slice(0, 120);
+  if (!gTitle && sel.some(x => !x.title)) { $('impTitle').focus(); return flash('Bitte einen Titel für die Aufgaben eingeben'); }
+  const isDup = x => { const ti = (gTitle || x.title).toLowerCase(); return data.tasks.some(k => k.due === x.due && String(k.title || '').toLowerCase() === ti); };
+  const skip = sel.filter(isDup).length;
+  if (skip === sel.length) return flash('Diese Termine sind schon alle mit diesem Titel eingetragen – nichts zu übernehmen');
+  const time = apoTime($('impTime').value), desc = $('impDesc').value.trim(), rem = impRemV($('impRem').value, 0), rem2 = impRemV($('impRem2').value, -1), hi = $('impPrio').value === 'hoch', f = readFor('impFor');
+  const now = Date.now(), iid = 'i' + uid(), name = r.name || gTitle || 'Datei', by = myName();
+  const tasks = sel.filter(x => !isDup(x)).map((x, i) => {
+    const title = gTitle || x.title, d = [desc, x.desc].filter(Boolean).join('\n').slice(0, 2000);
+    const t = { id: uid() + i.toString(36), title, desc: d, due: x.due, dueTime: time || x.time || '', prio: hi || saysWichtig(title, d) ? 'hoch' : 'normal', remind: rem, remind2: rem2,
+      for: f, status: 'offen', createdAt: now, createdBy: by, createdByRole: role, updatedAt: now, importId: iid, importName: name };
+    if (worker() && forMe(t)) t.seenAt = now;
+    return t; });
+  impState = null; closeDlg(); chefFilter = 'offen';
+  mutate(d => { d.tasks.push(...tasks); }).then(() => {
+    if (!lastSaveOk) return;
+    const next = tasks.filter(t => t.due >= today()).sort((a, b) => a.due < b.due ? -1 : 1)[0];
+    alertBox('✓ ' + tasks.length + ' Aufgabe' + (tasks.length === 1 ? '' : 'n') + ' übernommen',
+      `Aus „<b>${esc(name)}</b>“ (${fmtDate(tasks.map(t => t.due).sort()[0])} bis ${fmtDate(tasks.map(t => t.due).sort().pop())}).<br><br>${next ? 'Nächster Termin: <b>' + WD[wdIdx(next.due)] + ', ' + dueText(next) + '</b><br>' + esc(taskRemInfo(next).replace(/^✓ (Aufgabe )?[Gg]espeichert – /, '')) : ''}${skip ? `<br><br>${skip} Termin${skip === 1 ? ' war' : 'e waren'} schon eingetragen und ${skip === 1 ? 'wurde' : 'wurden'} übersprungen.` : ''}${tasks.some(isLater) ? '<br><br>Was mehr als einen Monat in der Zukunft liegt, finden Sie unten unter <b>„📅 Später fällig“</b>.' : ''}`);
+  });
+}
+/* Alle noch offenen Aufgaben aus derselben Datei löschen (z. B. falsch übernommen) */
+function deleteImport(iid){
+  const list = data.tasks.filter(t => t.importId === iid && t.status !== 'erledigt'); if (!list.length) return closeDlg();
+  if (!(role === 'chef' || list.every(canEdit))) return closeDlg();
+  closeDlg(); mutate(d => { d.tasks = d.tasks.filter(t => !(t.importId === iid && t.status !== 'erledigt')); }).then(() => { if (lastSaveOk) flash('🗑 ' + list.length + ' Aufgaben gelöscht'); });
 }
 
 /* ---------- Wiederkehrende Aufgaben ----------
@@ -2015,7 +2236,7 @@ function renderCal(){
       <p style="font-size:13px;color:var(--muted);margin-bottom:0">Tag anklicken = Termine ansehen · Doppelklick = neuer Termin · 🔁 = wiederholt sich · ❗ = wichtig · ✓ = abgehakt · <span class="chip tk" style="display:inline">☐ fällige Aufgabe</span> · <span class="chip tk rep" style="display:inline">🔁 kommende wiederkehrende Aufgabe</span></p></div>`;
   }
   const evs = eventsOn(selDay), dueTasks = data.tasks.filter(t => t.due === selDay), dueSeries = seriesOn(selDay), dayApo = apoOn(selDay);
-  app().innerHTML = `<div class="cal-wrap">${left}
+  app().innerHTML = `<div class="cal-wrap cal3"><div class="tcol" id="tCol">${taskColHtml()}</div><div class="cmain">${left}</div>
     <div class="cal-side"><div class="card" id="dayCard"><h2>${WD[wdIdx(selDay)]}, ${fmtDate(selDay)}<span class="kwr">KW ${isoWeek(selDay)}</span>${holiday(selDay) ? `<div style="font-size:14px;font-weight:600;color:${holiday(selDay).spec ? '#9a6b12' : 'var(--red)'};margin-top:3px">${esc(holiday(selDay).n)}</div>` : ''}</h2>
       <button class="btn gold" style="width:100%;margin-bottom:12px" onclick="addEvent('${selDay}')">+ Termin eintragen</button>
       ${evs.length ? evs.map(e => eventCard(e, selDay)).join('') : '<div class="empty">Keine Termine.</div>'}
@@ -2023,6 +2244,8 @@ function renderCal(){
         + dueSeries.map(x => `<div class="ev"><div class="t">🔁 ${esc(x.title)}</div><div class="evinfo">${esc(recText(x))} · erscheint an diesem Tag automatisch</div></div>`).join('') : ''}
       ${dayApo.length ? '<h3>💊 Apothekenaufgaben</h3><div class="daapo">' + dayApo.map(o => apoRow(o, true)).join('') + '</div>' : ''}
     </div>${renderChat()}</div></div>`;
+  document.getElementById('tLater')?.addEventListener('toggle', markSeen);
+  markSeen();
 }
 
 /* Termin-Formular */
@@ -2599,7 +2822,7 @@ function secAreas(){
   const isCur = r => rowsN === 12 ? r === mi : mi % 3 === r;
   return `
   <div class="card"><h2>Allgemein ${ALL}</h2>
-    ${srow('Name des Reiters', 'So heißt der Reiter oben neben „Kalender“.', `<input id="arNameIn" data-pref="1" value="${esc(areasName())}" maxlength="30" style="width:220px"><button class="btn gold small" onclick="arSaveName()">Speichern</button>`)}
+    ${srow('Name des Reiters', 'So heißt der Reiter oben neben „Kalender & Aufgaben“.', `<input id="arNameIn" data-pref="1" value="${esc(areasName())}" maxlength="30" style="width:220px"><button class="btn gold small" onclick="arSaveName()">Speichern</button>`)}
     ${srow('Neuer Zeitraum beginnt um', 'Ab dieser Uhrzeit erscheinen die Aufgaben des neuen Tages / der neuen Woche / des neuen Monats.', `<select id="arHourSel" data-pref="1" onchange="arMut(a => { a.hour = +this.value; }).then(() => flash('✓ Gespeichert – gilt für alle PCs'))">${[0, 5, 6, 7, 8, 9, 10].map(h => `<option value="${h}" ${h === a.hour ? 'selected' : ''}>${h === 0 ? 'Mitternacht' : h + ':00 Uhr'}</option>`).join('')}</select>`, 'h_arh',
       'Beispiel bei 8 Uhr: Eine wöchentliche Aufgabe erscheint jeden <b>Montag um 8 Uhr</b>. Wird sie am Donnerstag abgehakt, erscheint sie erst am folgenden Montag um 8 Uhr wieder offen. Monatliche Aufgaben erscheinen am 1. um 8 Uhr, halbmonatliche am 1. und am 15.')}
     ${ask}
@@ -3151,7 +3374,7 @@ function attentionCount(){
   const ch = (isOn('chatBadge') ? chatUnread() : 0) + (cOn('apo', 'Badge') && pref('apoLevel') !== 'aus' ? apoDue(true).length : 0);   // Apothekenaufgaben: zählen, bis sie abgehakt sind
   const un = notes.filter(n => !n.read && !n.nobell && catOf(n) !== 'chat' && catOf(n) !== 'apo' && (!ncat(catOf(n)) || cOn(catOf(n), 'Badge')));
   if (worker()) {
-    const openTasks = isOn('tasksBadge') ? (data.tasks || []).filter(t => t.status !== 'erledigt' && forMe(t)).length : 0;
+    const openTasks = isOn('tasksBadge') ? (data.tasks || []).filter(t => t.status !== 'erledigt' && forMe(t) && !isLater(t)).length : 0;   // „Später fällig“ (> 1 Monat) zählt noch nicht
     return openTasks + ch + un.filter(n => catOf(n) !== 'tasks').length;
   }
   return ch + un.length;
@@ -3219,7 +3442,7 @@ function showToast(n){
 /* Aufgaben-Meldungen an der Warenwirtschaft lassen sich nur „vertagen“ – weg sind sie erst, wenn die Aufgabe erledigt ist */
 function stickyOpen(n){
   if (n.ref && n.ref.type === 'apo' && n.ref.clear) { const o = apoOccByKey(n.ref.key); if (!o) return false; const st = apoState(o).st; return st !== 'done' && st !== 'old'; }   // Apothekenaufgaben: an jedem Arbeitsplatz
-  return worker() && n.ref && n.ref.type === 'task' && n.ref.clear && (data.tasks || []).some(t => t.id === n.ref.id && t.status !== 'erledigt');
+  return worker() && n.ref && n.ref.type === 'task' && n.ref.clear && (data.tasks || []).some(t => t.id === n.ref.id && t.status !== 'erledigt' && !isLater(t));
 }
 function syncNotes(){
   let ch = false;
@@ -3239,7 +3462,7 @@ function openNote(id){
   document.getElementById('npanel').style.display = 'none';
   if (!n || !n.target) return;
   if (n.target.chat) return openChat();
-  view = n.target.view;
+  view = n.target.view === 'tasks' ? 'cal' : n.target.view;
   if (n.target.day) { selDay = n.target.day; calMonth = firstOfMonth(new Date(n.target.day + 'T12:00')); calMode = 'month'; }
   if (n.target.filter) chefFilter = n.target.filter;
   render();
@@ -3278,9 +3501,17 @@ function detectChanges(d){
   });
   Object.entries(s.ev).forEach(([id, o]) => { if (forMe({ for: o.f }) && !d.events.some(e => e.id === id)) out.push(['Termin gelöscht', (o.t || '') + (o.d ? ' (' + fmtDate(o.d) + ')' : ''), { view: 'cal', day: o.d }, { cat: 'cal' }, 'ev']); });
   const tref = t => ({ cat: 'tasks', imp: isHigh(t), ref: worker() && forMe(t) ? { type: 'task', id: t.id, clear: true } : undefined });
+  // Aus einer Datei übernommene Aufgaben (z. B. 13 Abfuhrtermine) → nur EINE Meldung statt vieler
+  const imp = {};
+  d.tasks.forEach(t => { if (t.importId && !s.tk[t.id] && other(t) && t.status !== 'erledigt' && (forMe(t) || isOn('allTasks'))) (imp[t.importId] = imp[t.importId] || []).push(t); });
+  Object.values(imp).forEach(g => { if (g.length < 2) { delete imp[g[0].importId]; return; }
+    const ds = g.map(t => t.due).filter(Boolean).sort();
+    out.push(['📥 ' + g.length + ' Aufgaben aus Datei übernommen', (g[0].importName || g[0].title) + (ds.length ? '\nVom ' + fmtDate(ds[0]) + ' bis ' + fmtDate(ds[ds.length - 1]) : '') + (g[0].createdBy ? '\nvon ' + g[0].createdBy : ''),
+      { view: 'tasks', filter: 'offen' }, { cat: 'tasks', imp: g.some(isHigh) }, 'newTask']); });
   d.tasks.forEach(t => {
     const o = s.tk[t.id];
     if (!other(t)) return;
+    if (!o && t.importId && imp[t.importId]) return;   // schon oben zusammengefasst
     if (!forMe(t) && !isOn('allTasks')) return; // Aufgabe für einen anderen Arbeitsplatz
     const info = t.title + (t.due ? '\nFällig: ' + dueText(t) : '') + (isHigh(t) ? '\n❗ Wichtig' : '');
     if (!o) { if (t.status !== 'erledigt') out.push(['Neue Aufgabe ' + ROLE_VON[roleOf(t)], info, { view: 'tasks', filter: 'offen' }, tref(t), 'newTask']); return; }
@@ -3322,18 +3553,24 @@ function checkReminders(){
   }
   // Aufgaben: Erinnerung (Voreinstellung: nur an der Warenwirtschaft), überfällige jeden Morgen erneut
   if (wants('remTask')) for (const t of data.tasks) {
-    const rem = taskRem(t);
-    if (t.status === 'erledigt' || !t.due || rem < 0 || !forMe(t)) continue;
+    const rems = taskRems(t);   // bis zu zwei Erinnerungen (remind, remind2)
+    if (t.status === 'erledigt' || !t.due || !rems.length || !forMe(t)) continue;
     const ref = { type: 'task', id: t.id, clear: true }, ex = { cat: 'tasks', imp: isHigh(t), ref };
     const title = (isHigh(t) ? '❗ ' : '') + 'Aufgabe: ' + t.title;
     if (t.due >= today()) {
-      const start = new Date(t.due + 'T' + (t.dueTime || '08:00')).getTime(), at = start - rem * 60000;
-      const key = 't|' + t.id + '|' + t.due + '|' + (t.dueTime || '') + '|' + rem;
-      if (fired[key] || now < at || now > start + 16 * 3600000) continue;
-      fired[key] = now; changed = true;
-      if ((t.createdAt || 0) > at) continue; // erst nach dem Erinnerungszeitpunkt angelegt – dafür gab es schon „Neue Aufgabe“
-      const mins = Math.round((start - now) / 60000);
-      const rel = t.due === today() ? (t.dueTime ? (mins > 0 ? (mins < 60 ? `In ${mins} Min.` : 'Heute') + ', ' + t.dueTime + ' Uhr' : 'Fällig seit ' + t.dueTime + ' Uhr') : 'Heute fällig') : 'Fällig: ' + WD[wdIdx(t.due)] + ', ' + dueText(t);
+      const start = new Date(t.due + 'T' + (t.dueTime || '08:00')).getTime();
+      let ring = false;   // sind mehrere gleichzeitig fällig (PC war aus), kommt nur EINE Meldung
+      for (const rem of rems) {
+        const at = start - rem * 60000, key = 't|' + t.id + '|' + t.due + '|' + (t.dueTime || '') + '|' + rem;
+        if (fired[key] || now < at || now > start + 16 * 3600000) continue;
+        fired[key] = now; changed = true;
+        if ((t.createdAt || 0) > at) continue; // erst nach dem Erinnerungszeitpunkt angelegt – dafür gab es schon „Neue Aufgabe“
+        ring = true;
+      }
+      if (!ring) continue;
+      const mins = Math.round((start - now) / 60000), tomorrow = isoFromDnum(dnum(today()) + 1);
+      const rel = t.due === today() ? (t.dueTime ? (mins > 0 ? (mins < 60 ? `In ${mins} Min.` : 'Heute') + ', ' + t.dueTime + ' Uhr' : 'Fällig seit ' + t.dueTime + ' Uhr') : 'Heute fällig')
+        : t.due === tomorrow ? 'Morgen fällig (' + WD[wdIdx(t.due)] + ', ' + dueText(t) + ')' : 'Fällig: ' + WD[wdIdx(t.due)] + ', ' + dueText(t);
       notify(title, rel + (t.desc ? '\n' + t.desc : ''), 'rem', { view: 'tasks' }, false, ex);
     } else {
       const key = 'tu|' + t.id + '|' + today();
@@ -3953,6 +4190,15 @@ function apoReminders(now, fired){
   return ch;
 }
 
+/* Einmalig ab Version 7.8 */
+function welcome78(){
+  dialog('Neu in Version 7.8', `<ul class="infolist">
+    <li>Die <b>Aufgaben</b> haben keinen eigenen Reiter mehr: Sie stehen jetzt <b>links neben dem Kalender</b> im Reiter <b>„Kalender &amp; Aufgaben“</b> – oben <b>„➕ Aufgabe erstellen“</b>, darunter <b>„Anstehende Aufgaben“</b>.</li>
+    <li>Aufgaben, die mehr als einen Monat in der Zukunft liegen, stehen ganz unten unter <b>„📅 Später fällig“</b> (zum Aufklappen).</li>
+    <li>Neu: eine <b>zweite Erinnerung</b>, z.&nbsp;B. „1 Tag vorher“ und zusätzlich „genau zum Zeitpunkt“.</li>
+    <li>Neu: <b>📥 Aus Datei …</b> – viele Termine auf einmal als Aufgaben übernehmen, z.&nbsp;B. die Abholtage der blauen Tonne.</li></ul>`,
+    [['Zu Kalender &amp; Aufgaben', 'gold', () => { closeDlg(); setView('cal'); }], ['Schließen', 'ghost', closeDlg]]);
+}
 /* Einmalig ab Version 7.7 */
 function welcome77(){
   dialog('Neu in Version 7.7', `<ul class="infolist">
