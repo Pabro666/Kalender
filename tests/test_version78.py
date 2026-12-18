@@ -47,7 +47,7 @@ async def main():
         check(await chef.evaluate("[view, chefFilter]") == ['cal', 'erledigt'], "Meldung 'Ansehen' (alte Ziele) öffnet die Aufgaben im Kalender")
         await chef.evaluate("chefFilter = 'offen'; render()")
         opts = await chef.evaluate("[...document.querySelectorAll('select')].length && (openSettings('cal'), [...document.querySelectorAll('#p_startView option')].map(o => o.value))")
-        check(opts == ['cal', 'areas', 'apo', 'memo'], f"Startansicht: kein 'Aufgaben' mehr ({opts})")
+        check(opts == ['cal', 'areas', 'apo', 'memo', 'vac'], f"Startansicht: kein 'Aufgaben' mehr ({opts})")
         await chef.evaluate("lsSet('startView', 'tasks'); entered = false; enterApp()"); await chef.wait_for_timeout(300)
         check(await chef.evaluate("view") == 'cal', "Gespeicherte alte Startansicht 'Aufgaben' → Kalender & Aufgaben")
         await chef.evaluate("lsSet('startView', null); closeDlg && closeDlg(); setView('cal')"); await chef.wait_for_timeout(200)

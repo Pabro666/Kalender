@@ -184,7 +184,7 @@ async def main():
 
         # ================= 4. Memos =================
         tabs = await chef.evaluate("[...document.querySelectorAll('.tab')].map(t => t.dataset.view)")
-        check(tabs == ['cal', 'areas', 'apo', 'memo'], f"Neuer Reiter '🗒️ Memos' {tabs}")
+        check(tabs == ['cal', 'areas', 'apo', 'memo', 'vac'], f"Neuer Reiter '🗒️ Memos' {tabs}")
         check(await chef.evaluate("[!!ncat('memo'), typeCat('memoNew').k, typeCat('memoRead').k, TONE_SLOTS.some(t => t[0] === 'tonMemo')]") == [True, 'memo', 'memo', True], "Eigene Benachrichtigungs-Einstellungen (Bereich 🗒️, Ton)")
         await wawi.evaluate("openSettings('nc_memo')"); await wawi.wait_for_timeout(200)
         have = [s for s in ['Level', 'ImpLoud', 'Vol', 'Popup', 'ToastSec', 'Win', 'WinStay', 'Bell', 'Badge'] if await wawi.locator(f"#p_memo{s}").count() == 1]

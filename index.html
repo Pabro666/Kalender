@@ -342,6 +342,45 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .mir{display:flex;gap:8px;align-items:center;padding:5px 4px;border-bottom:1px solid #f0ece4}.mir:last-child{border:0}.mir.dup{opacity:.6}
   .mir input[type=checkbox]{width:auto}.mir .mit{flex:1;min-width:120px}.mir .mid{width:150px;flex:0 0 auto}
   .b-perm{background:#f6efe0;color:#7a5a1c}
+  /* Urlaubsplanung (7.11) */
+  .vlay{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+  @media (max-width:1100px){.vlay{grid-template-columns:1fr}}
+  .vnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.vnav b{min-width:190px;text-align:center;font-size:18px;color:var(--navy)}
+  .vleg{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:10px}
+  .vmons{display:grid;grid-template-columns:repeat(auto-fit,minmax(470px,1fr));gap:16px;margin-bottom:16px}
+  .vmon{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+  .vmon h3{margin:0 0 8px;color:var(--navy);display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}.vfer{font-size:12.5px;font-weight:600;color:#7a5c1f;background:#fff4d6;border-radius:6px;padding:2px 8px}
+  .vgrid{display:grid;grid-template-columns:30px repeat(7,minmax(0,1fr));gap:3px}
+  .vhd{font-size:12px;font-weight:700;color:var(--muted);text-align:center;padding:2px 0}.vkw{font-size:11px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  .vday{min-height:96px;border:1px solid var(--line);border-radius:7px;padding:3px 4px;cursor:pointer;background:#fff;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+  .vday.empty{border:0;background:none;cursor:default}.vday:hover{border-color:var(--navy)}.vday.we{background:#f5f3ee}.vday.hol{background:#fbe9e7}.vday.fer{background:#fff8dd}.vday.hol.fer{background:#fbe9e7}
+  .vday.today{box-shadow:inset 0 0 0 2px var(--gold)}.vday.sel{outline:3px solid var(--navy);outline-offset:-1px}
+  .vdn{display:flex;justify-content:space-between;align-items:baseline;gap:4px}.vdn b{font-size:14px;color:var(--navy)}.vdn small{font-size:10px;color:#a0291c;line-height:1.1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vst{display:flex;gap:3px;flex-wrap:wrap}
+  .vs{display:inline-block;font-size:11px;font-weight:700;border-radius:5px;padding:1px 5px;background:#eceae4;color:#555}
+  .vs.rot{background:#c0392b;color:#fff}.vs.gelb{background:#f5c542;color:#4a3800}.vs.gruen{background:#d6eddc;color:#1f6b39}
+  .vchips{display:flex;flex-wrap:wrap;gap:2px}
+  .vch{display:inline-block;font-size:11.5px;font-weight:700;border-radius:5px;padding:1px 5px;border:1.5px solid transparent;line-height:1.35}
+  .vch.s-ok{background:#d6eddc;color:#1f5130;border-color:#2f7a4d}.vch.s-neu{background:#fff1d6;color:#7a4b00;border:1.5px dashed #e0a030}
+  .vch.s-gesehen{background:#e3edff;color:#1d3f8a;border-color:#4a78d0}.vch.s-no{background:#fff;color:#a0291c;border-color:#e3a39b;text-decoration:line-through}
+  .vch.s-krank{background:#efe6f7;color:#59307a;border-color:#a98bc7}.vch.s-abs{background:#eceae4;color:#555;border-color:#bbb}.vch.more{background:#eee;color:#555}
+  .vch.k-fortb.s-ok{background:#d9f0f3;color:#0f5560;border-color:#2a97a6}
+  .vpanel .vpl{border-left:5px solid #ccc;padding:4px 10px;margin:6px 0;border-radius:4px;background:#f7f6f2}.vpl.rot{border-color:#c0392b;background:#fbe9e7}.vpl.gelb{border-color:#f5c542;background:#fff8dd}.vpl.gruen{border-color:#2f7a4d;background:#eaf6ee}
+  .vhol{color:#a0291c;font-weight:700;margin:4px 0}.vferl{color:#7a5c1f;margin:4px 0}
+  .vrow{border:1px solid var(--line);border-left:6px solid #ccc;border-radius:8px;padding:7px 10px;margin-bottom:7px;cursor:pointer;background:#fff;display:flex;flex-direction:column;gap:2px}.vrow:hover{background:#f8f6f1}
+  .vrow.s-neu{border-left-color:#e0a030;background:#fffaf0}.vrow.s-gesehen{border-left-color:#4a78d0}.vrow.s-ok{border-left-color:#2f7a4d}.vrow.s-teils{border-left-color:#d98a1f}.vrow.s-no{border-left-color:#c0392b}.vrow.s-krank{border-left-color:#a98bc7}
+  .vside h2{font-size:17px}
+  .vrow .badge{align-self:flex-start}
+  .badge.vb-neu{background:#fff1d6;color:#7a4b00}.badge.vb-gesehen{background:#e3edff;color:#1d3f8a}.badge.vb-ok{background:#d6eddc;color:#1f5130}.badge.vb-teils{background:#ffe4b8;color:#7a4400}.badge.vb-no{background:#fbe0dc;color:#a0291c}.badge.vb-krank{background:#efe6f7;color:#59307a}.badge.vb-prio{background:#fde7e4;color:#a0291c}
+  .vprev{margin-top:10px;padding:8px 10px;border-radius:8px;background:#f7f6f2}.vwarn{margin-top:6px;padding:6px 10px;border-radius:6px}.vwarn.rot{background:#fbe0dc;color:#7e1d12}.vwarn.gelb{background:#fff1c2}.vwarn.gruen{background:#e1f3e6;color:#1f5130}
+  .vquick{margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .vinfo{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}.vrun{padding:6px 10px;border-radius:6px;margin:4px 0}.vrun.ok{background:#e1f3e6;color:#1f5130}.vrun.no{background:#fbe0dc;color:#7e1d12}
+  .vmsg{background:#eef3fb;border-radius:8px;padding:8px 10px;margin:6px 0}.vgrund{background:#fff8e6;border:1px solid #f0d78a;border-radius:8px;padding:8px 10px;margin:8px 0}
+  .vdays-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.vdays{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px;margin:6px 0}
+  .vdr{display:flex;gap:8px;align-items:center;padding:4px 8px;border-radius:6px;margin:0;cursor:pointer;font-weight:400}.vdr.rot{background:#fbe9e7}.vdr.gelb{background:#fff8dd}.vdr input{width:auto;margin:0}
+  .vscroll{overflow-x:auto}.vnum{width:70px}.vperson{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}.vsch{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.vsd{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;background:#f7f6f2;border-radius:6px;padding:4px 8px}
+  .vsd label{margin:0;font-weight:400;display:flex;gap:4px;align-items:center}.vsd input{width:auto;margin:0}.vpf{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+  .vbar{display:inline-block;width:70px;height:9px;background:#eee;border-radius:5px;vertical-align:middle;overflow:hidden}.vbar i{display:block;height:100%;background:#2f7a4d}.vstop{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
   /* Memo-Suche (7.10) */
   .msearch{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
   .msearch input{flex:1 1 280px;font-size:16px;padding:10px 12px;border:2px solid var(--gold)}
@@ -513,6 +552,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
     <button class="tab" data-view="areas" id="tabAreas" onclick="setView('areas')"><span id="tabAreasN">Arbeitsbereiche</span> <span class="count" id="cntAreas"></span></button>
     <button class="tab" data-view="apo" id="tabApo" onclick="setView('apo')">💊 Apothekenaufgaben <span class="count" id="cntApo"></span></button>
     <button class="tab" data-view="memo" id="tabMemo" onclick="setView('memo')">🗒️ Memos <span class="count" id="cntMemo"></span></button>
+    <button class="tab" data-view="vac" id="tabVac" onclick="setView('vac')">🏖️ Urlaubsplanung <span class="count" id="cntVac"></span></button>
   </div>
   <div class="hdr-right">
     <button class="hbtn" id="muteBtn" onclick="muteMenu()" title="Alle Benachrichtigungen stumm schalten">🔕<span class="hl">Stummschalten</span></button>
@@ -548,7 +588,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.10';
+const APP_VERSION = '7.11';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -732,7 +772,7 @@ function switchRole(r){
   closeDlg(); if (!ROLES[r] || r === role) return;
   if (role === 'chef') ssSet('chefOk', '');
   role = r; lsSet('rolle', r);
-  if (!['cal', 'areas', 'apo', 'memo'].includes(view)) view = 'cal';
+  if (!['cal', 'areas', 'apo', 'memo', 'vac'].includes(view)) view = 'cal';
   enterApp().then(() => { if (role === r && document.getElementById('hdr').style.display !== 'none') flash('✓ Arbeitsplatz: ' + ROLES[r]); });
 }
 function changeRole(){ role = null; lsSet('rolle', null); ssSet('chefOk', ''); chooseRole(); }
@@ -741,19 +781,20 @@ async function enterApp(){
   if (role === 'chef' && data.settings.pinHash && ssGet('chefOk') !== '1') return askPin();
   document.getElementById('hdr').style.display = ''; document.getElementById('ftr').style.display = '';
   document.getElementById('roleLbl').textContent = ROLES[role] + (pref('pcName') ? ' · ' + pref('pcName') : '');
-  if (!entered) { entered = true; view = ['areas', 'apo', 'memo'].includes(pref('startView')) ? pref('startView') : 'cal'; /* „Aufgaben“ (bis 7.7) = Kalender */ calMode = pref('calStart') === 'list' ? 'list' : 'month'; }
+  if (!entered) { entered = true; view = ['areas', 'apo', 'memo', 'vac'].includes(pref('startView')) ? pref('startView') : 'cal'; /* „Aufgaben“ (bis 7.7) = Kalender */ calMode = pref('calStart') === 'list' ? 'list' : 'month'; }
   applyZoom(); updatePauseUi(); lastAct = Date.now();
   setStatus(true); render();
   detectChanges(data); checkReminders(); updateBadges(); ensureSeries(); updateNotifHint();
   if (audio() && actx.state === 'suspended' && lsGet('sound') !== 'aus') document.getElementById('soundHint').style.display = 'block';
   updateChatBtn(); setTimeout(() => chatArchive(), 20000); npFix76(); npMigrate();
-  if (!lsGet('welcome7')) { ['welcome7', 'welcome6', 'welcome73', 'welcome74', 'welcome75', 'welcome77', 'welcome78', 'welcome79', 'welcome710'].forEach(k => lsSet(k, '1')); setTimeout(welcome, 300); }
+  if (!lsGet('welcome7')) { ['welcome7', 'welcome6', 'welcome73', 'welcome74', 'welcome75', 'welcome77', 'welcome78', 'welcome79', 'welcome710', 'welcome711'].forEach(k => lsSet(k, '1')); setTimeout(welcome, 300); }
   else if (!lsGet('welcome73')) { ['welcome73', 'welcome74', 'welcome75'].forEach(k => lsSet(k, '1')); setTimeout(welcome73, 300); }
   else if (!lsGet('welcome75')) { lsSet('welcome74', '1'); lsSet('welcome75', '1'); setTimeout(welcome75, 300); }
   else if (!lsGet('welcome77')) { lsSet('welcome77', '1'); setTimeout(welcome77, 300); }
   else if (!lsGet('welcome78')) { lsSet('welcome78', '1'); setTimeout(welcome78, 300); }
   else if (!lsGet('welcome79')) { lsSet('welcome79', '1'); lsSet('welcome710', '1'); setTimeout(welcome79, 300); }
   else if (!lsGet('welcome710')) { lsSet('welcome710', '1'); setTimeout(welcome710, 300); }
+  else if (!lsGet('welcome711')) { lsSet('welcome711', '1'); setTimeout(welcome711, 300); }
 }
 /* Einmalig: Begrüßung (neuer PC) bzw. „Neu in Version 6“ */
 function welcome(){
@@ -834,7 +875,9 @@ const NTYPES = [
   ['apoChg', '✏️ Apothekenaufgaben eingetragen oder geändert', 'Wenn an einem anderen Arbeitsplatz z. B. neue Notdienste oder Daten der Rezeptabholung eingetragen werden.', 'an', 'an'],
   ['apoDone', '✅ Apothekenaufgabe abgehakt', 'Wenn an einem anderen Arbeitsplatz eine Apothekenaufgabe abgehakt wird.', 'an', 'aus'],
   ['memoNew', '🗒️ Neue Memos', 'Wenn an einem anderen Arbeitsplatz ein Memo hochgeladen (oder aus dem Archiv geholt) wird.', 'an', 'an'],
-  ['memoRead', '✓ Memo gelesen', 'Wenn jemand an einem anderen Arbeitsplatz mit seinem Kürzel bestätigt, ein Memo gelesen zu haben.', 'an', 'aus'] ];
+  ['memoRead', '✓ Memo gelesen', 'Wenn jemand an einem anderen Arbeitsplatz mit seinem Kürzel bestätigt, ein Memo gelesen zu haben.', 'an', 'aus'],
+  ['vacNew', '🏖️ Neue Urlaubsanträge', 'Wenn an einem anderen Arbeitsplatz Urlaub oder eine Fortbildung beantragt wird.', 'an', 'aus'],
+  ['vacDec', '✅ Urlaub entschieden', 'Wenn das Chef-Büro einen Antrag genehmigt, teilweise genehmigt oder ablehnt.', 'aus', 'an'] ];
 /* Ausführliche Erklärungen zu den Arten (Fragezeichen) */
 const NT_HELP = {
   remEv: 'Wie früh erinnert wird, legen Sie <b>beim Termin</b> fest („Erinnerung: 15 Minuten vorher“ usw.). Termine, die nur für einen anderen Arbeitsplatz eingetragen sind, erinnern hier nie. Abgehakte Termine erinnern nicht mehr.',
@@ -849,6 +892,8 @@ const NT_HELP = {
   apoChg: 'Kommt, wenn ein anderer Arbeitsplatz eine Apothekenaufgabe neu anlegt oder ändert – z. B. neue Notdienste oder neue Daten der Rezeptabholung einträgt.',
   apoDone: 'Kommt, wenn ein anderer Arbeitsplatz eine Apothekenaufgabe abhakt (mit Kürzel und Bemerkung). Voreinstellung: im Chef-Büro an, sonst aus.',
   memoNew: 'Kommt, wenn ein anderer Arbeitsplatz ein neues Memo hochlädt oder eines aus dem Archiv zurückholt. Ein Klick auf „Ansehen“ öffnet das Memo direkt. Memos, die gleich als archiviert übernommen werden (alte Memos), melden sich nicht.',
+  vacNew: 'Kommt im Chef-Büro, wenn jemand in der Urlaubsplanung Urlaub oder eine Fortbildung beantragt – mit Kürzel und Zeitraum, nie mit dem Grund. Ein Klick auf „Ansehen“ öffnet den Antrag. Voreinstellung: im Chef-Büro an, sonst aus.',
+  vacDec: 'Kommt an den Arbeitsplätzen, wenn das Chef-Büro über einen Antrag entschieden hat (Kürzel, Zeitraum, Ergebnis). Voreinstellung: im Chef-Büro aus, sonst an.',
   memoRead: 'Kommt, wenn jemand an einem anderen Arbeitsplatz mit seinem Kürzel bestätigt, ein Memo gelesen zu haben – mit der Angabe, wie viele es schon gelesen haben. Voreinstellung: im Chef-Büro an, sonst aus.' };
 
 /* ============================================================
@@ -872,6 +917,8 @@ const NCATS = [
     what: 'Erinnerungen an Rezeptabholung, Notdienst, Notdienstbestellung und weitere Apothekenaufgaben', imp: 'Notdienste mit Bestellung und alle Apothekenaufgaben, die als „❗ Wichtig“ markiert sind' },
   { k: 'memo', ic: '🗒️', name: 'Memos', tone: 'tonMemo', types: ['memoNew', 'memoRead'],
     what: 'neue Memos und Lesebestätigungen', imp: 'Memos, die beim Hochladen als „❗ Wichtig“ markiert wurden' },
+  { k: 'vac', ic: '🏖️', name: 'Urlaubsplanung', tone: 'tonVac', types: ['vacNew', 'vacDec'],
+    what: 'neue Urlaubsanträge (Chef-Büro) und Entscheidungen', imp: 'Anträge, die mit „🔥 sehr wichtig – bitte schnell ansehen“ gestellt wurden' },
   { k: 'chat', ic: '💬', name: 'Team-Chat', tone: 'tonChat', types: [], levels: () => CHAT_LEVELS,
     what: 'neue Nachrichten der anderen Arbeitsplätze', imp: 'Nachrichten, die mit ❗ gesendet wurden (oder „wichtig“ im Text haben)' } ];
 const NSUF = ['Level', 'ImpLoud', 'Vol', 'Popup', 'ToastSec', 'Win', 'WinStay', 'Bell', 'Badge', 'Rep'];
@@ -1033,7 +1080,7 @@ function askSetPin(){
     }]]);
   setTimeout(() => document.getElementById('setPinIn')?.focus(), 50);
 }
-const SET_SECS = [['setup', '🛠️', 'Installation und Initialisierung'], ['notif', '🔔', 'Benachrichtigungen'], ['tone', '🎵', 'Töne & Lautstärke'], ['cal', '📅', 'Kalender & Aufgaben'], ['areas', '🧹', 'Arbeitsbereiche'], ['apo', '💊', 'Apothekenaufgaben'], ['memo', '🗒️', 'Memos'], ['pin', '🔒', 'PIN & Schutz'],
+const SET_SECS = [['setup', '🛠️', 'Installation und Initialisierung'], ['notif', '🔔', 'Benachrichtigungen'], ['tone', '🎵', 'Töne & Lautstärke'], ['cal', '📅', 'Kalender & Aufgaben'], ['areas', '🧹', 'Arbeitsbereiche'], ['apo', '💊', 'Apothekenaufgaben'], ['memo', '🗒️', 'Memos'], ['vac', '🏖️', 'Urlaubsplanung'], ['pin', '🔒', 'PIN & Schutz'],
   ['save', '💾', 'Speichern & Sicherung'], ['pc', '🖥️', 'Arbeitsplatz & Programm'], ['info', '❓', 'So funktioniert es']];
 const openHelp = new Set();
 function qBtn(k){ return `<button class="q ${openHelp.has(k) ? 'on' : ''}" data-q="${k}" title="Erklärung anzeigen" onclick="toggleHelp('${k}')">?</button>`; }
@@ -1054,10 +1101,10 @@ function renderSettings(){
   if (setSec === 'chat') setSec = 'nc_chat';
   const nc = setSec.startsWith('nc_') && ncat(setSec.slice(3)) ? setSec.slice(3) : '';
   const sec = nc ? ['nc_' + nc] : SET_SECS.find(x => x[0] === setSec) || SET_SECS[0];
-  const body = nc ? secCat(nc) : { setup: secSetup, notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, apo: secApo, memo: secMemo, pin: secPin, save: secSave, pc: secPc, info: secInfo }[sec[0]]();
+  const body = nc ? secCat(nc) : { setup: secSetup, notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, apo: secApo, memo: secMemo, vac: secVac, pin: secPin, save: secSave, pc: secPc, info: secInfo }[sec[0]]();
   app().innerHTML = `<div class="set-head"><button class="btn ghost" onclick="setView(prevView)">← Zurück</button><h2>⚙️ Einstellungen</h2>
       <span style="font-size:14px;color:var(--muted)">Jede Änderung wird <b>sofort gespeichert</b> – kein Speichern-Knopf nötig.</span></div>
-    <div class="set-wrap"><nav class="set-nav">${SET_SECS.map(x => `<button class="${x[0] === sec[0] ? 'active' : ''}" data-sec="${x[0]}" onclick="goSec('${x[0]}')"><span>${x[1]}</span>${x[0] === 'areas' ? esc(areasName()) : x[2]}</button>`
+    <div class="set-wrap"><nav class="set-nav">${SET_SECS.filter(x => x[0] !== 'vac' || role === 'chef').map(x => `<button class="${x[0] === sec[0] ? 'active' : ''}" data-sec="${x[0]}" onclick="goSec('${x[0]}')"><span>${x[1]}</span>${x[0] === 'areas' ? esc(areasName()) : x[2]}</button>`
       + (x[0] === 'notif' ? NCATS.map(c => `<button class="subn ${'nc_' + c.k === sec[0] ? 'active' : ''}" data-sec="nc_${c.k}" onclick="goSec('nc_${c.k}')"><span>${c.ic}</span>${esc(catName(c))}</button>`).join('') : '')).join('')}</nav>
     <div id="setBody">${body}</div></div>`;
   if (sec[0] === 'save') loadBackups();
@@ -1223,7 +1270,7 @@ function secTone(){
 function secCal(){
   return `
   <div class="card"><h2>Ansicht ${ONLY}</h2>
-    ${srow('Beim Öffnen anzeigen', 'Womit das Programm startet.', sel('startView', [['cal', 'Kalender & Aufgaben'], ['areas', esc(areasName())], ['apo', '💊 Apothekenaufgaben'], ['memo', '🗒️ Memos']]))}
+    ${srow('Beim Öffnen anzeigen', 'Womit das Programm startet.', sel('startView', [['cal', 'Kalender & Aufgaben'], ['areas', esc(areasName())], ['apo', '💊 Apothekenaufgaben'], ['memo', '🗒️ Memos'], ['vac', '🏖️ Urlaubsplanung']]))}
     ${srow('Kalender zeigt zuerst', 'Ansicht, wenn Sie auf „Kalender & Aufgaben“ wechseln.', sel('calStart', [['month', 'Monat'], ['list', 'Nächste 30 Tage']]))}
     ${srow('Feiertage', 'Feiertage in Nordrhein-Westfalen im Kalender anzeigen.', sel('holidays', [['alle', 'Feiertage NRW + Rosenmontag, Heiligabend, Silvester'], ['gesetzlich', 'Nur gesetzliche Feiertage NRW'], ['aus', 'Keine anzeigen']]), 'h_hol',
       'Gesetzliche Feiertage in NRW: Neujahr, Karfreitag, Ostermontag, 1. Mai, Christi Himmelfahrt, Pfingstmontag, Fronleichnam, Tag der Deutschen Einheit, Allerheiligen, 1. und 2. Weihnachtstag (rot).<br>Zusätzlich auf Wunsch die in Aachen wichtigen Tage <b>Rosenmontag</b>, <b>Heiligabend</b> und <b>Silvester</b> (braun) – das sind keine gesetzlichen Feiertage.<br>Die Daten werden für jedes Jahr automatisch berechnet.')}
@@ -1609,7 +1656,7 @@ function render(){
   if (!connected || !role) return;
   if (role === 'chef' && data.settings.pinHash && ssGet('chefOk') !== '1') return;
   if (view === 'tasks') view = 'cal';   // alter Reiter „Aufgaben“ → Kalender & Aufgaben
-  document.body.classList.toggle('wide', view === 'cal');
+  document.body.classList.toggle('wide', view === 'cal' || view === 'vac');
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
   const open = data.tasks.filter(t => t.status !== 'erledigt' && !isLater(t) && (role === 'chef' || forMe(t))).length   // „Später fällig“ (> 1 Monat) zählt noch nicht
     + apoTaskOpen().filter(o => role === 'chef' || forMe(o.it)).length;   // Apothekenaufgaben, die auch bei den Aufgaben stehen (nur hier am Reiter, nicht doppelt in der roten Zahl)
@@ -1619,6 +1666,7 @@ function render(){
   document.getElementById('cntOpen').style.display = open ? '' : 'none';
   const apN = apoDue(true).length; document.getElementById('cntApo').textContent = apN || ''; document.getElementById('cntApo').style.display = apN ? '' : 'none';
   const meN = memoNewCount(); document.getElementById('cntMemo').textContent = meN || ''; document.getElementById('cntMemo').style.display = meN ? '' : 'none';   // Memos, die an diesem PC noch nicht geöffnet wurden
+  const vcN = vacChef() ? vacOpenCount() : 0; document.getElementById('cntVac').textContent = vcN || ''; document.getElementById('cntVac').style.display = vcN ? '' : 'none';   // Chef-Büro: neue Anträge
   syncNotes(); updateBadges();
   // Was gerade eingetippt wird, bleibt beim automatischen Neuzeichnen erhalten
   const keep = {}, act = document.activeElement && app().contains(document.activeElement) ? document.activeElement.id : '';
@@ -1631,6 +1679,7 @@ function render(){
   else if (view === 'areas') renderAreas();
   else if (view === 'apo') renderApo();
   else if (view === 'memo') renderMemo();
+  else if (view === 'vac') renderVac();
   else renderCal();
   Object.entries(keep).forEach(([id, v]) => { const el = document.getElementById(id); if (el && app().contains(el)) el.value = v; });
   opened.forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
@@ -3433,6 +3482,7 @@ const TONES = {
 const TONE_SLOTS = [['tonTermin', '📅 Kalender & Termine', 'dingdong', 'Erinnerungen an Termine, neue und geänderte Termine.'], ['tonAufgabe', '📝 Aufgaben', 'aufsteigend', 'Erinnerungen an Aufgaben, neue, geänderte und erledigte Aufgaben.'],
   ['tonAreas', '🧹 Arbeitsbereiche', 'marimba', 'Aufgaben, die neu anstehen, und Deadlines.'], ['tonChat', '💬 Team-Chat', 'harfe', 'Neue Nachrichten im Team-Chat.'], ['tonApo', '💊 Apothekenaufgaben', 'glocke', 'Rezeptabholung, Notdienst, Notdienstbestellung und weitere Apothekenaufgaben.'],
   ['tonMemo', '🗒️ Memos', 'zweiklang', 'Neue Memos und Lesebestätigungen.'],
+  ['tonVac', '🏖️ Urlaubsplanung', 'marimba', 'Neue Urlaubsanträge und Entscheidungen.'],
   ['tonWichtig', '❗ Wichtiges', 'signal', 'Alles, was als „Wichtig“ markiert ist (Termine, Aufgaben, Arbeitsbereiche, Chat).'], ['tonHinweis', '🔔 Sonstige Hinweise', 'zweiklang', 'Z. B. „Neue Programmversion“ oder viele Änderungen auf einmal.']];
 function toneForR(r, slot){ const v = prefFor(r, slot); if (TONES[v] || v === 'aus') return v; const d = TONE_SLOTS.find(x => x[0] === slot); return d ? d[2] : 'dingdong'; }
 function toneFor(slot){ return toneForR(role, slot); }
@@ -3505,6 +3555,7 @@ function catOf(n){
   if (n.target && n.target.view === 'areas') return 'areas';
   if ((n.ref && n.ref.type === 'apo') || (n.target && n.target.view === 'apo')) return 'apo';
   if (n.target && n.target.view === 'memo') return 'memo';
+  if (n.target && n.target.view === 'vac') return 'vac';
   return 'sys';
 }
 function cp(cat, s){ return pref(cat + s); }
@@ -3606,6 +3657,7 @@ function openNote(id){
   if (n.target.day) { selDay = n.target.day; calMonth = firstOfMonth(new Date(n.target.day + 'T12:00')); calMode = 'month'; }
   if (n.target.filter) { chefFilter = n.target.filter; tFiltAt = Date.now(); }
   render();
+  if (n.target.req) setTimeout(() => vacOpen(n.target.req), 30);
   if (n.target.memo) setTimeout(() => memoOpen(n.target.memo), 30);   // „Neues Memo“ → gleich öffnen
 }
 function toggleNotes(){ const p = document.getElementById('npanel'); if (p.style.display === 'none') { p.style.display = ''; renderNotes(); } else p.style.display = 'none'; }
@@ -3623,7 +3675,7 @@ function takeSnapshot(d){
   d.events.forEach(e => s.ev[e.id] = { u: e.updatedAt || 0, t: e.title, d: e.date, f: forList(e) });
   d.tasks.forEach(t => s.tk[t.id] = { u: t.updatedAt || 0, s: t.status, t: t.title, f: forList(t) });
   lsSet('snap', JSON.stringify(s));
-  apoSnap(d); memoSnap(d);
+  apoSnap(d); memoSnap(d); vacSnap(d);
 }
 function detectChanges(d){
   if (!role) return;
@@ -3663,6 +3715,7 @@ function detectChanges(d){
   Object.entries(s.tk).forEach(([id, o]) => { if (o.s !== 'erledigt' && (forMe({ for: o.f }) || isOn('allTasks')) && !d.tasks.some(t => t.id === id)) out.push(['Aufgabe gelöscht', o.t || '', { view: 'tasks' }, { cat: 'tasks' }, 'chgTask']); });
   try { out.push(...apoDetect(d)); } catch(e){ console.error(e); }
   try { out.push(...memoDetect(d)); } catch(e){ console.error(e); }
+  try { out.push(...vacDetect(d)); } catch(e){ console.error(e); }
   takeSnapshot(d);
   const show = out.filter(x => wants(x[4]) && catLevelOk(x[3].cat, x[3].imp));   // was dieser Arbeitsplatz gemeldet haben möchte
   if (show.length > 6) { notify(show.length + ' Änderungen', 'Seit dem letzten Öffnen gab es ' + show.length + ' Änderungen. Details unter der Glocke 🔔.', 'chg', null);
@@ -5175,6 +5228,447 @@ function memoDetect(d){
   });
   memoSnap(d);
   return out;
+}
+
+/* ============================================================
+   🏖️ URLAUBSPLANUNG (ab Version 7.11) – eigener Reiter (view = 'vac', renderVac)
+   data.vac = { reqs: [Antrag], min: { sommer: { 0..5: [vormittags, nachmittags] }, winter: { … } }, sumFrom: 4, sumTo: 9,
+                people: { <Name>: { days (Urlaubstage/Jahr), sched { 0..5: [vm 0/1, nm 0/1] }, mail } }, ferien: [{ id, name, from, to }], ferienOff }
+   Antrag: { id ('v…'), who (Name), short (Kürzel), kind (urlaub|fortb|krank), from, to, prio (normal|wichtig|dringend),
+             note (Grund – nur Chef-Büro), seenAt, decidedAt, ok [Tage], no [Tage], noteChef (privat), noteMa (sichtbar),
+             createdAt, createdBy, updatedAt, updatedByPc, lastEditBy }
+   Rechte: Anträge stellen darf jeder Arbeitsplatz (mit Kürzel); ansehen, entscheiden, Einstellungen, Urlaubstage, Statistik, Grund nur das Chef-Büro.
+   Hinweis: Das Verstecken im Programm ist kein echter Schutz – die Angaben stehen in der Datendatei auf X:.
+   ============================================================ */
+const VAC_KINDS = { urlaub: ['🏖️', 'Urlaub'], fortb: ['🎓', 'Fortbildung'], krank: ['🤒', 'Krank'] };
+const VAC_PRIO = { normal: 'normal', wichtig: '❗ wichtig', dringend: '🔥 sehr wichtig – bitte schnell ansehen' };
+const VAC_ST = { neu: 'Beantragt – noch nicht angesehen', gesehen: 'Angesehen – noch nicht entschieden', ok: 'Genehmigt', teils: 'Teilweise genehmigt', no: 'Nicht genehmigt', krank: 'Krank eingetragen' };
+const VAC_MAXDAYS = 120;
+/* Ferien NRW: nur Termine, die die Ferienordnung des Schulministeriums NRW nennt – bitte mit der aktuellen Ferienordnung abgleichen, fehlende unter ⚙️ → 🏖️ ergänzen */
+const VAC_FERIEN = [['b1', 'Sommerferien', '2027-07-19', '2027-08-31'], ['b2', 'Weihnachtsferien', '2027-12-24', '2028-01-08'], ['b3', 'Osterferien', '2028-04-10', '2028-04-22'],
+  ['b4', 'Sommerferien', '2028-07-10', '2028-08-22'], ['b5', 'Herbstferien', '2028-10-23', '2028-11-04']].map(x => ({ id: x[0], name: x[1], from: x[2], to: x[3], built: true }));
+let vacMonth = firstOfMonth(new Date()), vacSel = '', vacYear = new Date().getFullYear(), vacDraft = null;
+
+/* ---------- Daten ---------- */
+function vacNorm(r){
+  const days = a => (Array.isArray(a) ? a : []).filter(apoIso).filter((x, i, l) => l.indexOf(x) === i).sort();
+  return { ...r, id: String(r.id), who: String(r.who), short: String(r.short || ''), kind: VAC_KINDS[r.kind] ? r.kind : 'urlaub', prio: VAC_PRIO[r.prio] ? r.prio : 'normal',
+    note: String(r.note || ''), noteChef: String(r.noteChef || ''), noteMa: String(r.noteMa || ''), seenAt: +r.seenAt || 0, decidedAt: +r.decidedAt || 0, ok: days(r.ok), no: days(r.no) };
+}
+function VC(){
+  const v = data.vac && typeof data.vac === 'object' && !Array.isArray(data.vac) ? data.vac : {}, mo = n => { n = Math.round(+n); return n >= 1 && n <= 12 ? n : 0; };
+  return { reqs: (Array.isArray(v.reqs) ? v.reqs : []).filter(r => r && typeof r === 'object' && r.id && r.who && apoIso(r.from) && apoIso(r.to) && r.from <= r.to).map(vacNorm),
+    min: v.min && typeof v.min === 'object' ? v.min : {}, sumFrom: mo(v.sumFrom) || 4, sumTo: mo(v.sumTo) || 9,
+    people: v.people && typeof v.people === 'object' && !Array.isArray(v.people) ? v.people : {},
+    ferien: (Array.isArray(v.ferien) ? v.ferien : []).filter(f => f && f.id && f.name && apoIso(f.from) && apoIso(f.to) && f.from <= f.to).map(f => ({ id: String(f.id), name: String(f.name).slice(0, 60), from: f.from, to: f.to })),
+    ferienOff: !!v.ferienOff };
+}
+function vacMut(fn){
+  return mutate(d => {
+    const v = d.vac && typeof d.vac === 'object' && !Array.isArray(d.vac) ? d.vac : (d.vac = {});
+    if (!Array.isArray(v.reqs)) v.reqs = [];
+    fn(v, d);
+    const old = isoFromDnum(dnum(today()) - 730); v.reqs = v.reqs.filter(r => !(r && r.to && r.to < old));   // nach 2 Jahren aufräumen
+  });
+}
+function vacRaw(v, id){ return v.reqs.find(x => x && x.id === id); }
+function vacGet(id){ return VC().reqs.find(r => r.id === id); }
+const vacChef = () => role === 'chef';
+function vacPeople(){ return memoPeople(); }   // { k: Kürzel (sonst Name), name }
+function vacSched(name){
+  const p = VC().people[name], s = p && p.sched && typeof p.sched === 'object' ? p.sched : null, out = [];
+  for (let i = 0; i < 7; i++) { const a = s && Array.isArray(s[i]) ? s[i] : (i < 5 ? [1, 1] : [0, 0]); out.push([a[0] ? 1 : 0, a[1] ? 1 : 0]); }
+  out[6] = [0, 0]; return out;
+}
+function vacDaysOf(p){ const n = Math.round(+(VC().people[p] || {}).days); return n > 0 ? Math.min(n, 366) : 0; }
+function vacMailOf(p){ const m = String((VC().people[p] || {}).mail || '').trim(); return /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(m) ? m : ''; }
+function vacLegalHol(iso){ const h = holidaysOf(+iso.slice(0, 4))[iso]; return !!h && !h.spec; }   // Heiligabend/Silvester/Rosenmontag gelten als Werktag (wie bei den Apothekenaufgaben)
+/* Arbeitstag dieser Person (nach ihrem Wochenplan, ohne gesetzliche Feiertage) */
+function vacWorks(name, iso){ if (vacLegalHol(iso)) return false; const s = vacSched(name)[wdIdx(iso)]; return !!(s[0] || s[1]); }
+function vacRange(from, to){
+  if (from === to) return fmtDate(from);
+  return from.slice(0, 4) === to.slice(0, 4) ? fmtDate(from).slice(0, 6) + '–' + fmtDate(to) : fmtDate(from) + '–' + fmtDate(to);
+}
+function vacDayList(from, to){ const o = []; for (let n = dnum(from), e = dnum(to); n <= e && o.length <= 400; n++) o.push(isoFromDnum(n)); return o; }
+function vacWorkDays(name, from, to){ return vacDayList(from, to).filter(d => vacWorks(name, d)); }
+/* aufeinanderfolgende Tage zusammenfassen (Wochenende/Feiertage dazwischen unterbrechen nicht) */
+function vacRuns(name, days){
+  const l = [...days].sort(), out = [];
+  l.forEach(d => { const last = out[out.length - 1];
+    if (last && vacDayList(isoFromDnum(dnum(last[1]) + 1), isoFromDnum(dnum(d) - 1)).every(x => !vacWorks(name, x))) { last[1] = d; last[2]++; } else out.push([d, d, 1]); });
+  return out;
+}
+function vacStatus(r){
+  if (r.kind === 'krank') return 'krank';
+  if (r.decidedAt) return r.ok.length && r.no.length ? 'teils' : r.ok.length ? 'ok' : 'no';
+  return r.seenAt ? 'gesehen' : 'neu';
+}
+function vacSeason(iso){
+  const m = +iso.slice(5, 7), v = VC(), a = v.sumFrom, b = v.sumTo;
+  return (a <= b ? m >= a && m <= b : m >= a || m <= b) ? 'sommer' : 'winter';
+}
+function vacMin(iso, half){
+  const wd = wdIdx(iso), m = VC().min[vacSeason(iso)], n = m && Array.isArray(m[wd]) ? Math.round(+m[wd][half]) : 0;
+  return n > 0 ? Math.min(n, 99) : 0;
+}
+function vacFerien(iso){
+  const v = VC(), l = (v.ferienOff ? [] : VAC_FERIEN).concat(v.ferien);
+  return l.filter(f => f.from <= iso && iso <= f.to).map(f => f.name);
+}
+/* Wer fehlt an diesem Tag? Map Name → { r (Antrag), s ('ok'|'neu'|'gesehen'|'krank'|'abs') }; offene Anträge zählen schon als „voraussichtlich weg“ */
+function vacAway(iso, extra){
+  const m = new Map();
+  VC().reqs.forEach(r => {
+    if (r.from > iso || r.to < iso) return;
+    if (r.decidedAt || r.kind === 'krank') { if (r.ok.includes(iso)) m.set(r.who, { r, s: r.kind === 'krank' ? 'krank' : 'ok' }); }
+    else if (vacWorks(r.who, iso) && !(m.get(r.who) && m.get(r.who).s === 'ok')) m.set(r.who, { r, s: r.seenAt ? 'gesehen' : 'neu' });
+  });
+  vacPeople().forEach(p => { if (!m.has(p.name) && arAbsent(p.name, iso)) m.set(p.name, { r: null, s: 'abs' }); });
+  if (extra && !m.has(extra)) m.set(extra, { r: null, s: 'neu' });
+  return m;
+}
+/* Besetzung eines Tages: vormittags/nachmittags – da, Soll, Mindestbesetzung, Zustand (rot/gelb/gruen/none) */
+function vacStaff(iso, extra){
+  const wd = wdIdx(iso), res = { iso, free: wd === 6 || vacLegalHol(iso), sched: [0, 0], pres: [0, 0], min: [0, 0], names: [[], []], st: ['none', 'none'] };
+  if (res.free) return res;
+  const away = vacAway(iso, extra);
+  vacPeople().forEach(p => { const s = vacSched(p.name)[wd]; for (const h of [0, 1]) if (s[h]) { res.sched[h]++; if (!away.has(p.name)) { res.pres[h]++; res.names[h].push(p.k); } } });
+  for (const h of [0, 1]) { res.min[h] = vacMin(iso, h);
+    res.st[h] = res.min[h] > 0 ? (res.pres[h] < res.min[h] ? 'rot' : res.pres[h] === res.min[h] ? 'gelb' : 'gruen') : 'none'; }
+  return res;
+}
+function vacUsed(name, year){ let n = 0; VC().reqs.forEach(r => { if (r.who === name && r.kind === 'urlaub') n += r.ok.filter(d => +d.slice(0, 4) === year).length; }); return n; }
+function vacPending(name, year){
+  let n = 0; VC().reqs.forEach(r => { if (r.who === name && r.kind === 'urlaub' && !r.decidedAt) n += vacWorkDays(name, r.from, r.to).filter(d => +d.slice(0, 4) === year).length; });
+  return n;
+}
+function vacOpenCount(){ return VC().reqs.filter(r => vacStatus(r) === 'neu').length; }
+function vacBadge(r){ const s = vacStatus(r); return `<span class="badge vb-${s}">${VAC_ST[s]}</span>`; }
+function vacWho(r){ return esc(r.short || r.who); }
+
+/* ---------- Seite ---------- */
+function vacMonthHtml(first){
+  const y = first.getFullYear(), m = first.getMonth(), lead = (first.getDay() + 6) % 7, dim = new Date(y, m + 1, 0).getDate(), rows = [], t = today();
+  let cells = []; for (let i = 0; i < lead; i++) cells.push(null); for (let d = 1; d <= dim; d++) cells.push(isoDate(new Date(y, m, d)));
+  while (cells.length % 7) cells.push(null);
+  for (let i = 0; i < cells.length; i += 7) {
+    const wk = cells.slice(i, i + 7), anyDay = wk.find(Boolean);
+    rows.push(`<div class="vkw">${anyDay ? isoWeek(anyDay) : ''}</div>` + wk.map(iso => iso ? vacDayHtml(iso, t) : '<div class="vday empty"></div>').join(''));
+  }
+  const fer = [...new Set(vacDayList(isoDate(first), isoDate(new Date(y, m, dim))).flatMap(vacFerien))];
+  return `<div class="vmon"><h3>${MONTHS[m]} ${y}${fer.length ? `<span class="vfer">${fer.map(esc).join(' · ')}</span>` : ''}</h3>
+    <div class="vgrid"><div class="vhd">KW</div>${WD.map(w => `<div class="vhd">${w}</div>`).join('')}${rows.join('')}</div></div>`;
+}
+function vacChip(iso, name, e){
+  const r = e.r, k = r ? r.kind : 'urlaub', lab = (r && r.short) || (vacPeople().find(p => p.name === name) || {}).k || name;
+  return `<span class="vch s-${e.s} k-${k}" title="${esc(name)} – ${e.s === 'abs' ? 'Krank/Urlaub (Arbeitsbereiche)' : esc(VAC_KINDS[k][1] + ': ' + VAC_ST[vacStatus(r)])}">${k === 'fortb' ? '🎓' : ''}${esc(lab)}</span>`;
+}
+function vacDayHtml(iso, t){
+  const wd = wdIdx(iso), hol = holidaysOf(+iso.slice(0, 4))[iso], fer = vacFerien(iso), st = vacStaff(iso), away = [...vacAway(iso)].sort((a, b) => a[0].localeCompare(b[0], 'de'));
+  const noC = VC().reqs.filter(r => r.decidedAt && r.no.includes(iso) && r.kind !== 'krank');
+  let chips = away.slice(0, 6).map(([n, e]) => vacChip(iso, n, e)).join('') + noC.slice(0, Math.max(0, 6 - away.length)).map(r => `<span class="vch s-no" title="${esc(r.who)} – nicht genehmigt">${esc(r.short || r.who)}</span>`).join('');
+  const more = away.length + noC.length - 6; if (more > 0) chips += `<span class="vch more">+${more}</span>`;
+  const sc = h => `<span class="vs ${st.st[h]}" title="${h ? 'Nachmittags' : 'Vormittags'}: ${st.pres[h]} da${st.min[h] ? ', mindestens ' + st.min[h] : ''}">${h ? 'N' : 'V'} ${st.pres[h]}${st.min[h] ? '/' + st.min[h] : ''}</span>`;
+  return `<div class="vday ${wd > 4 ? 'we' : ''} ${hol && !hol.spec ? 'hol' : ''} ${fer.length ? 'fer' : ''} ${iso === t ? 'today' : ''} ${iso === vacSel ? 'sel' : ''}" data-d="${iso}" onclick="vacPick(this.dataset.d)" title="${esc([hol && hol.n, ...fer].filter(Boolean).join(' · '))}">
+    <div class="vdn"><b>${+iso.slice(8)}</b>${hol && !hol.spec ? `<small>${esc(hol.n)}</small>` : ''}</div>
+    ${!st.free && st.sched.some(x => x) ? `<div class="vst">${sc(0)}${sc(1)}</div>` : ''}<div class="vchips">${chips}</div></div>`;
+}
+function vacListRow(r, chef){
+  const k = VAC_KINDS[r.kind], s = vacStatus(r), days = r.kind === 'krank' || r.decidedAt ? r.ok.length : vacWorkDays(r.who, r.from, r.to).length;
+  return `<div class="vrow s-${s}" data-id="${esc(r.id)}" onclick="vacOpen(this.dataset.id)" title="Zum Öffnen klicken"><b>${vacWho(r)}</b> <span class="sd">${esc(r.who !== r.short && r.short ? r.who : '')}</span>
+    <div>${k[0]} ${k[1]} · ${vacRange(r.from, r.to)} · ${days} Tag${days === 1 ? '' : 'e'}</div><div>${vacBadge(r)}${chef && r.prio !== 'normal' && !r.decidedAt ? ` <span class="badge vb-prio">${VAC_PRIO[r.prio]}</span>` : ''}</div></div>`;
+}
+function vacSideHtml(){
+  const v = VC(), chef = vacChef(), t = today(), by = (a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0;
+  const open = v.reqs.filter(r => vacStatus(r) === 'neu').sort((a, b) => (b.prio === 'dringend') - (a.prio === 'dringend') || (b.prio === 'wichtig') - (a.prio === 'wichtig') || by(a, b));
+  const seen = v.reqs.filter(r => vacStatus(r) === 'gesehen').sort(by);
+  const dec = v.reqs.filter(r => r.kind !== 'krank' && r.decidedAt), kr = v.reqs.filter(r => r.kind === 'krank');
+  const decUp = dec.concat(kr).filter(r => r.to >= t).sort(by), decOld = dec.concat(kr).filter(r => r.to < t).sort((a, b) => by(b, a)).slice(0, 40);
+  const sec = (id, title, l, empty) => `<div class="card vside" id="${id}"><h2>${title} (${l.length})</h2>${l.length ? l.map(r => vacListRow(r, chef)).join('') : `<div class="empty">${empty}</div>`}</div>`;
+  if (chef) return sec('vsNeu', '🔔 Noch zu bearbeiten', open, 'Keine neuen Anträge.') + sec('vsSeen', '👀 Angesehen, noch nicht entschieden', seen, 'Keine.')
+    + sec('vsDec', '✅ Entschieden – kommende und laufende', decUp, 'Keine.')
+    + `<details class="card vside" id="vsOld"><summary><h2 style="display:inline">🗂️ Vergangene (${decOld.length})</h2></summary>${decOld.map(r => vacListRow(r, chef)).join('') || '<div class="empty">Keine.</div>'}</details>`;
+  const up = v.reqs.filter(r => r.to >= t).sort(by);
+  return sec('vsAll', '📋 Urlaube &amp; Anträge', up, 'Noch nichts eingetragen.');
+}
+function vacStatHtml(){
+  const v = VC(), y = vacYear, ppl = vacPeople();
+  const rows = ppl.map(p => {
+    const rs = v.reqs.filter(r => r.who === p.name && r.kind === 'urlaub'), dated = rs.filter(r => r.decidedAt), n = k => dated.reduce((s, r) => s + r[k].filter(d => +d.slice(0, 4) === y).length, 0);
+    const ok = n('ok'), no = n('no'), cnt = rs.filter(r => +r.from.slice(0, 4) === y || +r.to.slice(0, 4) === y).length, fb = v.reqs.filter(r => r.who === p.name && r.kind === 'fortb' && r.ok.some(d => +d.slice(0, 4) === y)).length;
+    const kr = v.reqs.filter(r => r.who === p.name && r.kind === 'krank').reduce((s, r) => s + r.ok.filter(d => +d.slice(0, 4) === y).length, 0), days = vacDaysOf(p.name);
+    return { p, cnt, ok, no, fb, kr, pend: vacPending(p.name, y), pct: ok + no ? Math.round(ok * 100 / (ok + no)) : null, days };
+  });
+  return `<div class="vstat"><div class="vstop"><label>Jahr <select id="vYear" onchange="vacYear=+this.value;render()">${[...new Set([y - 1, y, y + 1, new Date().getFullYear()])].sort().map(x => `<option ${x === y ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+    <span class="sd">Gezählt werden Arbeitstage (Tage, an denen die Person laut Wochenplan arbeitet). „Genehmigt“ und „Abgelehnt“ beziehen sich nur auf entschiedene Urlaubsanträge.</span></div>
+    <div class="vscroll"><table class="apotab"><thead><tr><th>Mitarbeiter</th><th>Anträge</th><th>Tage genehmigt</th><th>Tage abgelehnt</th><th>Quote genehmigt</th><th>Noch offen</th><th>Urlaubstage</th><th>Rest</th><th>Fortbildung</th><th>Krank</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td><b>${esc(r.p.k)}</b> <span class="sd">${esc(r.p.name !== r.p.k ? r.p.name : '')}</span></td><td>${r.cnt}</td><td>${r.ok}</td><td>${r.no}</td>
+      <td>${r.pct == null ? '–' : `<div class="vbar" title="${r.pct} % der entschiedenen Tage genehmigt"><i style="width:${r.pct}%"></i></div> ${r.pct} %`}</td><td>${r.pend}</td>
+      <td>${r.days || '<span class="sd">nicht eingestellt</span>'}</td><td>${r.days ? `<b class="${r.days - r.ok < 0 ? 'apowarn' : ''}">${r.days - r.ok}</b>` : '–'}</td><td>${r.fb ? r.fb + ' ×' : '–'}</td><td>${r.kr ? r.kr + ' Tage' : '–'}</td></tr>`).join('') || '<tr><td colspan="10" class="empty">Noch keine Mitarbeiter (⚙️ → 🧹).</td></tr>'}
+    </tbody></table></div></div>`;
+}
+function vacDayPanel(){
+  if (!vacSel) return '<div class="card vpanel"><div class="empty">Klicken Sie einen Tag an, um zu sehen, wer da ist.</div></div>';
+  const iso = vacSel, st = vacStaff(iso), hol = holidaysOf(+iso.slice(0, 4))[iso], fer = vacFerien(iso), away = [...vacAway(iso)].sort((a, b) => a[0].localeCompare(b[0], 'de')), chef = vacChef();
+  const line = h => `<div class="vpl ${st.st[h]}"><b>${h ? 'Nachmittags' : 'Vormittags'}</b>: ${st.pres[h]} da${st.min[h] ? ` (Mindestbesetzung ${st.min[h]})` : ''}${st.st[h] === 'rot' ? ' – <b>zu wenig!</b>' : st.st[h] === 'gelb' ? ' – genau die Mindestbesetzung' : ''}
+    <div class="sd">${st.names[h].length ? 'Da: ' + st.names[h].map(esc).join(', ') : 'Niemand'}</div></div>`;
+  const wd = new Date(iso + 'T12:00').toLocaleDateString('de-DE', { weekday: 'long' });
+  return `<div class="card vpanel"><div class="mhrow"><h2>${wd}, ${fmtDate(iso)}</h2><button class="btn gold" data-d="${iso}" onclick="vacNew(this.dataset.d)">➕ Ab diesem Tag eintragen</button></div>
+    ${hol && !hol.spec ? `<div class="vhol">🎌 ${esc(hol.n)}</div>` : hol ? `<div class="sd">${esc(hol.n)} (normaler Arbeitstag)</div>` : ''}${fer.length ? `<div class="vferl">🏫 ${fer.map(esc).join(' · ')}</div>` : ''}
+    ${st.free ? '<div class="sd" style="margin-top:6px">Kein Arbeitstag (Sonntag oder Feiertag).</div>' : line(0) + line(1) + (st.min[0] || st.min[1] ? '' : '<div class="sd">Mindestbesetzung ist noch nicht eingestellt' + (chef ? ' (⚙️ → 🏖️).' : ' (Chef-Büro).') + '</div>')}
+    <h3 style="margin:12px 0 6px">Nicht da (${away.length})</h3>
+    ${away.length ? away.map(([n, e]) => `<div class="vrow s-${e.r ? vacStatus(e.r) : 'ok'}" ${e.r ? `data-id="${esc(e.r.id)}" onclick="vacOpen(this.dataset.id)"` : ''}><b>${esc((e.r && e.r.short) || n)}</b> <span class="sd">${esc(n)}</span> ${e.r ? `${VAC_KINDS[e.r.kind][0]} ${VAC_KINDS[e.r.kind][1]} · ${vacBadge(e.r)}` : '<span class="badge vb-krank">Krank/Urlaub (Arbeitsbereiche)</span>'}</div>`).join('') : '<div class="empty">Alle sind da.</div>'}</div>`;
+}
+function renderVac(){
+  const chef = vacChef(), a = vacMonth, b = new Date(a.getFullYear(), a.getMonth() + 1, 1), v = VC(), noMin = !['sommer', 'winter'].some(s => Object.values(v.min[s] || {}).some(x => Array.isArray(x) && (x[0] > 0 || x[1] > 0)));
+  app().innerHTML = `<div class="vac-page">
+    <div class="card vhead"><div class="mhrow"><h2>🏖️ Urlaubsplanung</h2><div class="vnav">
+      <button class="btn ghost" onclick="vacShift(-1)" title="Einen Monat zurück">‹</button><b id="vacLbl">${MONTHS[a.getMonth()]} – ${MONTHS[b.getMonth()]} ${b.getFullYear()}</b><button class="btn ghost" onclick="vacShift(1)" title="Einen Monat vor">›</button>
+      <button class="btn ghost" onclick="vacToday()">Heute</button><button class="btn gold" id="vacNewBtn" onclick="vacNew()">➕ Urlaub / Fortbildung eintragen</button></div></div>
+      <div class="vleg"><span class="vch s-ok k-urlaub">Genehmigt</span><span class="vch s-neu k-urlaub">Beantragt</span><span class="vch s-gesehen k-urlaub">Angesehen</span><span class="vch s-no">Nicht genehmigt</span><span class="vch s-ok k-fortb">🎓 Fortbildung</span><span class="vch s-krank k-krank">Krank</span>
+        <span class="vs rot">V 1/2 = zu wenig</span><span class="vs gelb">genau Mindestbesetzung</span><span class="vs gruen">genug</span><span class="sd">V = vormittags, N = nachmittags, Zahl = wie viele da sind / Mindestbesetzung. Beantragte Urlaube zählen schon als „nicht da“.</span></div>
+      ${noMin ? `<div class="sd" style="margin-top:6px">ℹ️ Die Mindestbesetzung ist noch nicht eingestellt – dann bleibt die Anzeige grau.${chef ? ' Einstellen unter <b>⚙️ → 🏖️ Urlaubsplanung</b>.' : ''}</div>` : ''}</div>
+    <div class="vlay"><div class="vmain"><div class="vmons">${vacMonthHtml(a)}${vacMonthHtml(b)}</div>${vacDayPanel()}
+      ${chef ? `<details class="card mdrop" id="vacStatD"><summary><h2>📊 Statistik &amp; Urlaubstage (nur Chef-Büro)</h2><span class="sd">wer hat wie viel genehmigt bekommen – zum Anzeigen klicken</span></summary>${vacStatHtml()}</details>` : ''}</div>
+      <div class="vsidec">${vacSideHtml()}</div></div></div>`;
+}
+function vacShift(n){ vacMonth = new Date(vacMonth.getFullYear(), vacMonth.getMonth() + n, 1); render(); }
+function vacToday(){ vacMonth = firstOfMonth(new Date()); vacSel = today(); render(); }
+function vacPick(iso){ vacSel = vacSel === iso ? '' : iso; render(); }
+
+/* ---------- Neuer Antrag ---------- */
+function vacNew(iso, who){
+  const ppl = vacPeople(), chef = vacChef(), d0 = apoIso(iso) ? iso : (vacSel || today());
+  if (!ppl.length) return alertBox('Noch keine Mitarbeiter', 'Die Mitarbeiter mit Kürzel werden unter <b>⚙️ → 🧹 Arbeitsbereiche</b> eingetragen.' + (chef ? ' Dort bitte zuerst die Mitarbeiter anlegen.' : ' Bitte das Chef-Büro fragen.'));
+  vacDraft = { who: who || '', kind: 'urlaub', prio: 'normal' };
+  dialog('🏖️ Urlaub oder Fortbildung eintragen', `<p style="margin-top:0" class="sd">Zuerst Ihr <b>Kürzel</b> anklicken, dann den Zeitraum wählen.</p>
+    <label>1. Wer?</label><div class="kzrow" id="vWho">${ppl.map(p => `<button type="button" class="kzb ${vacDraft.who === p.name ? 'on' : ''}" data-n="${esc(p.name)}" title="${esc(p.name)}" onclick="vacPickWho(this.dataset.n)">${esc(p.k)}</button>`).join('')}</div>
+    <label style="margin-top:12px">2. Was?</label><div class="forpick" id="vKind"><label><input type="radio" name="vk" value="urlaub" checked onchange="vacDraft.kind=this.value;vacPrev()"> 🏖️ Urlaub</label><label><input type="radio" name="vk" value="fortb" onchange="vacDraft.kind=this.value;vacPrev()"> 🎓 Fortbildung</label>
+      ${chef ? '<label><input type="radio" name="vk" value="krank" onchange="vacDraft.kind=this.value;vacPrev()"> 🤒 Krank (nur Chef-Büro)</label>' : ''}</div>
+    <div class="grid g2" style="margin-top:12px"><div><label>3. Von</label><input id="vVon" type="date" value="${d0}" onchange="vacFromChg()" oninput="vacFromChg()"></div><div><label>Bis (einschließlich)</label><input id="vBis" type="date" value="${d0}" onchange="vacPrev()" oninput="vacPrev()"></div></div>
+    <div class="vquick">Schnell: ${[['1 Tag', 0], ['1 Woche', 6], ['2 Wochen', 13], ['3 Wochen', 20]].map(([t, n]) => `<button type="button" class="btn ghost small" data-n="${n}" onclick="vacQuick(+this.dataset.n)">${t}</button>`).join('')}</div>
+    <div id="vPrev" class="vprev"></div>
+    <div class="grid g2" style="margin-top:12px"><div><label>Wie wichtig ist es / wie schnell soll es angesehen werden?</label><select id="vPrio" onchange="vacDraft.prio=this.value">${Object.entries(VAC_PRIO).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div></div>
+    <label style="margin-top:12px">Grund / Notiz <span class="sd">(nur das Chef-Büro kann das lesen – auch Sie selbst sehen es danach nicht mehr und können es nicht ändern; bitte keine Gesundheitsdaten)</span></label><textarea id="vGrund" rows="3" maxlength="500" placeholder="z. B. Hochzeit meiner Schwester"></textarea>`,
+    [['Abbrechen', 'ghost', closeDlg], ['✓ Antrag speichern', 'gold', vacSaveNew]], true);
+  vacPrev();
+}
+function vacPickWho(n){ vacDraft.who = n; document.querySelectorAll('#vWho .kzb').forEach(b => b.classList.toggle('on', b.dataset.n === n)); vacPrev(); }
+function vacFromChg(){ const a = document.getElementById('vVon').value, b = document.getElementById('vBis'); if (apoIso(a) && (!apoIso(b.value) || b.value < a)) b.value = a; vacPrev(); }
+function vacQuick(n){ const a = document.getElementById('vVon').value; if (!apoIso(a)) return flash('Bitte zuerst „Von“ wählen'); document.getElementById('vBis').value = isoFromDnum(dnum(a) + n); vacPrev(); }
+function vacDraftIn(){
+  const a = document.getElementById('vVon')?.value, b = document.getElementById('vBis')?.value;
+  return { from: a, to: b, ok: apoIso(a) && apoIso(b) && a <= b && dnum(b) - dnum(a) < VAC_MAXDAYS };
+}
+function vacPrev(){
+  const el = document.getElementById('vPrev'); if (!el || !vacDraft) return;
+  const x = vacDraftIn(), w = vacDraft.who; if (!x.ok) { el.innerHTML = `<span class="apowarn">${apoIso(x.from) && apoIso(x.to) && x.from <= x.to ? 'Höchstens ' + VAC_MAXDAYS + ' Tage auf einmal.' : 'Bitte „Von“ und „Bis“ prüfen (Bis nicht vor Von).'}</span>`; return; }
+  if (!w) { el.innerHTML = '<span class="sd">Bitte oben Ihr Kürzel anklicken.</span>'; return; }
+  const days = vacWorkDays(w, x.from, x.to);
+  if (!days.length) { el.innerHTML = '<span class="apowarn">In diesem Zeitraum liegt kein Arbeitstag (Wochenende/Feiertag/frei laut Wochenplan).</span>'; return; }
+  const bad = [], tight = [];
+  days.forEach(d => { const s = vacStaff(d, w); [0, 1].forEach(h => { if (s.st[h] === 'rot') bad.push([d, h, s]); else if (s.st[h] === 'gelb') tight.push(d); }); });
+  const dayTxt = d => new Date(d + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short' }) + ' ' + fmtDate(d).slice(0, 6);
+  const nb = [...new Set(bad.map(b => b[0]))];
+  const yr = +x.from.slice(0, 4), nd = vacDaysOf(w), restTxt = vacChef() && vacDraft.kind === 'urlaub' && nd ? ` · Urlaubstage ${yr}: ${nd}, schon genehmigt: ${vacUsed(w, yr)}` : '';
+  el.innerHTML = `<b>${days.length} Arbeitstag${days.length === 1 ? '' : 'e'}</b> (${vacRange(x.from, x.to)})${restTxt}`
+    + (vacDraft.kind === 'krank' ? '' : nb.length ? `<div class="vwarn rot">⚠️ An <b>${nb.length} Tag${nb.length === 1 ? '' : 'en'}</b> wäre die Mindestbesetzung unterschritten (rot): ${nb.slice(0, 8).map(dayTxt).join(', ')}${nb.length > 8 ? ' …' : ''}.<br>Die Genehmigung ist dort <b>unwahrscheinlich</b>.</div>`
+      : tight.length ? `<div class="vwarn gelb">An ${new Set(tight).size} Tag(en) wäre genau die Mindestbesetzung da – knapp.</div>` : `<div class="vwarn gruen">✓ Besetzung an allen Tagen ausreichend.</div>`);
+}
+async function vacSaveNew(){
+  const w = vacDraft && vacDraft.who, p = vacPeople().find(x => x.name === w), x = vacDraftIn(), kind = vacDraft && VAC_KINDS[vacDraft.kind] ? vacDraft.kind : 'urlaub';
+  if (!p) return flash('Bitte zuerst Ihr Kürzel anklicken');
+  if (!x.ok) return flash('Bitte „Von“ und „Bis“ prüfen');
+  if (kind === 'krank' && !vacChef()) return flash('Krank trägt nur das Chef-Büro ein');
+  if (x.from < today() && !vacChef()) return alertBox('Zeitraum liegt in der Vergangenheit', 'Bitte einen Zeitraum ab heute wählen.');
+  if (x.from > isoFromDnum(dnum(today()) + 800)) return alertBox('Zu weit in der Zukunft', 'Bitte einen Zeitraum innerhalb der nächsten 2 Jahre wählen.');
+  const days = vacWorkDays(w, x.from, x.to); if (!days.length) return alertBox('Kein Arbeitstag', 'In diesem Zeitraum liegt kein Arbeitstag.');
+  const dup = VC().reqs.find(r => r.who === w && r.kind !== 'krank' && kind !== 'krank' && !(r.decidedAt && !r.ok.length) && r.from <= x.to && r.to >= x.from);
+  if (dup) return alertBox('Schon eingetragen', `Für <b>${esc(p.k)}</b> gibt es in diesem Zeitraum schon einen Antrag (${vacRange(dup.from, dup.to)}). Bitte den Zeitraum ändern.`);
+  const now = Date.now(), r = { id: 'v' + uid(), who: w, short: p.k, kind, from: x.from, to: x.to, prio: VAC_PRIO[document.getElementById('vPrio')?.value] ? document.getElementById('vPrio').value : 'normal',
+    note: (document.getElementById('vGrund')?.value || '').trim().slice(0, 500), createdAt: now, createdBy: myName(), createdByRole: role, updatedAt: now, updatedByPc: PC };
+  if (kind === 'krank') Object.assign(r, { decidedAt: now, ok: days, no: [], seenAt: now });
+  vacDraft = null; closeDlg();
+  await vacMut(v => { v.reqs.push(r); });
+  if (lastSaveOk) { vacSel = x.from; vacMonth = firstOfMonth(new Date(x.from + 'T12:00')); if (view !== 'vac') setView('vac'); else render();
+    flash(kind === 'krank' ? '✓ Krank eingetragen' : '✓ Antrag gespeichert – das Chef-Büro wird benachrichtigt'); }
+}
+
+/* ---------- Antrag ansehen / entscheiden ---------- */
+function vacOpen(id){
+  const r = vacGet(id); if (!r) return flash('Diesen Antrag gibt es nicht mehr');
+  const chef = vacChef(), k = VAC_KINDS[r.kind], s = vacStatus(r), days = r.decidedAt || r.kind === 'krank' ? null : vacWorkDays(r.who, r.from, r.to);
+  const runs = (l, cls, t) => l.length ? `<div class="vrun ${cls}"><b>${t}</b>: ${vacRuns(r.who, l).map(x => vacRange(x[0], x[1]) + ' (' + x[2] + ' Tag' + (x[2] === 1 ? '' : 'e') + ')').join(', ')}</div>` : '';
+  let body = `<div class="vinfo"><div><b>${esc(r.who)}</b> ${r.short ? `<span class="sd">(${esc(r.short)})</span>` : ''} · ${k[0]} ${k[1]}</div><div>Zeitraum: <b>${vacRange(r.from, r.to)}</b>${days ? ` · ${days.length} Arbeitstag${days.length === 1 ? '' : 'e'}` : ''}</div>
+    <div>${vacBadge(r)}</div><div class="sd">Eingetragen von ${esc(r.createdBy || '?')} am ${fmtDate(isoDate(new Date(r.createdAt || Date.now())))}</div></div>
+    ${runs(r.ok, 'ok', r.kind === 'krank' ? 'Krank' : 'Genehmigt')}${runs(r.no, 'no', 'Nicht genehmigt')}
+    ${r.noteMa && r.decidedAt ? `<div class="vmsg">💬 <b>Nachricht vom Chef-Büro:</b><br>${esc(r.noteMa).replace(/\n/g, '<br>')}</div>` : ''}`;
+  if (!chef) {
+    const canWd = !r.decidedAt && r.kind !== 'krank';
+    return dialog('🏖️ ' + k[1] + ' – ' + (r.short || r.who), body + (canWd ? '<p class="sd">Dieser Antrag wurde noch nicht entschieden. Sie können ihn zurückziehen (und neu stellen).</p>' : ''),
+      [...(canWd ? [['↩ Antrag zurückziehen', 'danger', () => vacWithdraw(id)]] : []), ['Schließen', 'gold', closeDlg]]);
+  }
+  /* Chef-Büro: Entscheidung */
+  const dl = r.kind === 'krank' ? [] : vacWorkDays(r.who, r.from, r.to), okSet = new Set(r.decidedAt ? r.ok : dl), yrs = [...new Set(dl.map(d => +d.slice(0, 4)))];
+  const rest = r.kind === 'urlaub' ? yrs.map(y => { const n = vacDaysOf(r.who); return n ? `Urlaubstage ${y}: ${n}, schon genehmigt ${vacUsed(r.who, y) - (r.decidedAt ? r.ok.filter(d => +d.slice(0, 4) === y).length : 0)}` : ''; }).filter(Boolean).join(' · ') : '';
+  body += `<div class="vgrund"><b>Grund / Notiz des Mitarbeiters</b> <span class="sd">(nur Sie sehen das)</span><br>${r.note ? esc(r.note).replace(/\n/g, '<br>') : '<span class="sd">– keiner angegeben –</span>'}</div>
+    <div class="sd" style="margin:6px 0">Wichtigkeit: <b>${VAC_PRIO[r.prio]}</b>${rest ? '<br>' + esc(rest) : r.kind === 'urlaub' ? '<br>Urlaubstage für diese Person sind noch nicht eingestellt (⚙️ → 🏖️).' : ''}</div>`;
+  if (r.kind !== 'krank') body += `<div class="vdays-h"><b>Welche Tage genehmigen Sie?</b> <button class="btn ghost small" onclick="vacAll(true)">Alle</button><button class="btn ghost small" onclick="vacAll(false)">Keine</button>
+      <span class="sd">Häkchen = genehmigt, ohne Häkchen = nicht genehmigt</span></div><div class="vdays" id="vDays">${dl.map(d => { const o = vacStaff(d), cl = o.st[0] === 'rot' || o.st[1] === 'rot' ? 'rot' : o.st[0] === 'gelb' || o.st[1] === 'gelb' ? 'gelb' : o.st[0] === 'gruen' || o.st[1] === 'gruen' ? 'gruen' : 'none';
+      return `<label class="vdr ${cl}"><input type="checkbox" data-d="${d}" ${okSet.has(d) ? 'checked' : ''}> <b>${new Date(d + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short' })} ${fmtDate(d)}</b> <span class="vs ${o.st[0]}">V ${o.pres[0]}${o.min[0] ? '/' + o.min[0] : ''}</span><span class="vs ${o.st[1]}">N ${o.pres[1]}${o.min[1] ? '/' + o.min[1] : ''}</span></label>`; }).join('')}</div>
+      <div class="sd">Zahlen = so viele sind an dem Tag da, <b>wenn alle Anträge zählen</b> (auch dieser). Rot = unter der Mindestbesetzung.</div>`;
+  body += `<label style="margin-top:12px">📝 Eigene Notiz <span class="sd">(nur für Sie, der Mitarbeiter sieht sie nie)</span></label><textarea id="vNoteChef" rows="2" maxlength="500">${esc(r.noteChef)}</textarea>
+    <label style="margin-top:8px">💬 Nachricht an den Mitarbeiter <span class="sd">(sehen alle Arbeitsplätze bei diesem Antrag; kommt auch in die E-Mail)</span></label><textarea id="vNoteMa" rows="2" maxlength="500">${esc(r.noteMa)}</textarea>`;
+  const btn = [];
+  if (r.kind === 'krank') btn.push(['🗑 Löschen', 'danger', () => vacDelete(id)], ['Schließen', 'gold', closeDlg]);
+  else btn.push(['🗑', 'danger', () => vacDelete(id)], ...(r.decidedAt ? [['↩ Zurücknehmen', 'ghost', () => vacDecide(id, 'reset')]] : [['👀 Angesehen (später entscheiden)', 'ghost', () => vacDecide(id, 'seen')]]),
+    ['✕ Ablehnen', 'ghost', () => vacDecide(id, 'no')], ['✓ Genehmigen', 'green', () => vacDecide(id, 'ok')]);
+  dialog('🏖️ ' + k[1] + ' – ' + (r.short || r.who), body, btn, true);
+}
+function vacAll(on){ document.querySelectorAll('#vDays input').forEach(c => c.checked = on); }
+async function vacDecide(id, how){
+  const r = vacGet(id); if (!r || !vacChef()) return;
+  const boxes = [...document.querySelectorAll('#vDays input[data-d]')], dl = boxes.map(b => b.dataset.d), sel = boxes.filter(b => b.checked).map(b => b.dataset.d);
+  const noteChef = (document.getElementById('vNoteChef')?.value || '').trim().slice(0, 500), noteMa = (document.getElementById('vNoteMa')?.value || '').trim().slice(0, 500), now = Date.now();
+  if (how === 'ok' && !sel.length) return flash('Kein Tag ausgewählt – bitte „✕ Ablehnen“ wählen oder Tage ankreuzen');
+  closeDlg();
+  await vacMut(v => { const x = vacRaw(v, id); if (!x) return;
+    Object.assign(x, { noteChef, noteMa, updatedAt: now, updatedByPc: PC, lastEditBy: myName() });
+    if (how === 'seen') { x.seenAt = x.seenAt || now; x.decidedAt = 0; x.ok = []; x.no = []; }
+    else if (how === 'reset') { x.decidedAt = 0; x.ok = []; x.no = []; x.seenAt = x.seenAt || now; }
+    else { x.seenAt = x.seenAt || now; x.decidedAt = now; x.ok = how === 'ok' ? sel : []; x.no = how === 'ok' ? dl.filter(d => !sel.includes(d)) : dl; } });
+  if (!lastSaveOk) return;
+  if (how === 'seen') return flash('👀 Als angesehen gespeichert');
+  if (how === 'reset') return flash('↩ Entscheidung zurückgenommen');
+  vacDoneDlg(id);
+}
+function vacDoneDlg(id){
+  const r = vacGet(id); if (!r) return; const s = vacStatus(r), addr = vacMailOf(r.who);
+  dialog('✓ Gespeichert', `<p style="margin-top:0"><b>${esc(r.who)}</b>: ${VAC_KINDS[r.kind][1]} ${vacRange(r.from, r.to)} – <b>${VAC_ST[s]}</b>.</p>
+    <p class="sd">Der Mitarbeiter sieht das Ergebnis im Kalender.${addr ? ' Sie können ihm zusätzlich eine E-Mail schreiben: Outlook öffnet sich mit fertigem Text, Sie klicken dort nur noch auf „Senden“.' : ' Für eine E-Mail fehlt die Adresse – eintragen unter <b>⚙️ → 🏖️ Urlaubsplanung</b> bei den Mitarbeitern.'}</p>`,
+    [...(addr ? [['📧 E-Mail an ' + esc(r.short || r.who) + ' vorbereiten', 'gold', () => { closeDlg(); vacMail(id); }]] : [['⚙️ Adresse eintragen', 'ghost', () => { closeDlg(); openSettings('vac'); }]]), ['OK', addr ? 'ghost' : 'gold', closeDlg]]);
+}
+function vacWithdraw(id){
+  const r = vacGet(id); if (!r || r.decidedAt) return closeDlg();
+  closeDlg(); vacMut(v => { const x = vacRaw(v, id); if (x && !x.decidedAt) v.reqs = v.reqs.filter(y => y !== x); }).then(() => { if (lastSaveOk) flash('↩ Antrag zurückgezogen'); });
+}
+function vacDelete(id){
+  const r = vacGet(id); if (!r || !vacChef()) return;
+  dialog('Antrag löschen?', `<p style="margin-top:0">${VAC_KINDS[r.kind][1]} von <b>${esc(r.who)}</b> (${vacRange(r.from, r.to)}) <b>endgültig löschen</b>? Das zählt dann auch nicht mehr in der Statistik.</p>`,
+    [['Abbrechen', 'ghost', () => vacOpen(id)], ['Ja, löschen', 'danger', () => { closeDlg(); vacMut(v => { v.reqs = v.reqs.filter(x => !(x && x.id === id)); }).then(() => { if (lastSaveOk) flash('🗑 Gelöscht'); }); }]]);
+}
+
+/* ---------- E-Mail an den Mitarbeiter (öffnet Outlook mit fertigem Text; gesendet wird dort) ---------- */
+function vacMailText(r){
+  const first = String(r.who).trim().split(/\s+/)[0], k = VAC_KINDS[r.kind][1], s = vacStatus(r), L = [];
+  const sum = l => l.reduce((n, x) => n + x[2], 0), line = (t, l) => l.length ? t + ': ' + l.map(x => vacRange(x[0], x[1]) + ' (' + x[2] + ' Tag' + (x[2] === 1 ? '' : 'e') + ')').join(', ') : '';
+  const ok = vacRuns(r.who, r.ok), no = vacRuns(r.who, r.no);
+  const head = s === 'ok' ? `dein ${k}-Antrag vom ${vacRange(r.from, r.to)} wurde genehmigt.` : s === 'teils' ? `dein ${k}-Antrag vom ${vacRange(r.from, r.to)} wurde teilweise genehmigt.` : `dein ${k}-Antrag vom ${vacRange(r.from, r.to)} konnte leider nicht genehmigt werden.`;
+  L.push('Hallo ' + first + ',', '', head, '');
+  if (ok.length) L.push(line('Genehmigt', ok));
+  if (no.length) L.push(line('Nicht genehmigt', no));
+  if (r.noteMa) L.push('', r.noteMa);
+  if (r.kind === 'urlaub') { const ys = [...new Set(r.ok.map(d => +d.slice(0, 4)))], n = vacDaysOf(r.who);
+    if (ok.length && n) { L.push(''); ys.forEach(y => L.push(`Urlaubstage ${y}: ${vacUsed(r.who, y)} von ${n} genommen bzw. genehmigt – es bleiben noch ${n - vacUsed(r.who, y)} Urlaubstage.`)); } }
+  L.push('', 'Viele Grüße');
+  return { subject: (s === 'no' ? k + ' nicht genehmigt' : s === 'teils' ? k + ' teilweise genehmigt' : k + ' genehmigt') + ' – ' + vacRange(r.from, r.to), body: L.join('\n'), to: vacMailOf(r.who), nOk: sum(ok), nNo: sum(no) };
+}
+function vacOpenMail(url){ const a = document.createElement('a'); a.href = url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+function vacMail(id){
+  const r = vacGet(id); if (!r || !vacChef()) return;
+  const m = vacMailText(r); if (!m.to) return alertBox('Keine E-Mail-Adresse', 'Für ' + esc(r.who) + ' ist keine (gültige) Adresse hinterlegt: <b>⚙️ → 🏖️ Urlaubsplanung</b>.');
+  vacOpenMail('mailto:' + m.to + '?subject=' + encodeURIComponent(m.subject) + '&body=' + encodeURIComponent(m.body.slice(0, 1500)).replace(/%0A/g, '%0D%0A'));
+  flash('📧 Outlook sollte sich jetzt öffnen – dort auf „Senden“ klicken');
+}
+
+/* ---------- Meldungen (Bereich 🏖️ in NCATS) ---------- */
+function vacSnap(d){
+  const v = d && d.vac && typeof d.vac === 'object' ? d.vac : {}, s = {};
+  (Array.isArray(v.reqs) ? v.reqs : []).forEach(r => { if (r && r.id) s[r.id] = { u: r.updatedAt || 0, d: r.decidedAt ? 1 : 0 }; });
+  lsSet('vacSnap', JSON.stringify(s));
+}
+function vacDetect(d){
+  let s = null; try { s = JSON.parse(lsGet('vacSnap') || 'null'); } catch(e){}
+  if (!s || typeof s !== 'object') { vacSnap(d); return []; }
+  const out = [], v = d.vac && typeof d.vac === 'object' ? d.vac : {}, list = (Array.isArray(v.reqs) ? v.reqs : []).filter(r => r && r.id && r.who && apoIso(r.from) && apoIso(r.to)).map(vacNorm);
+  list.forEach(r => {
+    const o = s[r.id], other = r.updatedByPc && r.updatedByPc !== PC, per = r.who + (r.short ? '' : '');
+    if (!o && other && r.kind !== 'krank' && !r.decidedAt) out.push(['🏖️ Neuer Antrag: ' + (r.short || r.who) + ' – ' + VAC_KINDS[r.kind][1], vacRange(r.from, r.to) + ' · ' + vacWorkDays(r.who, r.from, r.to).length + ' Arbeitstage' + (r.prio !== 'normal' ? '\n' + VAC_PRIO[r.prio] : ''), { view: 'vac', req: r.id }, { cat: 'vac', imp: r.prio === 'dringend' }, 'vacNew']);
+    else if (o && !o.d && r.decidedAt && other && r.kind !== 'krank') out.push(['🏖️ ' + (r.short || r.who) + ': ' + VAC_KINDS[r.kind][1] + ' ' + VAC_ST[vacStatus(r)].toLowerCase(), vacRange(r.from, r.to), { view: 'vac', req: r.id }, { cat: 'vac', imp: false }, 'vacDec']);
+  });
+  vacSnap(d);
+  return out;
+}
+
+/* ---------- Einstellungen → 🏖️ Urlaubsplanung (nur Chef-Büro) ---------- */
+function vacSetRaw(fn){ return vacMut(v => fn(v)).then(() => { if (lastSaveOk) flash('✓ Gespeichert'); }); }
+function vacSetMin(season, wd, half, val){ const n = Math.max(0, Math.min(99, Math.round(+val) || 0)); vacSetRaw(v => { v.min ||= {}; const m = v.min[season] ||= {}; const a = Array.isArray(m[wd]) ? m[wd] : [0, 0]; a[half] = n; m[wd] = a; }); }
+function vacSetSeason(k, val){ vacSetRaw(v => { v[k] = Math.max(1, Math.min(12, +val || 1)); }); }
+function vacPerson(v, n){ v.people ||= {}; return v.people[n] ||= {}; }
+function vacSetDays(n, val){ const x = Math.max(0, Math.min(366, Math.round(+val) || 0)); vacSetRaw(v => { vacPerson(v, n).days = x; }); }
+function vacSetMail(n, val){ val = String(val || '').trim().slice(0, 120); if (val && !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(val)) return flash('Das ist keine gültige E-Mail-Adresse'); vacSetRaw(v => { vacPerson(v, n).mail = val; }); }
+function vacSetSched(n, wd, half, on){ vacSetRaw(v => { const p = vacPerson(v, n); const cur = vacSched(n); p.sched = {}; for (let i = 0; i < 6; i++) p.sched[i] = cur[i].slice(); p.sched[wd][half] = on ? 1 : 0; }); }
+function vacFerienAdd(){
+  const n = (document.getElementById('vfName')?.value || '').trim().slice(0, 60), a = document.getElementById('vfFrom')?.value, b = document.getElementById('vfTo')?.value || a;
+  if (!n) return flash('Bitte einen Namen eingeben, z. B. „Herbstferien“'); if (!apoIso(a) || !apoIso(b) || b < a) return flash('Bitte „von“ und „bis“ prüfen');
+  vacSetRaw(v => { (v.ferien ||= []).push({ id: 'f' + uid(), name: n, from: a, to: b }); });
+}
+function vacFerienDel(id){ vacSetRaw(v => { v.ferien = (v.ferien || []).filter(f => f.id !== id); }); }
+/* Text einfügen: je Zeile „Name 15.07.2027 – 27.08.2027“ */
+function vacFerienParse(txt){
+  const out = [], bad = [];
+  String(txt || '').split(/\n/).map(l => l.trim()).filter(Boolean).forEach(l => {
+    const ds = [...l.matchAll(/(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})/g)].map(m => { const y = m[3].length === 2 ? 2000 + +m[3] : +m[3]; return y + '-' + pad(+m[2]) + '-' + pad(+m[1]); }).filter(apoIso);
+    const name = l.replace(/(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})/g, '').replace(/[–—\-:;|]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!ds.length || !name) { bad.push(l); return; }
+    const a = ds[0], b = ds[1] || ds[0]; if (b < a) { bad.push(l); return; } out.push({ id: 'f' + uid() + out.length, name: name.slice(0, 60), from: a, to: b });
+  });
+  return { out, bad };
+}
+function vacFerienPaste(){
+  const t = document.getElementById('vfPaste')?.value || '', r = vacFerienParse(t); if (!r.out.length) return flash('Nichts erkannt – je Zeile: Name 15.07.2027 – 27.08.2027');
+  vacSetRaw(v => { (v.ferien ||= []).push(...r.out); }).then(() => { if (r.bad.length) alertBox('Nicht alles erkannt', 'Diese Zeilen konnte ich nicht lesen:<br>' + r.bad.map(esc).join('<br>')); });
+}
+function vacFerienToggle(on){ vacSetRaw(v => { v.ferienOff = !on; }); }
+function secVac(){
+  if (!vacChef()) return '<div class="card"><h2>🏖️ Urlaubsplanung</h2><p>Die Einstellungen zur Urlaubsplanung sind nur im <b>Chef-Büro</b> sichtbar.</p></div>';
+  const v = VC(), ppl = vacPeople(), mo = (k, val) => `<select data-pref="1" onchange="vacSetSeason('${k}', this.value)">${MONTHS.map((m, i) => `<option value="${i + 1}" ${val === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select>`;
+  const num = (s, wd, h) => { const a = (v.min[s] || {})[wd]; return `<input type="number" min="0" max="99" data-pref="1" class="vnum" value="${Array.isArray(a) ? Math.max(0, Math.round(+a[h]) || 0) : 0}" onchange="vacSetMin('${s}', ${wd}, ${h}, this.value)">`; };
+  const ferienAll = (v.ferienOff ? [] : VAC_FERIEN).concat(v.ferien).sort((a, b) => a.from < b.from ? -1 : 1);
+  return `<div class="card"><h2>🏖️ Urlaubsplanung ${ALL}</h2>
+    <p class="sd" style="margin-top:0">Alles hier gilt nur für das Chef-Büro. Was <b>nur das Chef-Büro</b> sieht: der Grund der Anträge, Ihre Notizen, die Urlaubstage, die Statistik und die E-Mail-Adressen. <b>Hinweis:</b> Das ist im Programm ausgeblendet, steht aber technisch in der Datendatei auf X: – eine einfache Absicherung, kein echter Schutz.</p>
+    ${srow('Benachrichtigungen', 'Ton, Fenster, Windows-Meldung bei neuen Anträgen …', `<button class="btn ghost" onclick="goSec('nc_vac')">🏖️ Benachrichtigungen einstellen</button>`)}</div>
+  <div class="card"><h2>👥 Mindestbesetzung ${ALL}</h2>
+    <p class="sd" style="margin-top:0">Wie viele Personen müssen <b>mindestens</b> da sein? Wird das unterschritten, wird der Tag <b style="color:var(--red)">rot</b> (für alle sichtbar). <b>0</b> = keine Vorgabe. Im Winter ist meist mehr los, im Sommer weniger – deshalb getrennt.</p>
+    <div class="srow"><div class="sl"><b>Sommer ist von … bis …</b><div class="sd">Alle anderen Monate zählen als Winter.</div></div><div class="sc">${mo('sumFrom', v.sumFrom)} bis ${mo('sumTo', v.sumTo)}</div></div>
+    <div class="vscroll"><table class="apotab vmintab"><thead><tr><th rowspan="2">Wochentag</th><th colspan="2">❄️ Winter</th><th colspan="2">☀️ Sommer</th></tr><tr><th>Vormittags</th><th>Nachmittags</th><th>Vormittags</th><th>Nachmittags</th></tr></thead><tbody>
+    ${[0, 1, 2, 3, 4, 5].map(d => `<tr><td><b>${['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d]}</b></td><td>${num('winter', d, 0)}</td><td>${num('winter', d, 1)}</td><td>${num('sommer', d, 0)}</td><td>${num('sommer', d, 1)}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><h2>🧑‍⚕️ Mitarbeiter: Arbeitstage, Urlaubstage, E-Mail ${ALL}</h2>
+    <p class="sd" style="margin-top:0">Die Mitarbeiter mit Kürzel kommen aus <b>⚙️ → 🧹 ${esc(areasName())}</b>. Hier legen Sie fest, <b>wann</b> jemand normalerweise arbeitet (V = vormittags, N = nachmittags – danach wird „wer ist da“ gerechnet), wie viele <b>Urlaubstage pro Jahr</b> jemand hat und an welche <b>E-Mail-Adresse</b> die Mail bei Genehmigung geht. Ohne Angabe gilt Montag bis Freitag ganztags.</p>
+    ${ppl.length ? ppl.map(p => { const s = vacSched(p.name); return `<div class="vperson"><div class="vpn"><b>${esc(p.k)}</b> <span class="sd">${esc(p.name !== p.k ? p.name : '')}</span></div>
+      <div class="vsch">${[0, 1, 2, 3, 4, 5].map(d => `<div class="vsd"><b>${WD[d]}</b><label>V <input type="checkbox" data-pref="1" data-n="${esc(p.name)}" ${s[d][0] ? 'checked' : ''} onchange="vacSetSched(this.dataset.n, ${d}, 0, this.checked)"></label><label>N <input type="checkbox" data-pref="1" data-n="${esc(p.name)}" ${s[d][1] ? 'checked' : ''} onchange="vacSetSched(this.dataset.n, ${d}, 1, this.checked)"></label></div>`).join('')}</div>
+      <div class="vpf"><label>Urlaubstage / Jahr<input type="number" min="0" max="366" data-pref="1" data-n="${esc(p.name)}" value="${vacDaysOf(p.name) || ''}" onchange="vacSetDays(this.dataset.n, this.value)" placeholder="z. B. 30"></label>
+        <label>E-Mail<input type="email" data-pref="1" data-n="${esc(p.name)}" value="${esc((v.people[p.name] || {}).mail || '')}" onchange="vacSetMail(this.dataset.n, this.value)" placeholder="name@beispiel.de"></label></div></div>`; }).join('')
+      : '<div class="empty">Noch keine Mitarbeiter – bitte unter ⚙️ → 🧹 eintragen.</div>'}</div>
+  <div class="card"><h2>🏫 Ferien &amp; Feiertage ${ALL}</h2>
+    <p class="sd" style="margin-top:0"><b>Feiertage NRW</b> sind fest eingebaut (und sind keine Arbeitstage). <b>Ferien</b> erscheinen hellgelb im Kalender. Eingebaut sind nur die Termine, die die Ferienordnung des Schulministeriums NRW nennt – <b>bitte mit der aktuellen Ferienordnung abgleichen und fehlende selbst ergänzen</b> (Ostern, Herbst usw.).</p>
+    ${srow('Eingebaute Ferientermine anzeigen', 'Ausschalten, wenn Sie alle Ferien lieber selbst eintragen.', `<label class="switch"><input type="checkbox" data-pref="1" ${v.ferienOff ? '' : 'checked'} onchange="vacFerienToggle(this.checked)"><span></span></label>`)}
+    ${ferienAll.map(f => `<div class="apodate"><b>${esc(f.name)}</b> ${vacRange(f.from, f.to)} ${f.built ? '<span class="badge b-for">Schulministerium NRW (eingebaut)</span>' : `<button class="btn ghost small" data-id="${esc(f.id)}" onclick="vacFerienDel(this.dataset.id)">Entfernen</button>`}</div>`).join('') || '<div class="empty">Keine Ferien eingetragen.</div>'}
+    <h3 style="margin:14px 0 6px">Ferien hinzufügen</h3>
+    <div class="grid g3"><div><label>Name</label><input id="vfName" data-pref="1" maxlength="60" placeholder="z. B. Herbstferien"></div><div><label>Von</label><input id="vfFrom" data-pref="1" type="date"></div><div><label>Bis</label><input id="vfTo" data-pref="1" type="date"></div></div>
+    <button class="btn gold" style="margin-top:8px" onclick="vacFerienAdd()">+ Hinzufügen</button>
+    <h3 style="margin:14px 0 6px">Viele auf einmal einfügen</h3><p class="sd" style="margin-top:0">Je Zeile ein Eintrag, z. B. <b>Herbstferien 23.10.2027 – 06.11.2027</b> (aus einer Ferienliste oder einem PDF kopiert). Ein PDF selbst kann das Programm nicht zuverlässig lesen.</p>
+    <textarea id="vfPaste" data-pref="1" rows="4" placeholder="Osterferien 22.03.2027 – 03.04.2027"></textarea><button class="btn ghost" style="margin-top:8px" onclick="vacFerienPaste()">Einfügen</button></div>`;
+}
+
+/* Einmalig ab Version 7.11 */
+function welcome711(){
+  dialog('Neu in Version 7.11', `<ul class="infolist">
+    <li>Neuer Reiter <b>🏖️ Urlaubsplanung</b>: ein Kalender mit <b>zwei Monaten</b>. Jeder kann mit seinem <b>Kürzel</b> Urlaub oder eine Fortbildung beantragen – einen Tag, eine Woche oder mehr.</li>
+    <li>Der Kalender zeigt je Tag, <b>wie viele vormittags und nachmittags da sind</b>: <span style="color:#1f7a3d"><b>grün</b></span> = genug, <span style="color:#c0392b"><b>rot</b></span> = zu wenig.</li>
+    <li>Das <b>Chef-Büro</b> sieht die Anträge an der Seite, kann sie ansehen, ganz oder teilweise <b>genehmigen</b> oder ablehnen und dem Mitarbeiter per <b>E-Mail</b> (Outlook öffnet sich mit fertigem Text) Bescheid geben.</li>
+    <li>Einstellungen (nur Chef-Büro): <b>⚙️ → 🏖️ Urlaubsplanung</b>.</li></ul>`,
+    [['🏖️ Zur Urlaubsplanung', 'gold', () => { closeDlg(); setView('vac'); }], ['Schließen', 'ghost', closeDlg]]);
 }
 
 /* Einmalig ab Version 7.10 */
