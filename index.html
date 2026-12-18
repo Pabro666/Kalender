@@ -367,6 +367,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .vch.k-fortb.s-ok{background:#d9f0f3;color:#0f5560;border-color:#2a97a6}
   .vpanel .vpl{border-left:5px solid #ccc;padding:4px 10px;margin:6px 0;border-radius:4px;background:#f7f6f2}.vpl.rot{border-color:#c0392b;background:#fbe9e7}.vpl.gelb{border-color:#f5c542;background:#fff8dd}.vpl.gruen{border-color:#2f7a4d;background:#eaf6ee}
   .vhol{color:#a0291c;font-weight:700;margin:4px 0}.vferl{color:#7a5c1f;margin:4px 0}
+  .navpair{display:inline-flex;gap:4px}.navpair .btn{min-width:38px;font-size:18px;line-height:1}
   .vrow{border:1px solid var(--line);border-left:6px solid #ccc;border-radius:8px;padding:7px 10px;margin-bottom:7px;cursor:pointer;background:#fff;display:flex;flex-direction:column;gap:2px}.vrow:hover{background:#f8f6f1}
   .vrow.s-neu{border-left-color:#e0a030;background:#fffaf0}.vrow.s-gesehen{border-left-color:#4a78d0}.vrow.s-ok{border-left-color:#2f7a4d}.vrow.s-teils{border-left-color:#d98a1f}.vrow.s-no{border-left-color:#c0392b}.vrow.s-krank{border-left-color:#a98bc7}
   .vside h2{font-size:17px}
@@ -589,7 +590,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.12';
+const APP_VERSION = '7.13';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -2416,10 +2417,10 @@ function renderCal(){
       cells += `<div class="day ${d.getMonth() !== m ? 'other' : ''} ${iso === today() ? 'today' : ''} ${iso === selDay ? 'sel' : ''} ${hol && !hol.spec ? 'holi' : ''}" onclick="selDay='${iso}';render()" ondblclick="addEvent('${iso}')"><div class="num">${d.getDate()}</div>${hol ? `<span class="hol ${hol.spec ? 'spec' : ''}" title="${esc(hol.n)}">${esc(hol.n)}</span>` : ''}${chips}</div>`;
     }
     left = `<div class="card"><div class="cal-head">
-      <button class="btn ghost small" onclick="calMonth=new Date(${y},${m - 1},1);render()">‹</button>
+      <span class="navpair"><button class="btn ghost small" onclick="calMonth=new Date(${y},${m - 1},1);render()" title="Einen Monat zurück">‹</button><button class="btn ghost small" onclick="calMonth=new Date(${y},${m + 1},1);render()" title="Einen Monat vor">›</button></span>
       <h2>${MONTHS[m]} ${y}${showKw ? `<span class="kwr">KW ${isoWeek(isoDate(gridStart))}–${isoWeek(isoDate(new Date(y, m + 1, 0)))}</span>` : ''}</h2>${modeBtns}
       <button class="btn ghost small" onclick="calMonth=firstOfMonth(new Date());selDay=today();render()">Heute</button>
-      <button class="btn ghost small" onclick="calMonth=new Date(${y},${m + 1},1);render()">›</button></div>
+      </div>
       <div class="cal ${showKw ? 'kwc' : ''}">${cells}</div>
       <p style="font-size:13px;color:var(--muted);margin-bottom:0">Tag anklicken = Termine ansehen · Doppelklick = neuer Termin · 🔁 = wiederholt sich · ❗ = wichtig · ✓ = abgehakt · <span class="chip tk" style="display:inline">☐ fällige Aufgabe</span> · <span class="chip tk rep" style="display:inline">🔁 kommende wiederkehrende Aufgabe</span></p></div>`;
   }

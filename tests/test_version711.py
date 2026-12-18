@@ -24,7 +24,15 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.12', "Version 7.12 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.13', "Version 7.13 in index.html und version.json")
+        await chef.click(".tab[data-view=cal]"); await chef.wait_for_timeout(300)
+        bx = await chef.evaluate("(()=>{const l=[...document.querySelectorAll('.cal-head .navpair button')].map(b=>b.getBoundingClientRect());return l.length==2?[l[0].right,l[1].left,l[0].left<l[1].left]:null})()")
+        check(bx and bx[2] and 0 <= bx[1]-bx[0] <= 12, f"Kalender: Pfeile ‹ › direkt nebeneinander {bx}")
+        m0 = await chef.evaluate("calMonth.getMonth()"); await chef.click(".navpair button >> nth=1"); await chef.wait_for_timeout(200)
+        check(await chef.evaluate("calMonth.getMonth()") == (m0+1) % 12, "Pfeil › geht einen Monat vor")
+        await chef.click(".navpair button >> nth=0"); await chef.click(".navpair button >> nth=0"); await chef.wait_for_timeout(200)
+        check(await chef.evaluate("calMonth.getMonth()") == (m0+11) % 12, "Pfeil ‹ geht zurück")
+        await chef.click("text=Heute >> nth=0"); await chef.wait_for_timeout(100)
         T = await chef.evaluate("today()")
         # Montag in ≥ 3 Wochen, dessen Woche (Mo–Fr) keine gesetzlichen Feiertage hat
         mon = await chef.evaluate("""(() => { let n = dnum(today()) + 21; while (wdIdx(isoFromDnum(n)) !== 0 || [0,1,2,3,4].some(i => vacLegalHol(isoFromDnum(n + i)))) n++; return isoFromDnum(n); })()""")
