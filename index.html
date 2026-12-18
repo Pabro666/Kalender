@@ -371,6 +371,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .vrow.s-neu{border-left-color:#e0a030;background:#fffaf0}.vrow.s-gesehen{border-left-color:#4a78d0}.vrow.s-ok{border-left-color:#2f7a4d}.vrow.s-teils{border-left-color:#d98a1f}.vrow.s-no{border-left-color:#c0392b}.vrow.s-krank{border-left-color:#a98bc7}
   .vside h2{font-size:17px}
   .vrow .badge{align-self:flex-start}
+  .badge.vb-red{background:#c0392b;color:#fff;font-weight:700}.vrow.vred{border-left:6px solid #c0392b !important;background:#fdeceb}
   .badge.vb-neu{background:#fff1d6;color:#7a4b00}.badge.vb-gesehen{background:#e3edff;color:#1d3f8a}.badge.vb-ok{background:#d6eddc;color:#1f5130}.badge.vb-teils{background:#ffe4b8;color:#7a4400}.badge.vb-no{background:#fbe0dc;color:#a0291c}.badge.vb-krank{background:#efe6f7;color:#59307a}.badge.vb-prio{background:#fde7e4;color:#a0291c}
   .vprev{margin-top:10px;padding:8px 10px;border-radius:8px;background:#f7f6f2}.vwarn{margin-top:6px;padding:6px 10px;border-radius:6px}.vwarn.rot{background:#fbe0dc;color:#7e1d12}.vwarn.gelb{background:#fff1c2}.vwarn.gruen{background:#e1f3e6;color:#1f5130}
   .vquick{margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -588,7 +589,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.11';
+const APP_VERSION = '7.12';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -5375,8 +5376,12 @@ function vacDayHtml(iso, t){
 }
 function vacListRow(r, chef){
   const k = VAC_KINDS[r.kind], s = vacStatus(r), days = r.kind === 'krank' || r.decidedAt ? r.ok.length : vacWorkDays(r.who, r.from, r.to).length;
-  return `<div class="vrow s-${s}" data-id="${esc(r.id)}" onclick="vacOpen(this.dataset.id)" title="Zum Öffnen klicken"><b>${vacWho(r)}</b> <span class="sd">${esc(r.who !== r.short && r.short ? r.who : '')}</span>
-    <div>${k[0]} ${k[1]} · ${vacRange(r.from, r.to)} · ${days} Tag${days === 1 ? '' : 'e'}</div><div>${vacBadge(r)}${chef && r.prio !== 'normal' && !r.decidedAt ? ` <span class="badge vb-prio">${VAC_PRIO[r.prio]}</span>` : ''}</div></div>`;
+  /* Chef-Liste: offener Antrag, der die Mindestbesetzung unterschreitet, wird rot hervorgehoben */
+  let redN = 0;
+  if (chef && !r.decidedAt && r.kind !== 'krank') redN = vacWorkDays(r.who, r.from, r.to).filter(d => { const st = vacStaff(d); return st.st[0] === 'rot' || st.st[1] === 'rot'; }).length;
+  const redB = redN ? ` <span class="badge vb-red" title="An diesen Tagen wäre die Mindestbesetzung unterschritten">⚠️ Unterbesetzt an ${redN} Tag${redN === 1 ? '' : 'en'}</span>` : '';
+  return `<div class="vrow s-${s} ${redN ? 'vred' : ''}" data-id="${esc(r.id)}" onclick="vacOpen(this.dataset.id)" title="Zum Öffnen klicken"><b>${vacWho(r)}</b> <span class="sd">${esc(r.who !== r.short && r.short ? r.who : '')}</span>
+    <div>${k[0]} ${k[1]} · ${vacRange(r.from, r.to)} · ${days} Tag${days === 1 ? '' : 'e'}</div><div>${vacBadge(r)}${redB}${chef && r.prio !== 'normal' && !r.decidedAt ? ` <span class="badge vb-prio">${VAC_PRIO[r.prio]}</span>` : ''}</div></div>`;
 }
 function vacSideHtml(){
   const v = VC(), chef = vacChef(), t = today(), by = (a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0;

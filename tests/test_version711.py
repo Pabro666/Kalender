@@ -24,7 +24,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.11', "Version 7.11 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.12', "Version 7.12 in index.html und version.json")
         T = await chef.evaluate("today()")
         # Montag in ≥ 3 Wochen, dessen Woche (Mo–Fr) keine gesetzlichen Feiertage hat
         mon = await chef.evaluate("""(() => { let n = dnum(today()) + 21; while (wdIdx(isoFromDnum(n)) !== 0 || [0,1,2,3,4].some(i => vacLegalHol(isoFromDnum(n + i)))) n++; return isoFromDnum(n); })()""")
@@ -144,6 +144,8 @@ async def main():
         check('Hochzeit meiner Schwester' in dtxt and await chef.evaluate("window.__g") is None and await chef.locator("#dlgB img").count() == 0, "Chef sieht den Grund (HTML wird nur als Text gezeigt)")
         check('Urlaubstage 2027: 30' in dtxt or 'Urlaubstage' in dtxt, "Chef sieht Urlaubstage")
         check(await chef.locator("#vDays input").count() == 5 and await chef.locator("#vDays input:checked").count() == 5, "Tag-für-Tag-Liste: 5 Tage, alle vorausgewählt")
+        check(await chef.locator("#vsNeu .vrow.vred:has-text('BM') .vb-red").count() == 1, "Chef-Liste: Antrag mit Unterbesetzung rot hervorgehoben")
+        check(await wawi.locator(".vb-red").count() == 0, "Mitarbeiter sehen die rote Hervorhebung der Liste nicht")
         check(await chef.locator("#vDays .vdr.gelb, #vDays .vdr.rot").count() >= 1, "Tage mit knapper/zu geringer Besetzung sind markiert")
         # teilweise genehmigen: Do + Fr nicht
         await chef.uncheck(f"#vDays input[data-d='{thu}']"); await chef.uncheck(f"#vDays input[data-d='{fri}']")

@@ -218,6 +218,7 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - Ferien: eingebaut `VAC_FERIEN` (nur Termine, die dem NRW-Schulministerium zugeordnet waren; Nutzer soll gegen die offizielle Ferienordnung prüfen), dazu von Hand, „Viele auf einmal einfügen“ (`vacFerienParse`), abschaltbar.
   - Benachrichtigungen: Bereich `vac` in `NCATS` (Arten `vacNew`, `vacDec`, Ton `tonVac`), `vacSnap`/`vacDetect`; Ziel `{view:'vac', req:id}`.
   - Gleichzeitiges Schreiben zweier PCs im selben Augenblick kann (wie überall im Programm) einen Eintrag verlieren; nacheinander ist es sicher (getestet).
+  - 7.12: In der Chef-Liste werden offene Anträge, die die Mindestbesetzung unterschreiten, rot hervorgehoben (`vacListRow`, `.vred`, Abzeichen „Unterbesetzt an N Tagen“). Hinweis: `test_version7.py` schlägt abends nach ca. 22 Uhr fehl (Test legt Termin „in 120 Minuten“ an, das ist dann morgen) – kein Programmfehler.
   - Begrüßung `welcome711` wird von `welcome79`/`welcome710` **nicht** unterdrückt.
 - **Mehrere PCs:** Jeder PC wählt einmal seine Rolle (`chef`, `wawi`, `hv`, `backoffice`). Mehrere PCs dürfen dieselbe Rolle haben. Änderungen werden über die zufällige PC-Kennung (`updatedByPc`) dem anderen PC zugeordnet. Getestet ist das mit drei PCs.
 - **Automatische Updates:** `APP_VERSION`, `checkUpdate()` und `doUpdate()`. Bei `file://` (Notfall-Kopie auf X:) ist das abgeschaltet.
