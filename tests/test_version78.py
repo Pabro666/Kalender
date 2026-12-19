@@ -26,7 +26,7 @@ async def sim(pg, when, clear=True):
     await pg.wait_for_timeout(150)
 
 async def pick_file(pg, name, content, mime='application/json'):
-    await pg.click("#tCol button:has-text('Aus Datei')"); await pg.wait_for_timeout(250)
+    await pg.click("button:has-text('Aus Datei')"); await pg.wait_for_timeout(250)
     await pg.set_input_files("#impFile", files=[{'name': name, 'mimeType': mime, 'buffer': content.encode('utf-8')}]); await pg.wait_for_timeout(400)
 
 async def main():
@@ -57,12 +57,15 @@ async def main():
         bx = await chef.evaluate("['#tCol', '.cmain', '.cal-side'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width)]; })")
         check(bx[0][0] < bx[1][0] < bx[2][0] and abs(bx[0][1] - bx[1][1]) < 3 and abs(bx[1][1] - bx[2][1]) < 3, f"Breiter Bildschirm: drei Spalten nebeneinander {bx}")
         h2 = await chef.evaluate("[...document.querySelectorAll('#tCol .card h2')].map(h => h.textContent.trim())")
-        check(h2[0].startswith('📋 Anstehende Aufgaben') and h2[1] == '➕ Aufgabe erstellen', f"Spalte: 'Anstehende Aufgaben', darunter 'Aufgabe erstellen' (seit 7.9) {h2}")
+        check(h2[0].startswith('📋 Anstehende Aufgaben') and not any('Aufgabe erstellen' in h for h in h2) and await chef.locator('.cal-side #nNew').count() == 1, f"Leiste links: 'Anstehende Aufgaben'; 'Aufgabe erstellen' steht seit 7.20 rechts neben dem Kalender {h2}")
         await chef.screenshot(path='screenshot_v78_1_breit.png', full_page=True)
-        await chef.set_viewport_size({'width': 1400, 'height': 1000}); await chef.wait_for_timeout(200)
+        await chef.set_viewport_size({'width': 1280, 'height': 1000}); await chef.wait_for_timeout(200)
+        bx = await chef.evaluate("['#tCol', '.cmain', '.cal-side'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width)]; })")
+        check(bx[0][0] < bx[1][0] < bx[2][0] and abs(bx[0][1] - bx[1][1]) < 3 and bx[1][2] >= 560, f"1280 px (übliche Bildschirme): drei Spalten, Kalender breit genug {bx}")
+        await chef.set_viewport_size({'width': 1000, 'height': 1000}); await chef.wait_for_timeout(200)
         bx = await chef.evaluate("['#tCol', '.cmain', '.cal-side'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.height)]; })")
-        check(bx[0][0] < bx[1][0] and bx[2][0] == bx[1][0] and bx[2][1] - (bx[1][1] + bx[1][2]) < 30, f"Mittlerer Bildschirm: Aufgaben links, Tag + Chat direkt unter dem Kalender {bx}")
-        await chef.set_viewport_size({'width': 900, 'height': 1000}); await chef.wait_for_timeout(200)
+        check(bx[0][0] < bx[1][0] and bx[2][0] == bx[1][0] and bx[2][1] - (bx[1][1] + bx[1][2]) < 30, f"Schmaler Bildschirm: Aufgaben links, Erstellen + Tag + Chat unter dem Kalender {bx}")
+        await chef.set_viewport_size({'width': 700, 'height': 1000}); await chef.wait_for_timeout(200)
         bx = await chef.evaluate("['#tCol', '.cmain', '.cal-side'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().x))")
         check(len(set(bx)) == 1, f"Schmaler Bildschirm: alles untereinander {bx}")
         await chef.set_viewport_size({'width': 1400, 'height': 1000}); await chef.wait_for_timeout(200)
@@ -75,12 +78,12 @@ async def main():
         d2 = iso_add(T, 2)
         await chef.fill("#nTitle", "Retouren vorbereiten"); await chef.fill("#nDue", d2); await chef.fill("#nTime", "08:40")
         await chef.select_option("#nRem", "0"); await chef.select_option("#nRem2", "1440")
-        await chef.click("#tCol button:text-is('Aufgabe anlegen')"); await chef.wait_for_timeout(500)
+        await chef.click("button:text-is('Aufgabe anlegen')"); await chef.wait_for_timeout(500)
         t1 = await chef.evaluate("data.tasks.find(t => t.title === 'Retouren vorbereiten')")
         check(t1 and t1['remind'] == 0 and t1['remind2'] == 1440 and t1['due'] == d2 and t1['dueTime'] == '08:40', "Neue Aufgabe mit zwei Erinnerungen gespeichert")
         check(await chef.input_value("#nRem2") == '-1' and await chef.input_value("#nTitle") == '', "Formular danach wieder leer (zweite Erinnerung: keine)")
         check(await chef.locator("#tOpen .task:has-text('Retouren vorbereiten')").count() == 1, "Erscheint unter 'Anstehende Aufgaben'")
-        check('1 Tag vorher und genau zum Aufgabenzeitpunkt' in await chef.inner_text("#tOpen .task:has-text('Retouren vorbereiten')"), "Karte zeigt beide Erinnerungen")
+        check('1 Tag vorher und genau zum Aufgabenzeitpunkt' in await chef.text_content("#tOpen .task:has-text('Retouren vorbereiten')"), "Karte zeigt beide Erinnerungen")
         # Bearbeiten behält die zweite Erinnerung
         await chef.click("#tOpen .task:has-text('Retouren vorbereiten') >> text=Bearbeiten"); await chef.wait_for_timeout(200)
         check(await chef.input_value("#eRem2") == '1440', "Bearbeiten-Fenster zeigt die zweite Erinnerung")
@@ -108,7 +111,7 @@ async def main():
 
         # ---------- Später fällig (> 1 Monat) ----------
         far = iso_add(T, 45)
-        await chef.fill("#nTitle", "Inventur planen"); await chef.fill("#nDue", far); await chef.click("#tCol button:text-is('Aufgabe anlegen')"); await chef.wait_for_timeout(500)
+        await chef.fill("#nTitle", "Inventur planen"); await chef.fill("#nDue", far); await chef.click("button:text-is('Aufgabe anlegen')"); await chef.wait_for_timeout(500)
         check(await chef.locator("#tOpen .task:has-text('Inventur planen')").count() == 0 and await chef.locator("#tLater .task:has-text('Inventur planen')").count() == 1, "Mehr als 1 Monat in der Zukunft: nur unter 'Später fällig'")
         check(await chef.evaluate("!document.getElementById('tLater').open") and await chef.evaluate("document.querySelector('#tCol').lastElementChild.id") == 'tLater', "'Später fällig' ist zugeklappt und steht ganz unten")
         check('Später fällig (1)' in await chef.inner_text("#tLater summary"), "Überschrift mit Anzahl")
@@ -127,8 +130,8 @@ async def main():
         await wawi.click("#tLater summary"); await wawi.wait_for_timeout(600)
         check(await wawi.evaluate("!!data.tasks.find(t => t.title === 'Inventur planen').seenAt"), "Nach dem Aufklappen: gesehen")
         h2w = await wawi.evaluate("[...document.querySelectorAll('#tCol .card h2, #tCol summary h2')].map(h => h.textContent.trim())")
-        check(h2w[0].startswith('📋 Anstehende Aufgaben') and h2w[1] == '➕ Aufgabe erstellen' and await wawi.locator('#tOpen #tDoneBtn').count() == 1 and h2w[-1].startswith('📅 Später fällig'), f"WaWi-Spalte vollständig {h2w}")
-        check(await wawi.locator("#tCol button:has-text('Wiederkehrend')").count() == 0 and await wawi.locator("#tCol button:has-text('Aus Datei')").count() == 1, "WaWi: Import ja, Serien wie bisher nur im Chef-Büro")
+        check(h2w[0].startswith('📋 Anstehende Aufgaben') and await wawi.locator('.cal-side #wNew').count() == 1 and await wawi.locator('#tOpen #tDoneBtn').count() == 1 and h2w[-1].startswith('📅 Später fällig'), f"WaWi-Spalte vollständig {h2w}")
+        check(await wawi.locator("#nNew button:has-text('Wiederkehrend'), #wNew button:has-text('Wiederkehrend')").count() == 0 and await wawi.locator("button:has-text('Aus Datei')").count() == 1, "WaWi: Import ja, Serien wie bisher nur im Chef-Büro")
 
         # ---------- Import: Aufgaben-Datei (blaue Tonne) ----------
         await sync(wawi); await fresh(wawi)
@@ -151,7 +154,7 @@ async def main():
         check(any(t['due'] == '2027-04-02' and 'Ostermontag' in t['desc'] and 'Blaue Tonne rausstellen.' in t['desc'] for t in bt), "Beschreibung: allgemein + je Termin")
         later_n = await chef.evaluate("data.tasks.filter(t => t.importName && isLater(t)).length"); mah = await chef.evaluate("monthAhead()")
         check(later_n == sum(1 for x in BLUE['tasks'] if x['due'] > mah), f"Termine > 1 Monat unter 'Später fällig' ({later_n})")
-        check('📥 aus Datei „Blaue Tonne 2027 (Test)“' in await chef.inner_text("#tCol"), "Karte zeigt die Herkunft")
+        check('📥 aus Datei „Blaue Tonne 2027 (Test)“' in await chef.text_content("#tCol"), "Karte zeigt die Herkunft")
         # Noch einmal dieselbe Datei → alles schon eingetragen, nichts doppelt
         await pick_file(chef, 'Blaue-Tonne-2027.json', json.dumps(BLUE, ensure_ascii=False))
         check('13 schon eingetragen' in await chef.inner_text("#impBody") and await chef.evaluate("document.querySelectorAll('#impList input:checked').length") == 0, "Gleiche Datei nochmal: als 'schon eingetragen' erkannt, nichts ausgewählt")
@@ -254,7 +257,7 @@ async def main():
         await chef.click("#tOpen button:text-is('Alle')"); await chef.wait_for_timeout(200)
         check(await chef.locator("#tLater").count() == 1, "Im Filter 'Alle' wieder 'Später fällig'")
         await chef.click("#tOpen button:has-text('Offen (')")
-        await chef.click("#tCol button:has-text('Wiederkehrend')"); await chef.wait_for_timeout(200)
+        await chef.click("#nNew button:has-text('Wiederkehrend'), #wNew button:has-text('Wiederkehrend')"); await chef.wait_for_timeout(200)
         check('Wiederkehrende Aufgabe' in await chef.evaluate("document.getElementById('dlgH').textContent"), "Wiederkehrende Aufgaben anlegen geht weiter")
         await chef.click("#dlgF >> text=Abbrechen")
         check(await chef.locator(".cal .chip.tk").count() >= 1, "Fällige Aufgaben stehen weiter im Monatskalender")

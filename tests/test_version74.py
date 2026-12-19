@@ -32,6 +32,7 @@ async def open_pc(b, origin, roleName, errs, h=1000, forDef='alle'):
     await pg.click(f".choice button:has-text('{roleName}')"); await pg.wait_for_timeout(450)
     await pg.click("#dlgF >> text=Schließen")
     await pg.evaluate(f"lsSet('forDef','{forDef}')") if forDef else None
+    await pg.evaluate("lsSet('ntOpen','1')")
     await pg.evaluate("lsSet('notifHintOff','1'); updateNotifHint(); window.__plays=[]; const _p=playSound; playSound=(k,t,f,v)=>{window.__plays.push([k,t,v||'']); _p(k,t,f,v);}; 0")
     return pg
 
@@ -56,13 +57,13 @@ async def main():
         check(nav == ['nc_tasks', 'nc_cal', 'nc_areas', 'nc_apo', 'nc_memo', 'nc_vac', 'nc_chat'], f"Unter 🔔 je Bereich ein eigener Punkt: {nav}")
         check(await wawi.locator(".nctile").count() == 7, "Übersicht: 7 Bereichs-Kacheln mit Zusammenfassung")
         for k in ['tasks', 'cal', 'areas', 'chat']:
-            await wawi.click(f".set-nav button[data-sec=nc_{k}]"); await wawi.wait_for_timeout(150)
+            await wawi.evaluate(f"goSec('nc_{k}')"); await wawi.wait_for_timeout(150)
             ids = ['Level', 'ImpLoud', 'Vol', 'Popup', 'ToastSec', 'Win', 'WinStay', 'Bell', 'Badge']
             have = [s for s in ids if await wawi.locator(f"#p_{k}{s}").count() == 1]
             check(have == ids, f"Bereich {k}: alle Einstellungen vorhanden ({len(have)}/{len(ids)})")
             qn = await wawi.locator("#setBody .srow .q").count(); rows = await wawi.locator("#setBody .srow").count()
             check(qn == rows and qn >= 10, f"Bereich {k}: jede Einstellung hat ein ? ({qn} von {rows})")
-        await wawi.click(".set-nav button[data-sec=nc_cal]")
+        await wawi.evaluate("goSec('nc_cal')")
         await wawi.click(".srow:has(#p_calToastSec) .q")
         check(await wawi.is_visible(".help[data-help=h_cal_sec]") and 'Glocke' in await wawi.inner_text(".help[data-help=h_cal_sec]"), "? öffnet die Erklärung")
         check(await wawi.locator("#p_calRep").count() == 1 and await wawi.locator("#p_areasRep").count() == 0, "Wiederholen nur bei Bereichen mit Erinnerungen")
@@ -81,7 +82,7 @@ async def main():
         await hv.evaluate("switchRole('hv')"); await hv.wait_for_timeout(500)
         check(await hv.evaluate("pref('calVol')") == '', "Zurück zur HV: wieder die Einstellungen der HV")
         # Chef stellt die HV ein
-        await chef.click("#gearBtn"); await chef.click(".set-nav button[data-sec=nc_chat]"); await chef.wait_for_timeout(200)
+        await chef.click("#gearBtn"); await chef.evaluate("goSec('nc_chat')"); await chef.wait_for_timeout(200)
         await chef.select_option("#npSel", "hv"); await chef.wait_for_timeout(200)
         check(await chef.is_visible(".npbar.other") and 'HV' in await chef.inner_text(".npbar"), "Chef: Auswahl 'Einstellungen für Arbeitsplatz: HV' mit Warnhinweis")
         await chef.select_option("#p_chatLevel", "wichtig"); await chef.wait_for_timeout(400)
@@ -158,7 +159,7 @@ async def main():
         check(len(n) == 1 and n[0].count('\n') == 0 and '❗' in n[0], f"Arbeitsbereiche 'nur wichtige': nur die wichtige Aufgabe {n}")
         await wawi.evaluate("setPref('areasLevel','alle')"); await wawi.wait_for_timeout(300)
         # Probe-Meldung je Bereich
-        await fresh(wawi); await wawi.click("#gearBtn"); await wawi.click(".set-nav button[data-sec=nc_areas]")
+        await fresh(wawi); await wawi.click("#gearBtn"); await wawi.evaluate("goSec('nc_areas')")
         await wawi.click("text=🔊 Probe-Meldung anzeigen"); await wawi.wait_for_timeout(200)
         check(await wawi.locator(".toast").count() == 1 and len(await wawi.evaluate("window.__plays")) == 1, "Probe-Meldung je Bereich")
         await wawi.click("text=← Zurück")

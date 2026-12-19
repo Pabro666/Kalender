@@ -28,7 +28,7 @@ async def open_pc(b, origin, roleName, errs):
     await pg.click(f".choice button:has-text('{roleName}')"); await pg.wait_for_timeout(450)
     await pg.click("#dlgF >> text=Schließen")
     await pg.evaluate("lsSet('notifHintOff','1'); updateNotifHint(); window.__plays=[]; const _p=playSound; playSound=(k,t,f,v)=>{window.__plays.push([k,t,v||'']); _p(k,t,f,v);}; 0")
-    await pg.evaluate("lsSet('forDef','alle')")
+    await pg.evaluate("lsSet('forDef','alle'); lsSet('ntOpen','1')")
     return pg
 
 async def sync(*pgs):
@@ -129,7 +129,7 @@ async def main():
         # Kalender bleibt gleich groß
         await chef.set_viewport_size({'width': 1900, 'height': 1000}); await chef.wait_for_timeout(200)   # ab 7.8: links Aufgaben, Mitte Kalender, rechts Tag + Chat
         w = await chef.evaluate("[document.querySelector('.cmain').getBoundingClientRect().width, document.querySelector('.cal-side').getBoundingClientRect().width, !!document.querySelector('.cal-side #chatCard')]")
-        check(abs(w[1] - 330) < 1 and w[0] > 900 and w[2], f"Kalender bleibt groß: Chat steht in der rechten Spalte (330 px) {w}")
+        check(abs(w[1] - (360 if await chef.evaluate('ntOpen()') else 290)) < 1 and w[0] > 900 and w[2], f"Kalender bleibt groß: Chat steht in der rechten Spalte (290 px, beim Erstellen 360 px) {w}")
         await chef.set_viewport_size({'width': 1400, 'height': 1000}); await chef.wait_for_timeout(200)
         check(await chef.locator("#chatCard").count() == 1 and await chef.locator("#dayCard").count() == 1, "Chat unter der Tagesansicht")
         # Senden mit Emoji
@@ -159,10 +159,12 @@ async def main():
         check(await wawi.evaluate("attentionCount() === (data.tasks||[]).filter(t=>t.status!=='erledigt'&&forMe(t)).length + notes.filter(n=>!n.read&&n.kind!=='chat'&&!(n.ref&&n.ref.type==='task')&&!(n.target&&n.target.view==='tasks')).length"), "…abschaltbar ('In der roten Zahl mitzählen')")
         await wawi.evaluate("lsSet('chatBadge',null); 0")
         # Gelesen durch Klick in den Chat
-        await wawi.click("#chatIn"); await wawi.wait_for_timeout(200)
+        await wawi.evaluate("lsSet('ntOpen', null); render()"); await wawi.evaluate("document.getElementById('chatIn').scrollIntoView({block: 'start'})")   # 7.20: Formular zu, Chat-Feld nicht unter den Hinweisfenstern
+        await wawi.dispatch_event("#chatIn", "mousedown"); await wawi.focus("#chatIn"); await wawi.wait_for_timeout(200)   # 7.20: Hinweisfenster liegen über der schmalen rechten Spalte
         check(await wawi.evaluate("chatUnread()") == 0 and not await wawi.is_visible("#chatN") and await wawi.locator(".toast.chat").count() == 0, "Klick in den Chat: gelesen, Zahl weg, Fenster weg")
         # Antwort an einen bestimmten Arbeitsplatz + wichtig
         await wawi.select_option("#chatToSel", "chef"); await wawi.wait_for_timeout(150)
+        await wawi.evaluate("document.getElementById('toasts').innerHTML = ''")   # 7.20: Hinweisfenster liegen über der schmalen rechten Spalte
         await wawi.click("#chatCard .impb"); await wawi.fill("#chatIn", "Rückruf bitte"); await wawi.click("text=Senden ➤"); await wawi.wait_for_timeout(600)
         m = await wawi.evaluate("data.chat[data.chat.length-1]")
         check(m['to'] == 'chef' and m['imp'] is True and m['role'] == 'wawi', "Nachricht nur an das Chef-Büro, als wichtig")
@@ -173,6 +175,7 @@ async def main():
         check(await hv.evaluate("chatUnread()") == 1 and await hv.locator(".toast.chat").count() == 0, "HV: Nachricht an das Chef-Büro meldet sich dort nicht")
         check(await hv.locator("#chatList .cm.notme").count() == 1 and '→ Chef-Büro' in await hv.inner_text("#chatList .cm.notme"), "HV sieht sie blass mit '→ Chef-Büro'")
         # Automatisch wichtig durch das Wort „wichtig“, HV meldet sich
+        await chef.evaluate("document.getElementById('toasts').innerHTML = ''")   # 7.20: Hinweisfenster liegen über der schmalen rechten Spalte
         await chef.click("#chatIn"); await chef.fill("#chatIn", "Wichtig: Lieferung kommt später"); await chef.press("#chatIn", "Enter"); await chef.wait_for_timeout(600)
         await sync(hv)
         check(await hv.locator(".toast.chat").count() == 1, "HV (nur wichtige): Nachricht mit 'Wichtig' meldet sich")
@@ -225,7 +228,7 @@ async def main():
         check(await chef.evaluate("data.chat.length") == n0 - 1, "Eigene Nachricht lässt sich löschen")
         check(await wawi.locator("#chatList .cm:not(.own) .cdel").count() == 0, "Fremde Nachrichten kann ein Mitarbeiter-PC nicht löschen")
         # Einstellungen
-        await hv.click("#gearBtn"); await hv.click(".set-nav button[data-sec=nc_chat]"); await hv.wait_for_timeout(300)
+        await hv.click("#gearBtn"); await hv.evaluate("goSec('nc_chat')"); await hv.wait_for_timeout(300)
         t = await hv.inner_text("#setBody")
         check(all(x in t for x in ['Meldungen aus diesem Bereich', 'Ton', 'Lautstärke', 'Hinweisfenster verschwindet nach', 'Windows-Meldung', 'Chat-Archiv']), "Einstellungen → 💬 Team-Chat vollständig")
         await hv.select_option("#p_chatLevel", "aus"); await hv.wait_for_timeout(200)

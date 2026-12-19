@@ -248,6 +248,14 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - Umbenennen eines Mitarbeiters (`arPerson` → `arRename(a, alt, neu, d)`) nimmt jetzt auch Krank/Urlaub (`areas.absent`), Urlaubsanträge (`vac.reqs[].who`) und Urlaubstage/Wochenplan (`vac.people[Name]`) mit; Kürzel-Änderung ändert `short` der Anträge. Doppelte Namen werden abgelehnt.
   - `test_version719.py`.
   - Hinweis Tests: `test_version7.py` („Aufgaben stehen an“) schlägt auch am **Wochenende** fehl – die Test-Aufgabe „Tagesdienst“ gilt nur Mo–Fr. Kein Programmfehler.
+- **Version 7.20 – schmale Bildschirme (ca. 1280 px), einklappbare Seitenleisten:**
+  - Kalender `.cal-wrap.cal3`: drei Spalten `var(--tcw) 1fr var(--sw)` (290 | Kalender | 290 px); unter 1100 px Aufgaben | Kalender (rechte Spalte darunter), unter 760 px alles untereinander. Kopfzeile bricht bei schmalen Fenstern um.
+  - **Aufgaben-Leiste links einklappbar:** Pfeil `#tcTog` (‹) bzw. schmaler Streifen `#tcMini` (›, Zahl offener Aufgaben `openTaskCount()`); je PC gemerkt (localStorage `tcolClosed`, `tcClosed`/`toggleTCol`). Eingeklappt gilt nichts als „gesehen“ (`markSeen`). Aufgaben zeigen nur das Wichtigste (Fälligkeit), Rest über „Mehr ▾“ (`tMore`, `.mx`).
+  - **„➕ Aufgabe erstellen“ rechts** (`.cal-side`, Karte `#nNew`/`#wNew`): zugeklappt ein Knopf `#ntBtn` plus „📥 Aus Datei …“/„🔁 Wiederkehrend …“; Klick öffnet das Formular und verbreitert die Spalte auf 360 px (`ntOpen`/`toggleNt`, localStorage `ntOpen`; ✕ `.ntclose` schließt). Die Tests setzen `ntOpen = 1` in `open_pc`.
+  - Vollbild-Knopf `#fsBtn` sitzt fest oben rechts in der Kalender-Karte bzw. der Urlaubs-Kopfzeile, im Vollbild mit Text „Verkleinern“ an fast derselben Stelle.
+  - Urlaubsplanung: Seitenleiste (Meldungen, Anträge, Tag) einklappbar (`#vsTog`/`#vsMini`, localStorage `vacSideClosed`); `.vlay` = `1fr 320px` bzw. `1fr 44px`, unter 1000 px untereinander.
+  - Einstellungen: Liste links `position:sticky` mit eigener Scrollleiste (`max-height: 100vh − 24px`); Unterpunkte der Benachrichtigungen nur aufgeklappt, wenn man in den Benachrichtigungen ist oder ▸ (`#subTog`, `setSubOpen`) klickt.
+  - `test_version720.py` (Screenshots `screenshot_v720_*.png` bei 1280 px).
 - **Mehrere PCs:** Jeder PC wählt einmal seine Rolle (`chef`, `wawi`, `hv`, `backoffice`). Mehrere PCs dürfen dieselbe Rolle haben. Änderungen werden über die zufällige PC-Kennung (`updatedByPc`) dem anderen PC zugeordnet. Getestet ist das mit drei PCs.
 - **Automatische Updates:** `APP_VERSION`, `checkUpdate()` und `doUpdate()`. Bei `file://` (Notfall-Kopie auf X:) ist das abgeschaltet.
 
@@ -271,6 +279,7 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - `test_version716.py`: Vollbild Kalender/Urlaubskalender (füllt Bildschirm, größere Tage, Klicken/Doppelklick/Termin anlegen und bearbeiten, mehr Termine je Tag, Esc, Reiterwechsel, 2/3/4 Monate). Nur erfundene Namen.
   - `test_version718.py`: Namensabfrage Urlaubsplanung (Gruppen, Meldungen je Person, abhaken), Bilder für Arbeitsplätze/Mitarbeiter, nur Chef stellt ein. Nur erfundene Namen.
   - `test_version719.py`: Einstellungen (Gruppen, Kopf mit ? je Bereich, Suche, Zuklappen, Springe zu, Mitarbeiter & Arbeitsplätze, Umbenennen mit Urlaubsdaten, Mitarbeiter-PC nur ansehen). Nur erfundene Namen.
+  - `test_version720.py`: schmale Bildschirme (1280/700 px), Aufgaben-Leiste ein-/ausklappen, „Mehr ▾“, „Aufgabe erstellen“ auf-/zuklappen, Vollbild-Knopf bleibt an seiner Stelle, Urlaubs-Seitenleiste, Einstellungen-Liste scrollt selbst, Benachrichtigungs-Unterpunkte. Nur erfundene Namen.
   - `test_version78.py`: Aufgaben-Spalte im Kalender (Aufbau je Bildschirmbreite, alte Sprungziele), „Später fällig“, zweite Erinnerung, Aufgaben aus Datei (JSON/ICS/Text, Doppelte, Sammel-Meldung, Sammel-Löschen, kaputte Dateien, HTML-Schutz). Nur erfundene Namen.
   - `test_version77.py`: Apothekenaufgaben (Bestelltag-Regeln, Daten einfügen, Verantwortliche/Vertretung, Abhaken mit Kürzel, Erinnerungen, rote Zahl, gleichzeitiges Bearbeiten, Rechte, kaputte Daten). Nur erfundene Namen.
   - `test_version6.py`: Einstellungen-Seite, Stumm, Meldungs-Arten und -Wege, PIN, Speichern/Sicherungen/Wiederherstellen, Feiertage, KW (dauert gut 1 Minute wegen der Auto-Sperre).

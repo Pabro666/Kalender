@@ -19,7 +19,7 @@ async def open_pc(b, origin, roleName, errs):
     await pg.evaluate("(async()=>{dirHandle=window.__fake; await afterConnect();})()"); await pg.wait_for_timeout(300)
     await pg.click(f"text={roleName} >> nth=0"); await pg.wait_for_timeout(400)
     if await pg.evaluate("document.getElementById('dlg').open"): await pg.click("#dlgF >> text=Schließen")
-    await pg.evaluate("lsSet('forDef','alle')")
+    await pg.evaluate("lsSet('forDef','alle'); lsSet('ntOpen','1'); render()")
     return pg
 
 def check(cond, msg):
@@ -40,19 +40,19 @@ async def main():
 
         # Chef: "Retouren" jeden Montag
         await chef.fill("#nTitle", "Retouren an Großhandel")
-        await chef.click("#tCol button:has-text('Wiederkehrend')")
+        await chef.click("#nNew button:has-text('Wiederkehrend'), #wNew button:has-text('Wiederkehrend')")
         check(await chef.input_value("#srTitle") == "Retouren an Großhandel", "Titel wird ins Formular übernommen")
         await chef.fill("#evDate", "2027-01-04"); await chef.dispatch_event("#evDate", "change")
         await chef.select_option("#rType", "week")
         await chef.screenshot(path='screenshot_serie_1.png')
         await chef.click("#dlgF >> text=Speichern"); await chef.wait_for_timeout(400)
         # Chef: "Kühlschrank-Temperatur" jeden Werktag, wichtig
-        await chef.click("#tCol button:has-text('Wiederkehrend')")
+        await chef.click("#nNew button:has-text('Wiederkehrend'), #wNew button:has-text('Wiederkehrend')")
         await chef.fill("#srTitle", "Kühlschrank-Temperatur eintragen"); await chef.select_option("#srPrio", "hoch")
         await chef.select_option("#rType", "workdays")
         await chef.click("#dlgF >> text=Speichern"); await chef.wait_for_timeout(400)
         # Chef: monatlich am letzten Freitag, Beginn in der Zukunft
-        await chef.click("#tCol button:has-text('Wiederkehrend')")
+        await chef.click("#nNew button:has-text('Wiederkehrend'), #wNew button:has-text('Wiederkehrend')")
         await chef.fill("#srTitle", "BtM-Bestand prüfen")
         await chef.fill("#evDate", "2027-01-29"); await chef.dispatch_event("#evDate", "change")
         await chef.select_option("#rType", "custom"); await chef.select_option("#rUnit", "month"); await chef.dispatch_event("#rUnit", "change")

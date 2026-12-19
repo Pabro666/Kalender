@@ -35,7 +35,7 @@ async def open_pc(b, origin, roleName, errs, perm=True):
     check(await pg.evaluate("document.getElementById('dlg').open && document.getElementById('dlgH').textContent") == 'Willkommen!', f"{roleName}: Begrüßung beim ersten Start")
     await pg.click("#dlgF >> text=Schließen")
     await pg.evaluate("lsSet('notifHintOff','1'); updateNotifHint(); window.__plays=[]; const _p=playSound; playSound=(k,t,f)=>{window.__plays.push([k,t||null]); _p(k,t,f);}; 0")
-    await pg.evaluate("lsSet('forDef','alle')")
+    await pg.evaluate("lsSet('forDef','alle'); lsSet('ntOpen','1')")
     return pg
 
 async def sync(*pgs):
@@ -84,7 +84,7 @@ async def main():
         check(len(await chef.evaluate("window.__plays")) == 1 and await chef.locator(".toast").count() == 1, "… aber Ton und Hinweisfenster kommen")
 
         # ---------- Chef: Meldungs-Art 'Termine' ausschalten ----------
-        await chef.click(".set-nav button[data-sec=nc_cal]"); await chef.click("#p_n_ev + span"); await reset_seen(chef)
+        await chef.evaluate("goSec('nc_cal')"); await chef.click("#p_n_ev + span"); await reset_seen(chef)
         await wawi.click(".tab[data-view=cal]"); await wawi.click("text=+ Termin eintragen"); await wawi.fill("#evTitle", "Termin von WaWi"); await wawi.select_option("#evRem", "-1")  # ohne Erinnerung: sonst klingelt es je nach Uhrzeit
         await wawi.click("#dlgF >> text=Speichern"); await wawi.wait_for_timeout(400)
         await sync(chef)

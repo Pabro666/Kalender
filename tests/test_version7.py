@@ -51,7 +51,7 @@ async def open_pc(b, origin, roleName, errs, perm=True):
     check(await pg.evaluate("document.getElementById('dlg').open && document.getElementById('dlgH').textContent") == 'Willkommen!', f"{roleName}: Begrüßung")
     await pg.click("#dlgF >> text=Schließen")
     await pg.evaluate("lsSet('notifHintOff','1'); updateNotifHint(); 0")
-    await pg.evaluate("lsSet('forDef','alle')")
+    await pg.evaluate("lsSet('forDef','alle'); lsSet('ntOpen','1')")
     return pg
 
 async def sync(*pgs):

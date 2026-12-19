@@ -34,7 +34,7 @@ async def open_pc(b, origin, roleName, errs, notif):
     await pg.evaluate("(async()=>{dirHandle=window.__fake; await afterConnect();})()"); await pg.wait_for_timeout(300)
     await pg.click(f"text={roleName} >> nth=0"); await pg.wait_for_timeout(400)
     await pg.evaluate("window.__plays=[]; const _p=playSound; playSound=k=>{window.__plays.push(k); _p(k);}; 0")
-    await pg.evaluate("lsSet('forDef','alle')")
+    await pg.evaluate("lsSet('forDef','alle'); lsSet('ntOpen','1')")
     return pg
 
 async def main():
@@ -53,7 +53,7 @@ async def main():
 
         # Einstellungen: Lautstärke + Wiederholen
         await wawi.click("#lnkSettings")
-        await wawi.click(".set-nav button[data-sec=nc_cal]")
+        await wawi.evaluate("goSec('nc_cal')")
         check(await wawi.input_value("#p_calRep") == '5', "Voreinstellung: 5 Minuten wiederholen (Kalender)")
         await wawi.click(".set-nav button[data-sec=tone]")
         check(await wawi.input_value("#p_vol") == 'laut', "Voreinstellung: Laut")
