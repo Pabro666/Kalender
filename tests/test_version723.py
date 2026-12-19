@@ -9,14 +9,31 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=700)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.23', "Version 7.23")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.24', "Version 7.24")
         # ================= 1. Einstellungs-Liste =================
         await chef.set_viewport_size({'width': 1418, 'height': 700})
+        NAV = "(() => { const n = document.querySelector('.set-nav'), bs = [...n.querySelectorAll('button[data-sec]')], l = bs[bs.length - 1]; return [Math.round(n.getBoundingClientRect().bottom), Math.round(l.getBoundingClientRect().bottom), innerHeight, l.dataset.sec, scrollY]; })()"
         for z in ('100', '110', '125', '150'):
-            await chef.evaluate(f"lsSet('zoom', '{z}'); applyZoom(); openSettings('notif')"); await chef.wait_for_timeout(200)
-            await chef.evaluate("window.scrollTo(0, 400); document.querySelector('.set-nav').scrollTop = 99999"); await chef.wait_for_timeout(200)
-            r = await chef.evaluate("(() => { const n = document.querySelector('.set-nav'), bs = [...n.querySelectorAll('button[data-sec]')], l = bs[bs.length - 1]; return [Math.round(n.getBoundingClientRect().bottom), Math.round(l.getBoundingClientRect().bottom), innerHeight, l.dataset.sec]; })()")
-            check(r[0] <= r[2] and r[1] <= r[2] and r[3] == 'info', f"Schrift {z} %: Liste links passt ins Fenster und scrollt bis zum letzten Punkt {r}")
+            # wie beim Nutzer: Seite ganz oben, Maus über der Liste links, Mausrad nach unten (ab 7.24; 7.23 prüfte erst nach Herunterrücken der Seite)
+            await chef.evaluate(f"lsSet('zoom', '{z}'); applyZoom(); openSettings('notif'); scrollTo(0, 0)"); await chef.wait_for_timeout(250)
+            r = await chef.evaluate(NAV)
+            check(r[0] <= r[2], f"Schrift {z} %: Liste links endet schon bei ganz oben stehender Seite im Fenster {r}")
+            box = await chef.locator('.set-nav').bounding_box()
+            await chef.mouse.move(box['x'] + 100, 300)
+            for i in range(40):
+                await chef.mouse.wheel(0, 120); await chef.wait_for_timeout(30)
+            await chef.wait_for_timeout(300)
+            r = await chef.evaluate(NAV)
+            check(r[0] <= r[2] and r[1] <= r[2] and r[3] == 'info', f"Schrift {z} %: nur mit dem Mausrad über der Liste bis zum letzten Punkt sichtbar {r}")
+            # Seite rechts herunterscrollen: Liste bleibt stehen, wird höher und passt weiter
+            await chef.evaluate("scrollTo(0, 600)"); await chef.wait_for_timeout(250)
+            r = await chef.evaluate(NAV)
+            check(r[0] <= r[2] and r[1] <= r[2], f"Schrift {z} %: auch nach Scrollen der rechten Seite passt die Liste {r}")
+        # kleineres Fenster (Größe ändern)
+        await chef.evaluate("lsSet('zoom', '125'); applyZoom(); scrollTo(0, 0)"); await chef.set_viewport_size({'width': 1418, 'height': 560}); await chef.wait_for_timeout(300)
+        r = await chef.evaluate(NAV)
+        check(r[0] <= r[2], f"Fenster verkleinert: Liste passt sich an {r}")
+        await chef.set_viewport_size({'width': 1418, 'height': 700}); await chef.wait_for_timeout(200)
         await chef.click(".set-nav button[data-sec=info]"); await chef.wait_for_timeout(200)
         check(await chef.evaluate("setSec") == 'info', "Letzter Punkt ist anklickbar")
         await chef.evaluate("lsSet('zoom', null); applyZoom()")

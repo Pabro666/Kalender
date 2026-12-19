@@ -678,7 +678,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.23';
+const APP_VERSION = '7.24';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1108,7 +1108,7 @@ function npReset(){
       mutate(d => { if (d.settings && d.settings.np) delete d.settings.np[r]; }).then(() => { updateBadges(); updateChatBtn(); if (lastSaveOk) flash('✓ Benachrichtigungen von ' + ROLES[r] + ' zurückgesetzt'); });
     }]]);
 }
-function applyZoom(){ const z = +pref('zoom') || 100; document.body.style.zoom = z === 100 ? '' : z / 100; document.documentElement.style.setProperty('--zf', z / 100); }   // --zf: die Einstellungs-Liste links passt sonst bei größerer Schrift nicht ins Fenster
+function applyZoom(){ const z = +pref('zoom') || 100; document.body.style.zoom = z === 100 ? '' : z / 100; document.documentElement.style.setProperty('--zf', z / 100); fitSetNav(); }   // --zf: die Einstellungs-Liste links passt sonst bei größerer Schrift nicht ins Fenster
 let flashT = null;
 function flash(msg){
   let el = document.getElementById('flash');
@@ -1977,9 +1977,20 @@ function render(){
   Object.entries(keep).forEach(([id, v]) => { const el = document.getElementById(id); if (el && app().contains(el)) el.value = v; });
   opened.forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
   Object.entries(picks).forEach(([id, st]) => { const b = document.getElementById(id); if (b && app().contains(b)) b.querySelectorAll('input').forEach((c, i) => { if (i < st.length) c.checked = st[i]; }); });
-  refreshAutoDue(); chatScrollRestore(chatPos);
+  refreshAutoDue(); chatScrollRestore(chatPos); fitSetNav();
   if (act) document.getElementById(act)?.focus({ preventScroll: true });
 }
+/* ab 7.24: Die Einstellungs-Liste links ist immer genau so hoch wie der SICHTBARE Platz unter ihrer Oberkante.
+   Vorher war sie fensterhoch, begann aber erst unter der Kopfzeile → ihr unteres Ende lag außerhalb des Fensters, und das Mausrad
+   über der Liste rückte die Seite nicht weiter (overscroll-behavior). */
+function fitSetNav(){ const n = document.querySelector('.set-nav'); if (!n) return;
+  if (getComputedStyle(n).position !== 'sticky') { n.style.maxHeight = ''; return; }   // schmale Fenster: Liste steht über den Einstellungen
+  const r = n.getBoundingClientRect(), k = r.height ? n.offsetHeight / r.height : 1;   // k rechnet die Schriftgröße (zoom) heraus
+  const vis = innerHeight - Math.max(r.top, 0) - 12;
+  n.style.maxHeight = Math.max(160, Math.floor(vis * k)) + 'px'; }
+let fitSetNavQ = 0;
+addEventListener('scroll', () => { if (!fitSetNavQ) fitSetNavQ = requestAnimationFrame(() => { fitSetNavQ = 0; fitSetNav(); }); }, { passive: true });
+addEventListener('resize', () => fitSetNav());
 /* ab 7.21: „Erstellt am … vom Arbeitsplatz …“ für Termine und Urlaubsanträge (ältere Einträge ohne createdByRole: Arbeitsplatz aus dem Namen, falls möglich) */
 function placeOf(x, rk, nk){ const r = ROLES[x[rk]] ? x[rk] : Object.keys(ROLES).find(k => ROLES[k] === x[nk]); return r ? ROLES[r] : ''; }
 function whoText(place, name){ return place ? 'vom Arbeitsplatz <b>' + esc(place) + '</b>' + (name && name !== place ? ' (PC „' + esc(name) + '“)' : '') : name ? 'von <b>' + esc(name) + '</b>' : 'von einem älteren Programmstand'; }
