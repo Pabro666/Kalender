@@ -247,7 +247,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .set-head{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
   .set-head h2{margin:0;flex:1;font-size:23px}
   .set-wrap{display:grid;grid-template-columns:250px 1fr;gap:16px;align-items:start}
-  .set-nav{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain}
+  .set-nav{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;position:sticky;top:12px;max-height:calc((100vh - 24px) / var(--zf, 1));overflow-y:auto;overscroll-behavior:contain}
   .set-nav .navrow{display:flex;align-items:center;gap:2px}.set-nav .navrow > button:first-child{flex:1}
   .set-nav .navrow > button.inside{background:#eef1f8;font-weight:600}
   .set-nav button.subtog{width:34px;height:34px;flex:none;justify-content:center;padding:0;font-size:15px;color:var(--navy);border:1px solid var(--line,#ddd);border-radius:8px;background:#fff;transition:transform .15s}.set-nav button.subtog:hover{background:#eef1f8}.set-nav button.subtog.on{transform:rotate(90deg)}
@@ -465,7 +465,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .vdays-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.vdays{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px;margin:6px 0}
   .vdr{display:flex;gap:8px;align-items:center;padding:4px 8px;border-radius:6px;margin:0;cursor:pointer;font-weight:400}.vdr.rot{background:#fbe9e7}.vdr.gelb{background:#fff8dd}.vdr input{width:auto;margin:0}
   .vscroll{overflow-x:auto}.vnum{width:70px}.vperson{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}.vsch{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.vsd{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;background:#f7f6f2;border-radius:6px;padding:4px 8px}
-  .vsd label{margin:0;font-weight:400;display:flex;gap:4px;align-items:center}.vsd input{width:auto;margin:0}.vpf{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+  .vsd label{margin:0;font-weight:400;display:flex;gap:4px;align-items:center}.vsd{min-width:58px}.vsd .vrhyd{width:auto;font-size:12.5px;padding:3px 4px;margin-top:3px}.vsd.rhy{background:#fff8ec;border-radius:8px;padding:4px 6px;outline:1px solid var(--gold)}.vsd .vrhyl{flex-direction:column;font-size:12px;gap:1px;margin-top:3px}.vsd .vrhyfrom{font-size:12.5px;padding:3px 4px;width:132px}.vsd .vrhyinfo{font-size:11.5px;text-align:center;max-width:140px}.vsd input{width:auto;margin:0}.vpf{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
   .vbar{display:inline-block;width:70px;height:9px;background:#eee;border-radius:5px;vertical-align:middle;overflow:hidden}.vbar i{display:block;height:100%;background:#2f7a4d}.vstop{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
   /* Memo-Suche (7.10) */
   .msearch{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
@@ -678,7 +678,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.22';
+const APP_VERSION = '7.23';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1108,7 +1108,7 @@ function npReset(){
       mutate(d => { if (d.settings && d.settings.np) delete d.settings.np[r]; }).then(() => { updateBadges(); updateChatBtn(); if (lastSaveOk) flash('✓ Benachrichtigungen von ' + ROLES[r] + ' zurückgesetzt'); });
     }]]);
 }
-function applyZoom(){ const z = +pref('zoom') || 100; document.body.style.zoom = z === 100 ? '' : z / 100; }
+function applyZoom(){ const z = +pref('zoom') || 100; document.body.style.zoom = z === 100 ? '' : z / 100; document.documentElement.style.setProperty('--zf', z / 100); }   // --zf: die Einstellungs-Liste links passt sonst bei größerer Schrift nicht ins Fenster
 let flashT = null;
 function flash(msg){
   let el = document.getElementById('flash');
@@ -5627,12 +5627,20 @@ function vacSched(name){
   for (let i = 0; i < 7; i++) { const a = s && Array.isArray(s[i]) ? s[i] : (i < 5 ? [1, 1] : [0, 0]); out.push([a[0] ? 1 : 0, a[1] ? 1 : 0]); }
   out[6] = [0, 0]; return out;
 }
-/* Wochen-Rhythmus (ab 7.22): vac.people[Name].rhy = 1–4 (jede / jede 2. / 3. / 4. Woche), rhyFrom = Montag einer Arbeitswoche */
+/* Wochen-Rhythmus JE WOCHENTAG (ab 7.23): vac.people[Name].rhyD[0..5] = {n: 2|3|4, from: Montag einer Woche, in der an diesem Tag gearbeitet wird}.
+   Beispiel: Paul arbeitet samstags nur jede 2. Woche, Mo–Fr jede Woche → rhyD = {5: {n: 2, from: '…'}}.
+   (7.22 hatte den Rhythmus für die ganze Woche: p.rhy/p.rhyFrom – gilt weiter für Tage ohne eigene Regel und wird beim ersten Ändern in rhyD übernommen.) */
 function vacMonday(iso){ return isoFromDnum(dnum(iso) - wdIdx(iso)); }
-function vacRhy(name){ const p = VC().people[name] || {}, n = [2, 3, 4].includes(+p.rhy) ? +p.rhy : 1; return { n, from: n > 1 && apoIso(p.rhyFrom) ? vacMonday(p.rhyFrom) : vacMonday(today()) }; }
-function vacWeekOn(name, iso){ const r = vacRhy(name); if (r.n === 1) return true; const w = Math.round((dnum(vacMonday(iso)) - dnum(r.from)) / 7); return ((w % r.n) + r.n) % r.n === 0; }
-function vacRhyNext(name){ const r = vacRhy(name), m0 = vacMonday(today()), out = []; for (let i = 0; out.length < 3 && i < 20; i++) { const m = isoFromDnum(dnum(m0) + 7 * i); if (vacWeekOn(name, m)) out.push(m); } return out; }
-/* Plan dieser Person an einem bestimmten Tag: Wochenplan, aber [0, 0] in Wochen, in denen sie nach dem Rhythmus nicht arbeitet */
+function vacRhyDay(name, wd){
+  const p = VC().people[name] || {}, d = p.rhyD && typeof p.rhyD === 'object' ? p.rhyD[wd] : null;
+  if (d && [2, 3, 4].includes(+d.n)) return { n: +d.n, from: apoIso(d.from) ? vacMonday(d.from) : vacMonday(today()) };
+  if ([2, 3, 4].includes(+p.rhy)) return { n: +p.rhy, from: apoIso(p.rhyFrom) ? vacMonday(p.rhyFrom) : vacMonday(today()) };
+  return { n: 1, from: vacMonday(today()) };
+}
+function vacWeekOn(name, iso){ const r = vacRhyDay(name, wdIdx(iso)); if (r.n === 1) return true; const w = Math.round((dnum(vacMonday(iso)) - dnum(r.from)) / 7); return ((w % r.n) + r.n) % r.n === 0; }
+/* die nächsten Tage (dieser Wochentag), an denen die Person nach dem Rhythmus arbeitet */
+function vacRhyNext(name, wd){ const out = [], m0 = vacMonday(today()); for (let i = 0; out.length < 3 && i < 20; i++) { const d = isoFromDnum(dnum(m0) + 7 * i + wd); if (d >= today() && vacWeekOn(name, d)) out.push(d); } return out; }
+/* Plan dieser Person an einem bestimmten Tag: Wochenplan, aber [0, 0] an Tagen, an denen sie nach dem Rhythmus dieses Wochentags nicht arbeitet */
 function vacSchedOn(name, iso){ return vacWeekOn(name, iso) ? vacSched(name)[wdIdx(iso)] : [0, 0]; }
 function vacDaysOf(p){ const n = Math.round(+(VC().people[p] || {}).days); return n > 0 ? Math.min(n, 366) : 0; }
 function vacMailRaw(n){ const ap = (A().people || []).find(x => x && x.name === n); return String((ap && ap.mail) || (VC().people[n] || {}).mail || '').trim(); }   // ab 7.22: zuerst aus ⚙️ → 👥, sonst der alte Platz
@@ -6020,8 +6028,19 @@ function vacSetSeason(k, val){ vacSetRaw(v => { v[k] = Math.max(1, Math.min(12, 
 function vacPerson(v, n){ v.people ||= {}; return v.people[n] ||= {}; }
 function vacSetDays(n, val){ const x = Math.max(0, Math.min(366, Math.round(+val) || 0)); vacSetRaw(v => { vacPerson(v, n).days = x; }); }
 function vacSetMail(n, val){ val = String(val || '').trim().slice(0, 120); if (val && !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(val)) return flash('Das ist keine gültige E-Mail-Adresse'); vacSetRaw(v => { vacPerson(v, n).mail = val; }); }
-function vacSetRhy(n, val){ const k = [2, 3, 4].includes(+val) ? +val : 1; vacSetRaw(v => { const p = vacPerson(v, n); if (k === 1) { delete p.rhy; } else { p.rhy = k; if (!apoIso(p.rhyFrom)) p.rhyFrom = vacMonday(today()); } }); }
-function vacSetRhyFrom(n, val){ if (!apoIso(val)) return flash('Bitte ein Datum wählen'); vacSetRaw(v => { vacPerson(v, n).rhyFrom = vacMonday(val); }); }
+function vacRhyFix(p){   // alte Regel (ganze Woche, 7.22) in Tagesregeln übernehmen
+  p.rhyD = p.rhyD && typeof p.rhyD === 'object' ? p.rhyD : {};
+  if ([2, 3, 4].includes(+p.rhy)) { for (let d = 0; d < 6; d++) if (!p.rhyD[d]) p.rhyD[d] = { n: +p.rhy, from: apoIso(p.rhyFrom) ? vacMonday(p.rhyFrom) : vacMonday(today()) }; }
+  delete p.rhy; delete p.rhyFrom; return p.rhyD;
+}
+function vacSetRhyD(n, wd, val){
+  const k = [2, 3, 4].includes(+val) ? +val : 1, from = vacRhyDay(n, wd).from;
+  vacSetRaw(v => { const r = vacRhyFix(vacPerson(v, n)); if (k === 1) delete r[wd]; else r[wd] = { n: k, from: (r[wd] && apoIso(r[wd].from)) ? r[wd].from : from }; });
+}
+function vacSetRhyDFrom(n, wd, val){
+  if (!apoIso(val)) return flash('Bitte ein Datum wählen');
+  vacSetRaw(v => { const r = vacRhyFix(vacPerson(v, n)); if (r[wd]) r[wd].from = vacMonday(val); });
+}
 function vacSetSched(n, wd, half, on){ vacSetRaw(v => { const p = vacPerson(v, n); const cur = vacSched(n); p.sched = {}; for (let i = 0; i < 6; i++) p.sched[i] = cur[i].slice(); p.sched[wd][half] = on ? 1 : 0; }); }
 function vacFerienAdd(){
   const n = (document.getElementById('vfName')?.value || '').trim().slice(0, 60), a = document.getElementById('vfFrom')?.value, b = document.getElementById('vfTo')?.value || a;
@@ -6059,13 +6078,15 @@ function secVac(){
     <div class="vscroll"><table class="apotab vmintab"><thead><tr><th rowspan="2">Wochentag</th><th colspan="2">❄️ Winter</th><th colspan="2">☀️ Sommer</th></tr><tr><th>Vormittags</th><th>Nachmittags</th><th>Vormittags</th><th>Nachmittags</th></tr></thead><tbody>
     ${[0, 1, 2, 3, 4, 5].map(d => `<tr><td><b>${['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d]}</b></td><td>${num('winter', d, 0)}</td><td>${num('winter', d, 1)}</td><td>${num('sommer', d, 0)}</td><td>${num('sommer', d, 1)}</td></tr>`).join('')}</tbody></table></div></div>
   <div class="card"><h2>🧑‍⚕️ Mitarbeiter: Arbeitstage und Urlaubstage ${ALL}</h2>
-    <p class="sd" style="margin-top:0">Die Mitarbeiter (Name, Kürzel, <b>E-Mail-Adresse</b>) stehen unter <b>⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze</b> <button class="btn ghost small" onclick="goSec('team')">👥 Mitarbeiter &amp; E-Mail ›</button><br>Hier legen Sie fest, <b>wann</b> jemand normalerweise arbeitet (V = vormittags, N = nachmittags – danach wird „wer ist da“ gerechnet), <b>in welchen Wochen</b> (jede Woche, jede 2., 3. oder 4. Woche) und wie viele <b>Urlaubstage pro Jahr</b> jemand hat. Ohne Angabe gilt jede Woche Montag bis Freitag ganztags.</p>
+    <p class="sd" style="margin-top:0">Die Mitarbeiter (Name, Kürzel, <b>E-Mail-Adresse</b>) stehen unter <b>⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze</b> <button class="btn ghost small" onclick="goSec('team')">👥 Mitarbeiter &amp; E-Mail ›</button><br>Hier legen Sie fest, <b>wann</b> jemand normalerweise arbeitet (V = vormittags, N = nachmittags – danach wird „wer ist da“ gerechnet), <b>in welchen Wochen</b> – <b>für jeden Wochentag einzeln</b> (z. B. samstags nur jede 2. Woche, Montag bis Freitag jede Woche) und wie viele <b>Urlaubstage pro Jahr</b> jemand hat. Ohne Angabe gilt jede Woche Montag bis Freitag ganztags.</p>
     ${ppl.length ? ppl.map(p => { const s = vacSched(p.name); return `<div class="vperson"><div class="vpn"><b>${esc(p.name)}</b></div>
-      <div class="vsch">${[0, 1, 2, 3, 4, 5].map(d => `<div class="vsd"><b>${WD[d]}</b><label>V <input type="checkbox" data-pref="1" data-n="${esc(p.name)}" ${s[d][0] ? 'checked' : ''} onchange="vacSetSched(this.dataset.n, ${d}, 0, this.checked)"></label><label>N <input type="checkbox" data-pref="1" data-n="${esc(p.name)}" ${s[d][1] ? 'checked' : ''} onchange="vacSetSched(this.dataset.n, ${d}, 1, this.checked)"></label></div>`).join('')}</div>
+      <div class="vsch">${[0, 1, 2, 3, 4, 5].map(d => { const r = vacRhyDay(p.name, d), works = s[d][0] || s[d][1];
+        return `<div class="vsd ${r.n > 1 && works ? 'rhy' : ''}" data-wd="${d}"><b>${WD[d]}</b><label>V <input type="checkbox" data-pref="1" data-n="${esc(p.name)}" ${s[d][0] ? 'checked' : ''} onchange="vacSetSched(this.dataset.n, ${d}, 0, this.checked)"></label><label>N <input type="checkbox" data-pref="1" data-n="${esc(p.name)}" ${s[d][1] ? 'checked' : ''} onchange="vacSetSched(this.dataset.n, ${d}, 1, this.checked)"></label>
+          ${works ? `<select data-pref="1" class="vrhyd" data-n="${esc(p.name)}" title="Wie oft arbeitet ${esc(p.name)} an diesem Wochentag?" onchange="vacSetRhyD(this.dataset.n, ${d}, this.value)">${[1, 2, 3, 4].map(k => `<option value="${k}" ${r.n === k ? 'selected' : ''}>${k === 1 ? 'jede Woche' : 'jede ' + k + '. Woche'}</option>`).join('')}</select>
+          ${r.n > 1 ? `<label class="vrhyl">z. B. am<input type="date" data-pref="1" class="vrhyfrom" data-n="${esc(p.name)}" value="${isoFromDnum(dnum(r.from) + d)}" title="Irgendein ${['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d]}, an dem gearbeitet wird" onchange="vacSetRhyDFrom(this.dataset.n, ${d}, this.value)"></label>
+          <div class="sd vrhyinfo">nächste: ${vacRhyNext(p.name, d).map(x => fmtDate(x).slice(0, 6)).join(', ')}</div>` : ''}` : ''}</div>`; }).join('')}</div>
       <div class="vpf"><label>Urlaubstage / Jahr<input type="number" min="0" max="366" data-pref="1" data-n="${esc(p.name)}" value="${vacDaysOf(p.name) || ''}" onchange="vacSetDays(this.dataset.n, this.value)" placeholder="z. B. 30"></label>
-        <label>Arbeitet<select data-pref="1" data-n="${esc(p.name)}" class="vrhy" onchange="vacSetRhy(this.dataset.n, this.value)">${[1, 2, 3, 4].map(k => `<option value="${k}" ${vacRhy(p.name).n === k ? 'selected' : ''}>${k === 1 ? 'jede Woche' : 'jede ' + k + '. Woche'}</option>`).join('')}</select></label>
-        ${vacRhy(p.name).n > 1 ? `<label>Eine Arbeitswoche (irgendein Tag darin)<input type="date" data-pref="1" data-n="${esc(p.name)}" value="${vacRhy(p.name).from}" onchange="vacSetRhyFrom(this.dataset.n, this.value)"></label>
-        <div class="sd vrhyinfo">Arbeitswochen: ${vacRhyNext(p.name).map(m => 'KW ' + isoWeek(m) + ' (ab ' + fmtDate(m).slice(0, 6) + ')').join(' · ')} …</div>` : ''}</div></div>`; }).join('')
+</div></div>`; }).join('')
       : '<div class="empty">Noch keine Mitarbeiter – bitte unter <b>⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze</b> eintragen. <button class="btn ghost small" onclick="goSec(\'team\')">Öffnen ›</button></div>'}</div>
   <div class="card"><h2>🏫 Ferien &amp; Feiertage ${ALL}</h2>
     <p class="sd" style="margin-top:0"><b>Feiertage NRW</b> sind fest eingebaut (und sind keine Arbeitstage). <b>Ferien</b> erscheinen hellgelb im Kalender. Eingebaut sind nur die Termine, die die Ferienordnung des Schulministeriums NRW nennt – <b>bitte mit der aktuellen Ferienordnung abgleichen und fehlende selbst ergänzen</b> (Ostern, Herbst usw.).</p>

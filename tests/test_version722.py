@@ -13,7 +13,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=900)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs, h=900)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.22', "Version 7.22")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.23', "Version 7.23")
         for pg in (chef, wawi):
             await pg.set_viewport_size({'width': 1280, 'height': 900}); await pg.evaluate("lsSet('ntOpen', null); setView('cal')"); await pg.wait_for_timeout(250)
         # ================= 1. Chat unter dem Kalender =================
@@ -74,30 +74,14 @@ async def main():
         await chef.locator("tr:has(input[value='Cleo Probe']) .tmmail").fill('kaputt'); await chef.locator("tr:has(input[value='Cleo Probe']) .tmmail").dispatch_event('change'); await chef.wait_for_timeout(300)
         check(await chef.evaluate("vacMailOf('Cleo Probe')") == '' and 'keine gültige' in await chef.inner_text('body'), "Ungültige Adresse wird abgelehnt")
         await chef.evaluate("openSettings('vac')"); await chef.wait_for_timeout(200)
-        check(await chef.locator('.vperson input[type=email]').count() == 0 and await chef.locator(".vperson select.vrhy").count() == 4, "Urlaubs-Einstellungen: kein E-Mail-Feld mehr, dafür „Arbeitet jede … Woche“")
+        check(await chef.locator('.vperson input[type=email]').count() == 0, "Urlaubs-Einstellungen: kein E-Mail-Feld mehr")
         await chef.click("button:has-text('Mitarbeiter & E-Mail')"); await chef.wait_for_timeout(200)
         check(await chef.evaluate("setSec") == 'team', "Verweis von der Urlaubsplanung zu den E-Mail-Adressen")
         await sync(wawi); await wawi.evaluate("openSettings('team')"); await wawi.wait_for_timeout(200)
         check(await wawi.locator('.tmmail').count() == 0 and 'anna@beispiel.de' not in await wawi.inner_text('body'), "Mitarbeiter-PC sieht keine E-Mail-Adressen")
         await wawi.evaluate("setView('cal')")
-        # ================= 8. Rhythmus =================
         mon = datetime.date.today() + datetime.timedelta(days=7 - datetime.date.today().weekday())   # nächster Montag
-        await chef.evaluate("openSettings('vac')"); await chef.wait_for_timeout(150)
-        row = chef.locator(".vperson:has-text('Dora Test')")
-        await row.locator('select.vrhy').select_option('2'); await chef.wait_for_timeout(400)
-        await chef.locator(".vperson:has-text('Dora Test') input[type=date]").fill(mon.isoformat()); await chef.locator(".vperson:has-text('Dora Test') input[type=date]").dispatch_event('change'); await chef.wait_for_timeout(400)
-        w = [(mon + datetime.timedelta(days=7 * k + 1)).isoformat() for k in range(4)]   # Dienstage
-        r = await chef.evaluate(f"{w}.map(d => vacWorks('Dora Test', d))")
-        check(r == [True, False, True, False], f"Jede 2. Woche: Dora arbeitet nur in jeder zweiten Woche {r}")
-        r = await chef.evaluate(f"[vacStaff('{w[0]}').pres[0], vacStaff('{w[1]}').pres[0], vacStaff('{w[1]}').names[0].includes('Dora Test')]")
-        check(r[0] == r[1] + 1 and r[2] is False, f"Besetzung zählt Dora nur in ihren Wochen {r}")
-        info = await chef.inner_text(".vperson:has-text('Dora Test') .vrhyinfo")
-        check(f"KW {mon.isocalendar()[1]}" in info, f"Anzeige der nächsten Arbeitswochen ({info})")
-        await row.locator('select.vrhy').select_option('3'); await chef.wait_for_timeout(400)
-        r = await chef.evaluate(f"{w}.map(d => vacWorks('Dora Test', d))")
-        check(r == [True, False, False, True], f"Jede 3. Woche {r}")
-        await chef.locator(".vperson:has-text('Dora Test') select.vrhy").select_option('1'); await chef.wait_for_timeout(400)
-        check(await chef.evaluate(f"{w}.every(d => vacWorks('Dora Test', d)) && !VC().people['Dora Test'].rhy"), "Zurück auf „jede Woche“")
+        w = [(mon + datetime.timedelta(days=7 * k + 1)).isoformat() for k in range(4)]   # Dienstage (Rhythmus: siehe test_version723.py)
         # ================= 5./6. Doppelklick und Ziehen =================
         await sync(wawi); await wawi.evaluate(f"setView('vac'); vacUser = 'Anna Beispiel'; vacMonth = firstOfMonth(new Date('{mon.isoformat()}T12:00')); render()"); await wawi.wait_for_timeout(300)
         d1 = (mon + datetime.timedelta(days=1)).isoformat()
