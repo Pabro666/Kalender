@@ -14,14 +14,14 @@ async def main():
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs, h=900)
         for pg in (chef, wawi):
             await pg.set_viewport_size({'width': 1280, 'height': 900}); await pg.evaluate("lsSet('ntOpen', null); setView('cal')"); await pg.wait_for_timeout(200)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.21', "Version 7.21")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.22', "Version 7.22")
         # ---- Aufgabe erstellen: zugeklappt rechts
-        check(await chef.locator('.cal-side #nNew.ntmini #ntBtn').count() == 1 and await chef.locator('#nTitle').count() == 0, "„Aufgabe erstellen“ steht zugeklappt rechts neben dem Kalender")
+        check(await chef.locator('#tCol #nNew.ntmini #ntBtn').count() == 1 and await chef.locator('#nTitle').count() == 0, "„Aufgabe erstellen“ steht zugeklappt in der Leiste links (ab 7.22)")
         side0 = await chef.evaluate(R + "('.cal-side')"); cal0 = await chef.evaluate(R + "('.cmain')"); tc0 = await chef.evaluate(R + "('#tCol')")
         check(tc0[0] < cal0[0] < side0[0] and side0[2] <= 300 and tc0[2] <= 300 and cal0[2] >= 560, f"1280 px: Leiste links schmal, Kalender Mitte, rechts schmal {tc0[2]} | {cal0[2]} | {side0[2]}")
         await chef.click('#ntBtn'); await chef.wait_for_timeout(250)
-        side1 = await chef.evaluate(R + "('.cal-side')")
-        check(await chef.locator('#nTitle').count() == 1 and side1[2] >= side0[2] + 30 and await chef.evaluate("document.activeElement.id") == 'nTitle', f"Klick: Formular klappt auf, Spalte wird breiter ({side0[2]} → {side1[2]}), Cursor im Titel")
+        side1 = await chef.evaluate(R + "('#tCol')"); side0 = tc0
+        check(await chef.locator('#nTitle').count() == 1 and side1[2] >= side0[2] + 30 and await chef.evaluate("document.activeElement.id") == 'nTitle', f"Klick: Formular klappt auf, Leiste links wird breiter ({side0[2]} → {side1[2]}), Cursor im Titel")
         await chef.fill('#nTitle', 'Regal auffüllen'); await chef.click("button:text-is('Aufgabe anlegen')"); await chef.wait_for_timeout(500)
         check(await chef.evaluate("data.tasks.some(t => t.title === 'Regal auffüllen')"), "Aufgabe anlegen klappt weiterhin")
         await chef.click('#nNew .ntclose'); await chef.wait_for_timeout(200)

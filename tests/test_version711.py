@@ -24,7 +24,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.21', "Version 7.21 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.22', "Version 7.22 in index.html und version.json")
         await chef.click(".tab[data-view=cal]"); await chef.wait_for_timeout(300)
         bx = await chef.evaluate("(()=>{const l=[...document.querySelectorAll('.cal-head .navpair button')].map(b=>b.getBoundingClientRect());return l.length==2?[l[0].right,l[1].left,l[0].left<l[1].left]:null})()")
         check(bx and bx[2] and 0 <= bx[1]-bx[0] <= 12, f"Kalender: Pfeile ‹ › direkt nebeneinander {bx}")
@@ -73,8 +73,9 @@ async def main():
         # Urlaubstage + E-Mail für Anna
         a1 = chef.locator(".vperson").nth(0)
         await a1.locator("input[type=number]").fill("30"); await a1.locator("input[type=number]").dispatch_event('change'); await chef.wait_for_timeout(350)
-        await chef.locator(".vperson").nth(0).locator("input[type=email]").fill("anna@beispiel.de"); await chef.locator(".vperson").nth(0).locator("input[type=email]").dispatch_event('change'); await chef.wait_for_timeout(350)
-        await chef.locator(".vperson").nth(1).locator("input[type=email]").fill("kaputt"); await chef.locator(".vperson").nth(1).locator("input[type=email]").dispatch_event('change'); await chef.wait_for_timeout(300)
+        await chef.evaluate("goSec('team')"); await chef.wait_for_timeout(250)   # ab 7.22: E-Mail unter ⚙️ → 👥
+        await chef.locator("tr:has(input[value='Anna Beispiel']) .tmmail").fill("anna@beispiel.de"); await chef.locator("tr:has(input[value='Anna Beispiel']) .tmmail").dispatch_event('change'); await chef.wait_for_timeout(400)
+        await chef.locator("tr:has(input[value='Bert Muster']) .tmmail").fill("kaputt"); await chef.locator("tr:has(input[value='Bert Muster']) .tmmail").dispatch_event('change'); await chef.wait_for_timeout(300)
         pp = await chef.evaluate("[vacDaysOf('Anna Beispiel'), vacMailOf('Anna Beispiel'), vacMailOf('Bert Muster')]")
         check(pp == [30, 'anna@beispiel.de', ''], f"Urlaubstage und E-Mail gespeichert, ungültige Adresse abgelehnt {pp}")
         await sync(wawi)
@@ -167,7 +168,7 @@ async def main():
         mail = urllib.parse.unquote(await chef.evaluate("window.__mail"))
         check(mail.startswith('mailto:anna@beispiel.de?subject=') and 'teilweise genehmigt' in mail, f"Outlook-Aufruf an die hinterlegte Adresse mit Betreff ({mail[:90]!r})")
         check('Hallo Anna,' in mail and 'Genehmigt: ' in mail and 'Nicht genehmigt: ' in mail and 'Do/Fr leider nicht möglich' in mail, "Text: genehmigt/nicht genehmigt + Nachricht")
-        check('Urlaubstage 2027: 3 von 30' in mail and 'bleiben noch 27 Urlaubstage' in mail, "Text: Resturlaub (30 − 3 = 27)")
+        check('Urlaubstage 2027: 3 von 30' in mail and 'bleiben voraussichtlich noch 27 Urlaubstage' in mail and 'nicht zwingend zutreffend' in mail and 'Nachricht vom Chef-Büro:' in mail and 'subject=Luisen-Apotheke: ' in mail, "Text: Resturlaub (30 − 3 = 27) mit Hinweis, Nachricht mit Überschrift, Betreff mit Luisen-Apotheke")
         check('Hochzeit' not in mail and 'letztes Jahr' not in mail, "Weder Grund noch private Notiz in der Mail")
         check(await chef.evaluate("window.__mail.includes('%0D%0A')"), "Zeilenumbrüche für Outlook")
         # Mitarbeiter sieht das Ergebnis
@@ -214,7 +215,7 @@ async def main():
         await chef.click("#dlgF >> text=Genehmigen"); await chef.wait_for_timeout(500)
         check(await chef.evaluate("vacStatus(VC().reqs.find(x => x.who === 'Anna Beispiel'))") == 'ok' and await chef.evaluate("VC().reqs.find(x => x.who === 'Anna Beispiel').ok.length") == 5, "Ganz genehmigt (alle 5 Tage)")
         mail = urllib.parse.unquote(await chef.evaluate("(() => { const m = vacMailText(VC().reqs.find(x => x.who === 'Anna Beispiel')); return m.subject + '\\n' + m.body; })()"))
-        check('Urlaub genehmigt' in mail and 'Urlaubstage 2027: 5 von 30' in mail and 'bleiben noch 25' in mail and 'Nicht genehmigt' not in mail, f"Mail 'genehmigt', Rest 25")
+        check('Urlaub genehmigt' in mail and 'Urlaubstage 2027: 5 von 30' in mail and 'bleiben voraussichtlich noch 25' in mail and 'Nicht genehmigt' not in mail, f"Mail 'genehmigt', Rest 25")
         await chef.evaluate("closeDlg()")
 
         # ================= 6. Statistik =================
@@ -247,6 +248,7 @@ async def main():
         await newreq(wawi, 'Cleo Probe', await D(14), await D(16))
         rid = await wawi.evaluate("VC().reqs.find(r => r.who === 'Cleo Probe' && vacStatus(r) === 'neu').id")
         await wawi.evaluate("document.getElementById('toasts').innerHTML = ''")
+        await wawi.evaluate("vacUser = 'Cleo Probe'; render()")   # ab 7.22: zurückziehen nur die Person selbst
         await wawi.click(f"#vsAll .vrow[data-id='{rid}']"); await wawi.click("#dlgF >> text=zurückziehen"); await wawi.wait_for_timeout(500)
         check(await wawi.evaluate(f"!VC().reqs.some(r => r.id === '{rid}')"), "Mitarbeiter zieht eigenen offenen Antrag zurück")
         # Chef löscht

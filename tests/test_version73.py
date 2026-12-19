@@ -128,8 +128,8 @@ async def main():
         for pg in (chef, wawi, hv): await pg.click(".tab[data-view=cal]")
         # Kalender bleibt gleich groß
         await chef.set_viewport_size({'width': 1900, 'height': 1000}); await chef.wait_for_timeout(200)   # ab 7.8: links Aufgaben, Mitte Kalender, rechts Tag + Chat
-        w = await chef.evaluate("[document.querySelector('.cmain').getBoundingClientRect().width, document.querySelector('.cal-side').getBoundingClientRect().width, !!document.querySelector('.cal-side #chatCard')]")
-        check(abs(w[1] - (360 if await chef.evaluate('ntOpen()') else 290)) < 1 and w[0] > 900 and w[2], f"Kalender bleibt groß: Chat steht in der rechten Spalte (290 px, beim Erstellen 360 px) {w}")
+        w = await chef.evaluate("[document.querySelector('.cmain').getBoundingClientRect().width, document.querySelector('.cal-side').getBoundingClientRect().width, !!document.querySelector('.cmain > #chatCard')]")
+        check(abs(w[1] - 290) < 1 and w[0] > 900 and w[2], f"Kalender bleibt groß: Chat steht unter dem Kalender (ab 7.22), rechte Spalte 290 px {w}")
         await chef.set_viewport_size({'width': 1400, 'height': 1000}); await chef.wait_for_timeout(200)
         check(await chef.locator("#chatCard").count() == 1 and await chef.locator("#dayCard").count() == 1, "Chat unter der Tagesansicht")
         # Senden mit Emoji

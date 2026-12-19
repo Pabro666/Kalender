@@ -82,7 +82,7 @@ async def main():
         # ================= 1. Aufgaben-Spalte: „Anstehende Aufgaben“ oben, dunkelroter Rahmen, „✓ Erledigt“ =================
         await chef.evaluate("setView('cal')"); await chef.wait_for_timeout(200)
         h2 = await chef.evaluate("[...document.querySelectorAll('#tCol > .card > h2, #tCol > details summary h2')].map(h => h.textContent.trim())")
-        check(h2[0].startswith('📋 Anstehende Aufgaben') and await chef.locator('.cal-side #nNew').count() == 1, f"Chef: zuerst 'Anstehende Aufgaben', 'Aufgabe erstellen' rechts {h2}")
+        check(h2[0].startswith('📋 Anstehende Aufgaben') and h2[1].startswith('➕ Aufgabe erstellen'), f"Chef: zuerst 'Anstehende Aufgaben', darunter 'Aufgabe erstellen' {h2}")
         bd = await chef.evaluate("(() => { const s = getComputedStyle(document.getElementById('tOpen')); return [s.borderTopWidth, s.borderTopColor, s.borderLeftColor]; })()")
         check(bd == ['3px', 'rgb(139, 26, 26)', 'rgb(139, 26, 26)'], f"Rahmen dunkelrot und dicker {bd}")
         await chef.fill("#nTitle", "Kasse zählen"); await chef.click("button:text-is('Aufgabe anlegen')"); await chef.wait_for_timeout(400)

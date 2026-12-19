@@ -75,7 +75,12 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   /* Seit 7.8: Aufgaben links neben dem Kalender */
   body.wide main{max-width:1880px}
   .cal-wrap.cal3{--tcw:290px;--sw:290px;grid-template-columns:var(--tcw) minmax(0,1fr) var(--sw);grid-template-areas:"tasks cal side";align-items:start}
-  .cal-wrap.cal3.tcclosed{--tcw:44px}.cal-wrap.cal3.ntopen{--sw:360px}@media (max-width:1399px){.cal-wrap.cal3.ntopen{--sw:330px}}
+  .cal-wrap.cal3.tcclosed{--tcw:44px}.cal-wrap.cal3.ntopen{--tcw:350px}@media (max-width:1399px){.cal-wrap.cal3.ntopen{--tcw:330px}}.cal-wrap.cal3.dsclosed{--sw:44px}
+  .cal-side{position:relative}.dstog{left:-15px;right:auto;border-radius:9px 0 0 9px}
+  .tcmini.dsmini{border-left:1px solid var(--line);border-right:4px solid var(--gold)}
+  .miniadd{width:32px;height:32px;border-radius:50%;border:0;background:var(--navy);color:#fff;font-size:20px;font-weight:700;line-height:1;cursor:pointer;padding:0;flex:none}
+  .miniadd:hover{background:var(--gold);color:var(--navy)}.miniadd.gold{background:var(--gold);color:var(--navy)}.miniadd.gold:hover{background:var(--navy);color:#fff}
+  .cmain > #chatCard{margin-top:16px}
   .tcol{position:relative}
   .sbtog{position:absolute;top:18px;right:-15px;z-index:4;width:22px;height:46px;border:0;border-radius:0 9px 9px 0;background:var(--navy);color:#fff;font-size:20px;font-weight:700;cursor:pointer;padding:0;line-height:1;box-shadow:2px 2px 6px rgba(0,0,0,.18)}
   .sbtog:hover{background:var(--gold);color:var(--navy)}
@@ -121,7 +126,8 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .tlater > summary{cursor:pointer;list-style:none}.tlater > summary::-webkit-details-marker{display:none}
   .tlater > summary h2{display:inline;margin:0}.tlater > summary h2::before{content:'▸ ';color:var(--gold)}.tlater[open] > summary h2::before{content:'▾ '}
   .tlater > summary .sd{display:block;margin:4px 0 2px}.tlater[open] > summary{margin-bottom:12px}
-  @media (max-width:1099px){ .cal-wrap.cal3{grid-template-columns:var(--tcw) minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:"tasks cal" "tasks side"} }
+  @media (max-width:1099px){ .cal-wrap.cal3{grid-template-columns:var(--tcw) minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:"tasks cal" "tasks side"} .dstog{display:none}
+    .cal-wrap.cal3.dsclosed .dsmini{width:100%;min-height:0;flex-direction:row;justify-content:center;padding:10px}.cal-wrap.cal3.dsclosed .dsmini .tcv{writing-mode:horizontal-tb} }
   @media (max-width:759px){ .cal-wrap.cal3,.cal-wrap.cal3.tcclosed{grid-template-columns:minmax(0,1fr);grid-template-areas:"cal" "side" "tasks"} .sbtog{display:none}
     .tcmini{width:100%;min-height:0;flex-direction:row;justify-content:center;padding:10px}.tcmini .tcv{writing-mode:horizontal-tb} }
   .cal-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
@@ -424,6 +430,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .vgrid{display:grid;grid-template-columns:30px repeat(7,minmax(0,1fr));gap:3px}
   .vhd{font-size:12px;font-weight:700;color:var(--muted);text-align:center;padding:2px 0}.vkw{font-size:11px;color:var(--muted);display:flex;align-items:center;justify-content:center}
   .vday{min-height:96px;border:1px solid var(--line);border-radius:7px;padding:3px 4px;cursor:pointer;background:#fff;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+  .vday{user-select:none;-webkit-user-select:none}.vday.vdrag{background:#fff3d6;border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
   .vday.empty{border:0;background:none;cursor:default}.vday:hover{border-color:var(--navy)}.vday.we{background:#f5f3ee}.vday.hol{background:#fbe9e7}.vday.fer{background:#fff8dd}.vday.hol.fer{background:#fbe9e7}
   .vday.today{box-shadow:inset 0 0 0 2px var(--gold)}.vday.sel{outline:3px solid var(--navy);outline-offset:-1px}
   .vdn{display:flex;justify-content:space-between;align-items:baseline;gap:4px}.vdn b{font-size:14px;color:var(--navy)}.vdn small{font-size:10px;color:#a0291c;line-height:1.1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -527,7 +534,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .cday span{background:#ece6da;border-radius:10px;padding:1px 10px}
   .chatin{margin-top:8px}
   .chatin textarea{min-height:46px;height:52px;font-size:14.5px;padding:8px 10px}
-  .chatbar{display:flex;align-items:center;gap:6px;margin-top:6px}
+  .chatbar{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
   .chatbar select{width:auto;max-width:130px;font-size:13px;padding:5px 6px}
   .chatbar .sp{flex:1}
   .chatbar .btn.small{padding:5px 9px;white-space:nowrap}
@@ -671,7 +678,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.21';
+const APP_VERSION = '7.22';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1340,11 +1347,12 @@ function secTeam(){
       <td><input data-pref="1" value="${esc(p.name)}" maxlength="25" title="Name" onchange="arPerson(${i}, 'name', this.value)"></td>
       <td><input data-pref="1" value="${esc(p.short || '')}" maxlength="6" title="Kürzel" onchange="arPerson(${i}, 'short', this.value)"></td>
       <td><select data-pref="1" title="Berufsgruppe" onchange="arPersonGrp(${i}, this.value)">${AR_GRPS.map(g => `<option value="${g[0]}" ${grpOf(p) === g[0] ? 'selected' : ''}>${g[1]}</option>`).join('')}</select></td>
+      <td><input type="email" data-pref="1" class="tmmail" value="${esc(vacMailRaw(p.name))}" maxlength="120" placeholder="name@beispiel.de" title="E-Mail-Adresse (für die Mail bei Urlaubs-Entscheidungen)" onchange="arPersonMail(${i}, this.value)"></td>
       <td class="nw"><button class="btn ghost small" title="Bild für ${esc(p.name)} wählen" onclick="arPersonImg(${i})">🖼️ Bild</button>${imgOk(p.img) ? `<button class="btn ghost small" title="Bild entfernen" onclick="arPersonImgDel(${i})">✕</button>` : ''}</td>
       <td><button class="btn danger small" title="${esc(p.name)} aus der Liste entfernen" onclick="arPersonDel(${i})">🗑</button></td></tr>`
     : `<tr><td class="tmimg">${personImgHtml(p, 36)}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.short || '')}</td><td>${esc(AR_GRPS.find(g => g[0] === grpOf(p))[1])}</td></tr>`;
   const groups = AR_GRPS.map(g => [g, ppl.map((p, i) => [p, i]).filter(([p]) => p && p.name && grpOf(p) === g[0])]).filter(([, l]) => l.length);
-  const head = `<tr><th style="width:52px"></th><th>Name</th><th style="width:110px">Kürzel</th><th style="width:150px">Berufsgruppe</th>${chef ? '<th style="width:140px">Bild</th><th style="width:56px"></th>' : ''}</tr>`;
+  const head = `<tr><th style="width:52px"></th><th>Name</th><th style="width:110px">Kürzel</th><th style="width:150px">Berufsgruppe</th>${chef ? '<th style="min-width:190px">E-Mail <span class="sd">(nur Chef-Büro)</span></th><th style="width:140px">Bild</th><th style="width:56px"></th>' : ''}</tr>`;
   const pplCard = `<div class="card"><h2>👥 Mitarbeiter (${ppl.filter(p => p && p.name).length}) ${ALL} ${qBtn('h_arp')}</h2>
     ${helpBox('h_arp', '<b>Name</b>: am besten Vor- und Nachname (z. B. „Anna Beispiel“) – er erscheint in der Urlaubsplanung und bei der Namensabfrage.<br><b>Kürzel</b>: 2–3 Buchstaben (z. B. „AB“) – erscheint als Knopf beim Abhaken und bei „Memo gelesen“.<br><b>Berufsgruppe</b>: Apotheker, PTA, PKA oder Sonstige – danach ist die Namensabfrage in der Urlaubsplanung sortiert, damit man sich schnell findet.<br><b>Bild</b>: ein kleines Foto oder Symbol; ohne Bild erscheinen die Anfangsbuchstaben.<br><br>Wird ein Name geändert, ändert er sich automatisch auch in der Monats-Zuteilung, im Tagesplan, bei fest zugeordneten Aufgaben und in der Urlaubsplanung.')}
     ${chef ? '' : '<p class="sd" style="margin-top:0">🔒 Ändern kann nur das <b>Chef-Büro</b>.</p>'}
@@ -1356,7 +1364,7 @@ function secTeam(){
   </div>`;
   const useCard = `<div class="card"><h2>🔗 Wo die Mitarbeiter-Liste benutzt wird</h2>
     ${srow('🧹 ' + esc(areasName()), 'Zuständig nach Monat (Monats-Zuteilung), Tagesplan, feste Personen.', chef ? '<button class="btn ghost small" onclick="goSec(\'areas\')">Öffnen ›</button>' : '')}
-    ${srow('🏖️ Urlaubsplanung', 'Namensabfrage nach Berufsgruppe; Urlaubstage, Wochenplan und E-Mail je Mitarbeiter.', chef ? '<button class="btn ghost small" onclick="goSec(\'vac\')">Öffnen ›</button>' : '')}
+    ${srow('🏖️ Urlaubsplanung', 'Namensabfrage nach Berufsgruppe; die E-Mail-Adresse (hier) für die Mail bei Entscheidungen; Urlaubstage und Wochenplan stehen unter ⚙️ → 🏖️.', chef ? '<button class="btn ghost small" onclick="goSec(\'vac\')">Öffnen ›</button>' : '')}
     ${srow('🗒️ Memos', 'Knöpfe „gelesen“ mit dem Kürzel.', '')}
     ${srow('💊 Apothekenaufgaben', 'Abhaken mit Kürzel. Die <b>verantwortlichen Apotheker</b> (für Notdienst und Vertretung) stehen dort eigens.', chef ? '<button class="btn ghost small" onclick="goSec(\'apo\')">Öffnen ›</button>' : '')}
   </div>`;
@@ -2108,9 +2116,12 @@ function laterCard(list, forChef){
   return `<details class="card tlater" id="tLater"><summary><h2>📅 Später fällig (${list.length})</h2><span class="sd">mehr als 1 Monat in der Zukunft (nach dem ${fmtDate(monthAhead())}) – zum Anzeigen klicken</span></summary>
     ${list.map(t => taskCard(t, forChef)).join('')}</details>`;
 }
-/* „Aufgabe erstellen“ rechts neben dem Kalender: zugeklappt nur ein Knopf, aufgeklappt das Formular (Spalte wird etwas breiter) */
+/* „Aufgabe erstellen“ in der Aufgaben-Leiste links (ab 7.22 wieder links): zugeklappt nur ein Knopf, aufgeklappt das Formular (Leiste wird etwas breiter) */
 const ntOpen = () => lsGet('ntOpen') === '1';
-function toggleNt(on){ lsSet('ntOpen', on ? '1' : null); render(); if (on) setTimeout(() => document.getElementById((role === 'chef' ? 'n' : 'w') + 'Title')?.focus(), 60); }
+function toggleNt(on){
+  lsSet('ntOpen', on ? '1' : null); if (on) lsSet('tcolClosed', null);   // aus der eingeklappten Leiste heraus: Leiste geht mit auf
+  render(); if (on) setTimeout(() => { const el = document.getElementById((role === 'chef' ? 'n' : 'w') + 'Title'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } }, 60);
+}
 function newTaskCard(p){
   const id = p === 'w' ? 'wNew' : 'nNew';
   if (!ntOpen()) return `<div class="card ntmini" id="${id}"><button class="btn gold ntbtn" id="ntBtn" onclick="toggleNt(true)" title="Formular für eine neue Aufgabe aufklappen">➕ Aufgabe erstellen</button>
@@ -2121,6 +2132,14 @@ function newTaskCard(p){
     <div class="row tbtns"><button class="btn ghost" onclick="impOpen()" title="Termine aus einer Datei (z. B. Abfuhrkalender) als Aufgaben übernehmen">📥 Aus Datei …</button>${p === 'n' ? '<button class="btn ghost" onclick="addSeries()">🔁 Wiederkehrend …</button>' : ''}<button class="btn gold" onclick="addTask('${p}')">Aufgabe anlegen</button></div>
   </div>`;
 }
+/* Rechte Leiste (Tag mit Terminen) ein-/ausklappen – je PC gemerkt. Eingeklappt: Streifen mit „＋ Termin eintragen“ */
+const dsClosed = () => lsGet('daySideClosed') === '1';
+function toggleDs(){ lsSet('daySideClosed', dsClosed() ? null : '1'); render(); }
+function dsMiniHtml(){
+  const n = eventsOn(selDay).length;
+  return `<div class="tcmini dsmini" id="dsMini" role="button" tabindex="0" onclick="toggleDs()" onkeydown="if(event.key==='Enter')toggleDs()" title="Tages-Leiste ausklappen: Termine am ${fmtDate(selDay)}"><span class="tcarr">‹</span>
+    <button class="miniadd gold" id="dsAdd" onclick="event.stopPropagation(); addEvent(selDay)" title="Neuen Termin am ${fmtDate(selDay)} eintragen">＋</button>${n ? `<span class="tcn">${n}</span>` : ''}<span class="tcv">📅 Termin eintragen · ${WD[wdIdx(selDay)]} ${fmtDate(selDay).slice(0, 6)}</span></div>`;
+}
 function taskColHtml(){ return role === 'chef' ? renderChef() : renderWawi(); }
 const tcClosed = () => lsGet('tcolClosed') === '1';
 function toggleTCol(){ lsSet('tcolClosed', tcClosed() ? null : '1'); render(); }
@@ -2130,7 +2149,8 @@ function openTaskCount(){
 }
 function tcMiniHtml(){
   const n = openTaskCount();
-  return `<button class="tcmini" id="tcMini" onclick="toggleTCol()" title="Aufgaben-Leiste ausklappen"><span class="tcarr">›</span>${n ? `<span class="tcn">${n}</span>` : ''}<span class="tcv">📋 Anstehende Aufgaben</span></button>`;
+  return `<div class="tcmini" id="tcMini" role="button" tabindex="0" onclick="toggleTCol()" onkeydown="if(event.key==='Enter')toggleTCol()" title="Aufgaben-Leiste ausklappen"><span class="tcarr">›</span>${n ? `<span class="tcn">${n}</span>` : ''}<span class="tcv">📋 Anstehende Aufgaben</span>
+    <button class="miniadd" id="tcAdd" onclick="event.stopPropagation(); toggleNt(true)" title="Neue Aufgabe erstellen (Leiste klappt auf)">＋</button></div>`;
 }
 /* Details einer Aufgabe in der schmalen Leiste auf-/zuklappen */
 const tMoreSet = new Set();
@@ -2192,6 +2212,7 @@ function renderChef(){
     ${tFilterBtns(nOpen, done7.length + apoDone.length, true)}
     ${body}
   </div>
+  ${newTaskCard('n')}
   ${seriesCard()}
   ${f !== 'erledigt' ? laterCard(later, true) : ''}`;
 }
@@ -2209,6 +2230,7 @@ function renderWawi(){
     ${f === 'erledigt' ? doneHint() + (l.length ? colHtml(l, false) : '<div class="empty">In den letzten 7 Tagen wurde nichts erledigt.</div>')
       : (l.length ? colHtml(l, false) : '<div class="empty">🎉 Alles erledigt – keine offenen Aufgaben.</div>')}
   </div>
+  ${newTaskCard('w')}
   ${nOther && f !== 'erledigt' ? `<div class="card"><h2>Für andere Arbeitsplätze (${nOther})</h2>
     <p class="sd" style="margin-top:-6px">Nur zur Info – diese Aufgaben sind für andere Arbeitsplätze bestimmt. Dieser PC wird dazu nicht benachrichtigt.</p>
     ${colHtml(colItems(openOther, apoOther), false)}</div>` : ''}
@@ -2740,14 +2762,14 @@ function renderCal(){
       <p style="font-size:13px;color:var(--muted);margin-bottom:0">Tag anklicken = Termine ansehen · Doppelklick = neuer Termin · 🔁 = wiederholt sich · ❗ = wichtig · ✓ = abgehakt · <span class="chip tk" style="display:inline">☐ fällige Aufgabe</span> · <span class="chip tk rep" style="display:inline">🔁 kommende wiederkehrende Aufgabe</span></p></div>`;
   }
   const evs = eventsOn(selDay), dueTasks = data.tasks.filter(t => t.due === selDay), dueSeries = seriesOn(selDay), dayApo = apoOn(selDay);
-  app().innerHTML = `<div class="cal-wrap cal3 ${calFull ? 'cfull' : ''} ${tcClosed() ? 'tcclosed' : ''} ${ntOpen() ? 'ntopen' : ''}"><div class="tcol" id="tCol">${tcClosed() ? tcMiniHtml() : `<button class="sbtog" id="tcTog" onclick="toggleTCol()" title="Aufgaben-Leiste einklappen – der Kalender wird breiter">‹</button>${taskColHtml()}`}</div><div class="cmain">${left}</div>
-    <div class="cal-side">${newTaskCard(role === 'chef' ? 'n' : 'w')}<div class="card" id="dayCard"><h2>${WD[wdIdx(selDay)]}, ${fmtDate(selDay)}<span class="kwr">KW ${isoWeek(selDay)}</span>${holiday(selDay) ? `<div style="font-size:14px;font-weight:600;color:${holiday(selDay).spec ? '#9a6b12' : 'var(--red)'};margin-top:3px">${esc(holiday(selDay).n)}</div>` : ''}</h2>
+  app().innerHTML = `<div class="cal-wrap cal3 ${calFull ? 'cfull' : ''} ${tcClosed() ? 'tcclosed' : ''} ${ntOpen() && !tcClosed() ? 'ntopen' : ''} ${dsClosed() && !calFull ? 'dsclosed' : ''}"><div class="tcol" id="tCol">${tcClosed() ? tcMiniHtml() : `<button class="sbtog" id="tcTog" onclick="toggleTCol()" title="Aufgaben-Leiste einklappen – der Kalender wird breiter">‹</button>${taskColHtml()}`}</div><div class="cmain">${left}${calFull ? '' : renderChat()}</div>
+    <div class="cal-side" id="calSide">${dsClosed() && !calFull ? dsMiniHtml() : `${calFull ? '' : '<button class="sbtog dstog" id="dsTog" onclick="toggleDs()" title="Tages-Leiste einklappen – der Kalender wird breiter">›</button>'}<div class="card" id="dayCard"><h2>${WD[wdIdx(selDay)]}, ${fmtDate(selDay)}<span class="kwr">KW ${isoWeek(selDay)}</span>${holiday(selDay) ? `<div style="font-size:14px;font-weight:600;color:${holiday(selDay).spec ? '#9a6b12' : 'var(--red)'};margin-top:3px">${esc(holiday(selDay).n)}</div>` : ''}</h2>
       <button class="btn gold" style="width:100%;margin-bottom:12px" onclick="addEvent('${selDay}')">+ Termin eintragen</button>
       ${evs.length ? evs.map(e => eventCard(e, selDay)).join('') : '<div class="empty">Keine Termine.</div>'}
       ${dueTasks.length || dueSeries.length ? '<h3>Fällige Aufgaben</h3>' + dueTasks.map(t => `<div class="ev ${notMe(t)}"><div class="t">${t.status === 'erledigt' ? '✓ ' : '☐ '}${esc(t.title)}</div></div>`).join('')
         + dueSeries.map(x => `<div class="ev"><div class="t">🔁 ${esc(x.title)}</div><div class="evinfo">${esc(recText(x))} · erscheint an diesem Tag automatisch</div></div>`).join('') : ''}
       ${dayApo.length ? '<h3>💊 Apothekenaufgaben</h3><div class="daapo">' + dayApo.map(o => apoRow(o, true)).join('') + '</div>' : ''}
-    </div>${renderChat()}</div></div>`;
+    </div>`}</div></div>`;
   document.getElementById('tLater')?.addEventListener('toggle', markSeen);
   markSeen();
 }
@@ -3394,6 +3416,13 @@ function arPerson(i, k, v){
   if (k === 'name' && !v) return render();
   if (k === 'name' && A().people.some((x, j) => j !== i && x && x.name.toLowerCase() === v.toLowerCase())) { render(); return alertBox('Schon vorhanden', '„' + esc(v) + '“ steht schon in der Liste.'); }
   arMut((a, d) => { a.people ||= []; const p = a.people[i]; if (!p) return; if (k === 'name') { if (!v || a.people.some((x, j) => j !== i && x && x.name.toLowerCase() === v.toLowerCase())) return; arRename(a, p.name, v, d); } p[k] = v; if (k === 'short' && d.vac && Array.isArray(d.vac.reqs)) d.vac.reqs.forEach(r => { if (r && r.who === p.name) r.short = v; }); }).then(() => flash('✓ Gespeichert'));
+}
+/* E-Mail-Adresse eines Mitarbeiters (ab 7.22 hier, unter ⚙️ → 👥). Steht zusätzlich wie bisher in vac.people[Name].mail, damit ältere Programmstände sie weiter finden. */
+function arPersonMail(i, val){
+  val = String(val || '').trim().slice(0, 120);
+  if (val && !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(val)) { render(); return flash('Das ist keine gültige E-Mail-Adresse (Beispiel: name@beispiel.de)'); }
+  arMut((a, d) => { const p = (a.people || [])[i]; if (!p) return; if (val) p.mail = val; else delete p.mail;
+    if (d.vac && typeof d.vac === 'object') { d.vac.people ||= {}; const q = d.vac.people[p.name] ||= {}; q.mail = val; } }).then(() => flash(val ? '✓ E-Mail gespeichert' : '✓ E-Mail entfernt'));
 }
 function arPersonAdd(){
   const n = document.getElementById('arNewName').value.trim().slice(0, 25), k = document.getElementById('arNewShort').value.trim().slice(0, 6);
@@ -4809,7 +4838,7 @@ function memoReadsHtml(m){
   return `<div class="mreads"><div class="mrh">✓ Gelesen? Bitte auf Ihr <b>Kürzel</b> klicken:</div>
     <div class="kzrow">${r.ppl.map(p => btn(p.k, p.name)).join('')}${extra.map(k => btn(k, k)).join('')}</div>
     ${r.ppl.length ? '' : `<div class="row" style="margin-top:6px"><input id="memKz" maxlength="10" placeholder="Kürzel" style="width:120px" data-m="${esc(m.id)}" onkeydown="if(event.key==='Enter')memoReadTap(this.dataset.m,this.value)"><button class="btn green small" data-m="${esc(m.id)}" onclick="memoReadTap(this.dataset.m,document.getElementById('memKz').value)">✓ Gelesen</button></div>
-      <div class="sd">Tipp: Die Mitarbeiter mit Kürzel trägt das Chef-Büro unter ⚙️ → 🧹 ${esc(areasName())} ein – dann erscheinen hier Knöpfe.</div>`}
+      <div class="sd">Tipp: Die Mitarbeiter mit Kürzel trägt das Chef-Büro unter ⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze ein – dann erscheinen hier Knöpfe.</div>`}
     <div class="sd mrsum">${r.total ? `<b>${r.n} von ${r.total}</b> gelesen${r.miss.length ? ' · noch nicht: ' + r.miss.map(p => esc(p.k)).join(', ') : ' – alle ✓'}` : r.all ? r.all + ' Lesebestätigung' + (r.all === 1 ? '' : 'en') : 'Noch niemand hat bestätigt.'}</div></div>`;
 }
 function memoReadTap(id, k){
@@ -5430,7 +5459,7 @@ function secMemo(){
     ${srow('Wer darf Memos verwalten? ' + ALL, 'Hochladen, bearbeiten, archivieren, aus dem Archiv holen und löschen. Öffnen und „Gelesen“ bestätigen darf jeder Arbeitsplatz.',
       chef ? `<select id="memEditAll" data-pref="1" onchange="memoSetEditAll(this.value==='1')"><option value="0" ${mm.editAll ? '' : 'selected'}>Nur das Chef-Büro</option><option value="1" ${mm.editAll ? 'selected' : ''}>Alle Arbeitsplätze</option></select>` : `<b>${mm.editAll ? 'Alle Arbeitsplätze' : 'Nur das Chef-Büro'}</b>`)}
     ${srow('Automatisch archivieren', `Memos kommen <b>${MEMO_MONTHS} Monate nach dem Erstellungsdatum</b> ins Archiv (Holt man eines zurück, zählen die ${MEMO_MONTHS} Monate ab diesem Tag neu). <b>📌 Dauerhafte Memos</b> nie.`, '')}
-    ${srow('Kürzel für „Gelesen“', `Die Knöpfe zum Bestätigen kommen aus der Mitarbeiter-Liste unter <b>⚙️ → 🧹 ${esc(areasName())}</b> (Name + Kürzel).`, `<button class="btn ghost" onclick="goSec('areas')">🧹 Mitarbeiter-Liste</button>`)}
+    ${srow('Kürzel für „Gelesen“', `Die Knöpfe zum Bestätigen kommen aus der Mitarbeiter-Liste unter <b>⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze</b> (Name + Kürzel).`, `<button class="btn ghost" onclick="goSec('team')">👥 Mitarbeiter-Liste</button>`)}
     ${srow('Benachrichtigungen', 'Neue Memos und Lesebestätigungen – Ton, Lautstärke, Fenster, Windows-Meldung …', `<button class="btn ghost" onclick="goSec('nc_memo')">🗒️ Benachrichtigungen einstellen</button>`)}</div>
   <div class="card"><h2>📥 Alte Memos übernehmen (als archiviert)</h2>
     <p class="sd" style="margin-top:0">Viele Memos auf einmal übernehmen – sie landen direkt im <b>🗄️ Archiv</b> (und lassen sich dort mit einem Klick öffnen oder zurückholen). Möglich sind:</p>
@@ -5598,11 +5627,19 @@ function vacSched(name){
   for (let i = 0; i < 7; i++) { const a = s && Array.isArray(s[i]) ? s[i] : (i < 5 ? [1, 1] : [0, 0]); out.push([a[0] ? 1 : 0, a[1] ? 1 : 0]); }
   out[6] = [0, 0]; return out;
 }
+/* Wochen-Rhythmus (ab 7.22): vac.people[Name].rhy = 1–4 (jede / jede 2. / 3. / 4. Woche), rhyFrom = Montag einer Arbeitswoche */
+function vacMonday(iso){ return isoFromDnum(dnum(iso) - wdIdx(iso)); }
+function vacRhy(name){ const p = VC().people[name] || {}, n = [2, 3, 4].includes(+p.rhy) ? +p.rhy : 1; return { n, from: n > 1 && apoIso(p.rhyFrom) ? vacMonday(p.rhyFrom) : vacMonday(today()) }; }
+function vacWeekOn(name, iso){ const r = vacRhy(name); if (r.n === 1) return true; const w = Math.round((dnum(vacMonday(iso)) - dnum(r.from)) / 7); return ((w % r.n) + r.n) % r.n === 0; }
+function vacRhyNext(name){ const r = vacRhy(name), m0 = vacMonday(today()), out = []; for (let i = 0; out.length < 3 && i < 20; i++) { const m = isoFromDnum(dnum(m0) + 7 * i); if (vacWeekOn(name, m)) out.push(m); } return out; }
+/* Plan dieser Person an einem bestimmten Tag: Wochenplan, aber [0, 0] in Wochen, in denen sie nach dem Rhythmus nicht arbeitet */
+function vacSchedOn(name, iso){ return vacWeekOn(name, iso) ? vacSched(name)[wdIdx(iso)] : [0, 0]; }
 function vacDaysOf(p){ const n = Math.round(+(VC().people[p] || {}).days); return n > 0 ? Math.min(n, 366) : 0; }
-function vacMailOf(p){ const m = String((VC().people[p] || {}).mail || '').trim(); return /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(m) ? m : ''; }
+function vacMailRaw(n){ const ap = (A().people || []).find(x => x && x.name === n); return String((ap && ap.mail) || (VC().people[n] || {}).mail || '').trim(); }   // ab 7.22: zuerst aus ⚙️ → 👥, sonst der alte Platz
+function vacMailOf(p){ const m = vacMailRaw(p); return /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(m) ? m : ''; }
 function vacLegalHol(iso){ const h = holidaysOf(+iso.slice(0, 4))[iso]; return !!h && !h.spec; }   // Heiligabend/Silvester/Rosenmontag gelten als Werktag (wie bei den Apothekenaufgaben)
 /* Arbeitstag dieser Person (nach ihrem Wochenplan, ohne gesetzliche Feiertage) */
-function vacWorks(name, iso){ if (vacLegalHol(iso)) return false; const s = vacSched(name)[wdIdx(iso)]; return !!(s[0] || s[1]); }
+function vacWorks(name, iso){ if (vacLegalHol(iso)) return false; const s = vacSchedOn(name, iso); return !!(s[0] || s[1]); }
 function vacRange(from, to){
   if (from === to) return fmtDate(from);
   return from.slice(0, 4) === to.slice(0, 4) ? fmtDate(from).slice(0, 6) + '–' + fmtDate(to) : fmtDate(from) + '–' + fmtDate(to);
@@ -5650,7 +5687,7 @@ function vacStaff(iso, extra){
   const wd = wdIdx(iso), res = { iso, free: wd === 6 || vacLegalHol(iso), sched: [0, 0], pres: [0, 0], min: [0, 0], names: [[], []], st: ['none', 'none'] };
   if (res.free) return res;
   const away = vacAway(iso, extra);
-  vacPeople().forEach(p => { const s = vacSched(p.name)[wd]; for (const h of [0, 1]) if (s[h]) { res.sched[h]++; if (!away.has(p.name)) { res.pres[h]++; res.names[h].push(p.name); } } });
+  vacPeople().forEach(p => { const s = vacSchedOn(p.name, iso); for (const h of [0, 1]) if (s[h]) { res.sched[h]++; if (!away.has(p.name)) { res.pres[h]++; res.names[h].push(p.name); } } });
   for (const h of [0, 1]) { res.min[h] = vacMin(iso, h);
     res.st[h] = res.min[h] > 0 ? (res.pres[h] < res.min[h] ? 'rot' : res.pres[h] === res.min[h] ? 'gelb' : 'gruen') : 'none'; }
   return res;
@@ -5773,7 +5810,7 @@ function renderVac(){
       <button class="btn ghost" onclick="vacShift(-1)" title="Einen Monat zurück">‹</button><b id="vacLbl">${MONTHS[a.getMonth()]}${a.getFullYear() !== b.getFullYear() ? ' ' + a.getFullYear() : ''} – ${MONTHS[b.getMonth()]} ${b.getFullYear()}</b><button class="btn ghost" onclick="vacShift(1)" title="Einen Monat vor">›</button>
       <button class="btn ghost" onclick="vacToday()">Heute</button><button class="btn gold" id="vacNewBtn" onclick="vacNew()">➕ Urlaub / Fortbildung eintragen</button>${vacFull ? `<span class="sub vnsel" title="Wie viele Monate gleichzeitig?">${[2, 3, 4].map(n => `<button class="${nM === n ? 'active' : ''}" onclick="setVacN(${n})">${n} Monate</button>`).join('')}</span>` : ''}${fsBtn(vacFull, 'toggleVacFull')}</div></div>
       <div class="vleg"><span class="vch s-ok k-urlaub">Genehmigt</span><span class="vch s-neu k-urlaub">Beantragt</span><span class="vch s-gesehen k-urlaub">Angesehen</span><span class="vch s-no">Nicht genehmigt</span><span class="vch s-ok k-fortb">🎓 Fortbildung</span><span class="vch s-krank k-krank">Krank</span>
-        <span class="vs rot">V 1/2 = zu wenig</span><span class="vs gelb">genau Mindestbesetzung</span><span class="vs gruen">genug</span><span class="sd">V = vormittags, N = nachmittags, Zahl = wie viele da sind / Mindestbesetzung. Beantragte Urlaube zählen schon als „nicht da“.</span></div>
+        <span class="vs rot">V 1/2 = zu wenig</span><span class="vs gelb">genau Mindestbesetzung</span><span class="vs gruen">genug</span><span class="sd">V = vormittags, N = nachmittags, Zahl = wie viele da sind / Mindestbesetzung. Beantragte Urlaube zählen schon als „nicht da“.</span><span class="sd vhowto">🖱️ <b>Doppelklick</b> auf einen Tag = Urlaub für diesen Tag eintragen · mit gedrückter linker Maustaste über mehrere Tage <b>ziehen</b> = ganzen Zeitraum eintragen.</span></div>
       ${noMin ? `<div class="sd" style="margin-top:6px">ℹ️ Die Mindestbesetzung ist noch nicht eingestellt – dann bleibt die Anzeige grau.${chef ? ' Einstellen unter <b>⚙️ → 🏖️ Urlaubsplanung</b>.' : ''}</div>` : ''}</div>
     <div class="vlay ${vacSideClosed() ? 'vsclosed' : ''}"><div class="vmain"><div class="vmons">${mons.map(vacMonthHtml).join('')}</div>${vacDayPanel()}
       ${chef ? `<details class="card mdrop" id="vacStatD"><summary><h2>📊 Statistik &amp; Urlaubstage (nur Chef-Büro)</h2><span class="sd">wer hat wie viel genehmigt bekommen – zum Anzeigen klicken</span></summary>${vacStatHtml()}</details>` : ''}</div>
@@ -5781,18 +5818,44 @@ function renderVac(){
 }
 function vacShift(n){ vacMonth = new Date(vacMonth.getFullYear(), vacMonth.getMonth() + n, 1); render(); }
 function vacToday(){ vacMonth = firstOfMonth(new Date()); vacSel = today(); render(); }
-function vacPick(iso){ vacSel = vacSel === iso ? '' : iso; render(); }
+/* Klick = Tag ansehen · Doppelklick = Urlaub für diesen Tag eintragen · mit gedrückter linker Maustaste über mehrere Tage ziehen = Zeitraum eintragen (ab 7.22).
+   Doppelklick wird selbst erkannt (zwei Klicks auf denselben Tag binnen 450 ms), weil render() den Tag zwischen den Klicks neu zeichnet. */
+let vacLastClick = { d: '', t: 0 }, vacDrag = null, vacDragEnd = 0;
+function vacPick(iso){
+  if (Date.now() - vacDragEnd < 350) return;   // gerade gezogen: kein Klick
+  const now = Date.now();
+  if (vacLastClick.d === iso && now - vacLastClick.t < 450) { vacLastClick = { d: '', t: 0 }; vacSel = iso; render(); return vacNew(iso); }
+  vacLastClick = { d: iso, t: now }; vacSel = vacSel === iso ? '' : iso; render();
+}
+function vacDragMark(){
+  const a = vacDrag.a < vacDrag.b ? vacDrag.a : vacDrag.b, b = vacDrag.a < vacDrag.b ? vacDrag.b : vacDrag.a;
+  document.querySelectorAll('.vday[data-d]').forEach(e => e.classList.toggle('vdrag', vacDrag.moved && e.dataset.d >= a && e.dataset.d <= b));
+}
+document.addEventListener('mousedown', e => {
+  const el = e.button === 0 && view === 'vac' && e.target.closest && e.target.closest('.vday[data-d]');
+  vacDrag = el ? { a: el.dataset.d, b: el.dataset.d, moved: false } : null;
+  if (el) e.preventDefault();   // kein Markieren von Text beim Ziehen
+});
+document.addEventListener('mouseover', e => {
+  if (!vacDrag || view !== 'vac') return; const el = e.target.closest && e.target.closest('.vday[data-d]'); if (!el || el.dataset.d === vacDrag.b) return;
+  vacDrag.b = el.dataset.d; vacDrag.moved = vacDrag.moved || vacDrag.b !== vacDrag.a; vacDragMark();
+});
+document.addEventListener('mouseup', () => {
+  const g = vacDrag; vacDrag = null; if (!g || !g.moved || view !== 'vac') return;
+  vacDragEnd = Date.now(); document.querySelectorAll('.vday.vdrag').forEach(e => e.classList.remove('vdrag'));
+  const a = g.a < g.b ? g.a : g.b, b = g.a < g.b ? g.b : g.a; vacSel = a; render(); vacNew(a, '', b);
+});
 
 /* ---------- Neuer Antrag ---------- */
-function vacNew(iso, who){
-  const ppl = vacPeople(), chef = vacChef(), d0 = apoIso(iso) ? iso : (vacSel || today());
-  if (!ppl.length) return alertBox('Noch keine Mitarbeiter', 'Die Mitarbeiter mit Kürzel werden unter <b>⚙️ → 🧹 Arbeitsbereiche</b> eingetragen.' + (chef ? ' Dort bitte zuerst die Mitarbeiter anlegen.' : ' Bitte das Chef-Büro fragen.'));
+function vacNew(iso, who, to){
+  const ppl = vacPeople(), chef = vacChef(), d0 = apoIso(iso) ? iso : (vacSel || today()), d1 = apoIso(to) && to >= d0 ? to : d0;
+  if (!ppl.length) return alertBox('Noch keine Mitarbeiter', 'Die Mitarbeiter mit Kürzel werden unter <b>⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze</b> eingetragen.' + (chef ? ' Dort bitte zuerst die Mitarbeiter anlegen.' : ' Bitte das Chef-Büro fragen.'));
   vacDraft = { who: who || (vacChef() ? '' : vacUser), kind: 'urlaub', prio: 'normal' };
   dialog('🏖️ Urlaub oder Fortbildung eintragen', `<p style="margin-top:0" class="sd">Zuerst Ihr <b>Kürzel</b> anklicken, dann den Zeitraum wählen.</p>
     <label>1. Wer?</label><div class="kzrow" id="vWho">${ppl.map(p => `<button type="button" class="kzb ${vacDraft.who === p.name ? 'on' : ''}" data-n="${esc(p.name)}" title="${esc(p.name)}" onclick="vacPickWho(this.dataset.n)">${esc(p.name)}</button>`).join('')}</div>
     <label style="margin-top:12px">2. Was?</label><div class="forpick" id="vKind"><label><input type="radio" name="vk" value="urlaub" checked onchange="vacDraft.kind=this.value;vacPrev()"> 🏖️ Urlaub</label><label><input type="radio" name="vk" value="fortb" onchange="vacDraft.kind=this.value;vacPrev()"> 🎓 Fortbildung</label>
       ${chef ? '<label><input type="radio" name="vk" value="krank" onchange="vacDraft.kind=this.value;vacPrev()"> 🤒 Krank (nur Chef-Büro)</label>' : ''}</div>
-    <div class="grid g2" style="margin-top:12px"><div><label>3. Von</label><input id="vVon" type="date" value="${d0}" onchange="vacFromChg()" oninput="vacFromChg()"></div><div><label>Bis (einschließlich)</label><input id="vBis" type="date" value="${d0}" onchange="vacPrev()" oninput="vacPrev()"></div></div>
+    <div class="grid g2" style="margin-top:12px"><div><label>3. Von</label><input id="vVon" type="date" value="${d0}" onchange="vacFromChg()" oninput="vacFromChg()"></div><div><label>Bis (einschließlich)</label><input id="vBis" type="date" value="${d1}" onchange="vacPrev()" oninput="vacPrev()"></div></div>
     <div class="vquick">Schnell: ${[['1 Tag', 0], ['1 Woche', 6], ['2 Wochen', 13], ['3 Wochen', 20]].map(([t, n]) => `<button type="button" class="btn ghost small" data-n="${n}" onclick="vacQuick(+this.dataset.n)">${t}</button>`).join('')}</div>
     <div id="vPrev" class="vprev"></div>
     <div class="grid g2" style="margin-top:12px"><div><label>Wie wichtig ist es / wie schnell soll es angesehen werden?</label><select id="vPrio" onchange="vacDraft.prio=this.value">${Object.entries(VAC_PRIO).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div></div>
@@ -5851,8 +5914,8 @@ function vacOpen(id){
     ${runs(r.ok, 'ok', r.kind === 'krank' ? 'Krank' : 'Genehmigt')}${runs(r.no, 'no', 'Nicht genehmigt')}
     ${r.noteMa && r.decidedAt ? `<div class="vmsg">💬 <b>Nachricht vom Chef-Büro:</b><br>${esc(r.noteMa).replace(/\n/g, '<br>')}</div>` : ''}`;
   if (!chef) {
-    const canWd = !r.decidedAt && r.kind !== 'krank';
-    return dialog('🏖️ ' + k[1] + ' – ' + (r.who || r.short), body + (canWd ? '<p class="sd">Dieser Antrag wurde noch nicht entschieden. Sie können ihn zurückziehen (und neu stellen).</p>' : ''),
+    const own = !!vacUser && vacUser === r.who, canWd = own && !r.decidedAt && r.kind !== 'krank';   // ab 7.22: zurückziehen nur, wer den Urlaub beantragt hat
+    return dialog('🏖️ ' + k[1] + ' – ' + (r.who || r.short), body + (canWd ? '<p class="sd">Dieser Antrag wurde noch nicht entschieden. Sie können ihn zurückziehen (und neu stellen).</p>' : !own && !r.decidedAt && r.kind !== 'krank' ? '<p class="sd">Zurückziehen kann diesen Antrag nur <b>' + esc(r.who) + '</b> selbst (oben in der Urlaubsplanung mit dem eigenen Namen angemeldet).</p>' : ''),
       [...(canWd ? [['↩ Antrag zurückziehen', 'danger', () => vacWithdraw(id)]] : []), ['Schließen', 'gold', closeDlg]]);
   }
   /* Chef-Büro: Entscheidung */
@@ -5893,11 +5956,11 @@ async function vacDecide(id, how){
 function vacDoneDlg(id){
   const r = vacGet(id); if (!r) return; const s = vacStatus(r), addr = vacMailOf(r.who);
   dialog('✓ Gespeichert', `<p style="margin-top:0"><b>${esc(r.who)}</b>: ${VAC_KINDS[r.kind][1]} ${vacRange(r.from, r.to)} – <b>${VAC_ST[s]}</b>.</p>
-    <p class="sd">Der Mitarbeiter sieht das Ergebnis im Kalender.${addr ? ' Sie können ihm zusätzlich eine E-Mail schreiben: Outlook öffnet sich mit fertigem Text, Sie klicken dort nur noch auf „Senden“.' : ' Für eine E-Mail fehlt die Adresse – eintragen unter <b>⚙️ → 🏖️ Urlaubsplanung</b> bei den Mitarbeitern.'}</p>`,
-    [...(addr ? [['📧 E-Mail an ' + esc(r.who || r.short) + ' vorbereiten', 'gold', () => { closeDlg(); vacMail(id); }]] : [['⚙️ Adresse eintragen', 'ghost', () => { closeDlg(); openSettings('vac'); }]]), ['OK', addr ? 'ghost' : 'gold', closeDlg]]);
+    <p class="sd">Der Mitarbeiter sieht das Ergebnis im Kalender.${addr ? ' Sie können ihm zusätzlich eine E-Mail schreiben: Outlook öffnet sich mit fertigem Text, Sie klicken dort nur noch auf „Senden“.' : ' Für eine E-Mail fehlt die Adresse – eintragen unter <b>⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze</b>.'}</p>`,
+    [...(addr ? [['📧 E-Mail an ' + esc(r.who || r.short) + ' vorbereiten', 'gold', () => { closeDlg(); vacMail(id); }]] : [['⚙️ Adresse eintragen', 'ghost', () => { closeDlg(); openSettings('team'); }]]), ['OK', addr ? 'ghost' : 'gold', closeDlg]]);
 }
 function vacWithdraw(id){
-  const r = vacGet(id); if (!r || r.decidedAt) return closeDlg();
+  const r = vacGet(id); if (!r || r.decidedAt || (!vacChef() && vacUser !== r.who)) return closeDlg();   // nur die Person selbst
   closeDlg(); vacMut(v => { const x = vacRaw(v, id); if (x && !x.decidedAt) v.reqs = v.reqs.filter(y => y !== x); }).then(() => { if (lastSaveOk) flash('↩ Antrag zurückgezogen'); });
 }
 function vacDelete(id){
@@ -5915,16 +5978,17 @@ function vacMailText(r){
   L.push('Hallo ' + first + ',', '', head, '');
   if (ok.length) L.push(line('Genehmigt', ok));
   if (no.length) L.push(line('Nicht genehmigt', no));
-  if (r.noteMa) L.push('', r.noteMa);
+  if (String(r.noteMa || '').trim()) L.push('', 'Nachricht vom Chef-Büro:', String(r.noteMa).trim());
   if (r.kind === 'urlaub') { const ys = [...new Set(r.ok.map(d => +d.slice(0, 4)))], n = vacDaysOf(r.who);
-    if (ok.length && n) { L.push(''); ys.forEach(y => L.push(`Urlaubstage ${y}: ${vacUsed(r.who, y)} von ${n} genommen bzw. genehmigt – es bleiben noch ${n - vacUsed(r.who, y)} Urlaubstage.`)); } }
+    if (ok.length && n) { L.push(''); ys.forEach(y => L.push(`Urlaubstage ${y}: ${vacUsed(r.who, y)} von ${n} genommen bzw. genehmigt – es bleiben voraussichtlich noch ${n - vacUsed(r.who, y)} Urlaubstage.`));
+      L.push('Wichtig: Die Zahl der restlichen Urlaubstage ist nur eine Orientierung aus der Urlaubsplanung und nicht zwingend zutreffend (z. B. wenn Urlaub anders eingetragen oder übertragen wurde). Verbindlich ist die Personalabrechnung.'); } }
   L.push('', 'Viele Grüße');
-  return { subject: (s === 'no' ? k + ' nicht genehmigt' : s === 'teils' ? k + ' teilweise genehmigt' : k + ' genehmigt') + ' – ' + vacRange(r.from, r.to), body: L.join('\n'), to: vacMailOf(r.who), nOk: sum(ok), nNo: sum(no) };
+  return { subject: 'Luisen-Apotheke: ' + (s === 'no' ? k + ' nicht genehmigt' : s === 'teils' ? k + ' teilweise genehmigt' : k + ' genehmigt') + ' – ' + vacRange(r.from, r.to), body: L.join('\n'), to: vacMailOf(r.who), nOk: sum(ok), nNo: sum(no) };
 }
 function vacOpenMail(url){ const a = document.createElement('a'); a.href = url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
 function vacMail(id){
   const r = vacGet(id); if (!r || !vacChef()) return;
-  const m = vacMailText(r); if (!m.to) return alertBox('Keine E-Mail-Adresse', 'Für ' + esc(r.who) + ' ist keine (gültige) Adresse hinterlegt: <b>⚙️ → 🏖️ Urlaubsplanung</b>.');
+  const m = vacMailText(r); if (!m.to) return dialog('Keine E-Mail-Adresse', '<p style="margin-top:0">Für <b>' + esc(r.who) + '</b> ist keine (gültige) Adresse hinterlegt. Eintragen unter <b>⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze</b>.</p>', [['⚙️ Adresse eintragen', 'gold', () => { closeDlg(); openSettings('team'); }], ['Schließen', 'ghost', closeDlg]]);
   vacOpenMail('mailto:' + m.to + '?subject=' + encodeURIComponent(m.subject) + '&body=' + encodeURIComponent(m.body.slice(0, 1500)).replace(/%0A/g, '%0D%0A'));
   flash('📧 Outlook sollte sich jetzt öffnen – dort auf „Senden“ klicken');
 }
@@ -5956,6 +6020,8 @@ function vacSetSeason(k, val){ vacSetRaw(v => { v[k] = Math.max(1, Math.min(12, 
 function vacPerson(v, n){ v.people ||= {}; return v.people[n] ||= {}; }
 function vacSetDays(n, val){ const x = Math.max(0, Math.min(366, Math.round(+val) || 0)); vacSetRaw(v => { vacPerson(v, n).days = x; }); }
 function vacSetMail(n, val){ val = String(val || '').trim().slice(0, 120); if (val && !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(val)) return flash('Das ist keine gültige E-Mail-Adresse'); vacSetRaw(v => { vacPerson(v, n).mail = val; }); }
+function vacSetRhy(n, val){ const k = [2, 3, 4].includes(+val) ? +val : 1; vacSetRaw(v => { const p = vacPerson(v, n); if (k === 1) { delete p.rhy; } else { p.rhy = k; if (!apoIso(p.rhyFrom)) p.rhyFrom = vacMonday(today()); } }); }
+function vacSetRhyFrom(n, val){ if (!apoIso(val)) return flash('Bitte ein Datum wählen'); vacSetRaw(v => { vacPerson(v, n).rhyFrom = vacMonday(val); }); }
 function vacSetSched(n, wd, half, on){ vacSetRaw(v => { const p = vacPerson(v, n); const cur = vacSched(n); p.sched = {}; for (let i = 0; i < 6; i++) p.sched[i] = cur[i].slice(); p.sched[wd][half] = on ? 1 : 0; }); }
 function vacFerienAdd(){
   const n = (document.getElementById('vfName')?.value || '').trim().slice(0, 60), a = document.getElementById('vfFrom')?.value, b = document.getElementById('vfTo')?.value || a;
@@ -5992,13 +6058,15 @@ function secVac(){
     <div class="srow"><div class="sl"><b>Sommer ist von … bis …</b><div class="sd">Alle anderen Monate zählen als Winter.</div></div><div class="sc">${mo('sumFrom', v.sumFrom)} bis ${mo('sumTo', v.sumTo)}</div></div>
     <div class="vscroll"><table class="apotab vmintab"><thead><tr><th rowspan="2">Wochentag</th><th colspan="2">❄️ Winter</th><th colspan="2">☀️ Sommer</th></tr><tr><th>Vormittags</th><th>Nachmittags</th><th>Vormittags</th><th>Nachmittags</th></tr></thead><tbody>
     ${[0, 1, 2, 3, 4, 5].map(d => `<tr><td><b>${['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d]}</b></td><td>${num('winter', d, 0)}</td><td>${num('winter', d, 1)}</td><td>${num('sommer', d, 0)}</td><td>${num('sommer', d, 1)}</td></tr>`).join('')}</tbody></table></div></div>
-  <div class="card"><h2>🧑‍⚕️ Mitarbeiter: Arbeitstage, Urlaubstage, E-Mail ${ALL}</h2>
-    <p class="sd" style="margin-top:0">Die Mitarbeiter mit Kürzel kommen aus <b>⚙️ → 🧹 ${esc(areasName())}</b>. Hier legen Sie fest, <b>wann</b> jemand normalerweise arbeitet (V = vormittags, N = nachmittags – danach wird „wer ist da“ gerechnet), wie viele <b>Urlaubstage pro Jahr</b> jemand hat und an welche <b>E-Mail-Adresse</b> die Mail bei Genehmigung geht. Ohne Angabe gilt Montag bis Freitag ganztags.</p>
+  <div class="card"><h2>🧑‍⚕️ Mitarbeiter: Arbeitstage und Urlaubstage ${ALL}</h2>
+    <p class="sd" style="margin-top:0">Die Mitarbeiter (Name, Kürzel, <b>E-Mail-Adresse</b>) stehen unter <b>⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze</b> <button class="btn ghost small" onclick="goSec('team')">👥 Mitarbeiter &amp; E-Mail ›</button><br>Hier legen Sie fest, <b>wann</b> jemand normalerweise arbeitet (V = vormittags, N = nachmittags – danach wird „wer ist da“ gerechnet), <b>in welchen Wochen</b> (jede Woche, jede 2., 3. oder 4. Woche) und wie viele <b>Urlaubstage pro Jahr</b> jemand hat. Ohne Angabe gilt jede Woche Montag bis Freitag ganztags.</p>
     ${ppl.length ? ppl.map(p => { const s = vacSched(p.name); return `<div class="vperson"><div class="vpn"><b>${esc(p.name)}</b></div>
       <div class="vsch">${[0, 1, 2, 3, 4, 5].map(d => `<div class="vsd"><b>${WD[d]}</b><label>V <input type="checkbox" data-pref="1" data-n="${esc(p.name)}" ${s[d][0] ? 'checked' : ''} onchange="vacSetSched(this.dataset.n, ${d}, 0, this.checked)"></label><label>N <input type="checkbox" data-pref="1" data-n="${esc(p.name)}" ${s[d][1] ? 'checked' : ''} onchange="vacSetSched(this.dataset.n, ${d}, 1, this.checked)"></label></div>`).join('')}</div>
       <div class="vpf"><label>Urlaubstage / Jahr<input type="number" min="0" max="366" data-pref="1" data-n="${esc(p.name)}" value="${vacDaysOf(p.name) || ''}" onchange="vacSetDays(this.dataset.n, this.value)" placeholder="z. B. 30"></label>
-        <label>E-Mail<input type="email" data-pref="1" data-n="${esc(p.name)}" value="${esc((v.people[p.name] || {}).mail || '')}" onchange="vacSetMail(this.dataset.n, this.value)" placeholder="name@beispiel.de"></label></div></div>`; }).join('')
-      : '<div class="empty">Noch keine Mitarbeiter – bitte unter ⚙️ → 🧹 eintragen.</div>'}</div>
+        <label>Arbeitet<select data-pref="1" data-n="${esc(p.name)}" class="vrhy" onchange="vacSetRhy(this.dataset.n, this.value)">${[1, 2, 3, 4].map(k => `<option value="${k}" ${vacRhy(p.name).n === k ? 'selected' : ''}>${k === 1 ? 'jede Woche' : 'jede ' + k + '. Woche'}</option>`).join('')}</select></label>
+        ${vacRhy(p.name).n > 1 ? `<label>Eine Arbeitswoche (irgendein Tag darin)<input type="date" data-pref="1" data-n="${esc(p.name)}" value="${vacRhy(p.name).from}" onchange="vacSetRhyFrom(this.dataset.n, this.value)"></label>
+        <div class="sd vrhyinfo">Arbeitswochen: ${vacRhyNext(p.name).map(m => 'KW ' + isoWeek(m) + ' (ab ' + fmtDate(m).slice(0, 6) + ')').join(' · ')} …</div>` : ''}</div></div>`; }).join('')
+      : '<div class="empty">Noch keine Mitarbeiter – bitte unter <b>⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze</b> eintragen. <button class="btn ghost small" onclick="goSec(\'team\')">Öffnen ›</button></div>'}</div>
   <div class="card"><h2>🏫 Ferien &amp; Feiertage ${ALL}</h2>
     <p class="sd" style="margin-top:0"><b>Feiertage NRW</b> sind fest eingebaut (und sind keine Arbeitstage). <b>Ferien</b> erscheinen hellgelb im Kalender. Eingebaut sind nur die Termine, die die Ferienordnung des Schulministeriums NRW nennt – <b>bitte mit der aktuellen Ferienordnung abgleichen und fehlende selbst ergänzen</b> (Ostern, Herbst usw.).</p>
     ${srow('Eingebaute Ferientermine anzeigen', 'Ausschalten, wenn Sie alle Ferien lieber selbst eintragen.', `<label class="switch"><input type="checkbox" data-pref="1" ${v.ferienOff ? '' : 'checked'} onchange="vacFerienToggle(this.checked)"><span></span></label>`)}

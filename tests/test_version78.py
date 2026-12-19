@@ -57,7 +57,7 @@ async def main():
         bx = await chef.evaluate("['#tCol', '.cmain', '.cal-side'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width)]; })")
         check(bx[0][0] < bx[1][0] < bx[2][0] and abs(bx[0][1] - bx[1][1]) < 3 and abs(bx[1][1] - bx[2][1]) < 3, f"Breiter Bildschirm: drei Spalten nebeneinander {bx}")
         h2 = await chef.evaluate("[...document.querySelectorAll('#tCol .card h2')].map(h => h.textContent.trim())")
-        check(h2[0].startswith('📋 Anstehende Aufgaben') and not any('Aufgabe erstellen' in h for h in h2) and await chef.locator('.cal-side #nNew').count() == 1, f"Leiste links: 'Anstehende Aufgaben'; 'Aufgabe erstellen' steht seit 7.20 rechts neben dem Kalender {h2}")
+        check(h2[0].startswith('📋 Anstehende Aufgaben') and h2[1].startswith('➕ Aufgabe erstellen') and await chef.locator('#tCol #nNew').count() == 1, f"Leiste links: oben 'Anstehende Aufgaben', darunter 'Aufgabe erstellen' (ab 7.22 wieder links) {h2}")
         await chef.screenshot(path='screenshot_v78_1_breit.png', full_page=True)
         await chef.set_viewport_size({'width': 1280, 'height': 1000}); await chef.wait_for_timeout(200)
         bx = await chef.evaluate("['#tCol', '.cmain', '.cal-side'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width)]; })")
@@ -130,7 +130,7 @@ async def main():
         await wawi.click("#tLater summary"); await wawi.wait_for_timeout(600)
         check(await wawi.evaluate("!!data.tasks.find(t => t.title === 'Inventur planen').seenAt"), "Nach dem Aufklappen: gesehen")
         h2w = await wawi.evaluate("[...document.querySelectorAll('#tCol .card h2, #tCol summary h2')].map(h => h.textContent.trim())")
-        check(h2w[0].startswith('📋 Anstehende Aufgaben') and await wawi.locator('.cal-side #wNew').count() == 1 and await wawi.locator('#tOpen #tDoneBtn').count() == 1 and h2w[-1].startswith('📅 Später fällig'), f"WaWi-Spalte vollständig {h2w}")
+        check(h2w[0].startswith('📋 Anstehende Aufgaben') and await wawi.locator('#tCol #wNew').count() == 1 and await wawi.locator('#tOpen #tDoneBtn').count() == 1 and h2w[-1].startswith('📅 Später fällig'), f"WaWi-Spalte vollständig {h2w}")
         check(await wawi.locator("#nNew button:has-text('Wiederkehrend'), #wNew button:has-text('Wiederkehrend')").count() == 0 and await wawi.locator("button:has-text('Aus Datei')").count() == 1, "WaWi: Import ja, Serien wie bisher nur im Chef-Büro")
 
         # ---------- Import: Aufgaben-Datei (blaue Tonne) ----------
