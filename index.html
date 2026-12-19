@@ -385,6 +385,12 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .vs{display:inline-block;font-size:11px;font-weight:700;border-radius:5px;padding:1px 5px;background:#eceae4;color:#555}
   .vs.rot{background:#c0392b;color:#fff}.vs.gelb{background:#f5c542;color:#4a3800}.vs.gruen{background:#d6eddc;color:#1f6b39}
   .vchips{display:flex;flex-wrap:wrap;gap:2px}
+  .pimg{border-radius:50%;object-fit:cover;vertical-align:middle;border:1px solid var(--line);flex:none}
+  .pini{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;vertical-align:middle;flex:none}
+  .rolebtn .pimg{margin-right:6px}.choice .pimg{display:block;margin:0 auto 6px}
+  .vpg{margin:14px 0 6px;color:var(--navy)}.vpgrid{display:flex;flex-wrap:wrap;gap:10px}
+  .vpbtn{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:110px;padding:10px 12px;border:2px solid var(--navy);border-radius:12px;background:#fff;cursor:pointer;font-size:14px}.vpbtn:hover{background:#eef1f8}.vpbtn small{color:var(--muted)}
+  .vwho{display:inline-flex;align-items:center;gap:6px;margin-left:12px}
   .vch{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;font-weight:700;border-radius:5px;padding:1px 5px;border:1.5px solid transparent;line-height:1.35}
   .vch.s-ok{background:#d6eddc;color:#1f5130;border-color:#2f7a4d}.vch.s-neu{background:#fff1d6;color:#7a4b00;border:1.5px dashed #e0a030}
   .vch.s-gesehen{background:#e3edff;color:#1d3f8a;border-color:#4a78d0}.vch.s-no{background:#fff;color:#a0291c;border-color:#e3a39b;text-decoration:line-through}
@@ -593,7 +599,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
       <button class="hbtn" id="helpBtn" onclick="hdrHelp()" title="Was bedeuten die Symbole hier oben?"><svg class="ic" data-i="help" viewBox="0 0 24 24"></svg><span class="hl">Hilfe</span></button>
     </div>
     <span class="kwnow" id="kwLbl" title="Aktuelle Kalenderwoche"></span>
-    <button class="role rolebtn" id="roleBtn" onclick="roleMenu()" title="Arbeitsplatz wechseln"><span id="roleLbl"></span> <span class="rarr">▾</span></button>
+    <button class="role rolebtn" id="roleBtn" onclick="roleMenu()" title="Arbeitsplatz wechseln"><span id="roleIc"></span><span id="roleLbl"></span> <span class="rarr">▾</span></button>
     <span class="status"><span class="dot" id="dot"></span><span id="statusTxt">…</span></span>
   </div>
 </header>
@@ -619,7 +625,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.17';
+const APP_VERSION = '7.18';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -788,13 +794,13 @@ function chooseRole(){
   document.getElementById('hdr').style.display = 'none'; document.getElementById('ftr').style.display = 'none';
   app().innerHTML = `<div class="center"><h2 style="font-size:24px">An welchem Arbeitsplatz sind Sie?</h2>
     <p>Das wird an diesem PC gespeichert und muss nur einmal gewählt werden.</p>
-    <div class="choice c4">${Object.entries(ROLES).map(([k, n]) => `<button onclick="setRole('${k}')">${n}<small>${ROLE_DESC[k]}</small></button>`).join('')}</div>
+    <div class="choice c4">${Object.entries(ROLES).map(([k, n]) => `<button onclick="setRole('${k}')">${roleImgHtml(k, 40)} ${n}<small>${ROLE_DESC[k]}</small></button>`).join('')}</div>
     <p style="font-size:14px;color:var(--muted);margin-top:18px">Mehrere PCs dürfen denselben Arbeitsplatz haben. Ändern geht jederzeit unter ⚙️ Einstellungen.</p></div>`;
 }
 function setRole(r){ if (!ROLES[r]) return; role = r; lsSet('rolle', r); enterApp(); }
 /* Schnell wechseln über den kleinen Pfeil neben dem Arbeitsplatz oben rechts */
 function roleMenu(){
-  const b = Object.entries(ROLES).map(([k, n]) => `<button class="btn ${k === role ? 'gold' : 'ghost'}" style="width:100%;padding:12px;text-align:left" onclick="switchRole('${k}')">${k === role ? '✓ ' : ''}<b>${n}</b><br><small style="font-weight:400">${ROLE_DESC[k]}</small></button>`).join('');
+  const b = Object.entries(ROLES).map(([k, n]) => `<button class="btn ${k === role ? 'gold' : 'ghost'}" style="width:100%;padding:12px;text-align:left" onclick="switchRole('${k}')">${k === role ? '✓ ' : ''}${roleImgHtml(k, 28)} <b>${n}</b><br><small style="font-weight:400">${ROLE_DESC[k]}</small></button>`).join('');
   dialog('An welchem Arbeitsplatz arbeiten Sie?', `<div class="grid g2">${b}</div>
     <p style="font-size:13px;color:var(--muted);margin-bottom:0">Gilt nur für <b>diesen PC</b>. Benachrichtigungen kommen danach wie für den gewählten Arbeitsplatz.${data.settings.pinHash ? ' Für das Chef-Büro wird die PIN abgefragt.' : ''}</p>`,
     [['Abbrechen', 'ghost', closeDlg]]);
@@ -1714,7 +1720,24 @@ async function askNotif(){
 /* ---------- Darstellung ---------- */
 function app(){ return document.getElementById('app'); }
 /* Vollbild für Kalender und Urlaubskalender (gleiche Ansicht, nur größer – man kann weiter klicken und Termine anlegen) */
-let calFull = false, vacFull = false, vacN = 0;
+let calFull = false, vacFull = false, vacN = 0, vacUser = '';
+const AR_GRPS = [['apo', 'Apotheker'], ['pta', 'PTA'], ['pka', 'PKA'], ['sonst', 'Sonstige']];
+const imgOk = u => typeof u === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(u) && u.length < 30000;
+function roleImgHtml(r, sz){ const u = ((data.settings || {}).roleImg || {})[r]; return imgOk(u) ? `<img class="pimg" alt="" src="${u}" style="width:${sz}px;height:${sz}px">` : ''; }
+function personImgHtml(p, sz){ return imgOk(p.img) ? `<img class="pimg" alt="" src="${p.img}" style="width:${sz}px;height:${sz}px">` : `<span class="pini" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz * .42)}px">${esc(String(p.name || '?').trim().slice(0, 2))}</span>`; }
+function imgPick(cb){
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.id = 'imgFile'; i.style.display = 'none'; document.body.appendChild(i);
+  i.onchange = () => { const f = i.files[0]; i.remove(); if (!f) return; const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { const S = 96, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), m = Math.min(im.width, im.height);
+      x.fillStyle = '#fff'; x.fillRect(0, 0, S, S); x.drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, S, S); URL.revokeObjectURL(u); cb(c.toDataURL('image/jpeg', .82)); };
+    im.onerror = () => { URL.revokeObjectURL(u); alertBox('Bild nicht lesbar', 'Bitte eine Bilddatei (JPG oder PNG) wählen.'); }; im.src = u; };
+  i.click();
+}
+function roleImgSet(r){ imgPick(u => mutate(d => { d.settings ||= {}; (d.settings.roleImg ||= {})[r] = u; }).then(() => flash('✓ Bild gespeichert'))); }
+function roleImgDel(r){ mutate(d => { d.settings ||= {}; if (d.settings.roleImg) delete d.settings.roleImg[r]; }).then(() => flash('Bild entfernt')); }
+function arPersonGrp(i, v){ arMut(a => { const p = (a.people || [])[i]; if (p) p.grp = AR_GRPS.some(g => g[0] === v) ? v : 'sonst'; }).then(() => flash('✓ Gespeichert')); }
+function arPersonImg(i){ imgPick(u => arMut(a => { const p = (a.people || [])[i]; if (p) p.img = u; }).then(() => flash('✓ Bild gespeichert'))); }
+function arPersonImgDel(i){ arMut(a => { const p = (a.people || [])[i]; if (p) delete p.img; }).then(() => flash('Bild entfernt')); }
 const FS_IC = { max: '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>',
   min: '<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>' };
 function fsBtn(on, fn){ return `<button class="fsbtn" id="fsBtn" onclick="${fn}()" title="${on ? 'Wieder verkleinern (Esc)' : 'Vergrößern – füllt den ganzen Bildschirm'}" aria-label="${on ? 'Verkleinern' : 'Vergrößern'}"><svg class="ic" viewBox="0 0 24 24">${on ? FS_IC.min : FS_IC.max}</svg></button>`; }
@@ -1729,7 +1752,8 @@ function render(){
   if (!connected || !role) return;
   if (role === 'chef' && data.settings.pinHash && ssGet('chefOk') !== '1') return;
   if (view === 'tasks') view = 'cal';   // alter Reiter „Aufgaben“ → Kalender & Aufgaben
-  if (view !== 'cal') calFull = false; if (view !== 'vac') vacFull = false;
+  if (view !== 'cal') calFull = false; if (view !== 'vac') { vacFull = false; vacUser = ''; }
+  { const ri = document.getElementById('roleIc'); if (ri) ri.innerHTML = roleImgHtml(role, 22); }
   document.body.classList.toggle('wide', view === 'cal' || view === 'vac');
   document.body.classList.toggle('fs', (view === 'cal' && calFull) || (view === 'vac' && vacFull));
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
@@ -1741,7 +1765,7 @@ function render(){
   document.getElementById('cntOpen').style.display = open ? '' : 'none';
   const apN = apoDue(true).length; document.getElementById('cntApo').textContent = apN || ''; document.getElementById('cntApo').style.display = apN ? '' : 'none';
   const meN = memoNewCount(); document.getElementById('cntMemo').textContent = meN || ''; document.getElementById('cntMemo').style.display = meN ? '' : 'none';   // Memos, die an diesem PC noch nicht geöffnet wurden
-  const vcN = vacChef() ? vacOpenCount() : 0; document.getElementById('cntVac').textContent = vcN || ''; document.getElementById('cntVac').style.display = vcN ? '' : 'none';   // Chef-Büro: neue Anträge
+  const vcN = vacChef() ? vacOpenCount() : vacMine().length; document.getElementById('cntVac').textContent = vcN || ''; document.getElementById('cntVac').style.display = vcN ? '' : 'none';   // Chef-Büro: neue Anträge
   syncNotes(); updateBadges();
   // Was gerade eingetippt wird, bleibt beim automatischen Neuzeichnen erhalten
   const keep = {}, act = document.activeElement && app().contains(document.activeElement) ? document.activeElement.id : '';
@@ -3097,13 +3121,19 @@ function secAreas(){
     <div style="margin-top:10px"><label>📌 Hinweise oben auf der Seite (z. B. „Bei Abwesenheit der PKA zu erledigen …“)</label><textarea id="arNotesIn" data-pref="1" style="min-height:90px">${esc(a.notes)}</textarea>
       <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn gold small" onclick="arMut(a => { a.notes = document.getElementById('arNotesIn').value.trim(); }).then(() => flash('✓ Hinweise gespeichert'))">Hinweise speichern</button></div></div>
   </div>
+  <div class="card"><h2>🖼️ Bilder für die Arbeitsplätze ${ALL}</h2>
+    <p class="sd" style="margin-top:0">Ein kleines Bild je Arbeitsplatz (z. B. Warenwirtschaft, Büro). Es erscheint oben neben dem Arbeitsplatz, bei der Auswahl und in der Urlaubsplanung – so sieht man schnell, wo man ist. Das Bild wird automatisch klein gerechnet.</p>
+    ${Object.entries(ROLES).map(([k, n]) => `<div class="row" style="margin:6px 0;gap:10px;align-items:center">${roleImgHtml(k, 40) || '<span class="pini" style="width:40px;height:40px;font-size:16px;background:#bbb">–</span>'}<b style="min-width:150px">${n}</b><button class="btn ghost small" onclick="roleImgSet('${k}')">Bild wählen …</button>${imgOk(((data.settings || {}).roleImg || {})[k]) ? `<button class="btn ghost small" title="Bild entfernen" onclick="roleImgDel('${k}')">✕ entfernen</button>` : ''}</div>`).join('')}
+  </div>
   <div class="card"><h2>👥 Mitarbeiter ${ALL}</h2>
     <p class="sd" style="margin-top:0">Name und Kürzel. Das Kürzel erscheint beim Abhaken als Knopf. ${qBtn('h_arp')}</p>
     ${helpBox('h_arp', 'Wird ein Name geändert, ändert er sich automatisch auch in der Monats-Zuteilung, im Tagesplan und bei fest zugeordneten Aufgaben. Bitte nur Vornamen oder Kürzel verwenden.')}
-    <table class="rot"><tr><th>Name</th><th style="width:120px">Kürzel</th><th style="width:60px"></th></tr>
+    <table class="rot"><tr><th>Name</th><th style="width:120px">Kürzel</th><th style="width:130px">Gruppe</th><th style="width:150px">Bild</th><th style="width:60px"></th></tr>
     ${a.people.map((p, i) => `<tr><td><input data-pref="1" value="${esc(p.name)}" maxlength="25" onchange="arPerson(${i}, 'name', this.value)"></td><td><input data-pref="1" value="${esc(p.short || '')}" maxlength="6" onchange="arPerson(${i}, 'short', this.value)"></td>
+      <td><select data-pref="1" onchange="arPersonGrp(${i}, this.value)">${AR_GRPS.map(g => `<option value="${g[0]}" ${(p.grp || 'sonst') === g[0] ? 'selected' : ''}>${g[1]}</option>`).join('')}</select></td>
+      <td>${personImgHtml(p, 30)} <button class="btn ghost small" onclick="arPersonImg(${i})">Bild</button>${imgOk(p.img) ? `<button class="btn ghost small" title="Bild entfernen" onclick="arPersonImgDel(${i})">✕</button>` : ''}</td>
       <td><button class="btn danger small" title="Entfernen" onclick="arPersonDel(${i})">✕</button></td></tr>`).join('')}
-    <tr><td><input id="arNewName" data-pref="1" placeholder="Neuer Name" maxlength="25" onkeydown="if(event.key==='Enter')arPersonAdd()"></td><td><input id="arNewShort" data-pref="1" placeholder="Kürzel" maxlength="6" onkeydown="if(event.key==='Enter')arPersonAdd()"></td>
+    <tr><td><input id="arNewName" data-pref="1" placeholder="Neuer Name" maxlength="25" onkeydown="if(event.key==='Enter')arPersonAdd()"></td><td><input id="arNewShort" data-pref="1" placeholder="Kürzel" maxlength="6" onkeydown="if(event.key==='Enter')arPersonAdd()"></td><td></td><td></td>
       <td><button class="btn gold small" onclick="arPersonAdd()">+</button></td></tr></table>
   </div>
   <div class="card"><h2>🔄 Monats-Zuteilung der Gruppen ${ALL}</h2>
@@ -3277,7 +3307,7 @@ function arClean(j){
   const S = (v, n) => String(v == null ? '' : v).slice(0, n), F = AR_FREQ.map(x => x[0]), W = AR_WIN.map(x => x[0]), AS = AR_ASSIGN.map(x => x[0]);
   const groups = Array.isArray(j.groups) && j.groups.length ? [...new Set(j.groups.map(g => S(g, 12).trim()).filter(Boolean))].slice(0, 8) : ['A', 'B', 'C'];
   const rot = {}; groups.forEach(g => { const r = j.rot && Array.isArray(j.rot[g]) ? j.rot[g] : []; rot[g] = Array.from({ length: 12 }, (_, i) => S(r[i], 25).trim()); });
-  const people = (Array.isArray(j.people) ? j.people : []).filter(p => p && p.name).map(p => ({ name: S(p.name, 25).trim(), short: S(p.short, 6).trim() })).slice(0, 60);
+  const people = (Array.isArray(j.people) ? j.people : []).filter(p => p && p.name).map(p => ({ name: S(p.name, 25).trim(), short: S(p.short, 6).trim(), ...(AR_GRPS.some(g => g[0] === p.grp) ? { grp: p.grp } : {}), ...(imgOk(p.img) ? { img: p.img } : {}) })).slice(0, 60);
   const plan = p => p && typeof p === 'object' ? { odd: [0, 1, 2, 3, 4].map(d => [0, 1].map(h => S(((p.odd || [])[d] || [])[h], 25))), even: [0, 1, 2, 3, 4].map(d => [0, 1].map(h => S(((p.even || [])[d] || [])[h], 25))) } : undefined;
   const now = Date.now();
   const items = (Array.isArray(j.items) ? j.items : []).filter(x => x && x.title).slice(0, 300).map((x, i) => {
@@ -4555,7 +4585,7 @@ function memoNewCount(){ const s = memoOpenedSet(); return MM().items.filter(m =
 /* ---------- Kürzel (Mitarbeiter aus ⚙️ → 🧹) ---------- */
 function memoPeople(){
   const out = [], seen = new Set();
-  A().people.forEach(p => { if (!p || !p.name) return; const k = String(p.short || p.name).trim(); if (!k || seen.has(k.toLowerCase())) return; seen.add(k.toLowerCase()); out.push({ k, name: String(p.name) }); });
+  A().people.forEach(p => { if (!p || !p.name) return; const k = String(p.short || p.name).trim(); if (!k || seen.has(k.toLowerCase())) return; seen.add(k.toLowerCase()); out.push({ k, name: String(p.name), grp: p.grp || '', img: imgOk(p.img) ? p.img : '' }); });
   return out;
 }
 function memoReadKey(m, k){ k = String(k).toLowerCase(); return Object.keys(m.reads).find(x => x.toLowerCase() === k); }
@@ -5504,11 +5534,29 @@ function vacDayPanel(){
     <h3 style="margin:12px 0 6px">Nicht da (${away.length})</h3>
     ${away.length ? away.map(([n, e]) => `<div class="vrow s-${e.r ? vacStatus(e.r) : 'ok'}" ${e.r ? `data-id="${esc(e.r.id)}" onclick="vacOpen(this.dataset.id)"` : ''}><b>${esc(n)}</b> ${e.r ? `${VAC_KINDS[e.r.kind][0]} ${VAC_KINDS[e.r.kind][1]} · ${vacBadge(e.r)}` : '<span class="badge vb-krank">Krank/Urlaub (Arbeitsbereiche)</span>'}</div>`).join('') : '<div class="empty">Alle sind da.</div>'}</div>`;
 }
+function vacLogin(n){ vacUser = n; render(); }
+function vacLogout(){ vacUser = ''; render(); }
+function vacPickerHtml(){
+  const ppl = vacPeople(), G = {}; ppl.forEach(p => (G[AR_GRPS.some(g => g[0] === p.grp) ? p.grp : 'sonst'] ||= []).push(p));
+  return `<div class="vac-page"><div class="card vpick" id="vPick"><h2>${roleImgHtml(role, 40)} 🏖️ Urlaubsplanung – wer sind Sie?</h2>
+    <p class="sd" style="margin-top:0">Arbeitsplatz: <b>${ROLES[role]}</b>. Bitte tippen Sie auf Ihren Namen. Danach sehen Sie Ihre eigenen Meldungen und können sie abhaken – so geht keine Entscheidung verloren.</p>
+    ${AR_GRPS.filter(g => G[g[0]]).map(g => `<h3 class="vpg">${g[1]}</h3><div class="vpgrid">${G[g[0]].map(p => `<button class="vpbtn" data-n="${esc(p.name)}" onclick="vacLogin(this.dataset.n)">${personImgHtml(p, 48)}<b>${esc(p.name)}</b>${p.k !== p.name ? `<small>${esc(p.k)}</small>` : ''}</button>`).join('')}</div>`).join('')}
+    <div style="margin-top:16px"><button class="btn ghost" onclick="setView('cal')">Abbrechen</button></div></div></div>`;
+}
+function vacMine(){ return VC().reqs.filter(r => r.kind !== 'krank' && r.decidedAt && !r.ackAt && (!vacUser || r.who === vacUser)); }
+function vacAck(id){ vacMut(v => { const x = vacRaw(v, id); if (x) x.ackAt = Date.now(); }); }
+function vacMineHtml(){
+  if (vacChef() || !vacUser) return '';
+  const l = vacMine().sort((a, b) => a.from < b.from ? -1 : 1);
+  return `<div class="card vside vmine" id="vsMine"><h2>📬 Meine Meldungen (${l.length})</h2>${l.length ? l.map(r => `<div class="vrow s-${vacStatus(r)}"><div><b>${VAC_KINDS[r.kind][0]} ${VAC_KINDS[r.kind][1]}</b> ${vacRange(r.from, r.to)} · ${vacBadge(r)}${r.noteMa ? `<div class="sd">💬 ${esc(r.noteMa)}</div>` : ''}</div>
+    <div class="row" style="gap:6px;margin-top:6px"><button class="btn ghost small" data-id="${esc(r.id)}" onclick="vacOpen(this.dataset.id)">Ansehen</button><button class="btn gold small" data-id="${esc(r.id)}" onclick="vacAck(this.dataset.id)">✓ Gelesen</button></div></div>`).join('') : '<div class="empty">Keine neuen Meldungen.</div>'}</div>`;
+}
 function renderVac(){
+  if (!vacChef() && !vacUser && vacPeople().length) { app().innerHTML = vacPickerHtml(); return; }
   const nM = vacFull ? (vacN || 2) : 2, mons = Array.from({ length: nM }, (_, i) => new Date(vacMonth.getFullYear(), vacMonth.getMonth() + i, 1));
   const chef = vacChef(), a = mons[0], b = mons[nM - 1], v = VC(), noMin = !['sommer', 'winter'].some(s => Object.values(v.min[s] || {}).some(x => Array.isArray(x) && (x[0] > 0 || x[1] > 0)));
   app().innerHTML = `<div class="vac-page ${vacFull ? 'vfull' : ''}">
-    <div class="card vhead"><div class="mhrow"><h2>🏖️ Urlaubsplanung</h2><div class="vnav">
+    <div class="card vhead"><div class="mhrow"><h2>🏖️ Urlaubsplanung</h2>${!chef && vacUser ? `<span class="vwho">${personImgHtml(vacPeople().find(p => p.name === vacUser) || { name: vacUser }, 26)} <b>${esc(vacUser)}</b> <button class="btn ghost small" onclick="vacLogout()">Wechseln</button></span>` : ''}<div class="vnav">
       <button class="btn ghost" onclick="vacShift(-1)" title="Einen Monat zurück">‹</button><b id="vacLbl">${MONTHS[a.getMonth()]}${a.getFullYear() !== b.getFullYear() ? ' ' + a.getFullYear() : ''} – ${MONTHS[b.getMonth()]} ${b.getFullYear()}</b><button class="btn ghost" onclick="vacShift(1)" title="Einen Monat vor">›</button>
       <button class="btn ghost" onclick="vacToday()">Heute</button><button class="btn gold" id="vacNewBtn" onclick="vacNew()">➕ Urlaub / Fortbildung eintragen</button>${vacFull ? `<span class="sub vnsel" title="Wie viele Monate gleichzeitig?">${[2, 3, 4].map(n => `<button class="${nM === n ? 'active' : ''}" onclick="setVacN(${n})">${n} Monate</button>`).join('')}</span>` : ''}${fsBtn(vacFull, 'toggleVacFull')}</div></div>
       <div class="vleg"><span class="vch s-ok k-urlaub">Genehmigt</span><span class="vch s-neu k-urlaub">Beantragt</span><span class="vch s-gesehen k-urlaub">Angesehen</span><span class="vch s-no">Nicht genehmigt</span><span class="vch s-ok k-fortb">🎓 Fortbildung</span><span class="vch s-krank k-krank">Krank</span>
@@ -5516,7 +5564,7 @@ function renderVac(){
       ${noMin ? `<div class="sd" style="margin-top:6px">ℹ️ Die Mindestbesetzung ist noch nicht eingestellt – dann bleibt die Anzeige grau.${chef ? ' Einstellen unter <b>⚙️ → 🏖️ Urlaubsplanung</b>.' : ''}</div>` : ''}</div>
     <div class="vlay"><div class="vmain"><div class="vmons">${mons.map(vacMonthHtml).join('')}</div>${vacDayPanel()}
       ${chef ? `<details class="card mdrop" id="vacStatD"><summary><h2>📊 Statistik &amp; Urlaubstage (nur Chef-Büro)</h2><span class="sd">wer hat wie viel genehmigt bekommen – zum Anzeigen klicken</span></summary>${vacStatHtml()}</details>` : ''}</div>
-      <div class="vsidec">${vacSideHtml()}</div></div></div>`;
+      <div class="vsidec">${vacMineHtml()}${vacSideHtml()}</div></div></div>`;
 }
 function vacShift(n){ vacMonth = new Date(vacMonth.getFullYear(), vacMonth.getMonth() + n, 1); render(); }
 function vacToday(){ vacMonth = firstOfMonth(new Date()); vacSel = today(); render(); }
@@ -5526,7 +5574,7 @@ function vacPick(iso){ vacSel = vacSel === iso ? '' : iso; render(); }
 function vacNew(iso, who){
   const ppl = vacPeople(), chef = vacChef(), d0 = apoIso(iso) ? iso : (vacSel || today());
   if (!ppl.length) return alertBox('Noch keine Mitarbeiter', 'Die Mitarbeiter mit Kürzel werden unter <b>⚙️ → 🧹 Arbeitsbereiche</b> eingetragen.' + (chef ? ' Dort bitte zuerst die Mitarbeiter anlegen.' : ' Bitte das Chef-Büro fragen.'));
-  vacDraft = { who: who || '', kind: 'urlaub', prio: 'normal' };
+  vacDraft = { who: who || (vacChef() ? '' : vacUser), kind: 'urlaub', prio: 'normal' };
   dialog('🏖️ Urlaub oder Fortbildung eintragen', `<p style="margin-top:0" class="sd">Zuerst Ihr <b>Kürzel</b> anklicken, dann den Zeitraum wählen.</p>
     <label>1. Wer?</label><div class="kzrow" id="vWho">${ppl.map(p => `<button type="button" class="kzb ${vacDraft.who === p.name ? 'on' : ''}" data-n="${esc(p.name)}" title="${esc(p.name)}" onclick="vacPickWho(this.dataset.n)">${esc(p.name)}</button>`).join('')}</div>
     <label style="margin-top:12px">2. Was?</label><div class="forpick" id="vKind"><label><input type="radio" name="vk" value="urlaub" checked onchange="vacDraft.kind=this.value;vacPrev()"> 🏖️ Urlaub</label><label><input type="radio" name="vk" value="fortb" onchange="vacDraft.kind=this.value;vacPrev()"> 🎓 Fortbildung</label>
@@ -5620,6 +5668,7 @@ async function vacDecide(id, how){
   closeDlg();
   await vacMut(v => { const x = vacRaw(v, id); if (!x) return;
     Object.assign(x, { noteChef, noteMa, updatedAt: now, updatedByPc: PC, lastEditBy: myName() });
+    x.ackAt = 0;
     if (how === 'seen') { x.seenAt = x.seenAt || now; x.decidedAt = 0; x.ok = []; x.no = []; }
     else if (how === 'reset') { x.decidedAt = 0; x.ok = []; x.no = []; x.seenAt = x.seenAt || now; }
     else { x.seenAt = x.seenAt || now; x.decidedAt = now; x.ok = how === 'ok' ? sel : []; x.no = how === 'ok' ? dl.filter(d => !sel.includes(d)) : dl; } });
@@ -5680,7 +5729,8 @@ function vacDetect(d){
   list.forEach(r => {
     const o = s[r.id], other = r.updatedByPc && r.updatedByPc !== PC, per = r.who + (r.short ? '' : '');
     if (!o && other && r.kind !== 'krank' && !r.decidedAt) out.push(['🏖️ Neuer Antrag: ' + (r.who || r.short) + ' – ' + VAC_KINDS[r.kind][1], vacRange(r.from, r.to) + ' · ' + vacWorkDays(r.who, r.from, r.to).length + ' Arbeitstage' + (r.prio !== 'normal' ? '\n' + VAC_PRIO[r.prio] : ''), { view: 'vac', req: r.id }, { cat: 'vac', imp: r.prio === 'dringend' }, 'vacNew']);
-    else if (o && !o.d && r.decidedAt && other && r.kind !== 'krank') out.push(['🏖️ ' + (r.who || r.short) + ': ' + VAC_KINDS[r.kind][1] + ' ' + VAC_ST[vacStatus(r)].toLowerCase(), vacRange(r.from, r.to), { view: 'vac', req: r.id }, { cat: 'vac', imp: false }, 'vacDec']);
+    else if (o && !o.d && r.decidedAt && other && r.kind !== 'krank') out.push(vacChef() ? ['🏖️ ' + (r.who || r.short) + ': ' + VAC_KINDS[r.kind][1] + ' ' + VAC_ST[vacStatus(r)].toLowerCase(), vacRange(r.from, r.to), { view: 'vac', req: r.id }, { cat: 'vac', imp: false }, 'vacDec']
+      : ['🏖️ Urlaubsplanung: Es liegt eine Entscheidung vor', 'Bitte im Reiter Urlaubsplanung unter Ihrem Namen nachsehen.', { view: 'vac' }, { cat: 'vac', imp: false }, 'vacDec']);
   });
   vacSnap(d);
   return out;

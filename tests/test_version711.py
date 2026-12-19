@@ -8,7 +8,7 @@ from test_version74 import open_pc, check, sync, fresh, CHROME, HERE
 PEOPLE = "[{name:'Anna Beispiel', short:'AB'}, {name:'Bert Muster', short:'BM'}, {name:'Cleo Probe', short:'CP'}, {name:'Dora Test', short:'DT'}]"
 
 async def newreq(pg, who, von, bis, kind='urlaub', prio=None, grund='', click=True):
-    await pg.evaluate("setView('vac')"); await pg.wait_for_timeout(120)
+    await pg.evaluate("setView('vac'); vacUser = vacUser || 'Anna Beispiel'; render()"); await pg.wait_for_timeout(120)
     await pg.click("#vacNewBtn"); await pg.wait_for_timeout(150)
     await pg.click(f"#vWho .kzb[data-n='{who}']")
     if kind != 'urlaub': await pg.check(f"input[name=vk][value={kind}]")
@@ -24,7 +24,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.17', "Version 7.17 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.18', "Version 7.18 in index.html und version.json")
         await chef.click(".tab[data-view=cal]"); await chef.wait_for_timeout(300)
         bx = await chef.evaluate("(()=>{const l=[...document.querySelectorAll('.cal-head .navpair button')].map(b=>b.getBoundingClientRect());return l.length==2?[l[0].right,l[1].left,l[0].left<l[1].left]:null})()")
         check(bx and bx[2] and 0 <= bx[1]-bx[0] <= 12, f"Kalender: Pfeile ‹ › direkt nebeneinander {bx}")
@@ -171,7 +171,7 @@ async def main():
         check('Hochzeit' not in mail and 'letztes Jahr' not in mail, "Weder Grund noch private Notiz in der Mail")
         check(await chef.evaluate("window.__mail.includes('%0D%0A')"), "Zeilenumbrüche für Outlook")
         # Mitarbeiter sieht das Ergebnis
-        await sync(wawi); await wawi.evaluate("setView('vac')"); await wawi.wait_for_timeout(250)
+        await sync(wawi); await wawi.evaluate("setView('vac'); vacUser = 'Anna Beispiel'; render()"); await wawi.wait_for_timeout(250)
         check(await wawi.locator(f".vday[data-d='{mon}'] .vch.s-ok:has-text('Anna')").count() == 1 and await wawi.locator(f".vday[data-d='{thu}'] .vch.s-no:has-text('Anna')").count() == 1, "Kalender: genehmigte Tage grün, nicht genehmigte durchgestrichen")
         await wawi.click("#vsAll .vrow:has-text('Anna')"); await wawi.wait_for_timeout(250)
         wt = await wawi.inner_text("#dlgB")
@@ -179,7 +179,7 @@ async def main():
         check(await wawi.locator("#dlgF >> text=zurückziehen").count() == 0, "Entschiedene Anträge kann der Mitarbeiter nicht mehr zurückziehen")
         await wawi.click("#dlgF >> text=Schließen")
         nw = await wawi.evaluate("notes.filter(n => n.cat === 'vac').map(n => n.title)")
-        check(any('teilweise genehmigt' in t for t in nw) and not any('Neuer Antrag' in t for t in nw), f"Mitarbeiter-PC: Meldung zur Entscheidung, nicht zu neuen Anträgen {nw}")
+        check(any('Entscheidung vor' in t for t in nw) and not any('Neuer Antrag' in t for t in nw), f"Mitarbeiter-PC: Meldung zur Entscheidung, nicht zu neuen Anträgen {nw}")
         # Besetzung nach Genehmigung: Do/Fr nicht mehr von Anna belegt
         check(await wawi.evaluate(f"vacStaff('{thu}').pres[0]") == 3 and await wawi.evaluate(f"vacStaff('{mon}').pres[0]") == 2, "Besetzung rechnet nur genehmigte Tage (Do: Dora fehlt wg. Plan, Anna da)")
 
