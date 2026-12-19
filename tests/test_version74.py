@@ -235,9 +235,7 @@ async def main():
 
         # ================= Begrüßung 7.5 =================
         await hv.evaluate("lsSet('welcome75', null); enterApp()"); await hv.wait_for_timeout(500)
-        check(await hv.evaluate("document.getElementById('dlgH').textContent") == 'Neu in Version 7.5', "Bestehende PCs: 'Neu in Version 7.5'")
-        check('Desktop-Verknüpfung' in await hv.inner_text("#dlgB") and 'Nummer' in await hv.inner_text("#dlgB"), "Begrüßung nennt die Neuerungen")
-        await hv.click("#dlgF >> text=Schließen")
+        check(await hv.evaluate("!document.getElementById('dlg').open"), "Ab 7.21: bestehende PCs bekommen kein Fenster 'Neu in Version …' mehr")
         # Rückwärtskompatibel
         raw = json.loads(await chef.evaluate("(async()=> await readRawText())()"))
         check(isinstance(raw['settings'].get('np'), dict) and raw['tasks'] is not None, "Datendatei: settings.np kommt nur dazu")

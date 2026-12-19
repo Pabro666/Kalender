@@ -671,7 +671,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.20';
+const APP_VERSION = '7.21';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -864,25 +864,23 @@ async function enterApp(){
   if (role === 'chef' && data.settings.pinHash && ssGet('chefOk') !== '1') return askPin();
   document.getElementById('hdr').style.display = ''; document.getElementById('ftr').style.display = '';
   document.getElementById('roleLbl').textContent = ROLES[role] + (pref('pcName') ? ' · ' + pref('pcName') : '');
-  if (!entered) { entered = true; view = ['areas', 'apo', 'memo', 'vac'].includes(pref('startView')) ? pref('startView') : 'cal'; /* „Aufgaben“ (bis 7.7) = Kalender */ calMode = pref('calStart') === 'list' ? 'list' : 'month'; }
+  if (!entered) { entered = true; view = ['areas', 'apo', 'memo', 'vac'].includes(pref('startView')) ? pref('startView') : 'cal'; /* „Aufgaben“ (bis 7.7) = Kalender */ calMode = pref('calStart') === 'list' ? 'list' : 'month';
+    const u = ssGet('updState'); if (u) { ssSet('updState', ''); try { const o = JSON.parse(u); if (['cal', 'areas', 'apo', 'memo', 'vac'].includes(o.view)) view = o.view; if (['list', 'month'].includes(o.calMode)) calMode = o.calMode; if (o.vacUser) vacUser = o.vacUser; } catch(e){} } }   // nach stillem Update: dieselbe Ansicht wie vorher
   applyZoom(); updatePauseUi(); lastAct = Date.now();
   setStatus(true); render();
   detectChanges(data); checkReminders(); updateBadges(); ensureSeries(); updateNotifHint();
   if (audio() && actx.state === 'suspended' && lsGet('sound') !== 'aus') document.getElementById('soundHint').style.display = 'block';
   updateChatBtn(); setTimeout(() => chatArchive(), 20000); npFix76(); npMigrate();
-  if (!lsGet('welcome7')) { ['welcome7', 'welcome6', 'welcome73', 'welcome74', 'welcome75', 'welcome77', 'welcome78', 'welcome79', 'welcome710', 'welcome711'].forEach(k => lsSet(k, '1')); setTimeout(welcome, 300); }
-  else if (!lsGet('welcome73')) { ['welcome73', 'welcome74', 'welcome75'].forEach(k => lsSet(k, '1')); setTimeout(welcome73, 300); }
-  else if (!lsGet('welcome75')) { lsSet('welcome74', '1'); lsSet('welcome75', '1'); setTimeout(welcome75, 300); }
-  else if (!lsGet('welcome77')) { lsSet('welcome77', '1'); setTimeout(welcome77, 300); }
-  else if (!lsGet('welcome78')) { lsSet('welcome78', '1'); setTimeout(welcome78, 300); }
-  else if (!lsGet('welcome79')) { lsSet('welcome79', '1'); lsSet('welcome710', '1'); setTimeout(welcome79, 300); }
-  else if (!lsGet('welcome710')) { lsSet('welcome710', '1'); setTimeout(welcome710, 300); }
-  else if (!lsGet('welcome711')) { lsSet('welcome711', '1'); setTimeout(welcome711, 300); }
+  // ab 7.21: keine „Neu in Version …“-Fenster mehr (Wunsch des Nutzers: Updates still). Nur ein ganz neuer PC bekommt einmal „Willkommen!“.
+  if (!lsGet('welcome7')) { WELCOME_KEYS.forEach(k => lsSet(k, '1')); setTimeout(welcome, 300); }
+  else WELCOME_KEYS.forEach(k => { if (!lsGet(k)) lsSet(k, '1'); });
 }
-/* Einmalig: Begrüßung (neuer PC) bzw. „Neu in Version 6“ */
+const WELCOME_KEYS = ['welcome7', 'welcome6', 'welcome73', 'welcome74', 'welcome75', 'welcome77', 'welcome78', 'welcome79', 'welcome710', 'welcome711'];
+/* Einmalig: Begrüßung (nur ganz neuer PC) */
 function welcome(){
   const isNew = !lsGet('notifAsked') && !lsGet('pinAsked');
   lsSet('notifAsked', '1'); lsSet('pinAsked', '1');
+  if (!isNew) return;   // ab 7.21: kein „Neu in Version 7“ mehr
   const np = 'Notification' in window && Notification.permission === 'default';
   dialog(isNew ? 'Willkommen!' : 'Neu in Version 7', isNew ? `
     <p style="margin-top:0">Das Programm ist bereit. Vier kurze Tipps:</p>
@@ -1712,7 +1710,7 @@ function confirmFolder(){ dialog('Anderen Datenordner wählen?', `<div class="wa
 async function manualUpdate(){
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }), v = (await r.json()).version;
-    if (v && v !== APP_VERSION) { updatePending = false; checkUpdate(); flash('Neue Version ' + v + ' gefunden – wird gleich geladen'); }
+    if (v && v !== APP_VERSION) { updatePending = true; flash('Neue Version ' + v + ' gefunden – wird geladen'); setTimeout(() => doUpdate(true), 1500); }
     else alertBox('Programm ist aktuell', 'Sie haben die neueste Version (<b>' + APP_VERSION + '</b>).');
   } catch(e){ alertBox('Gerade keine Verbindung', 'Das Programm konnte nicht nach Updates suchen. Es versucht es automatisch alle 15 Minuten wieder.'); }
 }
@@ -1780,7 +1778,7 @@ function secPc(){
   </div>
   <div class="card"><h2>Programm</h2>
     ${srow('Programmversion', '<b>' + APP_VERSION + '</b> · ' + (file ? 'Notfall-Kopie von Laufwerk X: (ohne automatische Updates)' : 'Updates kommen automatisch – Sie müssen nichts tun.'), file ? '' : '<button class="btn ghost" onclick="manualUpdate()">Nach Update suchen</button>', 'h_upd',
-      'Etwa alle 15 Minuten schaut das Programm nach, ob es eine neue Version gibt. Wenn ja, erscheint ein Hinweis, und es lädt sich nach 30 Sekunden selbst neu – nie, während Sie gerade etwas eingeben. Ihre Aufgaben und Termine bleiben dabei unverändert.')}
+      'Etwa alle 15 Minuten schaut das Programm nach, ob es eine neue Version gibt. Wenn ja, lädt es sich still neu, ohne Hinweis – nur in einem ruhigen Moment: nie, während Sie gerade etwas eingeben oder ein Fenster offen ist, und erst, wenn 2 Minuten niemand Maus oder Tastatur benutzt hat. Danach sehen Sie dieselbe Seite wie vorher. Ihre Aufgaben und Termine bleiben dabei unverändert.')}
     ${srow('Als App installiert', inst ? '<b style="color:var(--green)">✓ Ja</b> – eigenes Fenster und rote Zahl in der Taskleiste.' : installEvt ? 'Nein – als App bekommt das Programm ein eigenes Fenster und die rote Zahl in der Taskleiste.' : 'Läuft im Browser-Fenster.', (installEvt ? '<button class="btn gold" onclick="installApp()">Als App installieren</button>' : '') + (inst ? '' : '<button class="btn ghost" onclick="openSettings(\'setup\')">Anleitung</button>'))}
     ${srow('🖥️ Desktop-Verknüpfung & 🚀 automatischer Start', 'Erstellen, einschalten und wieder ausschalten: unter 🛠️ Installation und Initialisierung, Schritt 2.', '<button class="btn ghost" onclick="goSetup(2)">Öffnen …</button>')}
     ${srow('Einstellungen zurücksetzen', 'Alle Einstellungen dieses PCs auf die Voreinstellung. Aufgaben, Termine, PIN und Arbeitsplatz bleiben.', '<button class="btn danger" onclick="resetPrefs()">Zurücksetzen …</button>')}
@@ -1974,6 +1972,15 @@ function render(){
   refreshAutoDue(); chatScrollRestore(chatPos);
   if (act) document.getElementById(act)?.focus({ preventScroll: true });
 }
+/* ab 7.21: „Erstellt am … vom Arbeitsplatz …“ für Termine und Urlaubsanträge (ältere Einträge ohne createdByRole: Arbeitsplatz aus dem Namen, falls möglich) */
+function placeOf(x, rk, nk){ const r = ROLES[x[rk]] ? x[rk] : Object.keys(ROLES).find(k => ROLES[k] === x[nk]); return r ? ROLES[r] : ''; }
+function whoText(place, name){ return place ? 'vom Arbeitsplatz <b>' + esc(place) + '</b>' + (name && name !== place ? ' (PC „' + esc(name) + '“)' : '') : name ? 'von <b>' + esc(name) + '</b>' : 'von einem älteren Programmstand'; }
+function createdLine(x){
+  const c = '📝 Erstellt' + (x.createdAt ? ' am <b>' + fmtDT(x.createdAt) + '</b>' : '') + ' ' + whoText(placeOf(x, 'createdByRole', 'createdBy'), x.createdBy);
+  const e = x.lastEditAt && x.lastEditAt - (x.createdAt || 0) > 60000 ? '<br>✏️ Zuletzt geändert am ' + fmtDT(x.lastEditAt) + ' ' + whoText(placeOf(x, 'lastEditRole', 'lastEditBy'), x.lastEditBy) : '';
+  return c + e;
+}
+function createdTip(x){ return createdLine(x).replace(/<br>/g, ' · ').replace(/<[^>]+>/g, ''); }   // für Hinweistexte (title)
 function roleOf(t){ return ROLES[t.createdByRole] ? t.createdByRole : (t.createdBy === ROLES.wawi ? 'wawi' : 'chef'); }
 function canEdit(t){ return role === 'chef' || roleOf(t) !== 'chef'; }
 /* Für welche Arbeitsplätze gilt ein Eintrag? Leer = für alle. Nicht für diesen PC: ausgegraut, ohne Benachrichtigung. */
@@ -2659,7 +2666,7 @@ function isoWeek(iso){
 }
 function chipHtml(e, iso){
   const c = col(e), dn = evDone(e, iso);
-  return `<div class="chip ${dn ? 'done' : ''} ${notMe(e)}" style="background:${c[1]};color:${c[0]};border-left:3px solid ${c[0]}">${dn ? '✓' : ''}${isHigh(e) ? '❗' : ''}${hasRec(e) ? '🔁' : ''}${e.allDay ? '' : esc(e.start) + ' '}${esc(e.title)}</div>`;
+  return `<div class="chip ${dn ? 'done' : ''} ${notMe(e)}" title="${esc(e.title)} – ${createdTip(e)}" style="background:${c[1]};color:${c[0]};border-left:3px solid ${c[0]}">${dn ? '✓' : ''}${isHigh(e) ? '❗' : ''}${hasRec(e) ? '🔁' : ''}${e.allDay ? '' : esc(e.start) + ' '}${esc(e.title)}</div>`;
 }
 /* Termin (an einem bestimmten Tag) als erledigt abhaken – keine weitere Erinnerung */
 function toggleEvDone(id, iso, on){
@@ -2684,7 +2691,7 @@ function eventCard(e, iso){
     <div class="t">${esc(e.title)}</div>
     ${e.note ? `<div style="white-space:pre-wrap;font-size:14px;margin-top:4px">${esc(e.note)}</div>` : ''}
     ${info ? `<div class="evinfo">${esc(info)}</div>` : ''}
-    <div class="evinfo">Eingetragen von: ${esc(e.createdBy || '')}</div>
+    <div class="evinfo evmade">${createdLine(e)}</div>
     <div class="row" style="margin-top:7px">
       ${e.link ? `<button class="btn gold small" onclick="openLink('${e.id}')">🔗 Öffnen</button>` : ''}
       <button class="btn ghost small" onclick="editEvent('${e.id}')">Bearbeiten</button>
@@ -2855,7 +2862,7 @@ function addEvent(iso){
   const e = { date: iso, remind: +pref('defEvRem'), color: pref('defColor') };
   dialog('Neuer Termin', eventForm(e), [['Abbrechen', 'ghost', closeDlg], ['Speichern', 'gold', () => {
     const v = readEventForm(); if (!v) return;
-    selDay = v.date; mutate(d => d.events.push({ id: uid(), ...v, exdates: [], createdBy: myName(), createdAt: Date.now(), updatedAt: Date.now() })).then(() => { if (lastSaveOk) flash(evRemInfo(v)); }); closeDlg();
+    selDay = v.date; mutate(d => d.events.push({ id: uid(), ...v, exdates: [], createdBy: myName(), createdByRole: role, createdAt: Date.now(), updatedAt: Date.now() })).then(() => { if (lastSaveOk) flash(evRemInfo(v)); }); closeDlg();
   }]]);
   initEventForm(e);
   setTimeout(() => document.getElementById('evTitle')?.focus(), 50);
@@ -2864,7 +2871,7 @@ function editEvent(id){
   const e = data.events.find(x => x.id === id); if (!e) return;
   dialog(hasRec(e) ? 'Terminserie bearbeiten' : 'Termin bearbeiten', eventForm(e), [['Abbrechen', 'ghost', closeDlg], ['Speichern', 'gold', () => {
     const v = readEventForm(); if (!v) return;
-    selDay = v.date; mutate(d => { const x = d.events.find(x => x.id === id); if (x) Object.assign(x, v, { updatedAt: Date.now() }); }).then(() => { const x = data.events.find(x => x.id === id); if (lastSaveOk && x) flash(evRemInfo(x)); }); closeDlg();
+    selDay = v.date; mutate(d => { const x = d.events.find(x => x.id === id); if (x) Object.assign(x, v, { updatedAt: Date.now(), lastEditAt: Date.now(), lastEditBy: myName(), lastEditRole: role }); }).then(() => { const x = data.events.find(x => x.id === id); if (lastSaveOk && x) flash(evRemInfo(x)); }); closeDlg();
   }]]);
   initEventForm(e);
 }
@@ -5672,7 +5679,7 @@ function vacMonthHtml(first){
 }
 function vacChip(iso, name, e){
   const r = e.r, k = r ? r.kind : 'urlaub', lab = (r && r.who) || name;
-  return `<span class="vch s-${e.s} k-${k}" title="${esc(name)} – ${e.s === 'abs' ? 'Krank/Urlaub (Arbeitsbereiche)' : esc(VAC_KINDS[k][1] + ': ' + VAC_ST[vacStatus(r)])}">${k === 'fortb' ? '🎓' : ''}${esc(lab)}</span>`;
+  return `<span class="vch s-${e.s} k-${k}" title="${esc(name)} – ${e.s === 'abs' ? 'Krank/Urlaub (Arbeitsbereiche)' : esc(VAC_KINDS[k][1] + ': ' + VAC_ST[vacStatus(r)]) + ' · ' + createdTip(r)}">${k === 'fortb' ? '🎓' : ''}${esc(lab)}</span>`;
 }
 function vacDayHtml(iso, t){
   const wd = wdIdx(iso), hol = holidaysOf(+iso.slice(0, 4))[iso], fer = vacFerien(iso), st = vacStaff(iso), away = [...vacAway(iso)].sort((a, b) => a[0].localeCompare(b[0], 'de'));
@@ -5691,7 +5698,7 @@ function vacListRow(r, chef){
   if (chef && !r.decidedAt && r.kind !== 'krank') redN = vacWorkDays(r.who, r.from, r.to).filter(d => { const st = vacStaff(d); return st.st[0] === 'rot' || st.st[1] === 'rot'; }).length;
   const redB = redN ? ` <span class="badge vb-red" title="An diesen Tagen wäre die Mindestbesetzung unterschritten">⚠️ Unterbesetzt an ${redN} Tag${redN === 1 ? '' : 'en'}</span>` : '';
   return `<div class="vrow s-${s} ${redN ? 'vred' : ''}" data-id="${esc(r.id)}" onclick="vacOpen(this.dataset.id)" title="Zum Öffnen klicken"><b>${vacWho(r)}</b> <span class="sd">${esc(r.short && r.short !== r.who ? '(' + r.short + ')' : '')}</span>
-    <div>${k[0]} ${k[1]} · ${vacRange(r.from, r.to)} · ${days} Tag${days === 1 ? '' : 'e'}</div><div>${vacBadge(r)}${redB}${chef && r.prio !== 'normal' && !r.decidedAt ? ` <span class="badge vb-prio">${VAC_PRIO[r.prio]}</span>` : ''}</div></div>`;
+    <div>${k[0]} ${k[1]} · ${vacRange(r.from, r.to)} · ${days} Tag${days === 1 ? '' : 'e'}</div><div class="sd vmade">${createdLine(r)}</div><div>${vacBadge(r)}${redB}${chef && r.prio !== 'normal' && !r.decidedAt ? ` <span class="badge vb-prio">${VAC_PRIO[r.prio]}</span>` : ''}</div></div>`;
 }
 function vacSideHtml(){
   const v = VC(), chef = vacChef(), t = today(), by = (a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0;
@@ -5840,7 +5847,7 @@ function vacOpen(id){
   const chef = vacChef(), k = VAC_KINDS[r.kind], s = vacStatus(r), days = r.decidedAt || r.kind === 'krank' ? null : vacWorkDays(r.who, r.from, r.to);
   const runs = (l, cls, t) => l.length ? `<div class="vrun ${cls}"><b>${t}</b>: ${vacRuns(r.who, l).map(x => vacRange(x[0], x[1]) + ' (' + x[2] + ' Tag' + (x[2] === 1 ? '' : 'e') + ')').join(', ')}</div>` : '';
   let body = `<div class="vinfo"><div><b>${esc(r.who)}</b> · ${k[0]} ${k[1]}</div><div>Zeitraum: <b>${vacRange(r.from, r.to)}</b>${days ? ` · ${days.length} Arbeitstag${days.length === 1 ? '' : 'e'}` : ''}</div>
-    <div>${vacBadge(r)}</div><div class="sd">Eingetragen von ${esc(r.createdBy || '?')} am ${fmtDate(isoDate(new Date(r.createdAt || Date.now())))}</div></div>
+    <div>${vacBadge(r)}</div><div class="sd vmade">${createdLine(r)}</div></div>
     ${runs(r.ok, 'ok', r.kind === 'krank' ? 'Krank' : 'Genehmigt')}${runs(r.no, 'no', 'Nicht genehmigt')}
     ${r.noteMa && r.decidedAt ? `<div class="vmsg">💬 <b>Nachricht vom Chef-Büro:</b><br>${esc(r.noteMa).replace(/\n/g, '<br>')}</div>` : ''}`;
   if (!chef) {
@@ -6095,15 +6102,19 @@ async function checkUpdate(){
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const v = (await r.json()).version;
-    if (v && v !== APP_VERSION) {
-      updatePending = true;
-      notify('Neue Programmversion ' + v, 'Das Programm wird in 30 Sekunden automatisch neu geladen. Ihre Aufgaben und Termine bleiben erhalten.', 'chg', null, true, { force: true });
-      setTimeout(doUpdate, 30000);
-    }
+    if (v && v !== APP_VERSION) { updatePending = true; setTimeout(doUpdate, 30000); }   // ab 7.21: still, ohne Hinweis
   } catch(e){}
 }
-function doUpdate(){
-  if (document.getElementById('dlg').open) return setTimeout(doUpdate, 30000); // nicht mitten in einer Eingabe
+/* Still aktualisieren: nur in einem ruhigen Moment – kein Fenster offen, nichts angefangen getippt, 2 Minuten niemand an Maus/Tastatur, kein Vollbild */
+function updateBusy(){
+  if (document.getElementById('dlg').open || calFull || vacFull) return true;
+  if (Date.now() - lastAct < 120000) return true;
+  const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+  return [...document.querySelectorAll('#app textarea, #app input[type=text], #app input:not([type])')].some(e => !e.dataset.pref && e.value.trim());
+}
+function doUpdate(now){
+  if (now ? document.getElementById('dlg').open : updateBusy()) return setTimeout(doUpdate, 30000);
+  ssSet('updState', JSON.stringify({ view: view === 'settings' ? prevView : view, calMode, vacUser }));
   allowUnload = true; location.reload();
 }
 /* Geschlossen kann das Programm nicht erinnern – deshalb vor dem Schließen nachfragen (abschaltbar) */

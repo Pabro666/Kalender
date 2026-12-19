@@ -24,7 +24,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.20', "Version 7.20 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.21', "Version 7.21 in index.html und version.json")
         await chef.click(".tab[data-view=cal]"); await chef.wait_for_timeout(300)
         bx = await chef.evaluate("(()=>{const l=[...document.querySelectorAll('.cal-head .navpair button')].map(b=>b.getBoundingClientRect());return l.length==2?[l[0].right,l[1].left,l[0].left<l[1].left]:null})()")
         check(bx and bx[2] and 0 <= bx[1]-bx[0] <= 12, f"Kalender: Pfeile ‹ › direkt nebeneinander {bx}")
@@ -294,9 +294,7 @@ async def main():
 
         # ================= 11. Begrüßung, Bilder =================
         await wawi.evaluate("lsSet('welcome711', null); entered=false; enterApp()"); await wawi.wait_for_timeout(500)
-        check(await wawi.evaluate("document.getElementById('dlgH').textContent") == 'Neu in Version 7.11', "Bestehende PCs: 'Neu in Version 7.11'")
-        await wawi.click("#dlgF >> text=Zur Urlaubsplanung"); await wawi.wait_for_timeout(300)
-        check(await wawi.evaluate("view") == 'vac', "Knopf führt zur Urlaubsplanung")
+        check(await wawi.evaluate("!document.getElementById('dlg').open"), "Ab 7.21: bestehende PCs bekommen kein Fenster 'Neu in Version …' mehr")
         await chef.set_viewport_size({'width': 1700, 'height': 1100})
         await chef.evaluate(f"vacMonth = firstOfMonth(new Date('{mon}T12:00')); vacSel = '{mon}'; setView('vac')"); await chef.wait_for_timeout(300)
         await chef.screenshot(path='screenshot_v711_1_chef.png', full_page=True)

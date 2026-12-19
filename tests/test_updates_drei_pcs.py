@@ -63,12 +63,13 @@ async def main():
         try:
             open(vfile, 'w', encoding='utf-8').write('{ "version": "9.9" }')
             await wawi.evaluate("checkUpdate()"); await wawi.wait_for_timeout(500)
-            check('Neue Programmversion 9.9' in await wawi.evaluate("[...document.querySelectorAll('.toast h4')].map(h=>h.textContent).join()"), "Hinweis 'Neue Programmversion' erscheint")
+            check(await wawi.evaluate("updatePending") is True and 'Programmversion' not in await wawi.evaluate("[...document.querySelectorAll('.toast h4')].map(h=>h.textContent).join() + notes.map(n=>n.title).join()"), "Update erkannt – ohne jeden Hinweis (ab 7.21)")
+            await wawi.evaluate("lastAct = 0")   # niemand an Maus/Tastatur
             await wawi.evaluate("document.getElementById('dlg').showModal()")
             await wawi.evaluate("doUpdate()"); await wawi.wait_for_timeout(300)
             check(await wawi.evaluate("updatePending") is True, "Kein Neuladen, solange ein Eingabefenster offen ist")
             async with wawi.expect_navigation():
-                await wawi.evaluate("closeDlg(); doUpdate()")
+                await wawi.evaluate("closeDlg(); lastAct = 0; doUpdate()")
             await wawi.wait_for_timeout(500)
             check(await wawi.evaluate("typeof APP_VERSION") == 'string', "Programm lädt nach dem Update neu")
         finally:

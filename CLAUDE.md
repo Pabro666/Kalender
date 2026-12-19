@@ -41,7 +41,7 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
    Sonst erkennen die PCs das Update nicht. Ein Test prüft, dass beide Werte übereinstimmen.
 3. Alle Tests laufen lassen (siehe unten). Erst weitermachen, wenn alle „alles OK“ melden.
 4. Commit und Push auf `main`. GitHub Pages veröffentlicht nach etwa 1–2 Minuten.
-5. Die PCs prüfen alle 15 Minuten `version.json`. Bei einer neuen Version erscheint ein Hinweis, und das Programm lädt nach 30 Sekunden neu, aber nie, solange ein Eingabefenster offen ist. **Der Nutzer muss nichts tun.**
+5. Die PCs prüfen alle 15 Minuten `version.json`. Bei einer neuen Version lädt das Programm **still, ohne jeden Hinweis** neu (ab 7.21), und zwar nur in einem ruhigen Moment (siehe Version 7.21). **Der Nutzer muss nichts tun.**
 6. **Das Datenformat muss rückwärtskompatibel bleiben.** Neue Felder sind nur als Ergänzung erlaubt, nichts umbenennen oder entfernen. Ältere Programmstände (z. B. die Notfall-Kopie auf X:) müssen die Datei weiter lesen und schreiben können, ohne Neues zu verlieren. Das klappt, weil `mutate()` die ganze Datei frisch liest und unbekannte Felder mitschreibt.
 7. Dem Nutzer in einfachen Worten sagen, was neu ist und dass sich das Programm von selbst aktualisiert.
 
@@ -256,6 +256,11 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - Urlaubsplanung: Seitenleiste (Meldungen, Anträge, Tag) einklappbar (`#vsTog`/`#vsMini`, localStorage `vacSideClosed`); `.vlay` = `1fr 320px` bzw. `1fr 44px`, unter 1000 px untereinander.
   - Einstellungen: Liste links `position:sticky` mit eigener Scrollleiste (`max-height: 100vh − 24px`); Unterpunkte der Benachrichtigungen nur aufgeklappt, wenn man in den Benachrichtigungen ist oder ▸ (`#subTog`, `setSubOpen`) klickt.
   - `test_version720.py` (Screenshots `screenshot_v720_*.png` bei 1280 px).
+- **Version 7.21 – Updates still, „Erstellt am … vom Arbeitsplatz …“:**
+  - **Wunsch des Nutzers: keinerlei Anzeige bei Updates.** `checkUpdate` merkt sich nur `updatePending`, ohne Meldung/Ton. `doUpdate()` lädt erst in einem ruhigen Moment neu (`updateBusy`: kein Fenster offen, kein Vollbild, kein Eingabefeld im Fokus, kein angefangener Text in `#app`, 2 Minuten keine Maus/Tastatur `lastAct`), sonst neuer Versuch alle 30 s. Vorher wird Ansicht/`calMode`/`vacUser` in sessionStorage `updState` gemerkt und in `enterApp` wiederhergestellt. „Nach Updates suchen“ von Hand (`manualUpdate`) lädt sofort (`doUpdate(true)`).
+  - Keine „Neu in Version …“-Fenster mehr: `enterApp` setzt alle `WELCOME_KEYS` still; nur ein ganz neuer PC bekommt einmal „Willkommen!“. **Künftig keine neuen Begrüßungs-/Update-Fenster einbauen.**
+  - Termine (`createdByRole` neu, beim Bearbeiten `lastEditAt`/`lastEditBy`/`lastEditRole`) und Urlaubsanträge zeigen `createdLine(x)`: „📝 Erstellt am TT.MM.JJJJ, hh:mm Uhr vom Arbeitsplatz … (PC „Name“)“ plus „✏️ Zuletzt geändert …“ (Tagesansicht `.evmade`, Antragsliste und -fenster `.vmade`); Hinweistext (`createdTip`) an Kalender-Chips und Urlaubs-Chips. Ältere Einträge: Arbeitsplatz aus `createdBy`, sonst „von einem älteren Programmstand“.
+  - `test_version721.py`.
 - **Mehrere PCs:** Jeder PC wählt einmal seine Rolle (`chef`, `wawi`, `hv`, `backoffice`). Mehrere PCs dürfen dieselbe Rolle haben. Änderungen werden über die zufällige PC-Kennung (`updatedByPc`) dem anderen PC zugeordnet. Getestet ist das mit drei PCs.
 - **Automatische Updates:** `APP_VERSION`, `checkUpdate()` und `doUpdate()`. Bei `file://` (Notfall-Kopie auf X:) ist das abgeschaltet.
 
@@ -280,6 +285,7 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - `test_version718.py`: Namensabfrage Urlaubsplanung (Gruppen, Meldungen je Person, abhaken), Bilder für Arbeitsplätze/Mitarbeiter, nur Chef stellt ein. Nur erfundene Namen.
   - `test_version719.py`: Einstellungen (Gruppen, Kopf mit ? je Bereich, Suche, Zuklappen, Springe zu, Mitarbeiter & Arbeitsplätze, Umbenennen mit Urlaubsdaten, Mitarbeiter-PC nur ansehen). Nur erfundene Namen.
   - `test_version720.py`: schmale Bildschirme (1280/700 px), Aufgaben-Leiste ein-/ausklappen, „Mehr ▾“, „Aufgabe erstellen“ auf-/zuklappen, Vollbild-Knopf bleibt an seiner Stelle, Urlaubs-Seitenleiste, Einstellungen-Liste scrollt selbst, Benachrichtigungs-Unterpunkte. Nur erfundene Namen.
+  - `test_version721.py`: stilles Update (kein Hinweis, kein „Neu in Version“, wartet auf ruhigen Moment, gleiche Seite danach, von Hand sofort), „Erstellt am … vom Arbeitsplatz …“ bei Terminen (neu, geändert, ältere) und Urlaubsanträgen. Nur erfundene Namen.
   - `test_version78.py`: Aufgaben-Spalte im Kalender (Aufbau je Bildschirmbreite, alte Sprungziele), „Später fällig“, zweite Erinnerung, Aufgaben aus Datei (JSON/ICS/Text, Doppelte, Sammel-Meldung, Sammel-Löschen, kaputte Dateien, HTML-Schutz). Nur erfundene Namen.
   - `test_version77.py`: Apothekenaufgaben (Bestelltag-Regeln, Daten einfügen, Verantwortliche/Vertretung, Abhaken mit Kürzel, Erinnerungen, rote Zahl, gleichzeitiges Bearbeiten, Rechte, kaputte Daten). Nur erfundene Namen.
   - `test_version6.py`: Einstellungen-Seite, Stumm, Meldungs-Arten und -Wege, PIN, Speichern/Sicherungen/Wiederherstellen, Feiertage, KW (dauert gut 1 Minute wegen der Auto-Sperre).

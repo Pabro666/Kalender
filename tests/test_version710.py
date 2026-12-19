@@ -204,9 +204,7 @@ async def main():
 
         # ================= 7. Begrüßung, Bild =================
         await wawi.evaluate("lsSet('welcome710', null); entered=false; enterApp()"); await wawi.wait_for_timeout(500)
-        check(await wawi.evaluate("document.getElementById('dlgH').textContent") == 'Neu in Version 7.10', "Bestehende PCs: 'Neu in Version 7.10'")
-        await wawi.click("#dlgF >> text=Zu den Memos"); await wawi.wait_for_timeout(300)
-        check(await wawi.evaluate("[view, document.activeElement && document.activeElement.id]") == ['memo', 'memS'], "Knopf führt zu den Memos, Cursor im Suchfeld")
+        check(await wawi.evaluate("!document.getElementById('dlg').open"), "Ab 7.21: bestehende PCs bekommen kein Fenster 'Neu in Version …' mehr")
         await chef.set_viewport_size({'width': 1400, 'height': 1000})
         await search(chef, 'temperatur')
         await chef.screenshot(path='screenshot_v710_1_suche.png', full_page=True)

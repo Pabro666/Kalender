@@ -261,9 +261,7 @@ async def main():
 
         # ---------- Hinweis 'Neu in Version 7.7' für bestehende PCs ----------
         await wawi.evaluate("lsSet('welcome77', null); entered=false; enterApp()"); await wawi.wait_for_timeout(500)
-        check(await wawi.evaluate("document.getElementById('dlgH').textContent") == 'Neu in Version 7.7', "Bestehende PCs: 'Neu in Version 7.7'")
-        await wawi.click("#dlgF >> text=💊 Zu den Apothekenaufgaben"); await wawi.wait_for_timeout(300)
-        check(await wawi.evaluate("view") == 'apo', "Knopf öffnet den Reiter Apothekenaufgaben")
+        check(await wawi.evaluate("!document.getElementById('dlg').open"), "Ab 7.21: bestehende PCs bekommen kein Fenster 'Neu in Version …' mehr")
 
         check(not errs, f"Keine JavaScript-Fehler {errs}")
         await b.close()

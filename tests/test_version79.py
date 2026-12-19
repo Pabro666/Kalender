@@ -368,9 +368,7 @@ async def main():
 
         # ================= 7. Begrüßung, Bild =================
         await wawi.evaluate("lsSet('welcome79', null); entered=false; enterApp()"); await wawi.wait_for_timeout(500)
-        check(await wawi.evaluate("document.getElementById('dlgH').textContent") == 'Neu in Version 7.9', "Bestehende PCs: 'Neu in Version 7.9'")
-        await wawi.click("#dlgF >> text=Zu den Memos"); await wawi.wait_for_timeout(200)
-        check(await wawi.evaluate("view") == 'memo', "Knopf führt zu den Memos")
+        check(await wawi.evaluate("!document.getElementById('dlg').open"), "Ab 7.21: bestehende PCs bekommen kein Fenster 'Neu in Version …' mehr")
         await chef.evaluate("setView('cal')"); await chef.set_viewport_size({'width': 1900, 'height': 1000}); await chef.wait_for_timeout(300)
         await chef.screenshot(path='screenshot_v79_1_kalender.png')
 

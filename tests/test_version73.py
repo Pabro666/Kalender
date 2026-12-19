@@ -237,8 +237,7 @@ async def main():
         check('💬 Team-Chat' in await hv.inner_text("#setBody"), "Chat-Ton auch unter 🎵 Töne")
         # Begrüßung 7.3 für bestehende PCs
         await hv.evaluate("lsSet('welcome73', null); enterApp()"); await hv.wait_for_timeout(500)
-        check(await hv.evaluate("document.getElementById('dlgH').textContent") == 'Neu in Version 7.3', "Bestehende PCs: 'Neu in Version 7.3'")
-        await hv.click("#dlgF >> text=Schließen")
+        check(await hv.evaluate("!document.getElementById('dlg').open"), "Ab 7.21: bestehende PCs bekommen kein Fenster 'Neu in Version …' mehr")
         # Rückwärtskompatibel: unbekannte Felder bleiben, Datei ohne chat geht
         raw = json.loads(await chef.evaluate("(async()=> await readRawText())()"))
         check(isinstance(raw.get('chat'), list) and isinstance(raw['areas'].get('absent'), list) and raw['tasks'] is not None, "Datendatei enthält chat und areas.absent zusätzlich")

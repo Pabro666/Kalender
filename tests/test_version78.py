@@ -268,9 +268,7 @@ async def main():
 
         # ---------- Begrüßung ----------
         await wawi.evaluate("lsSet('welcome78', null); entered=false; enterApp()"); await wawi.wait_for_timeout(500)
-        check(await wawi.evaluate("document.getElementById('dlgH').textContent") == 'Neu in Version 7.8', "Bestehende PCs: 'Neu in Version 7.8'")
-        await wawi.click("#dlgF >> text=Zu Kalender & Aufgaben"); await wawi.wait_for_timeout(200)
-        check(await wawi.evaluate("view") == 'cal', "Knopf führt zu Kalender & Aufgaben")
+        check(await wawi.evaluate("!document.getElementById('dlg').open"), "Ab 7.21: bestehende PCs bekommen kein Fenster 'Neu in Version …' mehr")
         await wawi.screenshot(path='screenshot_v78_3_wawi.png', full_page=True)
 
         check(not errs, f"Keine JavaScript-Fehler {errs}")
