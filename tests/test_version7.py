@@ -235,7 +235,12 @@ async def main():
         # ---------- Meldung zu Beginn eines Zeitraums ----------
         await hv.evaluate("lsSet('fired','{}'); notes=[]; saveNotes(); checkReminders()")
         hn = [n for n in await hv.evaluate("notes") if 'Arbeitsbereiche' in n['title']]
-        check(len(hn) == 1 and 'Tagesdienst' in hn[0]['text'], f"Mitarbeiter-PC: Meldung 'Aufgaben stehen an' ({hn[0]['title'] if hn else '-'})")
+        # Die Test-Aufgabe 'Tagesdienst' gilt nur Mo–Fr: am Wochenende wird dieser Punkt übersprungen
+        import datetime
+        if datetime.date.today().weekday() < 5:
+            check(len(hn) == 1 and 'Tagesdienst' in hn[0]['text'], f"Mitarbeiter-PC: Meldung 'Aufgaben stehen an' ({hn[0]['title'] if hn else '-'})")
+        else:
+            print("(Wochenende: Prüfung 'Aufgaben stehen an' übersprungen)")
         await chef.evaluate("lsSet('fired','{}'); notes=[]; saveNotes(); checkReminders()")
         check(not any('Arbeitsbereiche' in n['title'] for n in await chef.evaluate("notes")), "Chef-Büro: standardmäßig keine Arbeitsbereich-Meldung")
 
