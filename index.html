@@ -223,7 +223,26 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .set-nav button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;border:0;padding:11px 12px;border-radius:8px;font-size:15px;cursor:pointer;color:var(--text)}
   .set-nav button:hover{background:#f6f3ee}
   .set-nav button.active{background:var(--navy);color:#fff}
-  .set-nav button span{width:24px;text-align:center}
+  .set-nav button span{width:24px;text-align:center;flex:none}
+  .set-nav .setg{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:12px 12px 4px}
+  .set-nav .slock{font-style:normal;font-size:11px;margin-left:auto;opacity:.7}
+  .setsearch input{width:100%;padding:9px 10px;border-radius:8px;border:1.5px solid var(--line);font-size:14px}
+  .setres{display:flex;flex-direction:column;gap:2px;margin:6px 0;border:1px solid var(--gold);border-radius:8px;padding:4px;background:#fffdf7}
+  .setres button{display:grid !important;grid-template-columns:24px 1fr;column-gap:8px !important;row-gap:1px;padding:7px 8px !important;font-size:13.5px !important;align-items:start !important}.setres button b{font-weight:600}.setres button small{grid-column:2;color:var(--muted);font-size:12px}
+  .setres.none{padding:8px;font-size:13px;color:var(--muted)}
+  .sechd{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:12px;padding:12px 16px;margin-bottom:16px;flex-wrap:wrap}
+  .sechi{font-size:34px;line-height:1}.secht{flex:1 1 380px;min-width:220px}.secht h2{margin:0;font-size:21px}.secht .sd{margin-top:2px}
+  .sechtools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.sechtools select{width:auto;max-width:260px}
+  #setBody > .help{margin:-8px 0 16px}
+  #setBody .card > h2{display:flex;align-items:center;flex-wrap:wrap;gap:4px;cursor:pointer}
+  .cfold{margin-left:auto;border:0;background:#f3efe6;border-radius:6px;width:30px;height:28px;font-size:16px;cursor:pointer;color:var(--navy);transition:transform .15s;flex:none}
+  .cfold:hover{background:var(--gold-l)}
+  .card.folded{padding-bottom:12px}.card.folded > :not(h2){display:none !important}.card.folded > h2{margin-bottom:0}.card.folded .cfold{transform:rotate(-90deg)}
+  .setflash{animation:setfl 2.2s}@keyframes setfl{0%,60%{box-shadow:0 0 0 4px var(--gold);background:#fff8e6}100%{box-shadow:none}}
+  .tmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+  .tmrole{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px}.tmrole.me{border-color:var(--gold);background:#fffdf7}
+  .tmh{margin:16px 0 6px;color:var(--navy);font-size:16px}.tmtab td{vertical-align:middle}.tmimg{text-align:center}.tmtab .nw{white-space:nowrap}
+  .tmadd{gap:8px;flex-wrap:wrap}.tmadd input[id=arNewName]{flex:1;min-width:220px}.tmadd select{width:auto}
   .scope{font-size:12px;font-weight:600;padding:3px 9px;border-radius:10px;background:var(--blue-l);color:#28427a;margin-left:8px;vertical-align:middle;white-space:nowrap}
   .scope.all{background:var(--gold-l);color:#6b4f17}
   .stand{list-style:none;padding:0;margin:0}
@@ -625,7 +644,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.18';
+const APP_VERSION = '7.19';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1146,8 +1165,36 @@ function askSetPin(){
     }]]);
   setTimeout(() => document.getElementById('setPinIn')?.focus(), 50);
 }
-const SET_SECS = [['setup', '🛠️', 'Installation und Initialisierung'], ['notif', '🔔', 'Benachrichtigungen'], ['tone', '🎵', 'Töne & Lautstärke'], ['cal', '📅', 'Kalender & Aufgaben'], ['areas', '🧹', 'Arbeitsbereiche'], ['apo', '💊', 'Apothekenaufgaben'], ['memo', '🗒️', 'Memos'], ['vac', '🏖️', 'Urlaubsplanung'], ['pin', '🔒', 'PIN & Schutz'],
-  ['save', '💾', 'Speichern & Sicherung'], ['pc', '🖥️', 'Arbeitsplatz & Programm'], ['info', '❓', 'So funktioniert es']];
+/* Bereiche der Einstellungen: [Schlüssel, Symbol, Name, kurze Beschreibung, nur im Chef-Büro einzurichten?] */
+const SET_SECS = [
+  ['setup', '🛠️', 'Installation und Initialisierung', 'Programm installieren, automatisch starten, Windows-Meldungen erlauben'],
+  ['pc', '🖥️', 'Arbeitsplatz & Programm', 'Als welcher Arbeitsplatz dieser PC läuft, PC-Name, Version, Datenordner'],
+  ['notif', '🔔', 'Benachrichtigungen', 'Was sich wann und wie meldet – je Bereich einstellbar'],
+  ['tone', '🎵', 'Töne & Lautstärke', 'Welcher Ton für was, wie laut, wie oft wiederholen'],
+  ['cal', '📅', 'Kalender & Aufgaben', 'Ansicht, Kalenderwochen, Vorschläge für neue Termine und Aufgaben'],
+  ['areas', '🧹', 'Arbeitsbereiche', 'Aufgaben, Zuteilung nach Monaten, Tagesplan, Import', 1],
+  ['apo', '💊', 'Apothekenaufgaben', 'Rezeptabholung, Notdienst, verantwortliche Apotheker', 1],
+  ['memo', '🗒️', 'Memos', 'Wer Memos verwaltet, alte Memos übernehmen', 1],
+  ['vac', '🏖️', 'Urlaubsplanung', 'Mindestbesetzung, Wochenplan, Urlaubstage, Ferien', 1],
+  ['team', '👥', 'Mitarbeiter & Arbeitsplätze', 'Wer arbeitet hier? Namen, Kürzel, Berufsgruppe, Bilder', 1],
+  ['pin', '🔒', 'PIN & Schutz', 'Chef-Büro und Einstellungen mit PIN schützen, automatisch sperren', 1],
+  ['save', '💾', 'Speichern & Sicherung', 'Sicherungskopien anlegen, herunterladen, wiederherstellen'],
+  ['info', '❓', 'So funktioniert es', 'Kurze Anleitung zum ganzen Programm']];
+const SET_GROUPS = [['Dieser PC', ['setup', 'pc']], ['Melden & Töne', ['notif', 'tone']], ['Reiter einrichten', ['cal', 'areas', 'apo', 'memo', 'vac']], ['Team & Sicherheit', ['team', 'pin', 'save']], ['Hilfe', ['info']]];
+const SEC_HELP = {
+  setup: 'Hier richten Sie <b>diesen PC</b> einmalig ein: das Programm als App installieren (eigenes Fenster, rote Zahl in der Taskleiste), beim Hochfahren automatisch starten und Windows-Meldungen erlauben. Oben sehen Sie mit grünen Haken, was schon erledigt ist.',
+  pc: 'Hier steht, <b>als welcher Arbeitsplatz</b> dieser PC eingerichtet ist (z. B. Warenwirtschaft), welche Programmversion läuft und mit welchem Ordner auf X: er verbunden ist.',
+  notif: 'Hier stellen Sie ein, <b>ob</b> und <b>wie</b> sich das Programm meldet: Ton, Hinweisfenster im Programm, Windows-Meldung und rote Zahl. Jeder Bereich (Aufgaben, Termine, Chat …) hat eine eigene Seite – links unter „🔔 Benachrichtigungen“. Die Einstellungen gelten für den ganzen <b>Arbeitsplatz</b>, also für jeden PC, der so eingerichtet ist.',
+  tone: 'Welcher Ton für Termine, Aufgaben, Chat usw. erklingt, wie laut und ob Erinnerungen wiederholt klingeln. Mit „▶ Anhören“ können Sie jeden Ton vorher probieren.',
+  cal: 'Wie der Kalender aussieht (Monat oder Liste, Kalenderwochen, Schriftgröße) und welche Vorschläge neue Termine und Aufgaben bekommen (Erinnerung, Farbe, für welchen Arbeitsplatz).',
+  areas: 'Der Reiter mit den wiederkehrenden Arbeiten (z. B. Putzen, Ordner prüfen): Aufgaben anlegen, wer in welchem Monat zuständig ist, Tagesplan, Hinweise und Import aus einer Datei. Einrichten kann nur das Chef-Büro.',
+  apo: 'Rezeptabholung, Notdienst mit automatischer Notdienstbestellung, eigene Apothekenaufgaben, verantwortliche Apotheker und Verantwortungsbereiche.',
+  memo: 'Wer Memos hochladen und archivieren darf und wie Sie alte Memos (Word-Dateien) übernehmen.',
+  vac: 'Mindestbesetzung vormittags/nachmittags (Sommer und Winter), Wochenplan und Urlaubstage je Mitarbeiter, E-Mail-Adressen und Ferien. Nur im Chef-Büro sichtbar.',
+  team: 'Alle Mitarbeiter an <b>einer</b> Stelle: Name, Kürzel, Berufsgruppe (Apotheker, PTA, PKA, Sonstige) und ein kleines Bild. Diese Liste wird überall benutzt: Arbeitsbereiche, Memos (Gelesen-Kürzel), Apothekenaufgaben (Abhaken) und Urlaubsplanung (Namensabfrage). Dazu die Arbeitsplätze mit ihren Bildern.',
+  pin: 'Eine PIN schützt das Chef-Büro (und auf Wunsch die Einstellungen) vor versehentlichen Änderungen. Sie ist ein Komfortschutz, keine echte Sicherheit.',
+  save: 'Gespeichert wird <b>automatisch</b> bei jeder Änderung. Hier legen Sie zusätzlich Sicherungskopien an, laden die Daten herunter oder holen eine ältere Sicherung zurück (nur Chef-Büro).',
+  info: 'Eine kurze Anleitung: wie die PCs zusammenarbeiten, wo die Daten liegen und was die wichtigsten Knöpfe tun.' };
 const openHelp = new Set();
 function qBtn(k){ return `<button class="q ${openHelp.has(k) ? 'on' : ''}" data-q="${k}" title="Erklärung anzeigen" onclick="toggleHelp('${k}')">?</button>`; }
 function helpBox(k, html){ return `<div class="help" data-help="${k}" ${openHelp.has(k) ? '' : 'hidden'}>${html}</div>`; }
@@ -1163,17 +1210,129 @@ function sw(k){ return `<label class="switch" title="Ein / Aus"><input type="che
 function sel(k, opts){ return `<select id="p_${k}" data-pref="1" onchange="setPref('${k}', this.value)">${opts.map(([v, l]) => `<option value="${v}" ${String(ep(k)) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`; }
 const ONLY = '<span class="scope">gilt nur für diesen PC</span>', ALL = '<span class="scope all">gilt für alle PCs</span>';
 
+const SEC_FN = () => ({ setup: secSetup, notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, apo: secApo, memo: secMemo, vac: secVac, team: secTeam, pin: secPin, save: secSave, pc: secPc, info: secInfo });
+const setVis = x => x[0] !== 'vac' || role === 'chef';
+function secTitle(k){
+  if (k.startsWith('nc_')) { const c = ncat(k.slice(3)); return c ? [c.ic, 'Benachrichtigungen: ' + catName(c), 'Wann und wie sich „' + catName(c) + '“ meldet: Ton, Fenster, Windows-Meldung, Glocke, rote Zahl'] : null; }
+  const x = SET_SECS.find(y => y[0] === k); return x ? [x[1], x[0] === 'areas' ? areasName() : x[2], x[3]] : null;
+}
 function renderSettings(){
   if (setSec === 'chat') setSec = 'nc_chat';
   const nc = setSec.startsWith('nc_') && ncat(setSec.slice(3)) ? setSec.slice(3) : '';
   const sec = nc ? ['nc_' + nc] : SET_SECS.find(x => x[0] === setSec) || SET_SECS[0];
-  const body = nc ? secCat(nc) : { setup: secSetup, notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, apo: secApo, memo: secMemo, vac: secVac, pin: secPin, save: secSave, pc: secPc, info: secInfo }[sec[0]]();
+  const body = nc ? secCat(nc) : SEC_FN()[sec[0]]();
+  const t = secTitle(sec[0]), hk = 'hs_' + (nc ? 'nc' : sec[0]);
+  const lockI = x => x[4] && role !== 'chef' ? '<i class="slock" title="Wird im Chef-Büro eingerichtet">🔒</i>' : '';
+  const nb = x => `<button class="${x[0] === sec[0] ? 'active' : ''}" data-sec="${x[0]}" title="${esc(x[3])}" onclick="goSec('${x[0]}')"><span>${x[1]}</span>${x[0] === 'areas' ? esc(areasName()) : x[2]}${lockI(x)}</button>`
+    + (x[0] === 'notif' ? NCATS.map(c => `<button class="subn ${'nc_' + c.k === sec[0] ? 'active' : ''}" data-sec="nc_${c.k}" title="Benachrichtigungen für ${esc(catName(c))}" onclick="goSec('nc_${c.k}')"><span>${c.ic}</span>${esc(catName(c))}</button>`).join('') : '');
   app().innerHTML = `<div class="set-head"><button class="btn ghost" onclick="setView(prevView)">← Zurück</button><h2>⚙️ Einstellungen</h2>
-      <span style="font-size:14px;color:var(--muted)">Jede Änderung wird <b>sofort gespeichert</b> – kein Speichern-Knopf nötig.</span></div>
-    <div class="set-wrap"><nav class="set-nav">${SET_SECS.filter(x => x[0] !== 'vac' || role === 'chef').map(x => `<button class="${x[0] === sec[0] ? 'active' : ''}" data-sec="${x[0]}" onclick="goSec('${x[0]}')"><span>${x[1]}</span>${x[0] === 'areas' ? esc(areasName()) : x[2]}</button>`
-      + (x[0] === 'notif' ? NCATS.map(c => `<button class="subn ${'nc_' + c.k === sec[0] ? 'active' : ''}" data-sec="nc_${c.k}" onclick="goSec('nc_${c.k}')"><span>${c.ic}</span>${esc(catName(c))}</button>`).join('') : '')).join('')}</nav>
-    <div id="setBody">${body}</div></div>`;
+      <span class="sd">Jede Änderung wird <b>sofort gespeichert</b> – kein Speichern-Knopf nötig. ${qBtn('h_scope')}</span>
+      ${helpBox('h_scope', 'Die kleinen Schildchen zeigen, <b>wo</b> eine Einstellung gilt:<br><span class="scope">gilt nur für diesen PC</span> nur an diesem Computer.<br><span class="scope wp">gilt für den Arbeitsplatz …</span> an jedem PC, der als dieser Arbeitsplatz (z. B. Warenwirtschaft) eingerichtet ist.<br><span class="scope all">gilt für alle PCs</span> für alle – steht in der gemeinsamen Datei auf X:.<br><br>Ein <b>?</b> öffnet eine Erklärung. Mit <b>▾</b> rechts neben einer Überschrift klappen Sie einen Abschnitt zu oder auf. 🔒 in der Liste links: wird im Chef-Büro eingerichtet.')}</div>
+    <div class="set-wrap"><nav class="set-nav"><div class="setsearch"><input id="setQ" type="search" autocomplete="off" placeholder="🔎 Einstellung suchen …" value="${esc(setQ)}" oninput="setSearch(this.value)"></div><div id="setQRes">${setQ ? setResHtml(setQ) : ''}</div>
+      ${SET_GROUPS.map(([g, ks]) => { const l = ks.map(k => SET_SECS.find(x => x[0] === k)).filter(x => x && setVis(x)); return l.length ? `<div class="setg">${g}</div>` + l.map(nb).join('') : ''; }).join('')}</nav>
+    <div id="setBody"><div class="sechd"><span class="sechi">${t[0]}</span><div class="secht"><h2>${esc(t[1])} ${qBtn(hk)}</h2><div class="sd">${esc(t[2])}</div></div><div class="sechtools" id="secTools"></div></div>
+      ${helpBox(hk, nc ? 'Hier stellen Sie genau ein, wie sich dieser Bereich an diesem <b>Arbeitsplatz</b> meldet. Jede Zeile hat ein <b>?</b> mit Erklärung. Die Hauptschalter unter „🔔 Benachrichtigungen“ gelten zusätzlich: Was dort aus ist, ist überall aus.' : SEC_HELP[sec[0]] || '')}
+      ${body}</div></div>`;
+  setDecorate(sec[0]);
   if (sec[0] === 'save') loadBackups();
+}
+/* Überschriften der Karten: zuklappen/aufklappen (▾), „Springe zu …“ */
+let setQ = '';
+function setFolds(){ try { return new Set(JSON.parse(lsGet('setFold') || '[]')); } catch(e){ return new Set(); } }
+function cardTitle(h){ const c = h.cloneNode(true); c.querySelectorAll('.scope,.q,.cfold,button,select,input,.help').forEach(e => e.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); }
+function setDecorate(k){
+  const body = document.getElementById('setBody'); if (!body) return;
+  const folds = setFolds(), cards = [...body.querySelectorAll(':scope > .card, :scope > div > .card')].filter(c => c.querySelector(':scope > h2'));
+  cards.forEach((c, i) => {
+    const h = c.querySelector(':scope > h2'), key = k + '|' + cardTitle(h); c.dataset.fold = key; c.id = c.id || 'sc_' + i;
+    const b = document.createElement('button'); b.className = 'cfold'; b.type = 'button'; b.title = 'Abschnitt zuklappen / aufklappen'; b.textContent = '▾'; h.appendChild(b);
+    if (folds.has(key)) c.classList.add('folded');
+    h.addEventListener('click', e => { if (e.target.closest('button:not(.cfold),select,input,a,label,textarea,.help')) return; setFold(c); });
+  });
+  const tools = document.getElementById('secTools');
+  if (tools && cards.length >= 3) tools.innerHTML = `<select id="setJump" title="Zu einem Abschnitt springen" onchange="setJumpTo(this.value); this.value=''"><option value="">📑 Springe zu …</option>${cards.map(c => `<option value="${c.id}">${esc(cardTitle(c.querySelector(':scope > h2')))}</option>`).join('')}</select>
+    <button class="btn ghost small" onclick="setFoldAll(true)" title="Alle Abschnitte zuklappen – nur die Überschriften bleiben">▸ Alle zu</button><button class="btn ghost small" onclick="setFoldAll(false)" title="Alle Abschnitte aufklappen">▾ Alle auf</button>`;
+}
+function setFold(c, on){
+  const f = setFolds(), v = on === undefined ? !c.classList.contains('folded') : on; c.classList.toggle('folded', v);
+  v ? f.add(c.dataset.fold) : f.delete(c.dataset.fold); lsSet('setFold', JSON.stringify([...f].slice(-300)));
+}
+function setFoldAll(v){ document.querySelectorAll('#setBody .card[data-fold]').forEach(c => setFold(c, v)); }
+function setJumpTo(id){ const c = document.getElementById(id); if (!c) return; setFold(c, false); setFlash(c); }
+function setFlash(el){ el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('setflash'); setTimeout(() => el.classList.remove('setflash'), 2200); }
+/* Suche über alle Einstellungen */
+function setIndex(){
+  const out = [], secs = SET_SECS.filter(setVis).map(x => x[0]).concat(NCATS.map(c => 'nc_' + c.k)), fn = SEC_FN();
+  for (const k of secs) {
+    let html = ''; try { html = k.startsWith('nc_') ? secCat(k.slice(3)) : fn[k](); } catch(e){ continue; }
+    const d = document.createElement('div'); d.innerHTML = html; const t = secTitle(k);
+    out.push({ k, lab: t[1], txt: t[1] + ' ' + t[2] + ' ' + (SEC_HELP[k] || '').replace(/<[^>]+>/g, ''), card: '' });
+    d.querySelectorAll('.card').forEach(c => {
+      const h = c.querySelector(':scope > h2'), ct = h ? cardTitle(h) : '';
+      if (ct) out.push({ k, lab: ct, txt: ct + ' ' + (c.querySelector(':scope > p.sd')?.textContent || ''), card: ct });
+      c.querySelectorAll('.srow').forEach(r => { const b = r.querySelector('.sl > b'); if (b) out.push({ k, lab: b.textContent.trim(), txt: r.querySelector('.sl').textContent, card: ct, row: b.textContent.trim() }); });
+    });
+  }
+  return out;
+}
+function setResHtml(q){
+  const w = memoWords(q); if (!w.length) return '';
+  const hits = setIndex().filter(e => { const f = memoFoldN(e.txt); return w.every(x => f.includes(x)); }).slice(0, 14);
+  if (!hits.length) return '<div class="setres none">Nichts gefunden. Versuchen Sie ein anderes Wort, z. B. „Ton“, „PIN“ oder „Urlaub“.</div>';
+  return '<div class="setres">' + hits.map((e, i) => { const t = secTitle(e.k); return `<button data-i="${i}" onclick="setGo(${i})"><span>${t[0]}</span><b>${esc(e.lab)}</b><small>${esc(t[1])}${e.card && e.row ? ' › ' + esc(e.card) : ''}</small></button>`; }).join('') + '</div>';
+}
+let setHits = [], setQT = 0;
+function setSearch(v){
+  setQ = v; clearTimeout(setQT);
+  setQT = setTimeout(() => { const box = document.getElementById('setQRes'); if (!box) return; const w = memoWords(v); setHits = w.length ? setIndex().filter(e => { const f = memoFoldN(e.txt); return w.every(x => f.includes(x)); }).slice(0, 14) : []; box.innerHTML = setResHtml(v); }, 200);
+}
+function setGo(i){
+  const w = memoWords(setQ), e = (setHits.length ? setHits : setIndex().filter(x => { const f = memoFoldN(x.txt); return w.every(y => f.includes(y)); }))[i]; if (!e) return;
+  goSec(e.k);
+  setTimeout(() => {
+    let el = null;
+    if (e.row) el = [...document.querySelectorAll('#setBody .srow')].find(r => r.querySelector('.sl > b')?.textContent.trim() === e.row && (!e.card || cardTitle(r.closest('.card')?.querySelector(':scope > h2') || document.createElement('b')) === e.card));
+    if (!el && e.card) el = [...document.querySelectorAll('#setBody .card[data-fold]')].find(c => cardTitle(c.querySelector(':scope > h2')) === e.card);
+    if (!el) return;
+    const c = el.closest('.card[data-fold]'); if (c) setFold(c, false); setFlash(el);
+  }, 80);
+}
+
+/* ---------- Einstellungen → 👥 Mitarbeiter & Arbeitsplätze ---------- */
+function secTeam(){
+  const a = A(), chef = role === 'chef', ppl = a.people || [];
+  const grpOf = p => AR_GRPS.some(g => g[0] === p.grp) ? p.grp : 'sonst';
+  const roleCard = `<div class="card"><h2>🏢 Arbeitsplätze ${ALL} ${qBtn('h_tmr')}</h2>
+    ${helpBox('h_tmr', 'Ein <b>Arbeitsplatz</b> ist ein Platz in der Apotheke mit einem PC (Chef-Büro, Warenwirtschaft, HV, Backoffice). Jeder PC wird <b>einmal</b> als ein Arbeitsplatz eingerichtet; mehrere PCs dürfen denselben Arbeitsplatz haben. Benachrichtigungen und „für wen ist das?“ richten sich nach dem Arbeitsplatz.<br><br>Das <b>Bild</b> erscheint oben neben dem Namen des Arbeitsplatzes, bei der Auswahl des Arbeitsplatzes und in der Urlaubsplanung – so sieht man schnell, wo man gerade ist. Es wird automatisch klein gerechnet.<br><br>Welcher Arbeitsplatz <b>dieser PC</b> ist, ändern Sie unter <b>🖥️ Arbeitsplatz & Programm</b>.')}
+    <div class="tmgrid">${Object.entries(ROLES).map(([k, n]) => `<div class="tmrole ${k === role ? 'me' : ''}">${roleImgHtml(k, 56) || `<span class="pini" style="width:56px;height:56px;font-size:20px;background:#c9c3b6">${esc(n.slice(0, 2))}</span>`}
+      <div><b>${esc(n)}</b>${k === role ? ' <span class="badge">dieser PC</span>' : ''}<div class="sd">${esc(ROLE_DESC[k])}</div>
+      ${chef ? `<div class="row" style="gap:6px;margin-top:6px"><button class="btn ghost small" onclick="roleImgSet('${k}')">🖼️ Bild wählen …</button>${imgOk(((data.settings || {}).roleImg || {})[k]) ? `<button class="btn ghost small" title="Bild entfernen" onclick="roleImgDel('${k}')">✕ entfernen</button>` : ''}</div>` : ''}</div></div>`).join('')}</div>
+  </div>`;
+  const row = (p, i) => chef ? `<tr><td class="tmimg">${personImgHtml(p, 36)}</td>
+      <td><input data-pref="1" value="${esc(p.name)}" maxlength="25" title="Name" onchange="arPerson(${i}, 'name', this.value)"></td>
+      <td><input data-pref="1" value="${esc(p.short || '')}" maxlength="6" title="Kürzel" onchange="arPerson(${i}, 'short', this.value)"></td>
+      <td><select data-pref="1" title="Berufsgruppe" onchange="arPersonGrp(${i}, this.value)">${AR_GRPS.map(g => `<option value="${g[0]}" ${grpOf(p) === g[0] ? 'selected' : ''}>${g[1]}</option>`).join('')}</select></td>
+      <td class="nw"><button class="btn ghost small" title="Bild für ${esc(p.name)} wählen" onclick="arPersonImg(${i})">🖼️ Bild</button>${imgOk(p.img) ? `<button class="btn ghost small" title="Bild entfernen" onclick="arPersonImgDel(${i})">✕</button>` : ''}</td>
+      <td><button class="btn danger small" title="${esc(p.name)} aus der Liste entfernen" onclick="arPersonDel(${i})">🗑</button></td></tr>`
+    : `<tr><td class="tmimg">${personImgHtml(p, 36)}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.short || '')}</td><td>${esc(AR_GRPS.find(g => g[0] === grpOf(p))[1])}</td></tr>`;
+  const groups = AR_GRPS.map(g => [g, ppl.map((p, i) => [p, i]).filter(([p]) => p && p.name && grpOf(p) === g[0])]).filter(([, l]) => l.length);
+  const head = `<tr><th style="width:52px"></th><th>Name</th><th style="width:110px">Kürzel</th><th style="width:150px">Berufsgruppe</th>${chef ? '<th style="width:140px">Bild</th><th style="width:56px"></th>' : ''}</tr>`;
+  const pplCard = `<div class="card"><h2>👥 Mitarbeiter (${ppl.filter(p => p && p.name).length}) ${ALL} ${qBtn('h_arp')}</h2>
+    ${helpBox('h_arp', '<b>Name</b>: am besten Vor- und Nachname (z. B. „Anna Beispiel“) – er erscheint in der Urlaubsplanung und bei der Namensabfrage.<br><b>Kürzel</b>: 2–3 Buchstaben (z. B. „AB“) – erscheint als Knopf beim Abhaken und bei „Memo gelesen“.<br><b>Berufsgruppe</b>: Apotheker, PTA, PKA oder Sonstige – danach ist die Namensabfrage in der Urlaubsplanung sortiert, damit man sich schnell findet.<br><b>Bild</b>: ein kleines Foto oder Symbol; ohne Bild erscheinen die Anfangsbuchstaben.<br><br>Wird ein Name geändert, ändert er sich automatisch auch in der Monats-Zuteilung, im Tagesplan, bei fest zugeordneten Aufgaben und in der Urlaubsplanung.')}
+    ${chef ? '' : '<p class="sd" style="margin-top:0">🔒 Ändern kann nur das <b>Chef-Büro</b>.</p>'}
+    ${groups.length ? groups.map(([g, l]) => `<h3 class="tmh">${g[1]} <span class="sd">(${l.length})</span></h3><table class="rot tmtab">${head}${l.map(([p, i]) => row(p, i)).join('')}</table>`).join('') : '<div class="empty">Noch keine Mitarbeiter eingetragen.</div>'}
+    ${chef ? `<h3 class="tmh">➕ Neuen Mitarbeiter hinzufügen</h3><div class="row tmadd"><input id="arNewName" data-pref="1" placeholder="Name, z. B. Anna Beispiel" maxlength="25" onkeydown="if(event.key==='Enter')arPersonAdd()">
+      <input id="arNewShort" data-pref="1" placeholder="Kürzel, z. B. AB" maxlength="6" style="width:150px" onkeydown="if(event.key==='Enter')arPersonAdd()">
+      <select id="arNewGrp" data-pref="1" title="Berufsgruppe">${AR_GRPS.map(g => `<option value="${g[0]}" ${g[0] === 'sonst' ? 'selected' : ''}>${g[1]}</option>`).join('')}</select>
+      <button class="btn gold" onclick="arPersonAdd()">➕ Hinzufügen</button></div>` : ''}
+  </div>`;
+  const useCard = `<div class="card"><h2>🔗 Wo die Mitarbeiter-Liste benutzt wird</h2>
+    ${srow('🧹 ' + esc(areasName()), 'Zuständig nach Monat (Monats-Zuteilung), Tagesplan, feste Personen.', chef ? '<button class="btn ghost small" onclick="goSec(\'areas\')">Öffnen ›</button>' : '')}
+    ${srow('🏖️ Urlaubsplanung', 'Namensabfrage nach Berufsgruppe; Urlaubstage, Wochenplan und E-Mail je Mitarbeiter.', chef ? '<button class="btn ghost small" onclick="goSec(\'vac\')">Öffnen ›</button>' : '')}
+    ${srow('🗒️ Memos', 'Knöpfe „gelesen“ mit dem Kürzel.', '')}
+    ${srow('💊 Apothekenaufgaben', 'Abhaken mit Kürzel. Die <b>verantwortlichen Apotheker</b> (für Notdienst und Vertretung) stehen dort eigens.', chef ? '<button class="btn ghost small" onclick="goSec(\'apo\')">Öffnen ›</button>' : '')}
+  </div>`;
+  return pplCard + roleCard + useCard;
 }
 
 const NP_HELP = 'Jeder Arbeitsplatz (Chef-Büro, Warenwirtschaft, HV, Backoffice) hat seine <b>eigenen</b> Benachrichtigungs-Einstellungen. Sie stehen in der gemeinsamen Datei auf X: und gelten an <b>jedem PC</b>, der als dieser Arbeitsplatz eingerichtet ist – auch nach einem Wechsel über den Pfeil ▾ oben rechts. Nur „🔕 Stummschalten“ und die Erlaubnis für Windows-Meldungen gelten je PC.';
@@ -3121,20 +3280,8 @@ function secAreas(){
     <div style="margin-top:10px"><label>📌 Hinweise oben auf der Seite (z. B. „Bei Abwesenheit der PKA zu erledigen …“)</label><textarea id="arNotesIn" data-pref="1" style="min-height:90px">${esc(a.notes)}</textarea>
       <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn gold small" onclick="arMut(a => { a.notes = document.getElementById('arNotesIn').value.trim(); }).then(() => flash('✓ Hinweise gespeichert'))">Hinweise speichern</button></div></div>
   </div>
-  <div class="card"><h2>🖼️ Bilder für die Arbeitsplätze ${ALL}</h2>
-    <p class="sd" style="margin-top:0">Ein kleines Bild je Arbeitsplatz (z. B. Warenwirtschaft, Büro). Es erscheint oben neben dem Arbeitsplatz, bei der Auswahl und in der Urlaubsplanung – so sieht man schnell, wo man ist. Das Bild wird automatisch klein gerechnet.</p>
-    ${Object.entries(ROLES).map(([k, n]) => `<div class="row" style="margin:6px 0;gap:10px;align-items:center">${roleImgHtml(k, 40) || '<span class="pini" style="width:40px;height:40px;font-size:16px;background:#bbb">–</span>'}<b style="min-width:150px">${n}</b><button class="btn ghost small" onclick="roleImgSet('${k}')">Bild wählen …</button>${imgOk(((data.settings || {}).roleImg || {})[k]) ? `<button class="btn ghost small" title="Bild entfernen" onclick="roleImgDel('${k}')">✕ entfernen</button>` : ''}</div>`).join('')}
-  </div>
-  <div class="card"><h2>👥 Mitarbeiter ${ALL}</h2>
-    <p class="sd" style="margin-top:0">Name und Kürzel. Das Kürzel erscheint beim Abhaken als Knopf. ${qBtn('h_arp')}</p>
-    ${helpBox('h_arp', 'Wird ein Name geändert, ändert er sich automatisch auch in der Monats-Zuteilung, im Tagesplan und bei fest zugeordneten Aufgaben. Bitte nur Vornamen oder Kürzel verwenden.')}
-    <table class="rot"><tr><th>Name</th><th style="width:120px">Kürzel</th><th style="width:130px">Gruppe</th><th style="width:150px">Bild</th><th style="width:60px"></th></tr>
-    ${a.people.map((p, i) => `<tr><td><input data-pref="1" value="${esc(p.name)}" maxlength="25" onchange="arPerson(${i}, 'name', this.value)"></td><td><input data-pref="1" value="${esc(p.short || '')}" maxlength="6" onchange="arPerson(${i}, 'short', this.value)"></td>
-      <td><select data-pref="1" onchange="arPersonGrp(${i}, this.value)">${AR_GRPS.map(g => `<option value="${g[0]}" ${(p.grp || 'sonst') === g[0] ? 'selected' : ''}>${g[1]}</option>`).join('')}</select></td>
-      <td>${personImgHtml(p, 30)} <button class="btn ghost small" onclick="arPersonImg(${i})">Bild</button>${imgOk(p.img) ? `<button class="btn ghost small" title="Bild entfernen" onclick="arPersonImgDel(${i})">✕</button>` : ''}</td>
-      <td><button class="btn danger small" title="Entfernen" onclick="arPersonDel(${i})">✕</button></td></tr>`).join('')}
-    <tr><td><input id="arNewName" data-pref="1" placeholder="Neuer Name" maxlength="25" onkeydown="if(event.key==='Enter')arPersonAdd()"></td><td><input id="arNewShort" data-pref="1" placeholder="Kürzel" maxlength="6" onkeydown="if(event.key==='Enter')arPersonAdd()"></td><td></td><td></td>
-      <td><button class="btn gold small" onclick="arPersonAdd()">+</button></td></tr></table>
+  <div class="card"><h2>👥 Mitarbeiter</h2>
+    ${srow('Mitarbeiter, Kürzel, Berufsgruppe und Bilder', 'Die Mitarbeiter stehen jetzt an einer eigenen Stelle, weil sie überall gebraucht werden (Arbeitsbereiche, Memos, Urlaubsplanung).', '<button class="btn gold" onclick="goSec(\'team\')">👥 Mitarbeiter &amp; Arbeitsplätze öffnen</button>')}
   </div>
   <div class="card"><h2>🔄 Monats-Zuteilung der Gruppen ${ALL}</h2>
     <p class="sd" style="margin-top:0">Wie in Ihrer Excel-Tabelle: Jede Aufgabe gehört zu einer Gruppe. Wer die Gruppe macht, wechselt mit dem Monat. Die Zeile des aktuellen Monats ist gelb. ${qBtn('h_arrot')}</p>
@@ -3179,22 +3326,29 @@ async function arSaveName(){
   await mutate(d => { if (v && v !== 'Arbeitsbereiche') d.settings.areasName = v; else delete d.settings.areasName; });
   if (lastSaveOk) flash('✓ Name gespeichert – gilt für alle PCs');
 }
-function arRename(a, from, to){
+function arRename(a, from, to, d){
   if (!from || from === to) return;
+  (a.absent || []).forEach(x => { if (x && x.name === from) x.name = to; });
+  const v = d && d.vac && typeof d.vac === 'object' ? d.vac : null;   // Urlaubsplanung: Anträge und Urlaubstage/Wochenplan mitnehmen
+  if (v) { (Array.isArray(v.reqs) ? v.reqs : []).forEach(r => { if (r && r.who === from) r.who = to; });
+    if (v.people && typeof v.people === 'object' && v.people[from] && !v.people[to]) { v.people[to] = v.people[from]; delete v.people[from]; } }
   Object.values(a.rot || {}).forEach(arr => arr.forEach((n, i) => { if (n === from) arr[i] = to; }));
   (a.items || []).forEach(it => { if (it.person === from) it.person = to;
     if (it.plan) ['even', 'odd'].forEach(k => (it.plan[k] || []).forEach(row => row && row.forEach((n, i) => { if (n === from) row[i] = to; }))); });
 }
 function arPerson(i, k, v){
   v = String(v || '').trim().slice(0, k === 'name' ? 25 : 6);
-  arMut(a => { a.people ||= []; const p = a.people[i]; if (!p) return; if (k === 'name') { if (!v) return; arRename(a, p.name, v); } p[k] = v; }).then(() => flash('✓ Gespeichert'));
+  if (k === 'name' && !v) return render();
+  if (k === 'name' && A().people.some((x, j) => j !== i && x && x.name.toLowerCase() === v.toLowerCase())) { render(); return alertBox('Schon vorhanden', '„' + esc(v) + '“ steht schon in der Liste.'); }
+  arMut((a, d) => { a.people ||= []; const p = a.people[i]; if (!p) return; if (k === 'name') { if (!v || a.people.some((x, j) => j !== i && x && x.name.toLowerCase() === v.toLowerCase())) return; arRename(a, p.name, v, d); } p[k] = v; if (k === 'short' && d.vac && Array.isArray(d.vac.reqs)) d.vac.reqs.forEach(r => { if (r && r.who === p.name) r.short = v; }); }).then(() => flash('✓ Gespeichert'));
 }
 function arPersonAdd(){
   const n = document.getElementById('arNewName').value.trim().slice(0, 25), k = document.getElementById('arNewShort').value.trim().slice(0, 6);
   if (!n) return document.getElementById('arNewName').focus();
   if (A().people.some(p => p.name.toLowerCase() === n.toLowerCase())) return alertBox('Schon vorhanden', '„' + esc(n) + '“ steht schon in der Liste.');
   document.getElementById('arNewName').value = ''; document.getElementById('arNewShort').value = '';
-  arMut(a => { (a.people ||= []).push({ name: n, short: k }); }).then(() => flash('✓ ' + n + ' hinzugefügt'));
+  const g = document.getElementById('arNewGrp')?.value; document.getElementById('arNewGrp') && (document.getElementById('arNewGrp').value = 'sonst');
+  arMut(a => { (a.people ||= []).push({ name: n, short: k, ...(AR_GRPS.some(x => x[0] === g) && g !== 'sonst' ? { grp: g } : {}) }); }).then(() => flash('✓ ' + n + ' hinzugefügt'));
 }
 function arPersonDel(i){
   const p = A().people[i]; if (!p) return;
