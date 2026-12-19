@@ -152,8 +152,6 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   footer{text-align:center;font-size:13px;color:var(--muted);padding:10px 0 30px}
   footer a{color:var(--navy);cursor:pointer;text-decoration:underline;margin:0 8px}
   /* Benachrichtigungen */
-  .bell{position:relative;background:transparent;border:0;color:#fff;font-size:21px;cursor:pointer;padding:2px 8px;line-height:1}
-  .bell .n{position:absolute;top:-6px;right:-4px;background:#e11d48;color:#fff;border-radius:10px;font-size:12px;padding:1px 6px;font-weight:700;font-family:"Segoe UI",Arial}
   #toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:10px;z-index:60;width:370px;max-width:92vw}
   .toast{background:#fff;border-left:6px solid var(--gold);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.28);padding:12px 14px;animation:pop .3s}
   .toast.rem{border-left-color:#e11d48}
@@ -185,11 +183,23 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .evinfo{font-size:13px;color:var(--muted);margin-top:4px}
   .agday{font-weight:600;color:var(--navy);margin:14px 0 6px;border-bottom:1px solid var(--line);padding-bottom:4px}
   /* Kopfzeile: Knöpfe */
-  .hbtn{background:transparent;border:1px solid transparent;color:#fff;font-size:19px;cursor:pointer;padding:3px 7px;border-radius:8px;line-height:1.1}
-  .hbtn{display:inline-flex;flex-direction:column;align-items:center;gap:1px}
-  .hbtn .hl{font-size:11px;color:#d5dbe7;line-height:1.1}
-  .hbtn:hover{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.06)}
-  .mute-on{background:#e11d48;color:#fff;border-radius:16px;padding:5px 12px;font-size:14px;border:0;cursor:pointer;font-weight:600}
+  .htools{display:flex;align-items:stretch;gap:1px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+  .hbtn{position:relative;background:transparent;border:1px solid transparent;color:#e6eaf3;cursor:pointer;padding:5px 9px 4px;border-radius:10px;min-width:62px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;line-height:1.1;transition:background .15s,color .15s,transform .1s}
+  .hbtn .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block;transition:color .15s}
+  .hbtn .hl{font-size:11px;color:#c3cbdb;letter-spacing:.2px;white-space:nowrap}
+  .hbtn:hover{background:rgba(255,255,255,.12);color:#fff}
+  .hbtn:hover .ic{color:var(--gold)} .hbtn:hover .hl{color:#fff}
+  .hbtn:active{transform:translateY(1px);background:rgba(255,255,255,.18)}
+  .hbtn:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+  .hbtn .n{position:absolute;top:0;right:9px;background:#e11d48;color:#fff;border-radius:10px;font-size:11px;padding:1px 5px;min-width:17px;text-align:center;font-weight:700;font-family:"Segoe UI",Arial;line-height:1.3;border:2px solid var(--navy);box-sizing:content-box}
+  .hsep{width:1px;background:rgba(255,255,255,.16);margin:6px 3px}
+  .hdr-right .kwnow,.hdr-right .role{align-self:center}
+  .mute-on{background:#e11d48;color:#fff;border-radius:12px;padding:8px 13px;font-size:14px;border:0;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:7px;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+  .mute-on .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .hlp-row{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}.hlp-row:last-child{border-bottom:0}
+  .hlp-ic{flex:0 0 44px;height:44px;border-radius:11px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center}
+  .hlp-ic .ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .hlp-row .ht{display:block;font-weight:700;color:var(--navy);margin-bottom:1px}
   .saved-flash{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--green);color:#fff;padding:9px 20px;border-radius:20px;z-index:80;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:pop .25s;font-size:15px}
   /* Einstellungen */
   .set-head{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
@@ -420,8 +430,6 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   /* Team-Chat */
   .cal-side{display:flex;flex-direction:column;gap:16px;min-width:0}
   .cal-side > .card{margin-bottom:0}
-  .chatbtn{position:relative}
-  .chatbtn .n{position:absolute;top:-5px;right:0;background:#e11d48;color:#fff;border-radius:10px;font-size:12px;padding:1px 6px;font-weight:700;font-family:"Segoe UI",Arial;line-height:1.3}
   .chatcard{padding:14px 14px 12px}
   .chatcard.flashme{animation:chatflash 1.4s ease-out}
   @keyframes chatflash{0%{box-shadow:0 0 0 4px var(--gold)}100%{box-shadow:0 0 0 0 transparent}}
@@ -558,12 +566,18 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
     <button class="tab" data-view="vac" id="tabVac" onclick="setView('vac')">🏖️ Urlaubsplanung <span class="count" id="cntVac"></span></button>
   </div>
   <div class="hdr-right">
-    <button class="hbtn" id="muteBtn" onclick="muteMenu()" title="Alle Benachrichtigungen stumm schalten">🔕<span class="hl">Stummschalten</span></button>
-    <button class="hbtn chatbtn" id="chatBtn" onclick="openChat()" title="Team-Chat öffnen">💬<span class="n" id="chatN" style="display:none"></span><span class="hl">Chat</span></button>
-    <button class="bell" id="bellBtn" onclick="toggleNotes()" title="Benachrichtigungen">🔔<span class="n" id="bellN" style="display:none"></span></button>
-    <button class="hbtn" id="saveBtn" onclick="saveNow()" title="Jetzt speichern (Strg + S)">💾<span class="hl">Speichern</span></button>
-    <button class="hbtn" id="lockBtn" onclick="lockNow()" title="Chef-Büro sperren" style="display:none">🔒<span class="hl">Sperren</span></button>
-    <button class="hbtn" id="gearBtn" onclick="openSettings()" title="Einstellungen">⚙️<span class="hl">Einstellungen</span></button>
+    <div class="htools" role="toolbar" aria-label="Schnellzugriff">
+      <button class="hbtn chatbtn" id="chatBtn" onclick="openChat()" title="Team-Chat: Nachrichten an die anderen Arbeitsplätze"><svg class="ic" data-i="chat" viewBox="0 0 24 24"></svg><span class="n" id="chatN" style="display:none"></span><span class="hl">Chat</span></button>
+      <button class="hbtn bellbtn" id="bellBtn" onclick="toggleNotes()" title="Meldungen: Liste aller Benachrichtigungen (die Zahl zeigt Ungelesenes)"><svg class="ic" data-i="bell" viewBox="0 0 24 24"></svg><span class="n" id="bellN" style="display:none"></span><span class="hl">Meldungen</span></button>
+      <button class="hbtn" id="muteBtn" onclick="muteMenu()" title="Alle Benachrichtigungen stumm schalten"><svg class="ic" data-i="mute" viewBox="0 0 24 24"></svg><span class="hl">Stummschalten</span></button>
+      <span class="hsep"></span>
+      <button class="hbtn" id="saveBtn" onclick="saveNow()" title="Jetzt speichern und Sicherungskopie anlegen (Strg + S)"><svg class="ic" data-i="save" viewBox="0 0 24 24"></svg><span class="hl">Speichern</span></button>
+      <button class="hbtn" id="syncBtn" onclick="reload(true);flash('✓ Aktualisiert')" title="Sofort nachsehen, ob ein anderer PC etwas geändert hat"><svg class="ic" data-i="sync" viewBox="0 0 24 24"></svg><span class="hl">Aktualisieren</span></button>
+      <button class="hbtn" id="lockBtn" onclick="lockNow()" title="Chef-Büro sperren (danach wird die PIN gefragt)" style="display:none"><svg class="ic" data-i="lock" viewBox="0 0 24 24"></svg><span class="hl">Sperren</span></button>
+      <span class="hsep"></span>
+      <button class="hbtn" id="gearBtn" onclick="openSettings()" title="Einstellungen: Benachrichtigungen, Töne, Arbeitsplatz, Urlaubsplanung u. v. m."><svg class="ic" data-i="gear" viewBox="0 0 24 24"></svg><span class="hl">Einstellungen</span></button>
+      <button class="hbtn" id="helpBtn" onclick="hdrHelp()" title="Was bedeuten die Symbole hier oben?"><svg class="ic" data-i="help" viewBox="0 0 24 24"></svg><span class="hl">Hilfe</span></button>
+    </div>
     <span class="kwnow" id="kwLbl" title="Aktuelle Kalenderwoche"></span>
     <button class="role rolebtn" id="roleBtn" onclick="roleMenu()" title="Arbeitsplatz wechseln"><span id="roleLbl"></span> <span class="rarr">▾</span></button>
     <span class="status"><span class="dot" id="dot"></span><span id="statusTxt">…</span></span>
@@ -591,7 +605,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.14';
+const APP_VERSION = '7.15';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1054,14 +1068,43 @@ function muteMenu(){
     Alles wird still unter der Glocke 🔔 gesammelt – <b>es geht nichts verloren</b>.</p>
     <div class="grid g2">${b('Date.now()+30*60000', '30 Minuten')}${b('Date.now()+60*60000', '1 Stunde')}${b('Date.now()+2*60*60000', '2 Stunden')}${b(m.getTime(), 'Bis morgen früh (7:30 Uhr)')}</div>
     <div style="margin-top:10px">${b("'immer'", 'Bis ich sie wieder einschalte')}</div>
-    <p style="font-size:13px;color:var(--muted);margin-bottom:0">Solange stumm geschaltet ist, steht oben rot „🔕 Stumm“. Ein Klick darauf schaltet alles wieder ein.</p>`,
+    <p style="font-size:13px;color:var(--muted);margin-bottom:0">Solange stumm geschaltet ist, steht oben rot „Stumm“. Ein Klick darauf schaltet alles wieder ein.</p>`,
     [['Abbrechen', 'ghost', closeDlg]]);
+}
+/* Symbole der Kopfzeile (Linien-Symbole, einheitlich weiß) */
+const HIC = {
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/>',
+  bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+  mute: '<path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/>',
+  save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
+  sync: '<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>'
+};
+function hic(k){ return `<svg class="ic" viewBox="0 0 24 24">${HIC[k]}</svg>`; }
+document.querySelectorAll('svg[data-i]').forEach(sv => { sv.innerHTML = HIC[sv.dataset.i] || ''; });
+/* Erklärung der Symbole oben (Knopf „Hilfe“) */
+function hdrHelp(){
+  const r = (k, t, d) => `<div class="hlp-row"><div class="hlp-ic">${hic(k)}</div><div><span class="ht">${t}</span>${d}</div></div>`;
+  dialog('Was bedeuten die Symbole oben?', `
+    ${r('chat', 'Chat', 'Kurze Nachrichten an die anderen Arbeitsplätze (z. B. Warenwirtschaft). Eine rote Zahl zeigt neue, ungelesene Nachrichten.')}
+    ${r('bell', 'Meldungen', 'Die Liste aller Benachrichtigungen: neue Aufgaben, Erinnerungen, Änderungen anderer PCs. Die rote Zahl zeigt, was Sie noch nicht gelesen haben.')}
+    ${r('mute', 'Stummschalten', 'Schaltet an <b>diesem PC</b> Ton, Meldungsfenster und Windows-Meldungen aus – für 30 Minuten, eine Stunde, bis morgen früh oder bis Sie wieder einschalten. Die Meldungen sammeln sich trotzdem unter „Meldungen“. Ist es stumm, wird der Knopf rot; ein Klick darauf schaltet alles wieder ein.')}
+    ${r('save', 'Speichern', 'Gespeichert wird <b>automatisch</b> bei jeder Änderung. Dieser Knopf legt zusätzlich eine Sicherungskopie an (Tastatur: Strg + S).')}
+    ${r('sync', 'Aktualisieren', 'Schaut sofort nach, ob ein anderer PC etwas geändert hat. Sonst passiert das automatisch alle 10 Sekunden.')}
+    ${r('lock', 'Sperren', 'Nur im Chef-Büro mit PIN: sperrt das Programm, bis die PIN eingegeben wird.')}
+    ${r('gear', 'Einstellungen', 'Benachrichtigungen, Töne, Arbeitsplatz, Urlaubsplanung und vieles mehr.')}
+    <div class="hlp-row"><div class="hlp-ic" style="background:var(--gold);color:var(--navy);font-weight:700;font-size:12px">KW</div><div><span class="ht">KW 51</span>Die aktuelle Kalenderwoche.</div></div>
+    <div class="hlp-row"><div class="hlp-ic" style="background:var(--gold);color:var(--navy);font-size:11px;font-weight:700;text-align:center;line-height:1.1">Chef-<br>Büro</div><div><span class="ht">Arbeitsplatz</span>Als welcher Arbeitsplatz dieser PC angemeldet ist. Er bleibt nach dem Ausschalten gespeichert. Ein Klick wechselt ihn.</div></div>
+    <div class="hlp-row"><div class="hlp-ic" style="background:#fff"><span class="dot ok" style="width:14px;height:14px"></span></div><div><span class="ht">Grüner Punkt mit Uhrzeit</span>Das Programm ist mit dem gemeinsamen Ordner verbunden; die Uhrzeit ist die letzte Prüfung. Rot bedeutet: keine Verbindung zum Laufwerk X:.</div></div>`,
+    [['Schließen', 'gold', closeDlg]]);
 }
 function updatePauseUi(){
   const b = document.getElementById('muteBtn'); if (!b) return;
   const u = pauseUntil();
-  if (u) { b.className = 'mute-on'; b.textContent = '🔕 Stumm' + (u === Infinity ? '' : ' bis ' + pad(new Date(u).getHours()) + ':' + pad(new Date(u).getMinutes())) + ' · Einschalten'; b.title = 'Benachrichtigungen sind stumm ' + pauseText() + '. Klicken zum Einschalten.'; }
-  else { b.className = 'hbtn'; b.innerHTML = '🔕<span class="hl">Stummschalten</span>'; b.title = 'Alle Benachrichtigungen stumm schalten'; }
+  if (u) { b.className = 'mute-on'; b.innerHTML = hic('mute') + '<span>Stumm' + (u === Infinity ? '' : ' bis ' + pad(new Date(u).getHours()) + ':' + pad(new Date(u).getMinutes())) + ' · Einschalten</span>'; b.title = 'Benachrichtigungen sind stumm ' + pauseText() + '. Klicken zum Einschalten.'; }
+  else { b.className = 'hbtn'; b.innerHTML = hic('mute') + '<span class="hl">Stummschalten</span>'; b.title = 'Alle Benachrichtigungen stumm schalten'; }
 }
 setInterval(updatePauseUi, 30000);
 

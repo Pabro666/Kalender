@@ -98,7 +98,7 @@ async def main():
         await chef.screenshot(path='screenshot_v6_2_stumm.png')
         await chef.click("#dlgB >> text=1 Stunde"); await chef.wait_for_timeout(200)
         mt = await chef.inner_text("#muteBtn")
-        check(mt.startswith('🔕 Stumm bis') and mt.endswith('Einschalten') and 'mute-on' in await chef.get_attribute("#muteBtn", 'class'), f"Oben steht rot '{mt}'")
+        check(mt.startswith('Stumm bis') and mt.endswith('Einschalten') and 'mute-on' in await chef.get_attribute("#muteBtn", 'class'), f"Oben steht rot '{mt}'")
         await reset_seen(chef); await chef.evaluate("lsSet('chWin','an'); 0")
         await wawi.click(".tab[data-view=cal]")
         await wawi.fill("#wTitle", "Während stumm"); await wawi.click("#wNew button:text-is('Aufgabe anlegen')"); await wawi.wait_for_timeout(400)
@@ -113,7 +113,7 @@ async def main():
         await chef.evaluate("lsSet('pause', String(Date.now()-1000)); updatePauseUi(); 0")
         check(not await chef.evaluate("paused()"), "Abgelaufene Stumm-Zeit endet von selbst")
         await chef.evaluate("setPause('immer')")
-        check(await chef.inner_text("#muteBtn") == '🔕 Stumm · Einschalten', "'Bis ich sie wieder einschalte' – ohne Uhrzeit")
+        check(await chef.inner_text("#muteBtn") == 'Stumm · Einschalten', "'Bis ich sie wieder einschalte' – ohne Uhrzeit")
         await chef.evaluate("setPause(null)")
 
         # ---------- Hinweisfenster aus / Rote Zahl aus ----------
