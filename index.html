@@ -509,6 +509,10 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .swhist{margin-top:10px;padding:8px 10px;background:#f7f6f2;border-radius:8px;font-size:13px}.swh{margin-top:4px}
   .swtake{display:flex;flex-direction:column;gap:4px}.swtake label{font-weight:600}.swdeal{margin-top:3px}
   .swarchd{margin-top:8px}.swarchd>summary{cursor:pointer;font-weight:700;color:var(--navy);margin-bottom:6px}
+  .chip[onclick],.vch[onclick]{cursor:pointer}.chip[onclick]:hover{outline:2px solid var(--gold);outline-offset:-1px}.vch[onclick]:hover{outline:2px solid var(--navy);outline-offset:0}
+  .evshow{padding:4px 0 4px 12px}.evsd{color:var(--muted);font-size:14px}.evst{font-size:20px;font-weight:700;color:var(--navy);margin:4px 0}.evsn{white-space:pre-wrap;margin-top:8px;font-size:15px}
+  .dlgshow .actions{display:none}.dlgshow .task .mx{display:inline}.dlgshow .tmore{display:none}
+  .swtab{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.swtab th{text-align:left;vertical-align:top;width:150px;color:var(--muted);font-weight:600;padding:5px 8px 5px 0}.swtab td{padding:5px 0;border-bottom:1px solid var(--line)}
   .swgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
   .vrow .badge{align-self:flex-start}
   .badge.vb-red{background:#c0392b;color:#fff;font-weight:700}.vrow.vred{border-left:6px solid #c0392b !important;background:#fdeceb}
@@ -734,7 +738,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.28';
+const APP_VERSION = '7.29';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -2019,6 +2023,11 @@ function GUIDE(){
       <li>Links steht die Kalenderwoche (KW). Feiertage sind rot, Heiligabend/Silvester/Rosenmontag stehen dabei.</li></ul>`, 'monat 30 tage liste blättern heute feiertage kw aufbau'],
     ['Einen Termin ansehen', `<b>Einmal</b> auf einen Tag klicken – rechts erscheinen alle Termine dieses Tages mit Uhrzeit, Notiz und „📝 Erstellt am … vom Arbeitsplatz …“.
       <div class="gtip">💡 Fährt man mit der Maus über einen Termin im Kalender, steht dort, wer ihn wann angelegt hat.</div>`, 'ansehen tag klicken anzeigen wer erstellt'],
+    ['Einen Eintrag im Kalender anklicken', `Jeder Eintrag in einem Kalendertag lässt sich <b>direkt anklicken</b> (der Rahmen wird beim Darüberfahren gold). Es öffnet sich ein Fenster mit allen Angaben:
+      <ul class="glist"><li><b>Termin</b>: Datum, Uhrzeit, Notiz, Erinnerung, Wiederholung, wer ihn angelegt hat – mit ${gk('✏️ Bearbeiten')}, ${gk('✓ Abhaken')}, ${gk('🗑 Löschen')} und ggf. ${gk('🔗 Öffnen')}.</li>
+      <li><b>Aufgabe</b> (☐): alle Angaben, ${gk('✓ Erledigt')}, ${gk('✏️ Bearbeiten')}, ${gk('🗑 Löschen')} bzw. ${gk('↩ Wieder öffnen')}.</li>
+      <li><b>Wiederkehrende Aufgabe</b> (🔁) und <b>Apothekenaufgabe</b> (💊): ansehen, abhaken, bearbeiten (wer es darf).</li></ul>
+      Gleichzeitig wird der Tag rechts angezeigt. Ein <b>Doppelklick auf eine freie Stelle</b> des Tages trägt weiterhin einen neuen Termin ein.`, 'eintrag anklicken termin öffnen klicken bearbeiten ansehen sichten abhaken löschen aufgabe kalender'],
     ['Einen Termin eintragen', `<ol class="gsteps"><li><b>Doppelklick</b> auf den Tag – oder den Tag anklicken und rechts auf ${gk('+ Termin eintragen')}.</li>
       <li><b>Titel</b> eingeben, z. B. „Lieferung Großhandel“.</li>
       <li><b>Ganztägig</b> ankreuzen oder Uhrzeit <b>von/bis</b> eintragen.</li>
@@ -2111,8 +2120,9 @@ function GUIDE(){
       Bei „2. Was?“ gibt es außerdem ${gk('🔄 Tauschanfrage (Schicht tauschen)')} – siehe Abschnitt <b>„Tauschanfrage stellen“</b> weiter unten.
       <div class="gtip">💡 Einmal auf einen Tag klicken zeigt nur, wer an diesem Tag fehlt und wie die Besetzung ist.</div>`, 'urlaub beantragen antrag fortbildung eintragen doppelklick ziehen zeitraum'],
     ['Farben im Urlaubskalender', `<ul class="glist"><li>Chips: <b>Genehmigt</b>, <b>Beantragt</b>, <b>Angesehen</b>, <b>Nicht genehmigt</b>, 🎓 Fortbildung (die Legende steht oben).</li>
+      <li><b>Jeden Eintrag anklicken</b> öffnet ihn: Urlaub/Fortbildung (Antrag mit Zeitraum und Stand) oder Schichttausch (wer, wann, wie getauscht wird). Klick auf eine freie Stelle zeigt den Tag, Doppelklick trägt ein.</li>
       <li>Rosa Chip <b>🔄 Überschrift: Name für Name</b> = vereinbarter Schichttausch (z. B. „🔄 Notdienst-Tausch: Bert für Anna“). „(V)“/„(N)“ = nur vormittags/nachmittags. Ein „(V)“/„(N)“ an einem Urlaubs-Chip heißt: halber Urlaubstag.</li>
-      <li>„V“ und „N“ an jedem Tag = wie viele <b>vormittags</b> und <b>nachmittags</b> da sind, verglichen mit der Mindestbesetzung: <b>rot</b> = zu wenig, <b>gelb</b> = genau genug, <b>grün</b> = genug. Beantragte Urlaube zählen schon als „nicht da“, vereinbarte Schichtwechsel sind eingerechnet.</li></ul>`, 'farben besetzung rot gelb grün v n vormittags nachmittags mindestbesetzung legende schichttausch rosa halber tag'],
+      <li>„V“ und „N“ an jedem Tag = wie viele <b>vormittags</b> und <b>nachmittags</b> da sind, verglichen mit der Mindestbesetzung: <b>rot</b> = zu wenig, <b>gelb</b> = genau genug, <b>grün</b> = genug. Beantragte Urlaube zählen schon als „nicht da“, vereinbarte Schichtwechsel sind eingerechnet.</li></ul>`, 'farben besetzung rot gelb grün v n vormittags nachmittags mindestbesetzung legende schichttausch rosa halber tag anklicken öffnen eintrag'],
     ['Entscheidung, Meldungen, Zurückziehen', `<ul class="glist"><li>Rechts unter <b>„📬 Meine Meldungen“</b> erscheinen Entscheidungen zu Ihren Anträgen und alles zum Schichttausch (neue Anfragen, Gegenvorschläge, Antworten). Mit ${gk('✓ Gelesen')} bestätigen.</li>
       <li>Solange noch nicht entschieden ist, kann <b>nur die Person selbst</b> ihren Antrag zurückziehen (Antrag anklicken).</li>
       <li>Die rechte Leiste lässt sich mit ${gk('›')} einklappen, der Knopf mit den zwei Pfeilen zeigt den Urlaubskalender bildschirmfüllend (2–4 Monate).</li></ul>`, 'entscheidung genehmigt abgelehnt meldungen gelesen zurückziehen zurücknehmen vollbild'],
@@ -2134,7 +2144,7 @@ function GUIDE(){
       <li>${gk('✕ Ablehnen')} – auf Wunsch mit Nachricht.</li>
       <li>${gk('↔ Gegenvorschlag')} – andere Tage vorschlagen, an denen die anfragende Person stattdessen übernehmen soll. Dann ist <b>sie</b> an der Reihe und kann annehmen, ablehnen oder selbst wieder einen Gegenvorschlag machen – so lange, bis man sich einig ist.</li></ul>
       Wer gerade wartet, kann die Anfrage mit ${gk('↩ Anfrage zurückziehen')} beenden. Die Überschrift können beide jederzeit ändern. Unten im Fenster steht der ganze <b>Verlauf</b>.`, 'antworten annehmen ablehnen gegenvorschlag zurückziehen tauschanfrage verlauf meldung'],
-    ['Getauschte Schichten und Archiv', `Sobald sich beide einig sind, steht der Tausch <b>im Urlaubskalender an beiden Tagen</b> (rosa Chip mit der Überschrift) und zählt in der Besetzung mit. Rechts erscheint er bei beiden unter <b>„✅ Getauschte Schichten“</b>.
+    ['Getauschte Schichten und Archiv', `Sobald sich beide einig sind, steht der Tausch <b>im Urlaubskalender an beiden Tagen</b> (rosa Chip mit der Überschrift) und zählt in der Besetzung mit. Ein <b>Klick auf den Chip</b> zeigt genau, wer, wann und wie tauscht (für alle sichtbar; Notiz und Verlauf nur für die beiden und das Chef-Büro). Rechts erscheint er bei beiden unter <b>„✅ Getauschte Schichten“</b>.
       Mit ${gk('🗄️ Archivieren')} verschwindet er aus Ihrer Liste (nur bei Ihnen); unter <b>„🗄️ Archiv“</b> lässt er sich mit ${gk('↩ Zurückholen')} wieder holen. Im Kalender bleibt er stehen.`, 'getauschte schichten archiv archivieren zurückholen vereinbart kalender'],
     ['Schichttausch im Chef-Büro ' + GCHEF, `Ist ein Schichttausch vereinbart, steht rechts unter <b>„📬 Meine Meldungen“</b> eine kurze Nachricht (und 🔔). Ein Klick darauf führt zum Bereich <b>„🔄 Getauschte Schichten“ unter dem Urlaubskalender</b>: dort stehen alle vereinbarten Schichtwechsel, darunter die noch laufenden Tauschanfragen und das Archiv.
       ${gk('✓ Gelesen')} bestätigt die Nachricht, ${gk('🗄️ Archivieren')} räumt die Übersicht auf (nur im Chef-Büro). Im Fenster des Tauschs kann das Chef-Büro ihn auch löschen. Wurde „Übernahme gegen Urlaub“ vereinbart, kommt zusätzlich ein normaler Urlaubsantrag zum Entscheiden.`, 'chef schichttausch übersicht getauschte schichten archiv meldung löschen', true],
@@ -3039,7 +3049,7 @@ function isoWeek(iso){
 }
 function chipHtml(e, iso){
   const c = col(e), dn = evDone(e, iso);
-  return `<div class="chip ${dn ? 'done' : ''} ${notMe(e)}" title="${esc(e.title)} – ${createdTip(e)}" style="background:${c[1]};color:${c[0]};border-left:3px solid ${c[0]}">${dn ? '✓' : ''}${e.priv ? '🔒' : ''}${isHigh(e) ? '❗' : ''}${hasRec(e) ? '🔁' : ''}${e.allDay ? '' : esc(e.start) + ' '}${esc(e.title)}</div>`;
+  return `<div class="chip ${dn ? 'done' : ''} ${notMe(e)}" data-ev="${esc(e.id)}" data-d="${iso}" onclick="calChip(event,'ev',this.dataset.ev,this.dataset.d)" ondblclick="event.stopPropagation()" title="${esc(e.title)} – ${createdTip(e)} · Klicken = Termin öffnen" style="background:${c[1]};color:${c[0]};border-left:3px solid ${c[0]}">${dn ? '✓' : ''}${e.priv ? '🔒' : ''}${isHigh(e) ? '❗' : ''}${hasRec(e) ? '🔁' : ''}${e.allDay ? '' : esc(e.start) + ' '}${esc(e.title)}</div>`;
 }
 /* Termin (an einem bestimmten Tag) als erledigt abhaken – keine weitere Erinnerung */
 function toggleEvDone(id, iso, on){
@@ -3052,6 +3062,53 @@ function toggleEvDone(id, iso, on){
     if (on) x.done[iso] = { by: who, at: now }; else delete x.done[iso];
     const cut = isoFromDnum(dnum(today()) - 400); Object.keys(x.done).forEach(k => { if (k < cut) delete x.done[k]; });
   });
+}
+/* ab 7.29: Einträge direkt im Kalender anklicken → Fenster zum Ansehen, Bearbeiten, Abhaken, Löschen */
+let calApoOcc = {};
+function calChip(ev, kind, id, iso){
+  ev.stopPropagation();
+  if (iso && iso !== selDay) { selDay = iso; render(); }   // der Tag wird rechts gleich mit angezeigt
+  if (kind === 'ev') return evShow(id, iso);
+  if (kind === 'task') return tkShow(id);
+  if (kind === 'ser') return serShow(id, iso);
+  if (kind === 'apo') return apoShow(id);
+}
+function evShow(id, iso){
+  const e = data.events.find(x => x.id === id); if (!e) return flash('Diesen Termin gibt es nicht mehr');
+  const c = col(e), dn = evDone(e, iso), info = [recText(e) && '🔁 ' + recText(e), remText(e) && '⏰ Erinnerung: ' + remText(e)].filter(Boolean);
+  const body = `<div class="evshow" style="border-left:6px solid ${c[0]}"><div class="evsd">📅 <b>${WD[wdIdx(iso)]}, ${fmtDate(iso)}</b> · ${e.allDay ? 'ganztägig' : esc(e.start) + (e.end ? ' – ' + esc(e.end) : '') + ' Uhr'}</div>
+    <div class="evst">${e.priv ? '🔒 ' : ''}${esc(e.title)}</div>
+    <div>${isHigh(e) ? '<span class="badge b-hoch">❗ Wichtig</span>' : ''}${e.priv ? '<span class="badge b-priv">🔒 Nur für Chef sichtbar</span>' : forBadge(e)}${dn ? '<span class="badge b-done">✓ Abgehakt</span>' : ''}</div>
+    ${e.note ? `<div class="evsn">${esc(e.note)}</div>` : ''}
+    ${info.length ? `<div class="evinfo">${info.map(esc).join('<br>')}</div>` : ''}
+    ${e.link ? `<div class="evinfo">🔗 ${esc(e.link)}</div>` : ''}
+    ${dn ? `<div class="donebox">✓ Erledigt – ${esc(dn.by || '')}, ${fmtDT(dn.at)}</div>` : ''}
+    <div class="evinfo evmade">${createdLine(e)}</div>${hasRec(e) ? '<div class="sd" style="margin-top:6px">„Bearbeiten“ ändert die ganze Serie. „Löschen“ fragt, ob nur dieser Tag oder die ganze Serie.</div>' : ''}</div>`;
+  dialog('📅 Termin', body, [...(e.link ? [['🔗 Öffnen', 'ghost', () => openLink(id)]] : []),
+    ['🗑 Löschen', 'danger', () => deleteEvent(id, iso)],
+    [dn ? '↩ Abhaken zurücknehmen' : '✓ Abhaken', 'ghost', () => { closeDlg(); toggleEvDone(id, iso, !dn); flash(dn ? '↩ Wieder offen' : '✓ Abgehakt – keine Erinnerung mehr'); }],
+    ['✏️ Bearbeiten', 'gold', () => editEvent(id)], ['Schließen', 'ghost', closeDlg]]);
+}
+function tkShow(id){
+  const t = data.tasks.find(x => x.id === id); if (!t) return flash('Diese Aufgabe gibt es nicht mehr');
+  const done = t.status === 'erledigt', chef = role === 'chef', ed = chef || canEdit(t), btn = [];
+  if (ed) btn.push(['🗑 Löschen', 'danger', () => deleteTask(id)]);
+  if (done && ed) btn.push(['↩ Wieder öffnen', 'ghost', () => { closeDlg(); reopenTask(id); }]);
+  if (!done && ed) btn.push(['✏️ Bearbeiten', 'ghost', () => editTask(id)]);
+  if (!done) btn.push(['✓ Erledigt', 'green', () => markDone(id)]);
+  btn.push(['Schließen', 'gold', closeDlg]);
+  dialog('📝 Aufgabe', `<div class="dlgshow">${taskCard(t, chef)}</div>${!ed ? '<div class="sd">Diese Aufgabe hat das Chef-Büro angelegt – hier kann sie nur abgehakt werden.</div>' : ''}`, btn);
+}
+function serShow(id, iso){
+  const x = (data.taskSeries || []).find(s => s.id === id); if (!x) return flash('Diese wiederkehrende Aufgabe gibt es nicht mehr');
+  dialog('🔁 Wiederkehrende Aufgabe', `<div class="evshow" style="border-left:6px dashed var(--gold)"><div class="evsd">📅 <b>${WD[wdIdx(iso)]}, ${fmtDate(iso)}</b> – erscheint an diesem Tag als Aufgabe</div>
+    <div class="evst">🔁 ${esc(x.title)}</div><div>${isHigh(x) ? '<span class="badge b-hoch">❗ Wichtig</span>' : ''}${forBadge(x)}</div>${x.desc ? `<div class="evsn">${esc(x.desc)}</div>` : ''}<div class="evinfo">${esc(recText(x))}</div></div>`,
+    [...(role === 'chef' ? [['✏️ Bearbeiten', 'gold', () => editSeries(id)]] : []), ['Schließen', role === 'chef' ? 'ghost' : 'gold', closeDlg]]);
+}
+function apoShow(key){
+  const o = calApoOcc[key]; if (!o) return;
+  dialog('💊 Apothekenaufgabe', `<div class="dlgshow apolist">${apoRow(o, false)}</div><div class="sd" style="margin-top:6px">Links auf das Kästchen klicken = abhaken (mit Kürzel).</div>`,
+    [...(apoCanEdit() ? [['✏️ Bearbeiten', 'ghost', () => apoEdit(o.it.id)]] : []), ['✓ Abhaken / ansehen', 'green', () => apoCheck(key)], ['Schließen', 'gold', closeDlg]]);
 }
 function eventCard(e, iso){
   const c = col(e);
@@ -3097,8 +3154,8 @@ function renderCal(){
       if (i >= 35 && d.getMonth() !== m) { rows = 5; break; }
       const evs = eventsOn(iso), tasks = data.tasks.filter(t => t.due === iso && t.status !== 'erledigt');
       const chips = evs.slice(0, L).map(e => chipHtml(e, iso)).join('') + (evs.length > L ? `<div class="chip">+${evs.length - L} weitere</div>` : '')
-        + tasks.slice(0, L - 1).map(t => `<div class="chip tk ${notMe(t)}">☐ ${t.dueTime ? esc(t.dueTime) + ' ' : ''}${esc(t.title)}</div>`).join('')
-        + seriesOn(iso).slice(0, L - 1).map(x => `<div class="chip tk rep">🔁 ${esc(x.title)}</div>`).join('')
+        + tasks.slice(0, L - 1).map(t => `<div class="chip tk ${notMe(t)}" data-id="${esc(t.id)}" data-d="${iso}" onclick="calChip(event,'task',this.dataset.id,this.dataset.d)" ondblclick="event.stopPropagation()" title="${esc(t.title)} · Klicken = Aufgabe öffnen">☐ ${t.dueTime ? esc(t.dueTime) + ' ' : ''}${esc(t.title)}</div>`).join('')
+        + seriesOn(iso).slice(0, L - 1).map(x => `<div class="chip tk rep" data-id="${esc(x.id)}" data-d="${iso}" onclick="calChip(event,'ser',this.dataset.id,this.dataset.d)" ondblclick="event.stopPropagation()" title="${esc(x.title)} · Klicken = wiederkehrende Aufgabe ansehen">🔁 ${esc(x.title)}</div>`).join('')
         + apoOn(iso).slice(0, L).map(apoChip).join('');
       const hol = holiday(iso);
       if (i % 7 === 0 && showKw) cells += `<div class="kwcell kw" title="Kalenderwoche ${isoWeek(iso)}">KW ${isoWeek(iso)}</div>`;
@@ -5062,7 +5119,7 @@ function secApo(){
 
 /* ---------- Kalender: Apothekenaufgaben an einem Tag ---------- */
 function apoOn(iso){ try { return apoOccs(iso, iso); } catch(e){ console.error(e); return []; } }
-function apoChip(o){ const d = apoState(o).st === 'done'; return `<div class="chip apo ${d ? 'done' : ''} ${notMe(o.it)}" title="${esc(o.title)}">${d ? '✓' : ''}${o.icon}${o.time ? esc(o.time) + ' ' : ''}${esc(o.title)}</div>`; }
+function apoChip(o){ const d = apoState(o).st === 'done'; calApoOcc[o.key] = o; return `<div class="chip apo ${d ? 'done' : ''} ${notMe(o.it)}" data-k="${esc(o.key)}" onclick="calChip(event,'apo',this.dataset.k)" ondblclick="event.stopPropagation()" title="${esc(o.title)} · Klicken = Apothekenaufgabe öffnen">${d ? '✓' : ''}${o.icon}${o.time ? esc(o.time) + ' ' : ''}${esc(o.title)}</div>`; }
 
 /* ---------- Meldungen ---------- */
 function apoSnap(d){
@@ -6155,12 +6212,20 @@ function vacMonthHtml(first){
 }
 function vacChip(iso, name, e){
   const r = e.r, k = r ? r.kind : 'urlaub', lab = (r && r.who) || name;
-  return `<span class="vch s-${e.s} k-${k}" title="${esc(name)} – ${e.s === 'abs' ? 'Krank/Urlaub (Arbeitsbereiche)' : esc(VAC_KINDS[k][1] + (r.half ? ' (' + (r.half === 'v' ? 'nur vormittags' : 'nur nachmittags') + ')' : '') + ': ' + VAC_ST[vacStatus(r)]) + ' · ' + createdTip(r)}">${k === 'fortb' ? '🎓' : ''}${esc(lab)}${r && r.half ? (r.half === 'v' ? ' (V)' : ' (N)') : ''}</span>`;
+  return `<span class="vch s-${e.s} k-${k}" ${r ? `data-id="${esc(r.id)}" onclick="vacChipClick(event,'req',this.dataset.id)"` : `data-n="${esc(name)}" data-d="${iso}" onclick="vacChipClick(event,'abs',this.dataset.n,this.dataset.d)"`} title="Klicken = öffnen · ${esc(name)} – ${e.s === 'abs' ? 'Krank/Urlaub (Arbeitsbereiche)' : esc(VAC_KINDS[k][1] + (r.half ? ' (' + (r.half === 'v' ? 'nur vormittags' : 'nur nachmittags') + ')' : '') + ': ' + VAC_ST[vacStatus(r)]) + ' · ' + createdTip(r)}">${k === 'fortb' ? '🎓' : ''}${esc(lab)}${r && r.half ? (r.half === 'v' ? ' (V)' : ' (N)') : ''}</span>`;
+}
+/* ab 7.29: Eintrag im Urlaubskalender anklicken → öffnen (beim „Im Kalender anklicken“ für die Tauschanfrage zählt der Klick für den Tag) */
+function vacChipClick(ev, kind, id, iso){
+  if (swPickFor != null && swDraft) return;
+  ev.stopPropagation();
+  if (kind === 'req') return vacOpen(id);
+  if (kind === 'swap') return vacSwapOpen(id);
+  if (kind === 'abs') return alertBox('Krank / Urlaub', `<b>${esc(id)}</b> ist am ${WD[wdIdx(iso)]}, ${fmtDate(iso)} laut <b>${esc(areasName())}</b> (Krank/Urlaub) nicht da. Eingetragen wird das im Reiter ${esc(areasName())}.`);
 }
 function vacDayHtml(iso, t){
   const wd = wdIdx(iso), hol = holidaysOf(+iso.slice(0, 4))[iso], fer = vacFerien(iso), st = vacStaff(iso), away = [...vacAway(iso)].sort((a, b) => a[0].localeCompare(b[0], 'de'));
   const noC = VC().reqs.filter(r => r.decidedAt && r.no.includes(iso) && r.kind !== 'krank');
-  const all = away.map(([n, e]) => vacChip(iso, n, e)).concat(swOn(iso).map(swChip), noC.map(r => `<span class="vch s-no" title="${esc(r.who)} – nicht genehmigt">${esc(r.who || r.short)}</span>`));
+  const all = away.map(([n, e]) => vacChip(iso, n, e)).concat(swOn(iso).map(swChip), noC.map(r => `<span class="vch s-no" data-id="${esc(r.id)}" onclick="vacChipClick(event,'req',this.dataset.id)" title="Klicken = öffnen · ${esc(r.who)} – nicht genehmigt">${esc(r.who || r.short)}</span>`));
   let chips = all.slice(0, 6).join(''); if (all.length > 6) chips += `<span class="vch more">+${all.length - 6}</span>`;
   const sc = h => `<span class="vs ${st.st[h]}" title="${h ? 'Nachmittags' : 'Vormittags'}: ${st.pres[h]} da${st.min[h] ? ', mindestens ' + st.min[h] : ''}">${h ? 'N' : 'V'} ${st.pres[h]}${st.min[h] ? '/' + st.min[h] : ''}</span>`;
   return `<div class="vday ${wd > 4 ? 'we' : ''} ${hol && !hol.spec ? 'hol' : ''} ${fer.length ? 'fer' : ''} ${iso === t ? 'today' : ''} ${iso === vacSel ? 'sel' : ''}" data-d="${iso}" onclick="vacPick(this.dataset.d)" title="${esc([hol && hol.n, ...fer].filter(Boolean).join(' · '))}">
@@ -6513,7 +6578,7 @@ function swLine(x){ return `${x.on} übernimmt ${x.sl.h === 'all' ? 'den Dienst'
 function swChip(x){
   const s = x.s, hs = x.sl.h === 'v' ? ' (V)' : x.sl.h === 'n' ? ' (N)' : '';
   const tip = s.title + ' – ' + swLine(x) + (s.mode === 'uebernahme' ? ' · ohne Gegentausch, ' + s.a + ': ' + (s.pay === 'minus' ? 'Minusstunden' : 'Urlaub') : '');
-  return `<span class="vch k-swap" title="${esc(tip)}">🔄 ${esc(s.title)}: ${esc(x.on)} für ${esc(x.off)}${hs}</span>`;
+  return `<span class="vch k-swap" data-id="${esc(s.id)}" onclick="vacChipClick(event,'swap',this.dataset.id)" title="Klicken = Schichttausch öffnen · ${esc(tip)}">🔄 ${esc(s.title)}: ${esc(x.on)} für ${esc(x.off)}${hs}</span>`;
 }
 /* Was wurde vereinbart – in einem Satz */
 function swDealTxt(s){
@@ -6755,9 +6820,14 @@ function vacSwapOpen(id){
   const chef = vacChef(), me = chef ? '' : vacUser, party = !!me && (me === s.a || me === s.b), myTurn = party && s.state === 'offen' && s.turn === me, other = me === s.a ? s.b : s.a;
   if (!chef && !party && s.state !== 'ok') return flash('Diese Tauschanfrage betrifft nur ' + s.a + ' und ' + s.b + '.');
   const histHtml = `<div class="swhist"><b>Verlauf</b>${s.hist.map(h => `<div class="swh"><span class="sd">${fmtDT(h.at)}</span> · <b>${esc(h.by)}</b>: ${SW_ACT[h.act] || esc(h.act)}${h.act === 'gegen' && Array.isArray(h.offers) ? ' – Tage: ' + h.offers.map(o => swSlot(o)).filter(Boolean).map(swSlotTxt).join(' · ') : ''}${h.act === 'ok' && swSlot(h.take) ? ' – Gegentag ' + swSlotTxt(swSlot(h.take)) : ''}${h.text ? `<div class="sd">💬 ${esc(h.text)}</div>` : ''}</div>`).join('')}</div>`;
-  let body = `<div class="vinfo"><div><b>🔄 ${esc(s.title)}</b> ${swBadge(s, me)}</div><div>Anfrage von <b>${esc(s.a)}</b> an <b>${esc(s.b)}</b></div>
-    <div class="swdeal">${swDealTxt(s)}</div>${s.mode === 'uebernahme' && s.state !== 'ok' ? `<div>Ohne Gegentausch – ${esc(s.a)} nimmt dafür ${swPayTxt(s)}.</div>` : ''}${s.vacId ? swVacInfo(s) : ''}
-    <div class="sd vmade">${createdLine(s)}</div></div>`;
+  const okE = [...s.hist].reverse().find(h => h.act === 'ok');
+  let body = `<div class="vinfo"><div><b>🔄 ${esc(s.title)}</b> ${swBadge(s, me)}</div><div class="swdeal">${swDealTxt(s)}</div></div>
+    <table class="swtab"><tr><th>Wer gibt ab?</th><td><b>${esc(s.a)}</b></td></tr><tr><th>Wer übernimmt?</th><td><b>${esc(s.b)}</b>${s.state !== 'ok' ? ' <span class="sd">(angefragt)</span>' : ''}</td></tr>
+      <tr><th>Wann?</th><td><b>${swSlotTxt(s.day)}</b> – ${esc(s.b)} arbeitet statt ${esc(s.a)}${s.day.h === 'all' ? ' (ganzer Tag)' : ''}</td></tr>
+      <tr><th>Wie ausgeglichen?</th><td>${s.mode === 'uebernahme' ? `ohne Gegentausch – ${esc(s.a)} nimmt ${swPayTxt(s)}` : s.state === 'ok' && s.take ? `Tausch: <b>${swSlotTxt(s.take)}</b> – ${esc(s.a)} arbeitet statt ${esc(s.b)}` : `Tausch – angeboten: ${s.offers.map(swSlotTxt).join(' · ') || '–'}`}</td></tr>
+      <tr><th>Stand</th><td>${s.state === 'ok' ? `✅ vereinbart${okE ? ' am ' + fmtDT(okE.at) + ' (angenommen von ' + esc(okE.by) + ')' : ''}` : s.state === 'offen' ? '⏳ noch nicht vereinbart – ' + esc(s.turn) + ' ist an der Reihe' : SW_ST[s.state]}</td></tr>
+      ${s.vacId ? `<tr><th>Urlaubsantrag</th><td>${swVacInfo(s).replace(/<\/?div[^>]*>/g, '') || '–'}</td></tr>` : ''}
+      <tr><th>Wo eingetragen?</th><td class="sd">${createdLine(s)}</td></tr></table>`;
   if (chef || party) body += `${s.note ? `<div class="vmsg">💬 <b>Notiz von ${esc(s.a)}:</b><br>${esc(s.note).replace(/\n/g, '<br>')}</div>` : ''}
     <label style="margin-top:10px">Überschrift <span class="sd">(steht so im Urlaubskalender)</span></label><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="swTitleE" maxlength="60" value="${esc(s.title)}"><button class="btn ghost small" data-id="${esc(s.id)}" onclick="swTitleSave(this.dataset.id)">Speichern</button></div>${histHtml}`;
   const btn = [];
