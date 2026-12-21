@@ -39,11 +39,12 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
    - in `version.json`
    
    Sonst erkennen die PCs das Update nicht. Ein Test prüft, dass beide Werte übereinstimmen.
-3. Alle Tests laufen lassen (siehe unten). Erst weitermachen, wenn alle „alles OK“ melden.
-4. Commit und Push auf `main`. GitHub Pages veröffentlicht nach etwa 1–2 Minuten.
-5. Die PCs prüfen alle 15 Minuten `version.json`. Bei einer neuen Version lädt das Programm **still, ohne jeden Hinweis** neu (ab 7.21), und zwar nur in einem ruhigen Moment (siehe Version 7.21). **Der Nutzer muss nichts tun.**
-6. **Das Datenformat muss rückwärtskompatibel bleiben.** Neue Felder sind nur als Ergänzung erlaubt, nichts umbenennen oder entfernen. Ältere Programmstände (z. B. die Notfall-Kopie auf X:) müssen die Datei weiter lesen und schreiben können, ohne Neues zu verlieren. Das klappt, weil `mutate()` die ganze Datei frisch liest und unbekannte Felder mitschreibt.
-7. Dem Nutzer in einfachen Worten sagen, was neu ist und dass sich das Programm von selbst aktualisiert.
+3. **📖 Anleitung anpassen (Pflicht, Wunsch des Nutzers):** Bei **jeder** Änderung am Programm die Anleitung im Programm (`GUIDE()` in `index.html`, siehe Version 7.26) mitpflegen: neue Funktionen erklären, geänderte Knöpfe/Abläufe/Beschriftungen korrigieren, Weggefallenes entfernen, passende Suchwörter ergänzen. Neue Reiter bekommen ein eigenes Thema. Im Bericht an den Nutzer sagen, was in der Anleitung geändert wurde.
+4. Alle Tests laufen lassen (siehe unten). Erst weitermachen, wenn alle „alles OK“ melden.
+5. Commit und Push auf `main`. GitHub Pages veröffentlicht nach etwa 1–2 Minuten.
+6. Die PCs prüfen alle 15 Minuten `version.json`. Bei einer neuen Version lädt das Programm **still, ohne jeden Hinweis** neu (ab 7.21), und zwar nur in einem ruhigen Moment (siehe Version 7.21). **Der Nutzer muss nichts tun.**
+7. **Das Datenformat muss rückwärtskompatibel bleiben.** Neue Felder sind nur als Ergänzung erlaubt, nichts umbenennen oder entfernen. Ältere Programmstände (z. B. die Notfall-Kopie auf X:) müssen die Datei weiter lesen und schreiben können, ohne Neues zu verlieren. Das klappt, weil `mutate()` die ganze Datei frisch liest und unbekannte Felder mitschreibt.
+8. Dem Nutzer in einfachen Worten sagen, was neu ist und dass sich das Programm von selbst aktualisiert.
 
 ## Aufbau des Programms (`index.html`)
 - Eine einzige Datei: HTML, CSS und JavaScript, ohne Bibliotheken und ohne Internet.
