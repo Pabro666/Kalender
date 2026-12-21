@@ -24,7 +24,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.27', "Version 7.27 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.28', "Version 7.28 in index.html und version.json")
         await chef.click(".tab[data-view=cal]"); await chef.wait_for_timeout(300)
         bx = await chef.evaluate("(()=>{const l=[...document.querySelectorAll('.cal-head .navpair button')].map(b=>b.getBoundingClientRect());return l.length==2?[l[0].right,l[1].left,l[0].left<l[1].left]:null})()")
         check(bx and bx[2] and 0 <= bx[1]-bx[0] <= 12, f"Kalender: Pfeile ‹ › direkt nebeneinander {bx}")
@@ -174,7 +174,7 @@ async def main():
         # Mitarbeiter sieht das Ergebnis
         await sync(wawi); await wawi.evaluate("setView('vac'); vacUser = 'Anna Beispiel'; render()"); await wawi.wait_for_timeout(250)
         check(await wawi.locator(f".vday[data-d='{mon}'] .vch.s-ok:has-text('Anna')").count() == 1 and await wawi.locator(f".vday[data-d='{thu}'] .vch.s-no:has-text('Anna')").count() == 1, "Kalender: genehmigte Tage grün, nicht genehmigte durchgestrichen")
-        await wawi.click("#vsAll .vrow:has-text('Anna')"); await wawi.wait_for_timeout(250)
+        await wawi.click("#vsOk summary"); await wawi.click("#vsOk .vrow:has-text('Anna')"); await wawi.wait_for_timeout(250)   # ab 7.28: „Genehmigter Urlaub“ (zugeklappt)
         wt = await wawi.inner_text("#dlgB")
         check('Teilweise genehmigt' in wt and 'Nicht genehmigt' in wt and 'Do/Fr leider nicht möglich' in wt and 'Hochzeit' not in wt and 'letztes Jahr' not in wt, "Mitarbeiter: teilweise genehmigt + Nachricht des Chefs, aber nicht Grund/private Notiz")
         check(await wawi.locator("#dlgF >> text=zurückziehen").count() == 0, "Entschiedene Anträge kann der Mitarbeiter nicht mehr zurückziehen")
@@ -249,7 +249,8 @@ async def main():
         rid = await wawi.evaluate("VC().reqs.find(r => r.who === 'Cleo Probe' && vacStatus(r) === 'neu').id")
         await wawi.evaluate("document.getElementById('toasts').innerHTML = ''")
         await wawi.evaluate("vacUser = 'Cleo Probe'; render()")   # ab 7.22: zurückziehen nur die Person selbst
-        await wawi.click(f"#vsAll .vrow[data-id='{rid}']"); await wawi.click("#dlgF >> text=zurückziehen"); await wawi.wait_for_timeout(500)
+        await wawi.evaluate("document.getElementById('vsReq').open = true")   # ab 7.28: „Urlaubsanträge“ ist zugeklappt
+        await wawi.click(f"#vsReq .vrow[data-id='{rid}']"); await wawi.click("#dlgF >> text=zurückziehen"); await wawi.wait_for_timeout(500)
         check(await wawi.evaluate(f"!VC().reqs.some(r => r.id === '{rid}')"), "Mitarbeiter zieht eigenen offenen Antrag zurück")
         # Chef löscht
         await chef.evaluate("setView('vac')"); await sync(chef)

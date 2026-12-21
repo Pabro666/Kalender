@@ -11,7 +11,7 @@ async def main():
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
         hv = await open_pc(b, 'http://pc3.localhost:8765', 'HV', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.27', "Version 7.27")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.28', "Version 7.28")
         # ================= Updates still =================
         for pg in (wawi, hv):
             await pg.evaluate("lsSet('welcome711', null); lsSet('welcome79', null); entered = false; enterApp()"); await pg.wait_for_timeout(600)
@@ -85,6 +85,7 @@ async def main():
         tip = await chef.get_attribute(f".vday[data-d='{mon}'] .vch", 'title')
         check(tip and 'vom Arbeitsplatz HV' in tip, f"Urlaubskalender: Hinweistext am Namen ({tip})")
         await sync(wawi); await wawi.evaluate("setView('vac'); vacUser = 'Bert Muster'; render()"); await wawi.wait_for_timeout(300)
+        await wawi.evaluate("document.querySelectorAll('details.vdrop').forEach(d => d.open = true)")   # ab 7.28: Listen zugeklappt
         if await wawi.locator(f".vrow[data-id='{r['id']}']").count():
             check('vom Arbeitsplatz HV' in await wawi.inner_text(f".vrow[data-id='{r['id']}'] .vmade"), "Auch andere Arbeitsplätze sehen, von wo der Antrag kam")
         await chef.set_viewport_size({'width': 1280, 'height': 900}); await chef.evaluate("setView('cal'); selDay = today(); render()"); await chef.wait_for_timeout(300)

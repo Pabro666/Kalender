@@ -495,6 +495,21 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .vrow{border:1px solid var(--line);border-left:6px solid #ccc;border-radius:8px;padding:7px 10px;margin-bottom:7px;cursor:pointer;background:#fff;display:flex;flex-direction:column;gap:2px}.vrow:hover{background:#f8f6f1}
   .vrow.s-neu{border-left-color:#e0a030;background:#fffaf0}.vrow.s-gesehen{border-left-color:#4a78d0}.vrow.s-ok{border-left-color:#2f7a4d}.vrow.s-teils{border-left-color:#d98a1f}.vrow.s-no{border-left-color:#c0392b}.vrow.s-krank{border-left-color:#a98bc7}
   .vside h2{font-size:17px}
+  /* ab 7.28: aufklappbare Listen „Urlaubsanträge“/„Genehmigter Urlaub“, Schichttausch */
+  .vdrop>summary{display:flex;align-items:center;justify-content:space-between;gap:8px}.vdrop:not([open])>summary{margin-bottom:0}
+  .vdrop .vdarr{display:inline-flex;width:28px;height:28px;align-items:center;justify-content:center;border-radius:50%;border:1.5px solid var(--gold);color:var(--navy);font-size:14px;flex:0 0 auto;transition:transform .15s}
+  .vdrop[open] .vdarr{transform:rotate(180deg)}.vdrop>summary:hover .vdarr{background:#f6efe2}
+  .vch.k-swap{background:#fde7f1;color:#7a1f4b;border-color:#c85a8f}
+  .vrow.s-sw-offen{border-left-color:#c85a8f}.vrow.s-sw-ok{border-left-color:#2f7a4d}.vrow.s-sw-no,.vrow.s-sw-storno{border-left-color:#999}.vrow.swmsg{background:#fff7fb}
+  .badge.sw-turn{background:#c0392b;color:#fff}.badge.sw-wait{background:#e3edff;color:#1d3f8a}.badge.sw-ok{background:#d6eddc;color:#1f5130}.badge.sw-no,.badge.sw-storno{background:#eee;color:#555}
+  .swslot{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0}.swslot input[type=date]{width:auto;flex:0 0 165px}.swslot select{width:auto}
+  .kzb small{display:block;font-size:10.5px;font-weight:600}.kzb small.swfree{color:#1f7a3d}.kzb small.swbusy{color:#8a8a8a}.kzb.on small{color:inherit}
+  .swpickbar{position:sticky;top:0;z-index:60;background:#fff3c4;border:2px solid var(--gold);border-radius:10px;padding:10px 14px;margin-bottom:10px;font-weight:700;color:var(--navy);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .vac-page.swpick .vday{cursor:crosshair}
+  .swhist{margin-top:10px;padding:8px 10px;background:#f7f6f2;border-radius:8px;font-size:13px}.swh{margin-top:4px}
+  .swtake{display:flex;flex-direction:column;gap:4px}.swtake label{font-weight:600}.swdeal{margin-top:3px}
+  .swarchd{margin-top:8px}.swarchd>summary{cursor:pointer;font-weight:700;color:var(--navy);margin-bottom:6px}
+  .swgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
   .vrow .badge{align-self:flex-start}
   .badge.vb-red{background:#c0392b;color:#fff;font-weight:700}.vrow.vred{border-left:6px solid #c0392b !important;background:#fdeceb}
   .badge.vb-neu{background:#fff1d6;color:#7a4b00}.badge.vb-gesehen{background:#e3edff;color:#1d3f8a}.badge.vb-ok{background:#d6eddc;color:#1f5130}.badge.vb-teils{background:#ffe4b8;color:#7a4400}.badge.vb-no{background:#fbe0dc;color:#a0291c}.badge.vb-krank{background:#efe6f7;color:#59307a}.badge.vb-prio{background:#fde7e4;color:#a0291c}
@@ -719,7 +734,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.27';
+const APP_VERSION = '7.28';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1006,7 +1021,8 @@ const NTYPES = [
   ['memoNew', '🗒️ Neue Memos', 'Wenn an einem anderen Arbeitsplatz ein Memo hochgeladen (oder aus dem Archiv geholt) wird.', 'an', 'an'],
   ['memoRead', '✓ Memo gelesen', 'Wenn jemand an einem anderen Arbeitsplatz mit seinem Kürzel bestätigt, ein Memo gelesen zu haben.', 'an', 'aus'],
   ['vacNew', '🏖️ Neue Urlaubsanträge', 'Wenn an einem anderen Arbeitsplatz Urlaub oder eine Fortbildung beantragt wird.', 'an', 'aus'],
-  ['vacDec', '✅ Urlaub entschieden', 'Wenn das Chef-Büro einen Antrag genehmigt, teilweise genehmigt oder ablehnt.', 'aus', 'an'] ];
+  ['vacDec', '✅ Urlaub entschieden', 'Wenn das Chef-Büro einen Antrag genehmigt, teilweise genehmigt oder ablehnt.', 'aus', 'an'],
+  ['vacSwap', '🔄 Tauschanfragen und Schichttausch', 'Mitarbeiter: neue Tauschanfragen, Gegenvorschläge und Antworten. Chef-Büro: jeder vereinbarte Schichtwechsel.', 'an', 'an'] ];
 /* Ausführliche Erklärungen zu den Arten (Fragezeichen) */
 const NT_HELP = {
   remEv: 'Wie früh erinnert wird, legen Sie <b>beim Termin</b> fest („Erinnerung: 15 Minuten vorher“ usw.). Termine, die nur für einen anderen Arbeitsplatz eingetragen sind, erinnern hier nie. Abgehakte Termine erinnern nicht mehr.',
@@ -1023,6 +1039,7 @@ const NT_HELP = {
   memoNew: 'Kommt, wenn ein anderer Arbeitsplatz ein neues Memo hochlädt oder eines aus dem Archiv zurückholt. Ein Klick auf „Ansehen“ öffnet das Memo direkt. Memos, die gleich als archiviert übernommen werden (alte Memos), melden sich nicht.',
   vacNew: 'Kommt im Chef-Büro, wenn jemand in der Urlaubsplanung Urlaub oder eine Fortbildung beantragt – mit Kürzel und Zeitraum, nie mit dem Grund. Ein Klick auf „Ansehen“ öffnet den Antrag. Voreinstellung: im Chef-Büro an, sonst aus.',
   vacDec: 'Kommt an den Arbeitsplätzen, wenn das Chef-Büro über einen Antrag entschieden hat (Kürzel, Zeitraum, Ergebnis). Voreinstellung: im Chef-Büro aus, sonst an.',
+  vacSwap: 'An den Arbeitsplätzen der Mitarbeiter: wenn jemand eine <b>Tauschanfrage</b> stellt, einen <b>Gegenvorschlag</b> macht, annimmt, ablehnt oder zurückzieht – mit den Namen, damit die betroffene Person weiß, dass sie gemeint ist. Ein Klick auf „Ansehen“ öffnet die Urlaubsplanung; nach der Anmeldung mit dem eigenen Namen öffnet sich die Anfrage.<br>Im Chef-Büro: nur wenn sich zwei Mitarbeiter <b>geeinigt</b> haben (Schichttausch vereinbart). Voreinstellung: überall an.',
   memoRead: 'Kommt, wenn jemand an einem anderen Arbeitsplatz mit seinem Kürzel bestätigt, ein Memo gelesen zu haben – mit der Angabe, wie viele es schon gelesen haben. Voreinstellung: im Chef-Büro an, sonst aus.' };
 
 /* ============================================================
@@ -1046,8 +1063,8 @@ const NCATS = [
     what: 'Erinnerungen an Rezeptabholung, Notdienst, Notdienstbestellung und weitere Apothekenaufgaben', imp: 'Notdienste mit Bestellung und alle Apothekenaufgaben, die als „❗ Wichtig“ markiert sind' },
   { k: 'memo', ic: '🗒️', name: 'Memos', tone: 'tonMemo', types: ['memoNew', 'memoRead'],
     what: 'neue Memos und Lesebestätigungen', imp: 'Memos, die beim Hochladen als „❗ Wichtig“ markiert wurden' },
-  { k: 'vac', ic: '🏖️', name: 'Urlaubsplanung', tone: 'tonVac', types: ['vacNew', 'vacDec'],
-    what: 'neue Urlaubsanträge (Chef-Büro) und Entscheidungen', imp: 'Anträge, die mit „🔥 sehr wichtig – bitte schnell ansehen“ gestellt wurden' },
+  { k: 'vac', ic: '🏖️', name: 'Urlaubsplanung', tone: 'tonVac', types: ['vacNew', 'vacDec', 'vacSwap'],
+    what: 'neue Urlaubsanträge (Chef-Büro), Entscheidungen und Schichttausch', imp: 'Anträge, die mit „🔥 sehr wichtig – bitte schnell ansehen“ gestellt wurden' },
   { k: 'chat', ic: '💬', name: 'Team-Chat', tone: 'tonChat', types: [], levels: () => CHAT_LEVELS,
     what: 'neue Nachrichten der anderen Arbeitsplätze', imp: 'Nachrichten, die mit ❗ gesendet wurden (oder „wichtig“ im Text haben)' } ];
 const NSUF = ['Level', 'ImpLoud', 'Vol', 'Popup', 'ToastSec', 'Win', 'WinStay', 'Bell', 'Badge', 'Rep'];
@@ -2084,19 +2101,43 @@ function GUIDE(){
     ['Dauerhafte Memos und Archiv', `<ul class="glist"><li><b>📌 Dauerhafte Memos</b> bleiben immer oben und kommen nie ins Archiv.</li><li>Alle anderen kommen <b>2 Monate</b> nach dem Erstellungsdatum automatisch ins <b>🗄️ Archiv</b> (ganz unten, zum Aufklappen).</li></ul>`, 'dauerhaft archiv alt 2 monate'],
     ['Memos hochladen und verwalten ' + GCHEF, `${gk('➕ Memo hochladen (Word-Datei)')} – Word-Datei wählen, Überschrift und Datum prüfen, speichern. ✏️ ändert, 🗄️ archiviert, 🗑 löscht. Unter ⚙️ → 🗒️ lassen sich auch alte Memos übernehmen. ${gs('memo', 'Memo-Einstellungen')}`, 'hochladen neues memo word verwalten archivieren löschen chef', true],
   ] },
-  { k: 'vac', ic: '🏖️', n: 'Urlaubsplanung', d: 'Urlaub oder Fortbildung beantragen, Besetzung sehen, Entscheidungen', go: 'vac', s: [
+  { k: 'vac', ic: '🏖️', n: 'Urlaubsplanung', d: 'Urlaub oder Fortbildung beantragen, Besetzung sehen, Entscheidungen, Schichttausch', go: 'vac', s: [
     ['Anmelden mit dem eigenen Namen', `Beim Öffnen des Reiters ${gk('🏖️ Urlaubsplanung')} fragt das Programm <b>„Wer sind Sie?“</b> – auf den eigenen Namen tippen. Oben steht dann Ihr Name, ${gk('Wechseln')} wählt einen anderen.`, 'anmelden wer sind sie name wechseln'],
     ['Urlaub oder Fortbildung beantragen', `Drei Wege:
       <ol class="gsteps"><li>Oben auf ${gk('➕ Urlaub / Fortbildung eintragen')} klicken.</li>
       <li><b>Doppelklick</b> auf einen Tag im Urlaubskalender.</li>
       <li>Mit gedrückter linker Maustaste über mehrere Tage <b>ziehen</b> – der ganze Zeitraum wird übernommen.</li></ol>
       Dann Art (Urlaub/Fortbildung), Zeitraum und Dringlichkeit prüfen und speichern. Das Chef-Büro bekommt eine Meldung.
+      Bei „2. Was?“ gibt es außerdem ${gk('🔄 Tauschanfrage (Schicht tauschen)')} – siehe Abschnitt <b>„Tauschanfrage stellen“</b> weiter unten.
       <div class="gtip">💡 Einmal auf einen Tag klicken zeigt nur, wer an diesem Tag fehlt und wie die Besetzung ist.</div>`, 'urlaub beantragen antrag fortbildung eintragen doppelklick ziehen zeitraum'],
     ['Farben im Urlaubskalender', `<ul class="glist"><li>Chips: <b>Genehmigt</b>, <b>Beantragt</b>, <b>Angesehen</b>, <b>Nicht genehmigt</b>, 🎓 Fortbildung (die Legende steht oben).</li>
-      <li>„V“ und „N“ an jedem Tag = wie viele <b>vormittags</b> und <b>nachmittags</b> da sind, verglichen mit der Mindestbesetzung: <b>rot</b> = zu wenig, <b>gelb</b> = genau genug, <b>grün</b> = genug. Beantragte Urlaube zählen schon als „nicht da“.</li></ul>`, 'farben besetzung rot gelb grün v n vormittags nachmittags mindestbesetzung legende'],
-    ['Entscheidung, Meldungen, Zurückziehen', `<ul class="glist"><li>Rechts unter <b>„📬 Meine Meldungen“</b> erscheinen Entscheidungen zu Ihren Anträgen. Mit ${gk('✓ Gelesen')} bestätigen.</li>
+      <li>Rosa Chip <b>🔄 Überschrift: Name für Name</b> = vereinbarter Schichttausch (z. B. „🔄 Notdienst-Tausch: Bert für Anna“). „(V)“/„(N)“ = nur vormittags/nachmittags. Ein „(V)“/„(N)“ an einem Urlaubs-Chip heißt: halber Urlaubstag.</li>
+      <li>„V“ und „N“ an jedem Tag = wie viele <b>vormittags</b> und <b>nachmittags</b> da sind, verglichen mit der Mindestbesetzung: <b>rot</b> = zu wenig, <b>gelb</b> = genau genug, <b>grün</b> = genug. Beantragte Urlaube zählen schon als „nicht da“, vereinbarte Schichtwechsel sind eingerechnet.</li></ul>`, 'farben besetzung rot gelb grün v n vormittags nachmittags mindestbesetzung legende schichttausch rosa halber tag'],
+    ['Entscheidung, Meldungen, Zurückziehen', `<ul class="glist"><li>Rechts unter <b>„📬 Meine Meldungen“</b> erscheinen Entscheidungen zu Ihren Anträgen und alles zum Schichttausch (neue Anfragen, Gegenvorschläge, Antworten). Mit ${gk('✓ Gelesen')} bestätigen.</li>
       <li>Solange noch nicht entschieden ist, kann <b>nur die Person selbst</b> ihren Antrag zurückziehen (Antrag anklicken).</li>
       <li>Die rechte Leiste lässt sich mit ${gk('›')} einklappen, der Knopf mit den zwei Pfeilen zeigt den Urlaubskalender bildschirmfüllend (2–4 Monate).</li></ul>`, 'entscheidung genehmigt abgelehnt meldungen gelesen zurückziehen zurücknehmen vollbild'],
+    ['Urlaubsanträge und Genehmigter Urlaub (rechte Leiste)', `Rechts neben dem Urlaubskalender stehen zwei aufklappbare Felder – zuerst sieht man nur die Überschrift mit der Anzahl:
+      <ul class="glist"><li><b>📨 Urlaubsanträge</b> – alle beantragten, noch nicht entschiedenen (und abgelehnten) Anträge.</li>
+      <li><b>✅ Genehmigter Urlaub</b> – genehmigter (auch teilweise genehmigter) Urlaub und Fortbildungen.</li></ul>
+      Auf den kleinen Pfeil <b>▾</b> (oder die Überschrift) klicken: die Liste klappt auf. Noch einmal klicken: wieder zu. Ein Eintrag lässt sich anklicken und ansehen.`, 'urlaubsanträge genehmigter urlaub aufklappen pfeil liste rechts beantragt genehmigt'],
+    ['Tauschanfrage stellen', `Rechts unter den Urlaubslisten steht das Feld <b>„🔄 Tauschanfrage“</b> (nach der Anmeldung mit Ihrem Namen).
+      <ol class="gsteps"><li>Am besten zuerst im Kalender den Tag anklicken, den Sie abgeben möchten. Dann ${gk('➕ Neue Tauschanfrage')} klicken (oder in der Tagesansicht ${gk('🔄 Tauschanfrage für diesen Tag')}, oder Doppelklick auf den Tag und bei „2. Was?“ ${gk('🔄 Tauschanfrage')} wählen).</li>
+      <li><b>Überschrift</b> anpassen, z. B. „Notdienst-Tausch“ – so steht es später im Kalender und alle verstehen es.</li>
+      <li>Den <b>Dienst</b> prüfen: Datum eintippen oder ${gk('📅 Im Kalender anklicken')} (das Fenster geht kurz zu, Tag anklicken, es geht wieder auf). Ganzer Tag, nur vormittags oder nur nachmittags.</li>
+      <li><b>Wen fragen?</b> Name antippen. „✓ frei“ = hat an dem Tag laut Wochenplan frei.</li>
+      <li><b>Tauschen</b>: einen oder mehrere Tage anbieten, an denen Sie dafür übernehmen (${gk('➕ weiteren Tag anbieten')}) – die/der andere sucht sich einen aus.<br>
+        <b>Nur um Übernahme bitten</b>: dann wählen, ob Sie dafür <b>Urlaub</b> oder <b>Minusstunden</b> nehmen. Bei Urlaub entsteht nach der Einigung <b>automatisch ein Urlaubsantrag</b>, den das Chef-Büro noch genehmigen muss.</li>
+      <li>Auf Wunsch eine Notiz schreiben und ${gk('📨 Anfrage senden')}.</li></ol>
+      <div class="gtip">💡 Unten im Fenster steht, ob der Tausch zum Wochenplan passt (grün = passt, gelb = bitte prüfen).</div>`, 'schichttausch tausch tauschen tauschanfrage schicht dienst übernahme übernehmen notdienst überschrift minusstunden urlaub mehrere tage anbieten kalender anklicken'],
+    ['Auf eine Tauschanfrage antworten', `Wer gefragt wird, bekommt eine Meldung (🔔 und rechts unter <b>„📬 Meine Meldungen“</b>). Ein Klick auf ${gk('Ansehen & antworten')} öffnet die Anfrage (vorher mit dem eigenen Namen anmelden). Dann:
+      <ul class="glist"><li>${gk('✓ Annehmen')} – beim Tausch einen der angebotenen Tage auswählen.</li>
+      <li>${gk('✕ Ablehnen')} – auf Wunsch mit Nachricht.</li>
+      <li>${gk('↔ Gegenvorschlag')} – andere Tage vorschlagen, an denen die anfragende Person stattdessen übernehmen soll. Dann ist <b>sie</b> an der Reihe und kann annehmen, ablehnen oder selbst wieder einen Gegenvorschlag machen – so lange, bis man sich einig ist.</li></ul>
+      Wer gerade wartet, kann die Anfrage mit ${gk('↩ Anfrage zurückziehen')} beenden. Die Überschrift können beide jederzeit ändern. Unten im Fenster steht der ganze <b>Verlauf</b>.`, 'antworten annehmen ablehnen gegenvorschlag zurückziehen tauschanfrage verlauf meldung'],
+    ['Getauschte Schichten und Archiv', `Sobald sich beide einig sind, steht der Tausch <b>im Urlaubskalender an beiden Tagen</b> (rosa Chip mit der Überschrift) und zählt in der Besetzung mit. Rechts erscheint er bei beiden unter <b>„✅ Getauschte Schichten“</b>.
+      Mit ${gk('🗄️ Archivieren')} verschwindet er aus Ihrer Liste (nur bei Ihnen); unter <b>„🗄️ Archiv“</b> lässt er sich mit ${gk('↩ Zurückholen')} wieder holen. Im Kalender bleibt er stehen.`, 'getauschte schichten archiv archivieren zurückholen vereinbart kalender'],
+    ['Schichttausch im Chef-Büro ' + GCHEF, `Ist ein Schichttausch vereinbart, steht rechts unter <b>„📬 Meine Meldungen“</b> eine kurze Nachricht (und 🔔). Ein Klick darauf führt zum Bereich <b>„🔄 Getauschte Schichten“ unter dem Urlaubskalender</b>: dort stehen alle vereinbarten Schichtwechsel, darunter die noch laufenden Tauschanfragen und das Archiv.
+      ${gk('✓ Gelesen')} bestätigt die Nachricht, ${gk('🗄️ Archivieren')} räumt die Übersicht auf (nur im Chef-Büro). Im Fenster des Tauschs kann das Chef-Büro ihn auch löschen. Wurde „Übernahme gegen Urlaub“ vereinbart, kommt zusätzlich ein normaler Urlaubsantrag zum Entscheiden.`, 'chef schichttausch übersicht getauschte schichten archiv meldung löschen', true],
     ['Anträge entscheiden ' + GCHEF, `Antrag anklicken: ganz oder an einzelnen Tagen <b>genehmigen</b> oder <b>ablehnen</b>, eine Nachricht an den Mitarbeiter schreiben und auf Wunsch eine <b>E-Mail</b> öffnen. Grund und private Notizen sieht nur das Chef-Büro.
       <br>Mindestbesetzung, Wochenplan, Urlaubstage, Ferien und der <b>Rhythmus je Wochentag</b> (z. B. „samstags nur jede 2. Woche“) stehen unter ⚙️ → 🏖️. ${gs('vac', 'Urlaubsplanung einstellen')}`, 'entscheiden genehmigen ablehnen chef mail email rhythmus wochenplan mindestbesetzung urlaubstage ferien samstag jede zweite woche', true],
   ] },
@@ -2243,7 +2284,7 @@ function render(){
   if (!connected || !role) return;
   if (role === 'chef' && data.settings.pinHash && ssGet('chefOk') !== '1') return;
   if (view === 'tasks') view = 'cal';   // alter Reiter „Aufgaben“ → Kalender & Aufgaben
-  if (view !== 'cal') calFull = false; if (view !== 'vac') { vacFull = false; vacUser = ''; } if (view !== 'memo') { memoUser = ''; memoPend = ''; }
+  if (view !== 'cal') calFull = false; if (view !== 'vac') { vacFull = false; vacUser = ''; swPickFor = null; swPend = ''; } if (view !== 'memo') { memoUser = ''; memoPend = ''; }
   { const ri = document.getElementById('roleIc'); if (ri) ri.innerHTML = roleImgHtml(role, 22); }
   document.body.classList.toggle('wide', view === 'cal' || view === 'vac');
   document.body.classList.toggle('fs', (view === 'cal' && calFull) || (view === 'vac' && vacFull));
@@ -2255,7 +2296,7 @@ function render(){
   document.getElementById('cntOpen').style.display = open ? '' : 'none';
   const apN = apoDue(true).length; document.getElementById('cntApo').textContent = apN || ''; document.getElementById('cntApo').style.display = apN ? '' : 'none';
   const meN = memoNewCount(); document.getElementById('cntMemo').textContent = meN || ''; document.getElementById('cntMemo').style.display = meN ? '' : 'none';   // Memos, die an diesem PC noch nicht geöffnet wurden
-  const vcN = vacChef() ? vacOpenCount() : vacMine().length; document.getElementById('cntVac').textContent = vcN || ''; document.getElementById('cntVac').style.display = vcN ? '' : 'none';   // Chef-Büro: neue Anträge
+  const vcN = vacMsgCount(); document.getElementById('cntVac').textContent = vcN || ''; document.getElementById('cntVac').style.display = vcN ? '' : 'none';   // Chef-Büro: neue Anträge
   syncNotes(); updateBadges();
   // Was gerade eingetippt wird, bleibt beim automatischen Neuzeichnen erhalten
   const keep = {}, act = document.activeElement && app().contains(document.activeElement) ? document.activeElement.id : '';
@@ -3719,7 +3760,10 @@ function arRename(a, from, to, d){
   (a.absent || []).forEach(x => { if (x && x.name === from) x.name = to; });
   const v = d && d.vac && typeof d.vac === 'object' ? d.vac : null;   // Urlaubsplanung: Anträge und Urlaubstage/Wochenplan mitnehmen
   if (v) { (Array.isArray(v.reqs) ? v.reqs : []).forEach(r => { if (r && r.who === from) r.who = to; });
-    if (v.people && typeof v.people === 'object' && v.people[from] && !v.people[to]) { v.people[to] = v.people[from]; delete v.people[from]; } }
+    if (v.people && typeof v.people === 'object' && v.people[from] && !v.people[to]) { v.people[to] = v.people[from]; delete v.people[from]; }
+    (Array.isArray(v.swaps) ? v.swaps : []).forEach(x => { if (!x || typeof x !== 'object') return;   // ab 7.28: Schichttausch
+      ['a', 'b', 'turn'].forEach(k => { if (x[k] === from) x[k] = to; }); (Array.isArray(x.hist) ? x.hist : []).forEach(h => { if (h && h.by === from) h.by = to; });
+      ['ack', 'arch'].forEach(k => { const o = x[k]; if (o && typeof o === 'object' && from in o && !(to in o)) { o[to] = o[from]; delete o[from]; } }); }); }
   const mf = d && d.memos && typeof d.memos === 'object' && d.memos.fav && typeof d.memos.fav === 'object' ? d.memos.fav : null;   // ab 7.25: „Meine Memos“ mitnehmen
   if (mf && mf[from] && !mf[to]) { mf[to] = mf[from]; delete mf[from]; }
   Object.values(a.rot || {}).forEach(arr => arr.forEach((n, i) => { if (n === from) arr[i] = to; }));
@@ -4320,6 +4364,7 @@ function openNote(id){
   if (n.target.filter) { chefFilter = n.target.filter; tFiltAt = Date.now(); }
   render();
   if (n.target.req) setTimeout(() => vacOpen(n.target.req), 30);
+  if (n.target.swap) setTimeout(() => swGoto(n.target.swap), 30);   // ab 7.28: Schichttausch
   if (n.target.memo) setTimeout(() => memoOpen(n.target.memo), 30);   // „Neues Memo“ → gleich öffnen
 }
 function toggleNotes(){ const p = document.getElementById('npanel'); if (p.style.display === 'none') { p.style.display = ''; renderNotes(); } else p.style.display = 'none'; }
@@ -5980,7 +6025,8 @@ let vacMonth = firstOfMonth(new Date()), vacSel = '', vacYear = new Date().getFu
 function vacNorm(r){
   const days = a => (Array.isArray(a) ? a : []).filter(apoIso).filter((x, i, l) => l.indexOf(x) === i).sort();
   return { ...r, id: String(r.id), who: String(r.who), short: String(r.short || ''), kind: VAC_KINDS[r.kind] ? r.kind : 'urlaub', prio: VAC_PRIO[r.prio] ? r.prio : 'normal',
-    note: String(r.note || ''), noteChef: String(r.noteChef || ''), noteMa: String(r.noteMa || ''), seenAt: +r.seenAt || 0, decidedAt: +r.decidedAt || 0, ok: days(r.ok), no: days(r.no) };
+    note: String(r.note || ''), noteChef: String(r.noteChef || ''), noteMa: String(r.noteMa || ''), seenAt: +r.seenAt || 0, decidedAt: +r.decidedAt || 0, ok: days(r.ok), no: days(r.no),
+    half: r.half === 'v' || r.half === 'n' ? r.half : '' };   // ab 7.28: halber Urlaubstag (aus einem Schichttausch)
 }
 function VC(){
   const v = data.vac && typeof data.vac === 'object' && !Array.isArray(data.vac) ? data.vac : {}, mo = n => { n = Math.round(+n); return n >= 1 && n <= 12 ? n : 0; };
@@ -5988,7 +6034,7 @@ function VC(){
     min: v.min && typeof v.min === 'object' ? v.min : {}, sumFrom: mo(v.sumFrom) || 4, sumTo: mo(v.sumTo) || 9,
     people: v.people && typeof v.people === 'object' && !Array.isArray(v.people) ? v.people : {},
     ferien: (Array.isArray(v.ferien) ? v.ferien : []).filter(f => f && f.id && f.name && apoIso(f.from) && apoIso(f.to) && f.from <= f.to).map(f => ({ id: String(f.id), name: String(f.name).slice(0, 60), from: f.from, to: f.to })),
-    ferienOff: !!v.ferienOff };
+    ferienOff: !!v.ferienOff, swaps: swList(v) };
 }
 function vacMut(fn){
   return mutate(d => {
@@ -5996,6 +6042,8 @@ function vacMut(fn){
     if (!Array.isArray(v.reqs)) v.reqs = [];
     fn(v, d);
     const old = isoFromDnum(dnum(today()) - 730); v.reqs = v.reqs.filter(r => !(r && r.to && r.to < old));   // nach 2 Jahren aufräumen
+    if (Array.isArray(v.swaps)) v.swaps = v.swaps.filter(x => { if (!x || typeof x !== 'object') return false;   // Schichttausch ebenso
+      const ds = [x.day, x.take, ...(Array.isArray(x.offers) ? x.offers : [])].filter(o => o && apoIso(o.d)).map(o => o.d).sort(); return !ds.length || ds[ds.length - 1] >= old; });
   });
 }
 function vacRaw(v, id){ return v.reqs.find(x => x && x.id === id); }
@@ -6074,15 +6122,18 @@ function vacAway(iso, extra){
 function vacStaff(iso, extra){
   const wd = wdIdx(iso), res = { iso, free: wd === 6 || vacLegalHol(iso), sched: [0, 0], pres: [0, 0], min: [0, 0], names: [[], []], st: ['none', 'none'] };
   if (res.free) return res;
-  const away = vacAway(iso, extra);
-  vacPeople().forEach(p => { const s = vacSchedOn(p.name, iso); for (const h of [0, 1]) if (s[h]) { res.sched[h]++; if (!away.has(p.name)) { res.pres[h]++; res.names[h].push(p.name); } } });
+  const away = vacAway(iso, extra), adj = swAdj(iso);   // ab 7.28: vereinbarter Schichttausch ändert, wer an diesem Tag arbeitet
+  vacPeople().forEach(p => { const s = vacSchedOn(p.name, iso).slice(), c = adj[p.name], aw = away.get(p.name); if (c) for (const h of [0, 1]) if (c[h] != null) s[h] = c[h];
+    for (const h of [0, 1]) if (s[h]) { res.sched[h]++; const off = aw && !(aw.r && aw.r.half && aw.r.half !== (h ? 'n' : 'v')); if (!off) { res.pres[h]++; res.names[h].push(p.name); } } });
   for (const h of [0, 1]) { res.min[h] = vacMin(iso, h);
     res.st[h] = res.min[h] > 0 ? (res.pres[h] < res.min[h] ? 'rot' : res.pres[h] === res.min[h] ? 'gelb' : 'gruen') : 'none'; }
   return res;
 }
-function vacUsed(name, year){ let n = 0; VC().reqs.forEach(r => { if (r.who === name && r.kind === 'urlaub') n += r.ok.filter(d => +d.slice(0, 4) === year).length; }); return n; }
+function vacUsed(name, year){ let n = 0; VC().reqs.forEach(r => { if (r.who === name && r.kind === 'urlaub') n += r.ok.filter(d => +d.slice(0, 4) === year).length * vacW(r); }); return n; }
+function vacW(r){ return r && r.half ? 0.5 : 1; }   // halber Urlaubstag zählt ½
+function vacDaysTxt(r, n){ return r.half ? '½ Tag (' + (r.half === 'v' ? 'nur vormittags' : 'nur nachmittags') + ')' : n + ' Tag' + (n === 1 ? '' : 'e'); }
 function vacPending(name, year){
-  let n = 0; VC().reqs.forEach(r => { if (r.who === name && r.kind === 'urlaub' && !r.decidedAt) n += vacWorkDays(name, r.from, r.to).filter(d => +d.slice(0, 4) === year).length; });
+  let n = 0; VC().reqs.forEach(r => { if (r.who === name && r.kind === 'urlaub' && !r.decidedAt) n += vacWorkDays(name, r.from, r.to).filter(d => +d.slice(0, 4) === year).length * vacW(r); });
   return n;
 }
 function vacOpenCount(){ return VC().reqs.filter(r => vacStatus(r) === 'neu').length; }
@@ -6104,13 +6155,13 @@ function vacMonthHtml(first){
 }
 function vacChip(iso, name, e){
   const r = e.r, k = r ? r.kind : 'urlaub', lab = (r && r.who) || name;
-  return `<span class="vch s-${e.s} k-${k}" title="${esc(name)} – ${e.s === 'abs' ? 'Krank/Urlaub (Arbeitsbereiche)' : esc(VAC_KINDS[k][1] + ': ' + VAC_ST[vacStatus(r)]) + ' · ' + createdTip(r)}">${k === 'fortb' ? '🎓' : ''}${esc(lab)}</span>`;
+  return `<span class="vch s-${e.s} k-${k}" title="${esc(name)} – ${e.s === 'abs' ? 'Krank/Urlaub (Arbeitsbereiche)' : esc(VAC_KINDS[k][1] + (r.half ? ' (' + (r.half === 'v' ? 'nur vormittags' : 'nur nachmittags') + ')' : '') + ': ' + VAC_ST[vacStatus(r)]) + ' · ' + createdTip(r)}">${k === 'fortb' ? '🎓' : ''}${esc(lab)}${r && r.half ? (r.half === 'v' ? ' (V)' : ' (N)') : ''}</span>`;
 }
 function vacDayHtml(iso, t){
   const wd = wdIdx(iso), hol = holidaysOf(+iso.slice(0, 4))[iso], fer = vacFerien(iso), st = vacStaff(iso), away = [...vacAway(iso)].sort((a, b) => a[0].localeCompare(b[0], 'de'));
   const noC = VC().reqs.filter(r => r.decidedAt && r.no.includes(iso) && r.kind !== 'krank');
-  let chips = away.slice(0, 6).map(([n, e]) => vacChip(iso, n, e)).join('') + noC.slice(0, Math.max(0, 6 - away.length)).map(r => `<span class="vch s-no" title="${esc(r.who)} – nicht genehmigt">${esc(r.who || r.short)}</span>`).join('');
-  const more = away.length + noC.length - 6; if (more > 0) chips += `<span class="vch more">+${more}</span>`;
+  const all = away.map(([n, e]) => vacChip(iso, n, e)).concat(swOn(iso).map(swChip), noC.map(r => `<span class="vch s-no" title="${esc(r.who)} – nicht genehmigt">${esc(r.who || r.short)}</span>`));
+  let chips = all.slice(0, 6).join(''); if (all.length > 6) chips += `<span class="vch more">+${all.length - 6}</span>`;
   const sc = h => `<span class="vs ${st.st[h]}" title="${h ? 'Nachmittags' : 'Vormittags'}: ${st.pres[h]} da${st.min[h] ? ', mindestens ' + st.min[h] : ''}">${h ? 'N' : 'V'} ${st.pres[h]}${st.min[h] ? '/' + st.min[h] : ''}</span>`;
   return `<div class="vday ${wd > 4 ? 'we' : ''} ${hol && !hol.spec ? 'hol' : ''} ${fer.length ? 'fer' : ''} ${iso === t ? 'today' : ''} ${iso === vacSel ? 'sel' : ''}" data-d="${iso}" onclick="vacPick(this.dataset.d)" title="${esc([hol && hol.n, ...fer].filter(Boolean).join(' · '))}">
     <div class="vdn"><b>${+iso.slice(8)}</b>${hol && !hol.spec ? `<small>${esc(hol.n)}</small>` : ''}</div>
@@ -6123,7 +6174,7 @@ function vacListRow(r, chef){
   if (chef && !r.decidedAt && r.kind !== 'krank') redN = vacWorkDays(r.who, r.from, r.to).filter(d => { const st = vacStaff(d); return st.st[0] === 'rot' || st.st[1] === 'rot'; }).length;
   const redB = redN ? ` <span class="badge vb-red" title="An diesen Tagen wäre die Mindestbesetzung unterschritten">⚠️ Unterbesetzt an ${redN} Tag${redN === 1 ? '' : 'en'}</span>` : '';
   return `<div class="vrow s-${s} ${redN ? 'vred' : ''}" data-id="${esc(r.id)}" onclick="vacOpen(this.dataset.id)" title="Zum Öffnen klicken"><b>${vacWho(r)}</b> <span class="sd">${esc(r.short && r.short !== r.who ? '(' + r.short + ')' : '')}</span>
-    <div>${k[0]} ${k[1]} · ${vacRange(r.from, r.to)} · ${days} Tag${days === 1 ? '' : 'e'}</div><div class="sd vmade">${createdLine(r)}</div><div>${vacBadge(r)}${redB}${chef && r.prio !== 'normal' && !r.decidedAt ? ` <span class="badge vb-prio">${VAC_PRIO[r.prio]}</span>` : ''}</div></div>`;
+    <div>${k[0]} ${k[1]} · ${vacRange(r.from, r.to)} · ${vacDaysTxt(r, days)}${r.swap ? ' · 🔄 aus Schichttausch' : ''}</div><div class="sd vmade">${createdLine(r)}</div><div>${vacBadge(r)}${redB}${chef && r.prio !== 'normal' && !r.decidedAt ? ` <span class="badge vb-prio">${VAC_PRIO[r.prio]}</span>` : ''}</div></div>`;
 }
 function vacSideHtml(){
   const v = VC(), chef = vacChef(), t = today(), by = (a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0;
@@ -6135,13 +6186,17 @@ function vacSideHtml(){
   if (chef) return sec('vsNeu', '🔔 Noch zu bearbeiten', open, 'Keine neuen Anträge.') + sec('vsSeen', '👀 Angesehen, noch nicht entschieden', seen, 'Keine.')
     + sec('vsDec', '✅ Entschieden – kommende und laufende', decUp, 'Keine.')
     + `<details class="card vside" id="vsOld"><summary><h2 style="display:inline">🗂️ Vergangene (${decOld.length})</h2></summary>${decOld.map(r => vacListRow(r, chef)).join('') || '<div class="empty">Keine.</div>'}</details>`;
-  const up = v.reqs.filter(r => r.to >= t).sort(by);
-  return sec('vsAll', '📋 Urlaube &amp; Anträge', up, 'Noch nichts eingetragen.');
+  /* ab 7.28 (Wunsch des Nutzers): aufgeteilt in „Urlaubsanträge“ und „Genehmigter Urlaub“ – zugeklappt steht nur die Überschrift, der Pfeil klappt die Liste auf */
+  const up = v.reqs.filter(r => r.to >= t && r.kind !== 'krank'), req = up.filter(r => !r.decidedAt || vacStatus(r) === 'no').sort(by), ok = up.filter(r => vacStatus(r) === 'ok' || vacStatus(r) === 'teils').sort(by);
+  const drop = (id, title, l, empty, hint) => `<details class="card vside vdrop" id="${id}"><summary><h2>${title} (${l.length})</h2><span class="vdarr" aria-hidden="true">▾</span></summary>
+    <div class="sd" style="margin-bottom:8px">${hint}</div>${l.length ? l.map(r => vacListRow(r, chef)).join('') : `<div class="empty">${empty}</div>`}</details>`;
+  return drop('vsReq', '📨 Urlaubsanträge', req, 'Keine offenen Anträge.', 'Beantragt und noch nicht entschieden (und abgelehnte) – von allen Mitarbeitern.')
+    + drop('vsOk', '✅ Genehmigter Urlaub', ok, 'Noch kein genehmigter Urlaub.', 'Genehmigter (auch teilweise genehmigter) Urlaub und Fortbildungen – von allen Mitarbeitern.');
 }
 function vacStatHtml(){
   const v = VC(), y = vacYear, ppl = vacPeople();
   const rows = ppl.map(p => {
-    const rs = v.reqs.filter(r => r.who === p.name && r.kind === 'urlaub'), dated = rs.filter(r => r.decidedAt), n = k => dated.reduce((s, r) => s + r[k].filter(d => +d.slice(0, 4) === y).length, 0);
+    const rs = v.reqs.filter(r => r.who === p.name && r.kind === 'urlaub'), dated = rs.filter(r => r.decidedAt), n = k => dated.reduce((s, r) => s + r[k].filter(d => +d.slice(0, 4) === y).length * vacW(r), 0);
     const ok = n('ok'), no = n('no'), cnt = rs.filter(r => +r.from.slice(0, 4) === y || +r.to.slice(0, 4) === y).length, fb = v.reqs.filter(r => r.who === p.name && r.kind === 'fortb' && r.ok.some(d => +d.slice(0, 4) === y)).length;
     const kr = v.reqs.filter(r => r.who === p.name && r.kind === 'krank').reduce((s, r) => s + r.ok.filter(d => +d.slice(0, 4) === y).length, 0), days = vacDaysOf(p.name);
     return { p, cnt, ok, no, fb, kr, pend: vacPending(p.name, y), pct: ok + no ? Math.round(ok * 100 / (ok + no)) : null, days };
@@ -6164,15 +6219,17 @@ function vacDayPanel(){
     ${hol && !hol.spec ? `<div class="vhol">🎌 ${esc(hol.n)}</div>` : hol ? `<div class="sd">${esc(hol.n)} (normaler Arbeitstag)</div>` : ''}${fer.length ? `<div class="vferl">🏫 ${fer.map(esc).join(' · ')}</div>` : ''}
     ${st.free ? '<div class="sd" style="margin-top:6px">Kein Arbeitstag (Sonntag oder Feiertag).</div>' : line(0) + line(1) + (st.min[0] || st.min[1] ? '' : '<div class="sd">Mindestbesetzung ist noch nicht eingestellt' + (chef ? ' (⚙️ → 🏖️).' : ' (Chef-Büro).') + '</div>')}
     <h3 style="margin:12px 0 6px">Nicht da (${away.length})</h3>
-    ${away.length ? away.map(([n, e]) => `<div class="vrow s-${e.r ? vacStatus(e.r) : 'ok'}" ${e.r ? `data-id="${esc(e.r.id)}" onclick="vacOpen(this.dataset.id)"` : ''}><b>${esc(n)}</b> ${e.r ? `${VAC_KINDS[e.r.kind][0]} ${VAC_KINDS[e.r.kind][1]} · ${vacBadge(e.r)}` : '<span class="badge vb-krank">Krank/Urlaub (Arbeitsbereiche)</span>'}</div>`).join('') : '<div class="empty">Alle sind da.</div>'}</div>`;
+    ${away.length ? away.map(([n, e]) => `<div class="vrow s-${e.r ? vacStatus(e.r) : 'ok'}" ${e.r ? `data-id="${esc(e.r.id)}" onclick="vacOpen(this.dataset.id)"` : ''}><b>${esc(n)}</b> ${e.r ? `${VAC_KINDS[e.r.kind][0]} ${VAC_KINDS[e.r.kind][1]}${e.r.half ? ' (' + (e.r.half === 'v' ? 'nur vormittags' : 'nur nachmittags') + ')' : ''} · ${vacBadge(e.r)}` : '<span class="badge vb-krank">Krank/Urlaub (Arbeitsbereiche)</span>'}</div>`).join('') : '<div class="empty">Alle sind da.</div>'}
+    ${(sw => sw.length ? `<h3 style="margin:12px 0 6px" id="vpSwap">🔄 Getauschte Schichten (${sw.length})</h3>${sw.map(x => `<div class="vrow swrow s-sw-ok" data-id="${esc(x.s.id)}" onclick="vacSwapOpen(this.dataset.id)"><b>🔄 ${esc(x.s.title)}</b><div class="sd">${esc(swLine(x))}${x.sl.h !== 'all' ? ' (' + SW_H[x.sl.h] + ')' : ''}</div></div>`).join('')}` : '')(swOn(iso))}
+    <div style="margin-top:10px"><button class="btn ghost small" id="vpSwapNew" data-d="${iso}" onclick="vacSwapNew(this.dataset.d)" title="Einen Dienst an diesem Tag tauschen oder abgeben">🔄 Tauschanfrage für diesen Tag</button></div></div>`;
 }
 const vacSideClosed = () => lsGet('vacSideClosed') === '1';
 function toggleVacSide(){ lsSet('vacSideClosed', vacSideClosed() ? null : '1'); render(); }
 function vacMiniHtml(){
-  const chef = vacChef(), n = chef ? vacOpenCount() : vacMine().length;
-  return `<button class="tcmini vsmini" id="vsMini" onclick="toggleVacSide()" title="Seitenleiste ausklappen"><span class="tcarr">‹</span>${n ? `<span class="tcn">${n}</span>` : ''}<span class="tcv">${chef ? '🔔 Anträge' : '📬 Meine Meldungen · Anträge'}</span></button>`;
+  const chef = vacChef(), n = vacMsgCount();
+  return `<button class="tcmini vsmini" id="vsMini" onclick="toggleVacSide()" title="Seitenleiste ausklappen"><span class="tcarr">‹</span>${n ? `<span class="tcn">${n}</span>` : ''}<span class="tcv">${chef ? '🔔 Meldungen · Anträge' : '📬 Meine Meldungen · Anträge · Tausch'}</span></button>`;
 }
-function vacLogin(n){ vacUser = n; render(); }
+function vacLogin(n){ vacUser = n; render(); if (swPend) { const id = swPend; swPend = ''; setTimeout(() => swGoto(id), 30); } }
 function vacLogout(){ vacUser = ''; render(); }
 function vacPickerHtml(){
   const ppl = vacPeople(), G = {}; ppl.forEach(p => (G[AR_GRPS.some(g => g[0] === p.grp) ? p.grp : 'sonst'] ||= []).push(p));
@@ -6184,25 +6241,27 @@ function vacPickerHtml(){
 function vacMine(){ return VC().reqs.filter(r => r.kind !== 'krank' && r.decidedAt && !r.ackAt && (!vacUser || r.who === vacUser)); }
 function vacAck(id){ vacMut(v => { const x = vacRaw(v, id); if (x) x.ackAt = Date.now(); }); }
 function vacMineHtml(){
-  if (vacChef() || !vacUser) return '';
-  const l = vacMine().sort((a, b) => a.from < b.from ? -1 : 1);
-  return `<div class="card vside vmine" id="vsMine"><h2>📬 Meine Meldungen (${l.length})</h2>${l.length ? l.map(r => `<div class="vrow s-${vacStatus(r)}"><div><b>${VAC_KINDS[r.kind][0]} ${VAC_KINDS[r.kind][1]}</b> ${vacRange(r.from, r.to)} · ${vacBadge(r)}${r.noteMa ? `<div class="sd">💬 ${esc(r.noteMa)}</div>` : ''}</div>
+  if (vacChef()) return swChefMineHtml();
+  if (!vacUser) return '';
+  const l = vacMine().sort((a, b) => a.from < b.from ? -1 : 1), sw = swMsgs(vacUser);
+  return `<div class="card vside vmine" id="vsMine"><h2>📬 Meine Meldungen (${l.length + sw.length})</h2>${sw.map(swMsgRow).join('')}${l.length || sw.length ? l.map(r => `<div class="vrow s-${vacStatus(r)}"><div><b>${VAC_KINDS[r.kind][0]} ${VAC_KINDS[r.kind][1]}</b> ${vacRange(r.from, r.to)} · ${vacBadge(r)}${r.noteMa ? `<div class="sd">💬 ${esc(r.noteMa)}</div>` : ''}</div>
     <div class="row" style="gap:6px;margin-top:6px"><button class="btn ghost small" data-id="${esc(r.id)}" onclick="vacOpen(this.dataset.id)">Ansehen</button><button class="btn gold small" data-id="${esc(r.id)}" onclick="vacAck(this.dataset.id)">✓ Gelesen</button></div></div>`).join('') : '<div class="empty">Keine neuen Meldungen.</div>'}</div>`;
 }
 function renderVac(){
   if (!vacChef() && !vacUser && vacPeople().length) { app().innerHTML = vacPickerHtml(); return; }
   const nM = vacFull ? (vacN || 2) : 2, mons = Array.from({ length: nM }, (_, i) => new Date(vacMonth.getFullYear(), vacMonth.getMonth() + i, 1));
   const chef = vacChef(), a = mons[0], b = mons[nM - 1], v = VC(), noMin = !['sommer', 'winter'].some(s => Object.values(v.min[s] || {}).some(x => Array.isArray(x) && (x[0] > 0 || x[1] > 0)));
-  app().innerHTML = `<div class="vac-page ${vacFull ? 'vfull' : ''}">
+  app().innerHTML = `<div class="vac-page ${vacFull ? 'vfull' : ''} ${swPickFor != null ? 'swpick' : ''}">${swPickBar()}
     <div class="card vhead"><div class="mhrow"><h2>🏖️ Urlaubsplanung</h2>${!chef && vacUser ? `<span class="vwho">${personImgHtml(vacPeople().find(p => p.name === vacUser) || { name: vacUser }, 26)} <b>${esc(vacUser)}</b> <button class="btn ghost small" onclick="vacLogout()">Wechseln</button></span>` : ''}<div class="vnav">
       <button class="btn ghost" onclick="vacShift(-1)" title="Einen Monat zurück">‹</button><b id="vacLbl">${MONTHS[a.getMonth()]}${a.getFullYear() !== b.getFullYear() ? ' ' + a.getFullYear() : ''} – ${MONTHS[b.getMonth()]} ${b.getFullYear()}</b><button class="btn ghost" onclick="vacShift(1)" title="Einen Monat vor">›</button>
       <button class="btn ghost" onclick="vacToday()">Heute</button><button class="btn gold" id="vacNewBtn" onclick="vacNew()">➕ Urlaub / Fortbildung eintragen</button>${vacFull ? `<span class="sub vnsel" title="Wie viele Monate gleichzeitig?">${[2, 3, 4].map(n => `<button class="${nM === n ? 'active' : ''}" onclick="setVacN(${n})">${n} Monate</button>`).join('')}</span>` : ''}${fsBtn(vacFull, 'toggleVacFull')}</div></div>
-      <div class="vleg"><span class="vch s-ok k-urlaub">Genehmigt</span><span class="vch s-neu k-urlaub">Beantragt</span><span class="vch s-gesehen k-urlaub">Angesehen</span><span class="vch s-no">Nicht genehmigt</span><span class="vch s-ok k-fortb">🎓 Fortbildung</span><span class="vch s-krank k-krank">Krank</span>
+      <div class="vleg"><span class="vch s-ok k-urlaub">Genehmigt</span><span class="vch s-neu k-urlaub">Beantragt</span><span class="vch s-gesehen k-urlaub">Angesehen</span><span class="vch s-no">Nicht genehmigt</span><span class="vch s-ok k-fortb">🎓 Fortbildung</span><span class="vch s-krank k-krank">Krank</span><span class="vch k-swap">🔄 Schichttausch</span>
         <span class="vs rot">V 1/2 = zu wenig</span><span class="vs gelb">genau Mindestbesetzung</span><span class="vs gruen">genug</span><span class="sd">V = vormittags, N = nachmittags, Zahl = wie viele da sind / Mindestbesetzung. Beantragte Urlaube zählen schon als „nicht da“.</span><span class="sd vhowto">🖱️ <b>Doppelklick</b> auf einen Tag = Urlaub für diesen Tag eintragen · mit gedrückter linker Maustaste über mehrere Tage <b>ziehen</b> = ganzen Zeitraum eintragen.</span></div>
       ${noMin ? `<div class="sd" style="margin-top:6px">ℹ️ Die Mindestbesetzung ist noch nicht eingestellt – dann bleibt die Anzeige grau.${chef ? ' Einstellen unter <b>⚙️ → 🏖️ Urlaubsplanung</b>.' : ''}</div>` : ''}</div>
     <div class="vlay ${vacSideClosed() ? 'vsclosed' : ''}"><div class="vmain"><div class="vmons">${mons.map(vacMonthHtml).join('')}</div>${vacDayPanel()}
+      ${chef ? swChefHtml() : ''}
       ${chef ? `<details class="card mdrop" id="vacStatD"><summary><h2>📊 Statistik &amp; Urlaubstage (nur Chef-Büro)</h2><span class="sd">wer hat wie viel genehmigt bekommen – zum Anzeigen klicken</span></summary>${vacStatHtml()}</details>` : ''}</div>
-      <div class="vsidec" id="vSide">${vacSideClosed() ? vacMiniHtml() : `<button class="sbtog vstog" id="vsTog" onclick="toggleVacSide()" title="Seitenleiste einklappen – der Kalender wird breiter">›</button>${vacMineHtml()}${vacSideHtml()}`}</div></div></div>`;
+      <div class="vsidec" id="vSide">${vacSideClosed() ? vacMiniHtml() : `<button class="sbtog vstog" id="vsTog" onclick="toggleVacSide()" title="Seitenleiste einklappen – der Kalender wird breiter">›</button>${vacMineHtml()}${vacSideHtml()}${vacChef() ? '' : swSideHtml()}`}</div></div></div>`;
 }
 function vacShift(n){ vacMonth = new Date(vacMonth.getFullYear(), vacMonth.getMonth() + n, 1); render(); }
 function vacToday(){ vacMonth = firstOfMonth(new Date()); vacSel = today(); render(); }
@@ -6210,6 +6269,7 @@ function vacToday(){ vacMonth = firstOfMonth(new Date()); vacSel = today(); rend
    Doppelklick wird selbst erkannt (zwei Klicks auf denselben Tag binnen 450 ms), weil render() den Tag zwischen den Klicks neu zeichnet. */
 let vacLastClick = { d: '', t: 0 }, vacDrag = null, vacDragEnd = 0;
 function vacPick(iso){
+  if (swPickFor != null && swDraft) return swPicked(iso);   // ab 7.28: Tag für die Tauschanfrage im Kalender anklicken
   if (Date.now() - vacDragEnd < 350) return;   // gerade gezogen: kein Klick
   const now = Date.now();
   if (vacLastClick.d === iso && now - vacLastClick.t < 450) { vacLastClick = { d: '', t: 0 }; vacSel = iso; render(); return vacNew(iso); }
@@ -6220,7 +6280,7 @@ function vacDragMark(){
   document.querySelectorAll('.vday[data-d]').forEach(e => e.classList.toggle('vdrag', vacDrag.moved && e.dataset.d >= a && e.dataset.d <= b));
 }
 document.addEventListener('mousedown', e => {
-  const el = e.button === 0 && view === 'vac' && e.target.closest && e.target.closest('.vday[data-d]');
+  const el = e.button === 0 && view === 'vac' && swPickFor == null && e.target.closest && e.target.closest('.vday[data-d]');
   vacDrag = el ? { a: el.dataset.d, b: el.dataset.d, moved: false } : null;
   if (el) e.preventDefault();   // kein Markieren von Text beim Ziehen
 });
@@ -6242,7 +6302,8 @@ function vacNew(iso, who, to){
   dialog('🏖️ Urlaub oder Fortbildung eintragen', `<p style="margin-top:0" class="sd">Zuerst Ihr <b>Kürzel</b> anklicken, dann den Zeitraum wählen.</p>
     <label>1. Wer?</label><div class="kzrow" id="vWho">${ppl.map(p => `<button type="button" class="kzb ${vacDraft.who === p.name ? 'on' : ''}" data-n="${esc(p.name)}" title="${esc(p.name)}" onclick="vacPickWho(this.dataset.n)">${esc(p.name)}</button>`).join('')}</div>
     <label style="margin-top:12px">2. Was?</label><div class="forpick" id="vKind"><label><input type="radio" name="vk" value="urlaub" checked onchange="vacDraft.kind=this.value;vacPrev()"> 🏖️ Urlaub</label><label><input type="radio" name="vk" value="fortb" onchange="vacDraft.kind=this.value;vacPrev()"> 🎓 Fortbildung</label>
-      ${chef ? '<label><input type="radio" name="vk" value="krank" onchange="vacDraft.kind=this.value;vacPrev()"> 🤒 Krank (nur Chef-Büro)</label>' : ''}</div>
+      ${chef ? '<label><input type="radio" name="vk" value="krank" onchange="vacDraft.kind=this.value;vacPrev()"> 🤒 Krank (nur Chef-Büro)</label>' : ''}
+      <label title="Einen Dienst mit einer Kollegin / einem Kollegen tauschen oder um Übernahme bitten"><input type="radio" name="vk" value="swap" onchange="vacToSwap()"> 🔄 Tauschanfrage (Schicht tauschen)</label></div>
     <div class="grid g2" style="margin-top:12px"><div><label>3. Von</label><input id="vVon" type="date" value="${d0}" onchange="vacFromChg()" oninput="vacFromChg()"></div><div><label>Bis (einschließlich)</label><input id="vBis" type="date" value="${d1}" onchange="vacPrev()" oninput="vacPrev()"></div></div>
     <div class="vquick">Schnell: ${[['1 Tag', 0], ['1 Woche', 6], ['2 Wochen', 13], ['3 Wochen', 20]].map(([t, n]) => `<button type="button" class="btn ghost small" data-n="${n}" onclick="vacQuick(+this.dataset.n)">${t}</button>`).join('')}</div>
     <div id="vPrev" class="vprev"></div>
@@ -6251,6 +6312,7 @@ function vacNew(iso, who, to){
     [['Abbrechen', 'ghost', closeDlg], ['✓ Antrag speichern', 'gold', vacSaveNew]], true);
   vacPrev();
 }
+function vacToSwap(){ const a = document.getElementById('vVon')?.value, w = vacDraft && vacDraft.who; vacDraft = null; closeDlg(); vacSwapNew(apoIso(a) ? a : '', w); }
 function vacPickWho(n){ vacDraft.who = n; document.querySelectorAll('#vWho .kzb').forEach(b => b.classList.toggle('on', b.dataset.n === n)); vacPrev(); }
 function vacFromChg(){ const a = document.getElementById('vVon').value, b = document.getElementById('vBis'); if (apoIso(a) && (!apoIso(b.value) || b.value < a)) b.value = a; vacPrev(); }
 function vacQuick(n){ const a = document.getElementById('vVon').value; if (!apoIso(a)) return flash('Bitte zuerst „Von“ wählen'); document.getElementById('vBis').value = isoFromDnum(dnum(a) + n); vacPrev(); }
@@ -6297,7 +6359,7 @@ function vacOpen(id){
   const r = vacGet(id); if (!r) return flash('Diesen Antrag gibt es nicht mehr');
   const chef = vacChef(), k = VAC_KINDS[r.kind], s = vacStatus(r), days = r.decidedAt || r.kind === 'krank' ? null : vacWorkDays(r.who, r.from, r.to);
   const runs = (l, cls, t) => l.length ? `<div class="vrun ${cls}"><b>${t}</b>: ${vacRuns(r.who, l).map(x => vacRange(x[0], x[1]) + ' (' + x[2] + ' Tag' + (x[2] === 1 ? '' : 'e') + ')').join(', ')}</div>` : '';
-  let body = `<div class="vinfo"><div><b>${esc(r.who)}</b> · ${k[0]} ${k[1]}</div><div>Zeitraum: <b>${vacRange(r.from, r.to)}</b>${days ? ` · ${days.length} Arbeitstag${days.length === 1 ? '' : 'e'}` : ''}</div>
+  let body = `<div class="vinfo"><div><b>${esc(r.who)}</b> · ${k[0]} ${k[1]}</div><div>Zeitraum: <b>${vacRange(r.from, r.to)}</b>${r.half ? ' · ' + vacDaysTxt(r) : days ? ` · ${days.length} Arbeitstag${days.length === 1 ? '' : 'e'}` : ''}${r.swap ? ' · 🔄 aus einem Schichttausch' : ''}</div>
     <div>${vacBadge(r)}</div><div class="sd vmade">${createdLine(r)}</div></div>
     ${runs(r.ok, 'ok', r.kind === 'krank' ? 'Krank' : 'Genehmigt')}${runs(r.no, 'no', 'Nicht genehmigt')}
     ${r.noteMa && r.decidedAt ? `<div class="vmsg">💬 <b>Nachricht vom Chef-Büro:</b><br>${esc(r.noteMa).replace(/\n/g, '<br>')}</div>` : ''}`;
@@ -6385,7 +6447,7 @@ function vacMail(id){
 function vacSnap(d){
   const v = d && d.vac && typeof d.vac === 'object' ? d.vac : {}, s = {};
   (Array.isArray(v.reqs) ? v.reqs : []).forEach(r => { if (r && r.id) s[r.id] = { u: r.updatedAt || 0, d: r.decidedAt ? 1 : 0 }; });
-  lsSet('vacSnap', JSON.stringify(s));
+  lsSet('vacSnap', JSON.stringify(s)); swSnapSet(d);
 }
 function vacDetect(d){
   let s = null; try { s = JSON.parse(lsGet('vacSnap') || 'null'); } catch(e){}
@@ -6393,11 +6455,409 @@ function vacDetect(d){
   const out = [], v = d.vac && typeof d.vac === 'object' ? d.vac : {}, list = (Array.isArray(v.reqs) ? v.reqs : []).filter(r => r && r.id && r.who && apoIso(r.from) && apoIso(r.to)).map(vacNorm);
   list.forEach(r => {
     const o = s[r.id], other = r.updatedByPc && r.updatedByPc !== PC, per = r.who + (r.short ? '' : '');
-    if (!o && other && r.kind !== 'krank' && !r.decidedAt) out.push(['🏖️ Neuer Antrag: ' + (r.who || r.short) + ' – ' + VAC_KINDS[r.kind][1], vacRange(r.from, r.to) + ' · ' + vacWorkDays(r.who, r.from, r.to).length + ' Arbeitstage' + (r.prio !== 'normal' ? '\n' + VAC_PRIO[r.prio] : ''), { view: 'vac', req: r.id }, { cat: 'vac', imp: r.prio === 'dringend' }, 'vacNew']);
+    if (!o && other && r.kind !== 'krank' && !r.decidedAt) out.push(['🏖️ Neuer Antrag: ' + (r.who || r.short) + ' – ' + VAC_KINDS[r.kind][1], vacRange(r.from, r.to) + ' · ' + (r.half ? vacDaysTxt(r) + (r.swap ? ' – aus Schichttausch' : '') : vacWorkDays(r.who, r.from, r.to).length + ' Arbeitstage') + (r.prio !== 'normal' ? '\n' + VAC_PRIO[r.prio] : ''), { view: 'vac', req: r.id }, { cat: 'vac', imp: r.prio === 'dringend' }, 'vacNew']);
     else if (o && !o.d && r.decidedAt && other && r.kind !== 'krank') out.push(vacChef() ? ['🏖️ ' + (r.who || r.short) + ': ' + VAC_KINDS[r.kind][1] + ' ' + VAC_ST[vacStatus(r)].toLowerCase(), vacRange(r.from, r.to), { view: 'vac', req: r.id }, { cat: 'vac', imp: false }, 'vacDec']
       : ['🏖️ Urlaubsplanung: Es liegt eine Entscheidung vor', 'Bitte im Reiter Urlaubsplanung unter Ihrem Namen nachsehen.', { view: 'vac' }, { cat: 'vac', imp: false }, 'vacDec']);
   });
+  try { out.push(...swDetect(d)); } catch(e){ console.error(e); }
   vacSnap(d);
+  return out;
+}
+
+/* ============================================================
+   SCHICHTTAUSCH (ab 7.28): „🔄 Tauschanfrage“ und „✅ Getauschte Schichten“
+   data.vac.swaps = [{ id ('w…'), title (Überschrift im Kalender, z. B. „Notdienst-Tausch“), note,
+     a (fragt an und gibt den Dienst ab), b (angefragt, soll übernehmen), day: {d, h} (der abzugebende Dienst),
+     mode: 'tausch' (a übernimmt dafür einen Dienst von b) | 'uebernahme' (ohne Gegentausch; a nimmt pay: 'urlaub' | 'minus'),
+     offers: [{d, h}] (Tage, an denen a dafür für b arbeitet), state: 'offen' | 'ok' | 'no' | 'storno', turn (wer antworten muss),
+     take: {d, h} (vereinbarter Gegentag), vacId (daraus entstandener Urlaubsantrag), hist: [{at, by, act: neu|gegen|ok|no|storno, text, offers?, take?}],
+     ack: {Name: gelesen bis Verlauf-Länge}, ackChef, arch: {Name: archiviert am}, archChef, createdAt, createdBy, createdByRole, updatedAt, updatedByPc }]
+   h: 'all' = ganzer Tag, 'v' = nur vormittags, 'n' = nur nachmittags. Gegenvorschlag: neue Tage, dann ist die andere Person an der Reihe.
+   Vereinbarte Schichtwechsel ändern die Besetzung (vacStaff), nicht die gezählten Urlaubstage (vacWorks).
+   ============================================================ */
+const SW_H = { all: 'ganzer Tag', v: 'nur vormittags', n: 'nur nachmittags' };
+const SW_ACT = { neu: '📨 Anfrage gestellt', gegen: '↔ Gegenvorschlag', ok: '✅ Angenommen', no: '✕ Abgelehnt', storno: '↩ Zurückgezogen' };
+const SW_ST = { offen: 'Offen', ok: 'Vereinbart', no: 'Abgelehnt', storno: 'Zurückgezogen' };
+function swSlot(x){ return x && typeof x === 'object' && apoIso(x.d) ? { d: x.d, h: SW_H[x.h] ? x.h : 'all' } : null; }
+function swNorm(s){
+  const obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  return { ...s, id: String(s.id), title: String(s.title || '').trim().slice(0, 60) || 'Schichttausch', note: String(s.note || '').slice(0, 500), a: String(s.a), b: String(s.b),
+    day: swSlot(s.day), mode: s.mode === 'uebernahme' ? 'uebernahme' : 'tausch', offers: (Array.isArray(s.offers) ? s.offers : []).map(swSlot).filter(Boolean).slice(0, 10),
+    pay: s.pay === 'minus' ? 'minus' : 'urlaub', state: SW_ST[s.state] ? s.state : 'offen', turn: String(s.turn || s.b), take: swSlot(s.take),
+    hist: (Array.isArray(s.hist) ? s.hist : []).filter(h => h && typeof h === 'object'), ack: obj(s.ack), arch: obj(s.arch), ackChef: +s.ackChef || 0, archChef: +s.archChef || 0 };
+}
+function swList(v){ return (Array.isArray(v && v.swaps) ? v.swaps : []).filter(s => s && typeof s === 'object' && s.id && s.a && s.b && swSlot(s.day)).map(swNorm).filter(s => s.state !== 'ok' || s.mode === 'uebernahme' || s.take); }
+function swAll(){ return VC().swaps; }
+function swGet(id){ return swAll().find(s => s.id === id); }
+function swHalves(h){ return h === 'v' ? [0] : h === 'n' ? [1] : [0, 1]; }
+function swSlotTxt(sl){ return sl ? WD[wdIdx(sl.d)] + ' ' + fmtDate(sl.d) + (sl.h !== 'all' ? ' (' + SW_H[sl.h] + ')' : '') : '–'; }
+function swPayTxt(s){ return s.pay === 'minus' ? '⏱️ Minusstunden' : '🏖️ Urlaub'; }
+function swByDate(a, b){ return a.day.d < b.day.d ? -1 : a.day.d > b.day.d ? 1 : 0; }
+/* Dienste an einem Tag nach vereinbartem Schichttausch: wer abgibt, ist frei; wer übernimmt, arbeitet. Ergebnis: Name → [V, N] (null = unverändert) */
+function swAdj(iso, list){
+  const m = {};
+  (list || swAll()).forEach(s => { if (s.state !== 'ok') return;
+    const put = (sl, off, on) => { if (!sl || sl.d !== iso) return; swHalves(sl.h).forEach(h => { (m[off] ||= [null, null])[h] = 0; (m[on] ||= [null, null])[h] = 1; }); };
+    put(s.day, s.a, s.b); if (s.mode === 'tausch') put(s.take, s.b, s.a); });
+  return m;
+}
+/* Vereinbarte Schichtwechsel an einem Tag (für Kalender und Tagesansicht) */
+function swOn(iso){
+  const out = [];
+  swAll().forEach(s => { if (s.state !== 'ok') return;
+    if (s.day.d === iso) out.push({ s, sl: s.day, on: s.b, off: s.a });
+    if (s.mode === 'tausch' && s.take && s.take.d === iso) out.push({ s, sl: s.take, on: s.a, off: s.b }); });
+  return out;
+}
+function swLine(x){ return `${x.on} übernimmt ${x.sl.h === 'all' ? 'den Dienst' : x.sl.h === 'v' ? 'den Vormittag' : 'den Nachmittag'} von ${x.off}`; }
+function swChip(x){
+  const s = x.s, hs = x.sl.h === 'v' ? ' (V)' : x.sl.h === 'n' ? ' (N)' : '';
+  const tip = s.title + ' – ' + swLine(x) + (s.mode === 'uebernahme' ? ' · ohne Gegentausch, ' + s.a + ': ' + (s.pay === 'minus' ? 'Minusstunden' : 'Urlaub') : '');
+  return `<span class="vch k-swap" title="${esc(tip)}">🔄 ${esc(s.title)}: ${esc(x.on)} für ${esc(x.off)}${hs}</span>`;
+}
+/* Was wurde vereinbart – in einem Satz */
+function swDealTxt(s){
+  const a = esc(s.a), b = esc(s.b);
+  if (s.mode === 'uebernahme') return `<b>${b}</b> übernimmt am <b>${swSlotTxt(s.day)}</b> für ${a} – ohne Gegentausch, ${a} nimmt ${swPayTxt(s)}.`;
+  if (s.state === 'ok') return `<b>${b}</b> übernimmt am <b>${swSlotTxt(s.day)}</b> für ${a} – dafür arbeitet <b>${a}</b> am <b>${swSlotTxt(s.take)}</b> für ${b}.`;
+  return `${a} gibt den Dienst am <b>${swSlotTxt(s.day)}</b> ab und würde dafür an einem dieser Tage für ${b} arbeiten: <b>${s.offers.map(swSlotTxt).join(' · ') || '–'}</b>`;
+}
+function swBadge(s, me){
+  if (s.state === 'offen') return me && s.turn === me ? '<span class="badge sw-turn">❗ Sie sind dran</span>' : `<span class="badge sw-wait">⏳ Wartet auf ${esc(s.turn)}</span>`;
+  return `<span class="badge sw-${s.state}">${SW_ST[s.state]}</span>`;
+}
+/* Meldungen für eine Person (ohne Namen: für alle): offene Anfragen, bei denen sie dran ist, und Ergebnisse, die sie noch nicht gelesen hat */
+function swMsgs(name){
+  const out = [];
+  swAll().forEach(s => { [...new Set([s.a, s.b])].forEach(n => { if (name && n !== name) return;
+    const last = s.hist[s.hist.length - 1];
+    if (s.state === 'offen') { if (s.turn === n) out.push({ s, n, act: true }); }
+    else if (last && last.by !== n && (+s.ack[n] || 0) < s.hist.length && !s.arch[n]) out.push({ s, n, act: false }); }); });
+  return out.sort((x, y) => swByDate(x.s, y.s));
+}
+function swChefMsgs(){ return swAll().filter(s => s.state === 'ok' && !s.ackChef && !s.archChef).sort(swByDate); }
+/* Zahl am Reiter und am eingeklappten Streifen */
+function vacMsgCount(){ return vacChef() ? vacOpenCount() + swChefMsgs().length : vacMine().length + swMsgs(vacUser).length; }
+
+function swMut(id, fn){
+  return vacMut(v => { if (!Array.isArray(v.swaps)) v.swaps = []; fn(v, id ? v.swaps.find(s => s && s.id === id) : null); });
+}
+function swHist(x, e){ if (!Array.isArray(x.hist)) x.hist = []; x.hist.push(e); x.updatedAt = e.at; x.updatedByPc = PC; }
+
+/* ---------- Seitenleiste ---------- */
+function swRow(s, me, extra){
+  return `<div class="vrow swrow s-sw-${s.state}" data-id="${esc(s.id)}" onclick="vacSwapOpen(this.dataset.id)" title="Zum Öffnen klicken"><div><b>🔄 ${esc(s.title)}</b> ${swBadge(s, me)}</div>
+    <div class="sd">${esc(s.a)} → ${esc(s.b)} · ${swSlotTxt(s.day)}</div>${extra || ''}</div>`;
+}
+function swDoneRow(s, me, archived){
+  return `<div class="vrow swrow s-sw-ok" data-id="${esc(s.id)}"><div><b>🔄 ${esc(s.title)}</b></div><div class="swdeal">${swDealTxt(s)}</div>
+    ${s.vacId ? swVacInfo(s) : ''}<div class="row" style="gap:6px;margin-top:6px"><button class="btn ghost small" data-id="${esc(s.id)}" onclick="vacSwapOpen(this.dataset.id)">Ansehen</button>
+    ${archived ? `<button class="btn ghost small swarch" data-id="${esc(s.id)}" onclick="swArch(this.dataset.id,false)" title="Wieder oben anzeigen">↩ Zurückholen</button>`
+      : `<button class="btn ghost small swarch" data-id="${esc(s.id)}" onclick="swArch(this.dataset.id,true)" title="Aus dieser Liste ins Archiv verschieben (nur für ${me ? 'Sie' : 'das Chef-Büro'})">🗄️ Archivieren</button>`}</div></div>`;
+}
+function swVacInfo(s){
+  const r = vacGet(s.vacId); return r ? `<div class="sd">🏖️ Urlaubsantrag dazu: <b>${VAC_ST[vacStatus(r)]}</b></div>` : '';
+}
+function swMsgRow(m){
+  const s = m.s, last = s.hist[s.hist.length - 1] || {};
+  if (m.act) return `<div class="vrow swrow swmsg s-sw-offen" data-id="${esc(s.id)}"><div><b>${last.act === 'gegen' ? '↔ Gegenvorschlag' : '🔄 Tauschanfrage'} von ${esc(last.by || (m.n === s.a ? s.b : s.a))}</b></div>
+    <div class="sd">„${esc(s.title)}“ · Dienst am ${swSlotTxt(s.day)}</div><div class="row" style="gap:6px;margin-top:6px"><button class="btn gold small" data-id="${esc(s.id)}" onclick="swGoto(this.dataset.id)">Ansehen &amp; antworten</button></div></div>`;
+  return `<div class="vrow swrow swmsg s-sw-${s.state}" data-id="${esc(s.id)}"><div><b>${s.state === 'ok' ? '✅ Schichttausch vereinbart' : s.state === 'no' ? '✕ Tauschanfrage abgelehnt' : '↩ Tauschanfrage zurückgezogen'}</b> <span class="sd">von ${esc(last.by || '')}</span></div>
+    <div class="sd">„${esc(s.title)}“ · Dienst am ${swSlotTxt(s.day)}</div>${last.text ? `<div class="sd">💬 ${esc(last.text)}</div>` : ''}
+    <div class="row" style="gap:6px;margin-top:6px"><button class="btn ghost small" data-id="${esc(s.id)}" onclick="swGoto(this.dataset.id)">Ansehen</button><button class="btn gold small" data-id="${esc(s.id)}" onclick="swAck(this.dataset.id)">✓ Gelesen</button></div></div>`;
+}
+/* Mitarbeiter (angemeldet): „🔄 Tauschanfrage“ und „✅ Getauschte Schichten“ */
+function swSideHtml(){
+  const me = vacUser; if (!me) return '';
+  const mine = swAll().filter(s => s.a === me || s.b === me), open = mine.filter(s => s.state === 'offen').sort(swByDate);
+  const done = mine.filter(s => s.state === 'ok' && !s.arch[me]).sort(swByDate), arch = mine.filter(s => s.state === 'ok' && s.arch[me]).sort((a, b) => swByDate(b, a));
+  return `<div class="card vside" id="vsSwap"><h2>🔄 Tauschanfrage (${open.length})</h2>
+      <button class="btn gold small" id="swNewBtn" onclick="vacSwapNew()">➕ Neue Tauschanfrage</button>
+      <div class="sd" style="margin:6px 0 8px">Einen Dienst mit einer Kollegin oder einem Kollegen tauschen – oder um Übernahme bitten. Tipp: vorher im Kalender den Tag anklicken.</div>
+      ${open.length ? open.map(s => swRow(s, me)).join('') : '<div class="empty">Keine offenen Tauschanfragen.</div>'}</div>
+    <div class="card vside" id="vsSwDone"><h2>✅ Getauschte Schichten (${done.length})</h2>
+      ${done.length ? done.map(s => swDoneRow(s, me, false)).join('') : '<div class="empty">Noch keine vereinbarten Schichtwechsel.</div>'}
+      ${arch.length ? `<details class="swarchd" id="vsSwArch"><summary>🗄️ Archiv (${arch.length})</summary>${arch.map(s => swDoneRow(s, me, true)).join('')}</details>` : ''}</div>`;
+}
+/* Chef-Büro: „📬 Meine Meldungen“ rechts – kleine Nachricht über jeden vereinbarten Tausch */
+function swChefMineHtml(){
+  const l = swChefMsgs();
+  return `<div class="card vside vmine" id="vsMineC"><h2>📬 Meine Meldungen (${l.length})</h2>${l.length ? l.map(s => `<div class="vrow swrow swmsg s-sw-ok" data-id="${esc(s.id)}" onclick="swChefShow(this.dataset.id)" title="Klicken: zur Übersicht „Getauschte Schichten“ unter dem Urlaubskalender">
+      <div><b>🔄 Schichttausch: ${esc(s.title)}</b></div><div class="sd">${esc(s.b)} übernimmt am ${swSlotTxt(s.day)} für ${esc(s.a)}</div>
+      <div class="row" style="gap:6px;margin-top:6px"><button class="btn ghost small" data-id="${esc(s.id)}" onclick="event.stopPropagation();swChefShow(this.dataset.id)">Ansehen</button><button class="btn gold small" data-id="${esc(s.id)}" onclick="event.stopPropagation();swAck(this.dataset.id)">✓ Gelesen</button></div></div>`).join('')
+    : '<div class="empty">Keine neuen Meldungen.</div>'}</div>`;
+}
+/* Chef-Büro: Übersicht unter dem Urlaubskalender */
+function swChefHtml(){
+  const all = swAll(), done = all.filter(s => s.state === 'ok' && !s.archChef).sort(swByDate), arch = all.filter(s => s.state === 'ok' && s.archChef).sort((a, b) => swByDate(b, a)), open = all.filter(s => s.state === 'offen').sort(swByDate);
+  return `<details class="card mdrop" id="vacSwapD"><summary><h2>🔄 Getauschte Schichten (${done.length})</h2><span class="sd">alle vereinbarten Schichtwechsel der Mitarbeiter – zum Anzeigen klicken</span></summary>
+    <div class="swgrid">${done.length ? done.map(s => swDoneRow(s, '', false)).join('') : '<div class="empty">Keine vereinbarten Schichtwechsel.</div>'}</div>
+    <h3 style="margin:14px 0 6px">⏳ Laufende Tauschanfragen (${open.length})</h3><div class="sd" style="margin-bottom:6px">Hier sind sich die Mitarbeiter noch nicht einig – nur zur Information.</div>
+    <div class="swgrid">${open.length ? open.map(s => swRow(s, '')).join('') : '<div class="empty">Keine.</div>'}</div>
+    ${arch.length ? `<details class="swarchd" id="vacSwArchC"><summary>🗄️ Archiv (${arch.length})</summary><div class="swgrid">${arch.map(s => swDoneRow(s, '', true)).join('')}</div></details>` : ''}</details>`;
+}
+function swFlash(el){ if (!el) return; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('setflash'); void el.offsetWidth; el.classList.add('setflash'); }
+function swChefShow(id){
+  const d = document.getElementById('vacSwapD'); if (!d) return; d.open = true;
+  const a = d.querySelector('#vacSwArchC'), el = d.querySelector(`.swrow[data-id="${CSS.escape(id)}"]`);
+  if (!el && a) { a.open = true; } swFlash(d.querySelector(`.swrow[data-id="${CSS.escape(id)}"]`) || d);
+}
+/* Klick auf eine Meldung (Seitenleiste oder 🔔): zur Anfrage verzweigen */
+let swPend = '';
+function swGoto(id){
+  const s = swGet(id); if (!s) return flash('Diese Tauschanfrage gibt es nicht mehr');
+  if (vacChef()) return swChefShow(id);
+  if (!vacUser) { swPend = id; return flash('Bitte zuerst Ihren Namen antippen – dann öffnet sich die Tauschanfrage'); }
+  if (vacUser !== s.a && vacUser !== s.b) return flash('Diese Tauschanfrage betrifft nur ' + s.a + ' und ' + s.b + '.');
+  if (vacSideClosed()) { lsSet('vacSideClosed', null); render(); }
+  const box = s.state === 'ok' && s.arch[vacUser] ? document.getElementById('vsSwArch') : null; if (box) box.open = true;
+  swFlash(document.querySelector(`#vsSwap .swrow[data-id="${CSS.escape(id)}"], #vsSwDone .swrow[data-id="${CSS.escape(id)}"]`) || document.getElementById('vsSwap'));
+  vacSwapOpen(id);
+}
+function swAck(id){
+  const chef = vacChef(), me = vacUser; if (!chef && !me) return;
+  swMut(id, (v, x) => { if (!x) return; if (chef) x.ackChef = Date.now(); else { if (!x.ack || typeof x.ack !== 'object') x.ack = {}; x.ack[me] = Array.isArray(x.hist) ? x.hist.length : 0; } });
+}
+function swArch(id, on){
+  const chef = vacChef(), me = vacUser; if (!chef && !me) return;
+  swMut(id, (v, x) => { if (!x) return;
+    if (chef) { x.archChef = on ? Date.now() : 0; if (on) x.ackChef = x.ackChef || Date.now(); }
+    else if (me === x.a || me === x.b) { if (!x.arch || typeof x.arch !== 'object') x.arch = {}; if (on) x.arch[me] = Date.now(); else delete x.arch[me]; } })
+    .then(() => { if (lastSaveOk) flash(on ? '🗄️ Ins Archiv verschoben' : '↩ Wieder in der Liste'); });
+}
+
+/* ---------- Neue Tauschanfrage / Gegenvorschlag (Entwurf swDraft; Tage per Eingabe oder Klick im Kalender) ---------- */
+let swDraft = null, swPickFor = null;
+function vacSwapNew(iso, who){
+  const ppl = vacPeople(), chef = vacChef();
+  if (ppl.length < 2) return alertBox('Zu wenige Mitarbeiter', 'Für einen Schichttausch müssen unter <b>⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze</b> mindestens zwei Mitarbeiter eingetragen sein.');
+  if (!chef && !vacUser) return flash('Bitte zuerst oben Ihren Namen wählen');
+  const d0 = apoIso(iso) ? iso : (vacSel && vacSel >= today() ? vacSel : today());
+  swDraft = { a: chef ? (ppl.some(p => p.name === who) ? who : '') : vacUser, b: '', title: 'Schichttausch', day: { d: d0, h: 'all' }, mode: 'tausch', offers: [{ d: '', h: 'all' }], pay: 'urlaub', note: '' };
+  swDraw();
+}
+function swWorksH(name, sl){   // arbeitet die Person laut Wochenplan in (einem Teil) dieser Zeit?
+  if (!name || !sl || !apoIso(sl.d) || vacLegalHol(sl.d)) return false; const s = vacSchedOn(name, sl.d); return swHalves(sl.h).some(h => s[h]);
+}
+function swPeopleBtns(){
+  const x = swDraft, sl = apoIso(x.day.d) ? x.day : null;
+  return vacPeople().filter(p => p.name !== x.a).map(p => { const busy = sl && (swWorksH(p.name, sl) || vacAway(sl.d).has(p.name)), free = sl && !busy;
+    return `<button type="button" class="kzb ${x.b === p.name ? 'on' : ''}" data-n="${esc(p.name)}" title="${esc(p.name)}${sl ? (free ? ' – hat an diesem Tag laut Plan frei' : ' – arbeitet an diesem Tag selbst oder ist nicht da') : ''}" onclick="swSet('b',this.dataset.n)">${esc(p.name)}${sl ? `<small class="${free ? 'swfree' : 'swbusy'}">${free ? '✓ frei' : 'im Dienst / weg'}</small>` : ''}</button>`; }).join('');
+}
+function swSlotHtml(sl, key){
+  return `<div class="swslot" data-k="${key}"><input type="date" value="${esc(sl.d)}" onchange="swSlotSet('${key}','d',this.value)" oninput="swSlotSet('${key}','d',this.value,1)" title="Datum eintippen oder rechts „Im Kalender anklicken“">
+    <select onchange="swSlotSet('${key}','h',this.value)" title="Ganzer Tag oder nur ein halber Tag?">${Object.entries(SW_H).map(([k, t]) => `<option value="${k}" ${sl.h === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <button type="button" class="btn ghost small swcal" onclick="swPickCal('${key}')" title="Fenster kurz schließen und den Tag im Urlaubskalender anklicken">📅 Im Kalender anklicken</button>
+    ${key !== 'day' ? `<button type="button" class="btn ghost small swdel" onclick="swOfferDel(${key})" title="Diesen Tag wieder entfernen">✕</button>` : ''}</div>`;
+}
+function swOffersHtml(lab){
+  const x = swDraft;
+  return `<label style="margin-top:12px">${lab}</label><div id="swOffers">${x.offers.map((o, i) => swSlotHtml(o, i)).join('')}</div>
+    ${x.offers.length < 10 ? `<button type="button" class="btn ghost small" id="swAddOffer" onclick="swOfferAdd()">➕ weiteren Tag anbieten</button>` : ''}`;
+}
+function swDraw(){
+  const x = swDraft; if (!x) return; if (x.ctr) return swCtrDraw();
+  const chef = vacChef(), ppl = vacPeople(), bn = x.b ? esc(x.b) : 'die angefragte Person';
+  const body = `<p class="sd" style="margin-top:0">Sie bitten eine Kollegin oder einen Kollegen, einen Ihrer Dienste zu übernehmen – im <b>Tausch</b> gegen einen anderen Tag oder als reine <b>Übernahme</b> (dann nehmen Sie Urlaub oder Minusstunden). Erst wenn sich beide einig sind, steht der Tausch im Urlaubskalender.</p>
+    ${chef ? `<label>Wer fragt an?</label><div class="kzrow" id="swA">${ppl.map(p => `<button type="button" class="kzb ${x.a === p.name ? 'on' : ''}" data-n="${esc(p.name)}" onclick="swSet('a',this.dataset.n)">${esc(p.name)}</button>`).join('')}</div>`
+      : `<div class="vinfo">Anfrage von <b>${esc(x.a)}</b></div>`}
+    <label style="margin-top:12px">Überschrift <span class="sd">(steht so im Urlaubskalender – z. B. „Notdienst-Tausch“, damit alle wissen, worum es geht)</span></label>
+    <input id="swTitle" maxlength="60" value="${esc(x.title)}" oninput="swDraft.title=this.value">
+    <label style="margin-top:12px">1. Welchen Dienst möchten Sie abgeben? <span class="sd">(Datum eintippen oder im Kalender anklicken)</span></label>${swSlotHtml(x.day, 'day')}
+    <label style="margin-top:12px">2. Wen möchten Sie fragen?</label><div class="kzrow" id="swB">${swPeopleBtns()}</div>
+    <label style="margin-top:12px">3. Wie soll es ausgeglichen werden?</label>
+    <div class="forpick" id="swMode"><label><input type="radio" name="swm" value="tausch" ${x.mode === 'tausch' ? 'checked' : ''} onchange="swSet('mode',this.value)"> 🔄 Tauschen – ich übernehme dafür einen Dienst</label>
+      <label><input type="radio" name="swm" value="uebernahme" ${x.mode === 'uebernahme' ? 'checked' : ''} onchange="swSet('mode',this.value)"> 🙏 Nur um Übernahme bitten (ohne Gegentausch)</label></div>
+    ${x.mode === 'tausch' ? swOffersHtml(`Diese Tage biete ich dafür an <span class="sd">(an einem davon arbeite ich für ${bn} – sie/er sucht sich einen aus)</span>`)
+      : `<label style="margin-top:12px">Wie gleichen Sie die Zeit aus?</label><div class="forpick" id="swPay"><label><input type="radio" name="swp" value="urlaub" ${x.pay === 'urlaub' ? 'checked' : ''} onchange="swDraft.pay=this.value"> 🏖️ Ich nehme dafür Urlaub</label>
+        <label><input type="radio" name="swp" value="minus" ${x.pay === 'minus' ? 'checked' : ''} onchange="swDraft.pay=this.value"> ⏱️ Ich nehme Minusstunden</label></div>
+        <div class="sd">🏖️ Urlaub: Sobald sich beide einig sind, wird daraus <b>automatisch ein Urlaubsantrag</b>, den das Chef-Büro noch genehmigen muss.</div>`}
+    <label style="margin-top:12px">Notiz <span class="sd">(freiwillig – sehen nur Sie, ${bn} und das Chef-Büro)</span></label><textarea id="swNote" rows="2" maxlength="500" oninput="swDraft.note=this.value" placeholder="z. B. Ich habe an dem Tag einen Arzttermin – keine Details nötig">${esc(x.note)}</textarea>
+    <div id="swInfo" class="vprev"></div>`;
+  dialog('🔄 Tauschanfrage stellen', body, [['Abbrechen', 'ghost', swCancel], ['📨 Anfrage senden', 'gold', swSend]], true);
+  swInfo();
+}
+function swCancel(){ swDraft = null; swPickFor = null; closeDlg(); }
+function swSet(k, val){ if (!swDraft) return; swDraft[k] = val; if (k === 'a' && swDraft.b === val) swDraft.b = ''; swDraw(); }
+function swSlotGet(key){ return !swDraft ? null : key === 'day' ? swDraft.day : swDraft.offers[+key]; }
+function swSlotSet(key, f, val, soft){
+  const sl = swSlotGet(key); if (!sl) return; sl[f] = val;
+  if (key === 'day' && !soft && document.getElementById('swB')) document.getElementById('swB').innerHTML = swPeopleBtns();
+  swInfo();
+}
+function swOfferAdd(){ if (!swDraft || swDraft.offers.length >= 10) return; swDraft.offers.push({ d: '', h: 'all' }); swDraw(); }
+function swOfferDel(i){ if (!swDraft) return; swDraft.offers.splice(i, 1); if (!swDraft.offers.length) swDraft.offers.push({ d: '', h: 'all' }); swDraw(); }
+/* Tag im Urlaubskalender anklicken: Fenster schließt kurz, oben erscheint ein Hinweis, der nächste Klick auf einen Tag wird übernommen */
+function swPickCal(key){ if (!swDraft) return; swPickFor = key; closeDlg(); if (view !== 'vac') setView('vac'); else render(); }
+function swPicked(iso){ const sl = swSlotGet(swPickFor); swPickFor = null; if (sl) sl.d = iso; render(); swDraw(); }
+function swPickCancel(){ swPickFor = null; render(); swDraw(); }
+function swPickBar(){
+  return swPickFor != null && swDraft ? `<div class="swpickbar" id="swPickBar">📅 Bitte klicken Sie jetzt im Urlaubskalender auf den gewünschten Tag – ${swPickFor === 'day' ? 'den Dienst, den Sie abgeben möchten' : 'den Tag, den Sie anbieten'}. <button class="btn ghost small" onclick="swPickCancel()">Abbrechen (zurück zum Fenster)</button></div>` : '';
+}
+/* Hinweise im Fenster: arbeitet wer an welchem Tag (laut Wochenplan)? */
+function swInfo(){
+  const el = document.getElementById('swInfo'), x = swDraft; if (!el || !x) return;
+  const s = x.ctr ? swGet(x.ctr) : null, A = s ? s.a : x.a, B = s ? s.b : x.b, day = s ? s.day : x.day, L = [], w = (cls, t) => L.push(`<div class="vwarn ${cls}">${t}</div>`);
+  if (!A) w('gelb', 'Bitte oben wählen, wer anfragt.');
+  else if (!apoIso(day.d)) w('gelb', 'Bitte das Datum des Dienstes eintragen, der abgegeben werden soll.');
+  else if (!s) { if (day.d < today()) w('rot', '⚠️ Dieser Tag liegt in der Vergangenheit.');
+    else if (!swWorksH(A, day)) w('gelb', `Laut Wochenplan arbeitet ${esc(A)} am ${swSlotTxt(day)} nicht – bitte prüfen.`);
+    if (B) { if (vacAway(day.d).has(B)) w('rot', `⚠️ ${esc(B)} ist an diesem Tag nicht da (Urlaub/Antrag/krank).`);
+      else if (swWorksH(B, day)) w('gelb', `${esc(B)} arbeitet an diesem Tag laut Wochenplan selbst schon.`);
+      else w('gruen', `✓ ${esc(B)} hat an diesem Tag laut Wochenplan frei und könnte übernehmen.`); }
+    else w('gelb', 'Bitte auswählen, wen Sie fragen möchten. „✓ frei“ = hat an dem Tag laut Wochenplan frei.'); }
+  if ((s || x.mode === 'tausch') && A && B) x.offers.forEach(o => { if (!apoIso(o.d)) return;
+    if (o.d < today()) w('rot', `⚠️ ${swSlotTxt(o)} liegt in der Vergangenheit.`);
+    else if (!swWorksH(B, o)) w('gelb', `Am ${swSlotTxt(o)} arbeitet ${esc(B)} laut Wochenplan nicht – dort gäbe es nichts zu übernehmen.`);
+    else if (swWorksH(A, o)) w('gelb', `Am ${swSlotTxt(o)} arbeitet ${esc(A)} laut Wochenplan selbst schon.`);
+    else w('gruen', `✓ ${swSlotTxt(o)}: ${esc(B)} arbeitet, ${esc(A)} hat frei – passt.`); });
+  el.innerHTML = L.join('') || '<span class="sd">Hinweise zum Wochenplan erscheinen hier.</span>';
+  el.style.display = '';
+}
+function swCleanOffers(list, day){
+  const out = [], seen = new Set();
+  for (const o of list) {
+    if (!o || !o.d) continue;
+    if (!apoIso(o.d)) return { err: 'Ein angebotener Tag ist kein gültiges Datum' };
+    if (o.d < today()) return { err: 'Ein angebotener Tag liegt in der Vergangenheit' };
+    const h = SW_H[o.h] ? o.h : 'all';
+    if (day && o.d === day.d && (h === 'all' || day.h === 'all' || h === day.h)) return { err: 'Ein angebotener Tag ist derselbe Dienst, der abgegeben werden soll' };
+    if (!seen.has(o.d + h)) { seen.add(o.d + h); out.push({ d: o.d, h }); }
+  }
+  if (!out.length) return { err: 'Bitte mindestens einen Tag eintragen, an dem dafür übernommen wird' };
+  return { ok: true, list: out.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0).slice(0, 10) };
+}
+async function swSend(){
+  const x = swDraft; if (!x || x.ctr) return;
+  const ppl = vacPeople(), A = ppl.find(p => p.name === x.a), B = ppl.find(p => p.name === x.b);
+  if (!A) return flash('Bitte wählen, wer anfragt');
+  if (!vacChef() && A.name !== vacUser) return flash('Anfragen kann nur, wer oben angemeldet ist');
+  if (!apoIso(x.day.d)) return flash('Bitte das Datum des Dienstes eintragen, den Sie abgeben möchten');
+  if (x.day.d < today()) return flash('Dieser Tag liegt in der Vergangenheit');
+  if (x.day.d > isoFromDnum(dnum(today()) + 800)) return flash('Bitte einen Tag innerhalb der nächsten 2 Jahre wählen');
+  if (!B) return flash('Bitte auswählen, wen Sie fragen möchten');
+  const of = x.mode === 'tausch' ? swCleanOffers(x.offers, x.day) : { ok: true, list: [] };
+  if (!of.ok) return flash(of.err);
+  if (swAll().some(s => s.state === 'offen' && s.a === A.name && s.b === B.name && s.day.d === x.day.d)) return alertBox('Schon angefragt', `Sie haben <b>${esc(B.name)}</b> für diesen Tag schon gefragt. Die Anfrage steht rechts unter „🔄 Tauschanfrage“.`);
+  const now = Date.now(), note = String(x.note || '').trim().slice(0, 500);
+  const s = { id: 'w' + uid(), title: String(x.title || '').trim().slice(0, 60) || 'Schichttausch', note, a: A.name, b: B.name, day: { d: x.day.d, h: SW_H[x.day.h] ? x.day.h : 'all' },
+    mode: x.mode === 'uebernahme' ? 'uebernahme' : 'tausch', offers: of.list, state: 'offen', turn: B.name,
+    hist: [{ at: now, by: A.name, act: 'neu', text: note, offers: of.list }], ack: {}, arch: {}, createdAt: now, createdBy: myName(), createdByRole: role, updatedAt: now, updatedByPc: PC };
+  if (s.mode === 'uebernahme') s.pay = x.pay === 'minus' ? 'minus' : 'urlaub';
+  swDraft = null; closeDlg();
+  await swMut(null, v => { v.swaps.push(s); });
+  if (lastSaveOk) { vacSel = s.day.d; vacMonth = firstOfMonth(new Date(s.day.d + 'T12:00')); if (view !== 'vac') setView('vac'); else render(); flash('📨 Tauschanfrage an ' + B.name + ' gesendet'); }
+}
+
+/* ---------- Anfrage ansehen / antworten ---------- */
+function vacSwapOpen(id){
+  const s = swGet(id); if (!s) return flash('Diese Tauschanfrage gibt es nicht mehr');
+  const chef = vacChef(), me = chef ? '' : vacUser, party = !!me && (me === s.a || me === s.b), myTurn = party && s.state === 'offen' && s.turn === me, other = me === s.a ? s.b : s.a;
+  if (!chef && !party && s.state !== 'ok') return flash('Diese Tauschanfrage betrifft nur ' + s.a + ' und ' + s.b + '.');
+  const histHtml = `<div class="swhist"><b>Verlauf</b>${s.hist.map(h => `<div class="swh"><span class="sd">${fmtDT(h.at)}</span> · <b>${esc(h.by)}</b>: ${SW_ACT[h.act] || esc(h.act)}${h.act === 'gegen' && Array.isArray(h.offers) ? ' – Tage: ' + h.offers.map(o => swSlot(o)).filter(Boolean).map(swSlotTxt).join(' · ') : ''}${h.act === 'ok' && swSlot(h.take) ? ' – Gegentag ' + swSlotTxt(swSlot(h.take)) : ''}${h.text ? `<div class="sd">💬 ${esc(h.text)}</div>` : ''}</div>`).join('')}</div>`;
+  let body = `<div class="vinfo"><div><b>🔄 ${esc(s.title)}</b> ${swBadge(s, me)}</div><div>Anfrage von <b>${esc(s.a)}</b> an <b>${esc(s.b)}</b></div>
+    <div class="swdeal">${swDealTxt(s)}</div>${s.mode === 'uebernahme' && s.state !== 'ok' ? `<div>Ohne Gegentausch – ${esc(s.a)} nimmt dafür ${swPayTxt(s)}.</div>` : ''}${s.vacId ? swVacInfo(s) : ''}
+    <div class="sd vmade">${createdLine(s)}</div></div>`;
+  if (chef || party) body += `${s.note ? `<div class="vmsg">💬 <b>Notiz von ${esc(s.a)}:</b><br>${esc(s.note).replace(/\n/g, '<br>')}</div>` : ''}
+    <label style="margin-top:10px">Überschrift <span class="sd">(steht so im Urlaubskalender)</span></label><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="swTitleE" maxlength="60" value="${esc(s.title)}"><button class="btn ghost small" data-id="${esc(s.id)}" onclick="swTitleSave(this.dataset.id)">Speichern</button></div>${histHtml}`;
+  const btn = [];
+  if (myTurn) {
+    if (s.mode === 'tausch') body += `<label style="margin-top:12px">${me === s.b ? `An welchem dieser Tage soll ${esc(s.a)} dafür für Sie arbeiten?` : `An welchem dieser Tage arbeiten Sie dafür für ${esc(s.b)}?`}</label>
+      <div class="swtake" id="swTake">${s.offers.map((o, i) => `<label><input type="radio" name="swTake" value="${i}" ${s.offers.length === 1 ? 'checked' : ''}> ${swSlotTxt(o)}</label>`).join('')}</div>`;
+    else body += `<div class="vprev">Wenn Sie annehmen, übernehmen <b>Sie</b> den Dienst am <b>${swSlotTxt(s.day)}</b>.${s.pay === 'urlaub' ? ` Für ${esc(s.a)} wird dann automatisch ein Urlaubsantrag gestellt, den das Chef-Büro noch genehmigen muss.` : ` ${esc(s.a)} nimmt dafür Minusstunden.`}</div>`;
+    body += `<label style="margin-top:12px">Nachricht an ${esc(other)} <span class="sd">(freiwillig)</span></label><textarea id="swAns" rows="2" maxlength="500"></textarea>
+      <div class="sd" style="margin-top:6px">↔ <b>Gegenvorschlag</b> = Sie schlagen andere Tage vor, an denen ${esc(s.a)} stattdessen übernimmt. Dann ist ${esc(other)} wieder an der Reihe.</div>`;
+    btn.push(['✕ Ablehnen', 'ghost', () => swAnswer(id, 'no')], ['↔ Gegenvorschlag', 'ghost', () => swCounter(id)], ['✓ Annehmen', 'green', () => swAnswer(id, 'ok')]);
+  } else if (party && s.state === 'offen') {
+    body += `<div class="vprev">⏳ Jetzt ist <b>${esc(s.turn)}</b> an der Reihe (annehmen, ablehnen oder Gegenvorschlag). Sie bekommen eine Meldung.</div>`;
+    btn.push(['↩ Anfrage zurückziehen', 'danger', () => swAnswer(id, 'storno')]);
+  } else if (party && s.state === 'ok') btn.push(s.arch[me] ? ['↩ Aus dem Archiv holen', 'ghost', () => { closeDlg(); swArch(id, false); }] : ['🗄️ Archivieren', 'ghost', () => { closeDlg(); swArch(id, true); }]);
+  if (party && s.state !== 'offen' && swMsgs(me).some(m => m.s.id === id)) btn.push(['✓ Gelesen', 'ghost', () => { closeDlg(); swAck(id); }]);
+  if (chef) { btn.push(['🗑 Löschen', 'danger', () => swDelete(id)]);
+    if (s.state === 'ok') btn.push(s.archChef ? ['↩ Aus dem Archiv holen', 'ghost', () => { closeDlg(); swArch(id, false); }] : ['🗄️ Archivieren', 'ghost', () => { closeDlg(); swArch(id, true); }]); }
+  btn.push([myTurn ? 'Später' : 'Schließen', myTurn ? 'ghost' : 'gold', closeDlg]);
+  dialog('🔄 Tauschanfrage – ' + s.title, body, btn, true);
+}
+function swTitleSave(id){
+  const val = String(document.getElementById('swTitleE')?.value || '').trim().slice(0, 60), s = swGet(id);
+  if (!s || !(vacChef() || vacUser === s.a || vacUser === s.b)) return;
+  if (!val) return flash('Bitte eine Überschrift eintragen');
+  swMut(id, (v, x) => { if (x) { x.title = val; x.updatedAt = Date.now(); x.updatedByPc = PC; } }).then(() => { if (lastSaveOk) { flash('✓ Überschrift gespeichert'); vacSwapOpen(id); } });
+}
+async function swAnswer(id, how){
+  const s = swGet(id), me = vacUser;
+  if (!s || vacChef() || s.state !== 'offen' || (me !== s.a && me !== s.b)) return closeDlg();
+  if ((how === 'storno') === (s.turn === me)) return closeDlg();   // antworten nur, wer dran ist – zurückziehen nur, wer wartet
+  let take = null;
+  if (how === 'ok' && s.mode === 'tausch') { const c = document.querySelector('input[name=swTake]:checked'); if (!c) return flash('Bitte den Tag auswählen, an dem ' + s.a + ' dafür übernimmt'); take = s.offers[+c.value]; }
+  const text = String(document.getElementById('swAns')?.value || '').trim().slice(0, 500), now = Date.now(); let ok = false, vacMade = false;
+  closeDlg();
+  await swMut(id, (v, x) => {
+    if (!x || x.state !== 'offen' || ((how === 'storno') === (x.turn === me))) return; ok = true;
+    x.state = how; if (take) x.take = { d: take.d, h: take.h };
+    swHist(x, { at: now, by: me, act: how, text, ...(take ? { take: { d: take.d, h: take.h } } : {}) });
+    if (how === 'ok' && x.mode === 'uebernahme' && x.pay !== 'minus') {   // Übernahme gegen Urlaub → Urlaubsantrag fürs Chef-Büro
+      const d = x.day && x.day.d, p = vacPeople().find(q => q.name === x.a), h = x.day.h === 'v' || x.day.h === 'n' ? x.day.h : '';
+      const dup = v.reqs.some(r => r && r.who === x.a && r.kind !== 'krank' && r.from <= d && r.to >= d && !(r.decidedAt && !(Array.isArray(r.ok) && r.ok.length)));
+      if (apoIso(d) && vacWorks(x.a, d) && !dup) { const r = { id: 'v' + uid(), who: x.a, short: p ? p.k : '', kind: 'urlaub', from: d, to: d, prio: 'normal', swap: x.id,
+          note: ('🔄 Aus Schichttausch „' + x.title + '“: ' + x.b + ' übernimmt den Dienst (' + SW_H[x.day.h || 'all'] + ').' + (x.note ? ' Notiz: ' + x.note : '')).slice(0, 500),
+          createdAt: now, createdBy: myName(), createdByRole: role, updatedAt: now, updatedByPc: PC };
+        if (h) r.half = h; v.reqs.push(r); x.vacId = r.id; vacMade = true; }
+    } });
+  if (!lastSaveOk) return;
+  if (!ok) return flash('Die Anfrage hat sich inzwischen geändert – bitte noch einmal ansehen');
+  flash(how === 'ok' ? '✅ Schichttausch vereinbart' + (vacMade ? ' – Urlaubsantrag ans Chef-Büro geschickt' : '') : how === 'no' ? '✕ Abgelehnt' : '↩ Anfrage zurückgezogen');
+}
+function swCounter(id){
+  const s = swGet(id); if (!s || s.turn !== vacUser) return;
+  swDraft = { ctr: id, offers: [{ d: '', h: 'all' }], text: String(document.getElementById('swAns')?.value || '') };
+  swDraw();
+}
+function swCtrDraw(){
+  const x = swDraft, s = swGet(x.ctr); if (!s) { swDraft = null; closeDlg(); return flash('Diese Tauschanfrage gibt es nicht mehr'); }
+  const other = vacUser === s.a ? s.b : s.a;
+  const body = `<p class="sd" style="margin-top:0">Schlagen Sie vor, an welchen Tagen <b>${esc(s.a)}</b> stattdessen einen Dienst von <b>${esc(s.b)}</b> übernehmen soll. Danach ist <b>${esc(other)}</b> an der Reihe und kann annehmen, ablehnen oder selbst einen Gegenvorschlag machen.</p>
+    <div class="vinfo">„${esc(s.title)}“ · ${esc(s.a)} gibt den Dienst am <b>${swSlotTxt(s.day)}</b> ab, ${esc(s.b)} soll übernehmen.</div>
+    ${swOffersHtml('Vorgeschlagene Tage <span class="sd">(Datum eintippen oder im Kalender anklicken)</span>')}
+    <label style="margin-top:12px">Nachricht an ${esc(other)} <span class="sd">(freiwillig)</span></label><textarea id="swCtrText" rows="2" maxlength="500" oninput="swDraft.text=this.value">${esc(x.text || '')}</textarea>
+    <div id="swInfo" class="vprev"></div>`;
+  dialog('↔ Gegenvorschlag – ' + s.title, body, [['Zurück', 'ghost', () => { swDraft = null; vacSwapOpen(s.id); }], ['📨 Gegenvorschlag senden', 'gold', swCtrSend]], true);
+  swInfo();
+}
+async function swCtrSend(){
+  const x = swDraft, s = x && swGet(x.ctr), me = vacUser; if (!s || s.state !== 'offen' || s.turn !== me) { swDraft = null; return closeDlg(); }
+  const of = swCleanOffers(x.offers, s.day); if (!of.ok) return flash(of.err);
+  const other = me === s.a ? s.b : s.a, text = String(x.text || '').trim().slice(0, 500), now = Date.now(); let ok = false;
+  swDraft = null; closeDlg();
+  await swMut(s.id, (v, y) => { if (!y || y.state !== 'offen' || y.turn !== me) return; ok = true;
+    y.mode = 'tausch'; y.offers = of.list; y.turn = other; delete y.take; swHist(y, { at: now, by: me, act: 'gegen', text, offers: of.list }); });
+  if (lastSaveOk) flash(ok ? '📨 Gegenvorschlag an ' + other + ' gesendet' : 'Die Anfrage hat sich inzwischen geändert – bitte noch einmal ansehen');
+}
+function swDelete(id){
+  const s = swGet(id); if (!s || !vacChef()) return;
+  dialog('Schichttausch löschen?', `<p style="margin-top:0">„${esc(s.title)}“ (${esc(s.a)} ↔ ${esc(s.b)}, ${swSlotTxt(s.day)}) <b>endgültig löschen</b>? Er verschwindet dann auch aus dem Urlaubskalender und aus der Besetzung.${s.vacId && vacGet(s.vacId) ? '<br>Der daraus entstandene Urlaubsantrag bleibt bestehen und kann bei Bedarf extra gelöscht werden.' : ''}</p>`,
+    [['Abbrechen', 'ghost', () => vacSwapOpen(id)], ['Ja, löschen', 'danger', () => { closeDlg(); vacMut(v => { v.swaps = (Array.isArray(v.swaps) ? v.swaps : []).filter(x => !(x && x.id === id)); }).then(() => { if (lastSaveOk) flash('🗑 Gelöscht'); }); }]]);
+}
+
+/* ---------- Meldungen (🔔) zum Schichttausch ---------- */
+function swSnapSet(d){
+  const s = {}; (Array.isArray(d && d.vac && d.vac.swaps) ? d.vac.swaps : []).forEach(x => { if (x && x.id) s[x.id] = Array.isArray(x.hist) ? x.hist.length : 0; });
+  lsSet('swSnap', JSON.stringify(s));
+}
+function swDetect(d){
+  let s = null; try { s = JSON.parse(lsGet('swSnap') || 'null'); } catch(e){}
+  if (!s || typeof s !== 'object') return [];
+  const out = [], chef = role === 'chef';
+  swList(d && d.vac).forEach(x => {
+    const n0 = +s[x.id] || 0; if (x.hist.length <= n0 || !x.updatedByPc || x.updatedByPc === PC) return;
+    const e = x.hist[x.hist.length - 1], T = { view: 'vac', swap: x.id }, X = { cat: 'vac', imp: false }, day = swSlotTxt(x.day);
+    if (chef) { if (x.state === 'ok' && e.act === 'ok') out.push(['🔄 Schichttausch vereinbart: ' + x.title, x.b + ' übernimmt am ' + day + ' für ' + x.a + (x.mode === 'tausch' && x.take ? '\ndafür ' + x.a + ' am ' + swSlotTxt(x.take) : '\nohne Gegentausch (' + x.a + ': ' + (x.pay === 'minus' ? 'Minusstunden' : 'Urlaub') + ')'), T, X, 'vacSwap']); return; }
+    if (e.act === 'neu') out.push(['🔄 Tauschanfrage für ' + x.b, x.a + ' fragt: „' + x.title + '“ – Dienst am ' + day + '.\nBitte in der Urlaubsplanung mit Ihrem Namen anmelden und antworten.', T, X, 'vacSwap']);
+    else if (e.act === 'gegen') out.push(['↔ Gegenvorschlag für ' + x.turn, e.by + ' schlägt andere Tage vor („' + x.title + '“, Dienst am ' + day + ').', T, X, 'vacSwap']);
+    else if (e.act === 'ok') out.push(['✅ Schichttausch vereinbart: ' + x.title, x.b + ' übernimmt am ' + day + ' für ' + x.a + (x.mode === 'tausch' && x.take ? ', dafür ' + x.a + ' am ' + swSlotTxt(x.take) : '') + '.', T, X, 'vacSwap']);
+    else if (e.act === 'no') out.push(['✕ Tauschanfrage abgelehnt', e.by + ' hat „' + x.title + '“ (Dienst am ' + day + ') abgelehnt.', T, X, 'vacSwap']);
+    else if (e.act === 'storno') out.push(['↩ Tauschanfrage zurückgezogen', e.by + ' hat „' + x.title + '“ (Dienst am ' + day + ') zurückgezogen.', T, X, 'vacSwap']);
+  });
   return out;
 }
 
