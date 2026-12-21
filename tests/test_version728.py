@@ -22,7 +22,7 @@ async def main():
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1100)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs, h=1100)
         hv = await open_pc(b, 'http://pc3.localhost:8765', 'HV', errs, h=1100)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.29', "Version 7.29 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.30', "Version 7.30 in index.html und version.json")
         # Montag (mind. 14 Tage weg), in den nächsten 10 Tagen kein Feiertag
         dA = await chef.evaluate("(()=>{let n=dnum(today())+14; for(;;n++){const d=isoFromDnum(n); if(wdIdx(d)!==0) continue; let ok=true; for(let i=0;i<10;i++) if(vacLegalHol(isoFromDnum(n+i))) ok=false; if(ok) return d;}})()")
         D = lambda k: chef.evaluate(f"isoFromDnum(dnum('{dA}')+{k})")

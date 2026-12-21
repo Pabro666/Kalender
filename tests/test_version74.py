@@ -209,7 +209,7 @@ async def main():
         check(await chef.is_visible("#setup2") and 'Schritt 2' in await chef.inner_text("#setup2") and 'Desktop-Verknüpfung' in await chef.inner_text("#setup2") and 'automatisch starten' in await chef.inner_text("#setup2"), "Einstellungen: Karte Desktop-Verknüpfung & automatischer Start")
         await chef.click("#setup2 >> text=Einschalten …"); await chef.wait_for_timeout(200)
         t = await chef.inner_text("#dlgB")
-        check('Bei Geräteanmeldung automatisch starten' in t and 'Kalender Büro Wawi' in t and 'Strg + V' in t, "Anleitung zum Einschalten Schritt für Schritt")
+        check('Bei Geräteanmeldung automatisch starten' in t and 'Kalender Apotheke' in t and 'Strg + V' in t, "Anleitung zum Einschalten Schritt für Schritt")
         await chef.click("#dlgB >> text=📋 Adresse kopieren"); await chef.wait_for_timeout(300)
         check('Kopiert' in await chef.inner_text("#dlgB") or 'eintippen' in await chef.inner_text("#dlgB"), "Knopf 'Adresse kopieren' meldet sich")
         await chef.screenshot(path='/tmp/claude-0/s/869541871872/scratchpad/v74_desk.png')

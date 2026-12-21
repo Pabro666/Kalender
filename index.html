@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aufgaben &amp; Kalender – Luisen-Apotheke</title>
+<title>Kalender Apotheke – Luisen-Apotheke</title>
 <meta name="theme-color" content="#1f2a44">
 <script>/* Als Edge-App installierbar nur bei Bereitstellung über https – bei file:// (Laufwerk X:) wird nichts geladen */
 if (location.protocol !== 'file:' && window.isSecureContext) document.write('<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">');</script>
@@ -738,7 +738,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.29';
+const APP_VERSION = '7.30';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1794,7 +1794,7 @@ async function copyApps(btn){
 /* what: 'desk' (Desktop-Verknüpfung) | 'auto' (automatisch starten); on: einschalten / ausschalten */
 function deskDlg(what, on){
   const desk = what === 'desk', title = (desk ? '🖥️ Desktop-Verknüpfung ' : '🚀 Automatisch starten ') + (on ? (desk ? 'erstellen' : 'einschalten') : (desk ? 'entfernen' : 'ausschalten'));
-  if (desk && !on) return dialog(title, `<ol class="steps"><li>Zeigen Sie den <b>Desktop</b> (z. B. Windows-Taste + D).</li><li>Klicken Sie mit der <b>rechten Maustaste</b> auf das Symbol „<b>Kalender Büro Wawi</b>“.</li><li>Klicken Sie auf „<b>Löschen</b>“ (bei Windows 11 das Mülleimer-Symbol 🗑️).</li></ol>
+  if (desk && !on) return dialog(title, `<ol class="steps"><li>Zeigen Sie den <b>Desktop</b> (z. B. Windows-Taste + D).</li><li>Klicken Sie mit der <b>rechten Maustaste</b> auf das Symbol „<b>Kalender Apotheke</b>“ (bei älteren Verknüpfungen noch „Kalender Büro Wawi“).</li><li>Klicken Sie auf „<b>Löschen</b>“ (bei Windows 11 das Mülleimer-Symbol 🗑️).</li></ol>
     <p class="sd">Das Programm bleibt installiert – Sie öffnen es weiter über das Startmenü oder die Taskleiste. Ihre Daten sind davon nicht betroffen.</p>`, [['OK', 'gold', closeDlg]]);
   const viaInstall = !isInstalled() && installEvt && on;
   const step5 = desk ? 'Klicken Sie auf „<b>Desktopverknüpfung erstellen</b>“. Auf dem Desktop erscheint das Kalender-Symbol.'
@@ -1805,7 +1805,7 @@ function deskDlg(what, on){
     + `<ol class="steps"><li>Klicken Sie hier: <button class="btn gold small" onclick="copyApps(this)">📋 Adresse kopieren</button></li>
       <li>Öffnen Sie <b>Microsoft Edge</b> (das normale Browser-Fenster) und klicken Sie oben auf <b>+</b> für einen neuen Tab.</li>
       <li>Klicken Sie oben in die <b>Adresszeile</b>, drücken Sie <b>Strg + V</b> und dann <b>Enter</b>. Es öffnet sich die Seite „Apps“.</li>
-      <li>Suchen Sie „<b>Kalender Büro Wawi</b>“ und klicken Sie daneben auf die <b>drei Punkte ⋯</b> (oder mit der rechten Maustaste auf die App).</li>
+      <li>Suchen Sie „<b>Kalender Apotheke</b>“ (früher „Kalender Büro Wawi“) und klicken Sie daneben auf die <b>drei Punkte ⋯</b> (oder mit der rechten Maustaste auf die App).</li>
       <li>${step5}</li></ol>
     <p class="sd">Je nach Edge-Version heißen die Punkte leicht anders, z. B. „Beim Anmelden starten“. ${on || desk ? '' : 'Danach startet das Programm nicht mehr von selbst – Sie öffnen es wie gewohnt über das Symbol.'}
     Ein Programm im Browser darf das aus Sicherheitsgründen nicht selbst einstellen – deshalb diese kurze Anleitung. Am Server und an Windows wird dabei nichts verändert.</p>`,
@@ -1817,7 +1817,7 @@ function deskCard(){
     <p class="sd" style="margin-top:0">Ein geschlossenes Programm kann nicht erinnern. Damit es morgens von selbst da ist: automatisch mit Windows starten lassen. Beides lässt sich jederzeit wieder ausschalten. ${qBtn('h_desk')}</p>
     ${helpBox('h_desk', 'Beides stellt Edge ein, nicht das Programm selbst – ein Programm im Browser darf das aus Sicherheitsgründen nicht. Die Knöpfe führen Sie Schritt für Schritt durch die 3–4 Klicks in Edge. Es wird dabei <b>nichts am Server</b> und nichts an Windows verändert; es ist eine Einstellung von Edge für diesen PC.<br><br><b>Automatisch starten</b> heißt: Nach dem Hochfahren und Anmelden öffnet sich das Programm von selbst. Sie können es jederzeit wieder ausschalten.<br><b>Desktop-Verknüpfung</b>: ein Symbol auf dem Desktop zum Öffnen. Löschen Sie sie, bleibt das Programm trotzdem installiert.')}
     ${inst ? '' : '<div class="hint">Beides geht erst, wenn das Programm als App installiert ist (Schritt 1). Beim Installieren können Sie die Haken für Desktop-Verknüpfung und automatischen Start gleich mit setzen.</div>'}
-    ${srow('🖥️ Desktop-Verknüpfung', 'Ein Symbol „Kalender Büro Wawi“ auf dem Desktop.', `<button class="btn gold small" onclick="deskDlg('desk', true)">Erstellen …</button><button class="btn ghost small" onclick="deskDlg('desk', false)">Entfernen …</button>`)}
+    ${srow('🖥️ Desktop-Verknüpfung', 'Ein Symbol „Kalender Apotheke“ auf dem Desktop.', `<button class="btn gold small" onclick="deskDlg('desk', true)">Erstellen …</button><button class="btn ghost small" onclick="deskDlg('desk', false)">Entfernen …</button>`)}
     ${srow('🚀 Beim Hochfahren automatisch starten', 'Das Programm öffnet sich von selbst, sobald der PC hochgefahren ist und Sie angemeldet sind.', `<button class="btn gold small" onclick="deskDlg('auto', true)">Einschalten …</button><button class="btn ghost small" onclick="deskDlg('auto', false)">Ausschalten …</button>`)}
   </div>`;
 }
@@ -1878,13 +1878,13 @@ function secSetup(){
     [perm === 'granted', perm === 'na', perm === 'granted' ? 'Edge darf Benachrichtigungen anzeigen' : perm === 'denied' ? 'Edge hat Benachrichtigungen <b>blockiert</b>' : 'Edge hat Benachrichtigungen noch nicht erlaubt', 3],
     [wt === 'ok', false, wt === 'ok' ? 'Test-Meldung ist unten rechts am Bildschirm erschienen' : wt === 'nein' ? 'Test-Meldung ist <b>nicht</b> erschienen – Windows-Einstellungen prüfen' : 'Test-Meldung noch nicht ausprobiert', 3]];
   const allOk = chk.every(c => c[0] || c[1]);
-  const installBox = inst ? `<p><b style="color:var(--green)">✓ Das Programm ist an diesem PC als App installiert.</b> Sie starten es über das Symbol <b>„Kalender Büro Wawi“</b> auf dem Desktop, im Startmenü oder in der Taskleiste.</p>`
+  const installBox = inst ? `<p><b style="color:var(--green)">✓ Das Programm ist an diesem PC als App installiert.</b> Sie starten es über das Symbol <b>„Kalender Apotheke“</b> (früher „Kalender Büro Wawi“) auf dem Desktop, im Startmenü oder in der Taskleiste.</p>`
     : `${installEvt ? `<p><button class="btn gold big" onclick="installApp()">📥 Programm jetzt installieren</button></p><p class="sd">Es öffnet sich ein kleines Fenster von Edge → dort auf <b>„Installieren“</b> klicken. Fertig.</p><p class="sd" style="margin-top:14px">Klappt der Knopf nicht? Dann geht es auch von Hand:</p>`
         : `<p class="sd" style="margin-top:0">Edge bietet die Installation hier nicht per Knopf an. So geht es von Hand – <b>einer</b> der drei Wege reicht:</p>`}
       <div class="way"><h3>Weg A – über das Menü (meistens am einfachsten)</h3><ol class="steps">
         <li>Klicken Sie in Edge ganz <b>oben rechts auf die drei Punkte „…“</b>.</li>
         <li>Fahren Sie mit der Maus auf <b>„Apps“</b>.</li>
-        <li>Klicken Sie auf <b>„Kalender Büro Wawi installieren“</b> bzw. <b>„Diese Website als App installieren“</b>.</li>
+        <li>Klicken Sie auf <b>„Kalender Apotheke installieren“</b> bzw. <b>„Diese Website als App installieren“</b>.</li>
         <li>Klicken Sie auf <b>„Installieren“</b>. Setzen Sie danach die Haken bei <b>„An Taskleiste anheften“</b> und <b>„Desktopverknüpfung erstellen“</b> und klicken Sie auf <b>„Zulassen“</b>.</li></ol></div>
       <div class="way"><h3>Weg B – über das kleine Symbol in der Adresszeile</h3><ol class="steps">
         <li>Schauen Sie <b>rechts in der Adresszeile</b> (dort, wo oben die Internet-Adresse steht) nach einem Symbol mit <b>drei kleinen Kästchen und einem Plus</b> – beim Darüberfahren steht dort „App verfügbar“.</li>
@@ -1934,7 +1934,7 @@ function secSetup(){
       <p class="sd">Fragt Edge „Diese Website versucht, Einstellungen zu öffnen“, klicken Sie auf <b>„Öffnen“</b>. Öffnet sich nichts: Windows-<b>Start</b> → <b>Einstellungen</b> → <b>System</b> → <b>Benachrichtigungen</b>.</p>
       <ol class="steps"><li>Ganz oben <b>„Benachrichtigungen“</b> einschalten.</li>
         <li><b>„Nicht stören“</b> ausschalten (bei Windows 10: „Fokus-Assistent“ → <b>„Aus“</b>).</li>
-        <li>Weiter unten in der Liste der Programme <b>„Microsoft Edge“</b>${inst ? ' und <b>„Kalender Büro Wawi“</b>' : ''} einschalten. Am besten auf den Namen klicken und <b>„Benachrichtigungsbanner anzeigen“</b> sowie <b>„Ton wiedergeben“</b> anhaken.</li>
+        <li>Weiter unten in der Liste der Programme <b>„Microsoft Edge“</b>${inst ? ' und <b>„Kalender Apotheke“</b> (früher „Kalender Büro Wawi“)' : ''} einschalten. Am besten auf den Namen klicken und <b>„Benachrichtigungsbanner anzeigen“</b> sowie <b>„Ton wiedergeben“</b> anhaken.</li>
         <li>Sind die Schalter grau und lassen sich nicht ändern („Von Ihrer Organisation verwaltet“), hat der IT-Dienstleister das gesperrt – dann bitte ihn fragen. Ton und Hinweisfenster im Programm funktionieren trotzdem.</li></ol>
     </div>
     <div class="way"><h3>3c – Ausprobieren &nbsp; ${wt === 'ok' ? '<b style="color:var(--green)">✓ funktioniert</b>' : ''}</h3>
@@ -1990,8 +1990,8 @@ function GUIDE(){
   const AR = esc(areasName());
   return [
   { k: 'start', ic: '👋', n: 'Erste Schritte', d: 'Aufbau des Bildschirms, die Symbole oben, Arbeitsplatz, die wichtigsten Regeln', s: [
-    ['Wofür ist das Programm?', `Hier stehen alle <b>Termine</b>, <b>Aufgaben</b>, <b>${AR}</b>, <b>Apothekenaufgaben</b>, <b>Memos</b> und die <b>Urlaubsplanung</b> der Luisen-Apotheke – an allen PCs gleich. Was ein PC einträgt, sehen die anderen nach spätestens <b>10 Sekunden</b>.
-      <div class="gtip">💡 Sie müssen nie speichern: Jede Änderung wird <b>sofort automatisch</b> gespeichert.</div>`, 'zweck überblick einführung start'],
+    ['Wofür ist das Programm?', `Das Programm heißt <b>„Kalender Apotheke“</b> (bis Version 7.29 „Kalender Büro Wawi“). Hier stehen alle <b>Termine</b>, <b>Aufgaben</b>, <b>${AR}</b>, <b>Apothekenaufgaben</b>, <b>Memos</b> und die <b>Urlaubsplanung</b> der Luisen-Apotheke – an allen PCs gleich. Was ein PC einträgt, sehen die anderen nach spätestens <b>10 Sekunden</b>.
+      <div class="gtip">💡 Sie müssen nie speichern: Jede Änderung wird <b>sofort automatisch</b> gespeichert.</div>`, 'zweck überblick einführung start name kalender apotheke büro wawi umbenannt'],
     ['Der Aufbau des Bildschirms', `<ol class="gsteps"><li><b>Ganz oben</b> stehen die <b>Reiter</b>: ${GV.cal}, ${AR}, 💊 Apothekenaufgaben, 🗒️ Memos und 🏖️ Urlaubsplanung. Ein Klick wechselt dorthin. Eine <b>Zahl</b> am Reiter zeigt, wie viel dort offen oder neu ist.</li>
       <li><b>Darunter links</b>: der Knopf ${gk('📖 Anleitung')} – diese Seite. Sie ist von jedem Reiter aus erreichbar.</li>
       <li><b>Darunter rechts</b>: die Symbolleiste (Chat, Meldungen, Stummschalten, Speichern, Aktualisieren, Einstellungen, Hilfe), die Kalenderwoche, Ihr Arbeitsplatz und ein grüner Punkt mit Uhrzeit.</li>
@@ -4336,7 +4336,7 @@ function attentionCount(){
 function updateBadges(){
   const u = unreadCount(), n = attentionCount(), b = document.getElementById('bellN');
   if (b) { b.textContent = u; b.style.display = u ? '' : 'none'; }
-  document.title = (n ? '(' + n + ') ' : '') + 'Aufgaben & Kalender – Luisen-Apotheke';
+  document.title = (n ? '(' + n + ') ' : '') + 'Kalender Apotheke – Luisen-Apotheke';
   try { n && isOn('chBadge') ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.(); } catch(e){}
   try {
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');

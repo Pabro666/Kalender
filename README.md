@@ -1,4 +1,4 @@
-# Kalender Büro Wawi
+# Kalender Apotheke (früher „Kalender Büro Wawi“)
 
 Gemeinsamer Kalender und Aufgabenliste für die PCs der Luisen-Apotheke Aachen. Das Programm läuft in Microsoft Edge und lässt sich dort als App installieren.
 

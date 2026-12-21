@@ -1,4 +1,4 @@
-# Projekt: Kalender Büro Wawi – Aufgaben & Kalender der Luisen-Apotheke Aachen
+# Projekt: Kalender Apotheke (früher „Kalender Büro Wawi“) – Aufgaben & Kalender der Luisen-Apotheke Aachen
 
 Claude Code liest diese Datei bei jedem Start. Hier steht alles, was man zum Weiterentwickeln braucht.
 
@@ -315,6 +315,11 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - `vacSwapOpen` zeigt allen eine Tabelle `.swtab` (Wer gibt ab? / Wer übernimmt? / Wann? / Wie ausgeglichen? / Stand / Urlaubsantrag / Wo eingetragen?); Notiz, Verlauf, Überschrift ändern weiter nur Beteiligte und Chef.
   - Anleitung: Kalender-Abschnitt „Einen Eintrag im Kalender anklicken“, Urlaub „Farben“ und „Getauschte Schichten und Archiv“ ergänzt.
   - `test_version729.py` (Screenshots `screenshot_v729_*.png`).
+- **Version 7.30 – Programm heißt „Kalender Apotheke“:**
+  - Wunsch des Nutzers: neuer Name statt „Kalender Büro Wawi“. Geändert: `manifest.json` (`name`, `short_name`), Seiten-/Tab-Titel („Kalender Apotheke – Luisen-Apotheke“, auch in `updateBadges`), Installations-/Desktop-/Autostart-Texte (`deskDlg`, `deskCard`, `secSetup`, mit „früher „Kalender Büro Wawi““, weil installierte Apps/Verknüpfungen den alten Namen behalten können, bis Edge ihn übernimmt), `README.md`, `Anleitung - Kalender einrichten.html`.
+  - **Der Datenordner heißt weiter `X:\Kalender Büro Wawi`** (Umbenennen würde die Verbindung aller PCs und die Notfall-Kopie trennen). Alle Hinweise auf den Ordner sind unverändert.
+  - Anleitung: „Wofür ist das Programm?“ nennt neuen und alten Namen, Suchwörter „büro wawi umbenannt“.
+  - `test_version730.py`.
 - **Mehrere PCs:** Jeder PC wählt einmal seine Rolle (`chef`, `wawi`, `hv`, `backoffice`). Mehrere PCs dürfen dieselbe Rolle haben. Änderungen werden über die zufällige PC-Kennung (`updatedByPc`) dem anderen PC zugeordnet. Getestet ist das mit drei PCs.
 - **Automatische Updates:** `APP_VERSION`, `checkUpdate()` und `doUpdate()`. Bei `file://` (Notfall-Kopie auf X:) ist das abgeschaltet.
 
@@ -347,6 +352,7 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - `test_version727.py`: Meldungsliste Neu/Gelesen (Reihenfolge, Schild, Farbe, ✓ einzeln, Alle gelesen, leer, HTML-Schutz), „Nur für Chef sichtbar“ (nur Chef-Büro hat das Kästchen, andere PCs sehen/melden/erinnern/merken nichts, zweiter Chef-PC schon, Rollenwechsel, Bearbeiten/Aufheben), Anleitung. Nur erfundene Namen.
   - `test_version728.py`: Urlaubsplanung – Leiste „Urlaubsanträge“/„Genehmigter Urlaub“ (zugeklappt, Pfeil, Inhalt), Schichttausch mit drei PCs (Tag im Kalender anklicken, mehrere Tage anbieten, Überschrift, Notiz, Gegenvorschlag mit Rollenwechsel, Annehmen, Ablehnen, Zurückziehen, Übernahme gegen Urlaub/Minusstunden, halber Tag, Urlaubsantrag daraus), Kalender und Besetzung, Meldungen (Meine Meldungen, 🔔, Chef nur vereinbarte, Verzweigen), Archiv je Person und Chef, Umbenennen, Löschen, HTML-Schutz, Anleitung. Nur erfundene Namen.
   - `test_version729.py`: Einträge anklicken – Termin (ansehen, bearbeiten, abhaken/zurücknehmen, löschen, Vollbild, Doppelklick legt nichts an), Aufgabe (Rechte), Urlaubskalender (Antrag, Schichttausch mit wer/wann/wie für Unbeteiligte ohne Notiz, Beteiligte bearbeiten, Krank-Hinweis, Tag-Anklicken für Tauschanfrage), HTML-Schutz, Anleitung. Nur erfundene Namen.
+  - `test_version730.py`: neuer Name (Manifest, Titel, Installations-Texte, Anleitung, Suche nach altem Namen), Datenordner unverändert.
   - `test_version78.py`: Aufgaben-Spalte im Kalender (Aufbau je Bildschirmbreite, alte Sprungziele), „Später fällig“, zweite Erinnerung, Aufgaben aus Datei (JSON/ICS/Text, Doppelte, Sammel-Meldung, Sammel-Löschen, kaputte Dateien, HTML-Schutz). Nur erfundene Namen.
   - `test_version77.py`: Apothekenaufgaben (Bestelltag-Regeln, Daten einfügen, Verantwortliche/Vertretung, Abhaken mit Kürzel, Erinnerungen, rote Zahl, gleichzeitiges Bearbeiten, Rechte, kaputte Daten). Nur erfundene Namen.
   - `test_version6.py`: Einstellungen-Seite, Stumm, Meldungs-Arten und -Wege, PIN, Speichern/Sicherungen/Wiederherstellen, Feiertage, KW (dauert gut 1 Minute wegen der Auto-Sperre).
