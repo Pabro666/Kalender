@@ -221,7 +221,17 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .npanel{position:fixed;top:62px;right:16px;width:390px;max-width:94vw;max-height:72vh;overflow:auto;background:#fff;border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.25);z-index:55;padding:12px 14px}
   .nitem{padding:9px 8px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px;border-radius:6px}
   .nitem:hover{background:#f6f3ee}
-  .nitem.unread{background:#fff4e5}
+  .nitem.unread{background:#fff4e5;border-left:5px solid var(--red);margin:4px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}.nitem.unread .nit b{font-weight:800}
+  .nitem.read{opacity:.62;background:transparent}.nitem.read:hover{opacity:1}.nitem.read .nit b{font-weight:600}
+  .nihd{display:flex;align-items:flex-start;gap:6px}.nit{flex:1;min-width:0}.ntx{margin-top:2px}
+  .npill{flex:none;background:var(--red);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.05em;padding:2px 6px;border-radius:8px;margin-top:2px}
+  .nread{flex:none;color:var(--green);font-size:11px;font-weight:700;margin-top:3px;white-space:nowrap}
+  .nok{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--green);background:#fff;color:var(--green);font-weight:800;cursor:pointer;padding:0}.nok:hover{background:var(--green);color:#fff}
+  .ncount{display:inline-block;margin-left:6px;background:var(--red);color:#fff;font-size:12px;padding:1px 8px;border-radius:10px;vertical-align:middle}
+  .nsec{margin:10px 0 4px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--red)}.nsec span{font-weight:600}.nsec.nsold{color:var(--muted);border-top:2px solid var(--line);padding-top:10px;margin-top:14px}
+  .nnone{padding:8px;color:var(--green);font-size:14px}
+  .evpriv{display:flex;align-items:flex-start;gap:8px;margin-top:12px;padding:10px 12px;border:2px solid var(--navy);border-radius:10px;background:#eef1f8;cursor:pointer}.evpriv input{margin-top:3px}.evpriv small{display:block;font-size:12.5px;color:var(--muted);font-weight:400;margin-top:2px}
+  .badge.b-priv{background:var(--navy);color:#fff}
   .nitem .ts{font-size:12px;color:var(--muted)}
   #soundHint{background:#fff4e5;color:#7a4b00;text-align:center;padding:7px;font-size:14px;cursor:pointer;display:none}
   #notifHint{background:#fde8e6;color:#7f1d1d;text-align:center;padding:8px;font-size:14px;display:none}
@@ -709,7 +719,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.26';
+const APP_VERSION = '7.27';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -2004,6 +2014,10 @@ function GUIDE(){
       <li><b>❗ Wichtig</b>: Der Termin wird rot hervorgehoben und meldet sich mit dem Ton für Wichtiges. Steht das Wort „wichtig“ im Titel oder in der Notiz, wird das automatisch angekreuzt.</li>
       <li><b>Farbe</b>: 8 Farben zur Übersicht, z. B. eine Farbe für Lieferungen.</li>
       <li><b>Link</b>: eine Webseite, E-Mail-Adresse oder ein Datei-Pfad. Im Termin erscheint dann ${gk('🔗 Öffnen')}.</li></ul>`, 'erinnerung erinnern vorher wichtig farbe link webseite datei öffnen ausrufezeichen'],
+    ['🔒 Termine nur für den Chef ' + GCHEF, `Im Chef-Büro gibt es im Termin-Fenster das Kästchen <b>„🔒 Nur für Chef sichtbar“</b>.
+      <ol class="gsteps"><li>Termin wie gewohnt eintragen.</li><li>Das Kästchen <b>„🔒 Nur für Chef sichtbar“</b> ankreuzen – die Auswahl der Arbeitsplätze verschwindet dann.</li><li><b>Speichern</b>.</li></ol>
+      Der Termin steht nur im Chef-Büro (mit 🔒). Alle anderen Arbeitsplätze sehen ihn nicht und bekommen keine Meldung und keine Erinnerung. Zum Aufheben: ${gk('Bearbeiten')} und das Häkchen entfernen.
+      <div class="gtip">💡 Der Termin liegt wie alle Daten in der gemeinsamen Datei auf X:. Er ist im Programm verborgen, aber nicht verschlüsselt – bitte keine Patientendaten eintragen.</div>`, 'privat nur chef geheim verborgen versteckt persönlich schloss sichtbar', true],
     ['Wiederkehrende Termine', `Bei <b>Wiederholung</b> wählen: täglich, wöchentlich (mit Wochentagen), monatlich (z. B. „jeden 2. Dienstag“ oder „am letzten Tag“) oder jährlich – und wie lange: ohne Ende, bis zu einem Datum oder eine bestimmte Anzahl.
       <br>Wiederholte Termine zeigen im Kalender 🔁.
       <ul class="glist"><li><b>Bearbeiten</b> ändert immer die <b>ganze Serie</b>.</li>
@@ -2087,9 +2101,14 @@ function GUIDE(){
       <br>Mindestbesetzung, Wochenplan, Urlaubstage, Ferien und der <b>Rhythmus je Wochentag</b> (z. B. „samstags nur jede 2. Woche“) stehen unter ⚙️ → 🏖️. ${gs('vac', 'Urlaubsplanung einstellen')}`, 'entscheiden genehmigen ablehnen chef mail email rhythmus wochenplan mindestbesetzung urlaubstage ferien samstag jede zweite woche', true],
   ] },
   { k: 'notif', ic: '🔔', n: 'Meldungen & Töne', d: 'Glocke, rote Zahl, Stummschalten, Windows-Meldungen, Ton einstellen', s: [
-    ['Wie meldet sich das Programm?', `<ul class="glist"><li><b>Ton</b> – je Bereich ein eigener Ton.</li><li><b>Hinweisfenster</b> unten rechts mit Knöpfen wie ${gk('Ansehen')}, ${gk('✓ Abhaken')} oder ${gk('OK')}.</li><li><b>Windows-Meldung</b> am Bildschirmrand (wenn in Edge erlaubt).</li><li><b>🔔 Glocke</b> oben mit roter Zahl – dort sammeln sich alle Meldungen.</li><li><b>Rote Zahl</b> am Programm-Symbol in der Taskleiste (bei installierter App).</li></ul>
+    ['Wie meldet sich das Programm?', `<ul class="glist"><li><b>Ton</b> – je Bereich ein eigener Ton.</li><li><b>Hinweisfenster</b> unten rechts mit Knöpfen wie ${gk('Ansehen')}, ${gk('✓ Abhaken')} oder ${gk('OK')}.</li><li><b>Windows-Meldung</b> am Bildschirmrand (wenn in Edge erlaubt).</li><li><b>🔔 Meldungen</b> oben mit roter Zahl – dort sammeln sich alle Meldungen (${gl('notif', 'neu und gelesen')}).</li><li><b>Rote Zahl</b> am Programm-Symbol in der Taskleiste (bei installierter App).</li></ul>
       Erinnerungen klingeln jede Minute erneut, bis man sie bestätigt.`, 'melden meldung benachrichtigung ton hinweisfenster windows glocke rote zahl taskleiste klingeln'],
     ['Kurz stumm schalten', `Oben auf ${gk('🔕 Stummschalten')} klicken und wählen, wie lange (z. B. 30 Minuten oder bis morgen früh). Die Meldungen sammeln sich trotzdem unter der Glocke. Zum Einschalten auf den roten Knopf „Stumm … · Einschalten“ klicken.`, 'stumm leise ruhe ton aus pause'],
+    ['Neue und gelesene Meldungen', `Ein Klick auf ${gk('🔔 Meldungen')} öffnet rechts die Liste. Sie ist zweigeteilt:
+      <ul class="glist"><li><b>🔴 Neu</b> (oben): noch nicht gelesene Meldungen – rot markiert, mit dem Schild <b>NEU</b>. Oben steht, wie viele neu sind.</li>
+      <li><b>✓ Bereits gelesen</b> (darunter): blass und mit „✓ gelesen“ gekennzeichnet.</li></ul>
+      Eine Meldung gilt als gelesen, wenn man sie anklickt (öffnet die passende Stelle), rechts auf das kleine <b>✓</b> klickt oder oben auf ${gk('✓ Alle gelesen')}.
+      <div class="gtip">💡 Meldungen zu offenen Aufgaben bleiben unter „Neu“, bis die Aufgabe erledigt ist – damit nichts vergessen wird.</div>`, 'neu gelesen ungelesen glocke liste markieren alle gelesen rot'],
     ['Töne und Meldungen einstellen', `Unter ⚙️ → 🔔 Benachrichtigungen lässt sich <b>je Bereich</b> (Aufgaben, Kalender, ${AR}, Chat, Apothekenaufgaben, Memos, Urlaub) genau einstellen: welche Meldungen, Lautstärke, Ton, Hinweisfenster, Windows-Meldung und mehr. Hinter jedem <b>?</b> steht eine Erklärung. ${gs('notif', 'Benachrichtigungen')} ${gs('tone', 'Töne & Lautstärke')}`, 'einstellen ton ändern lauter leiser lautstärke welche meldungen'],
     ['Keine Windows-Meldungen?', `Edge muss Benachrichtigungen erlauben. Eine Schritt-für-Schritt-Anleitung steht unter ⚙️ → 🛠️ Installation und Initialisierung (Schritt 3) – dort gibt es auch eine Test-Meldung. ${gs('setup', 'Anleitung öffnen')}`, 'windows meldung kommt nicht erlauben edge blockiert'],
   ] },
@@ -2926,8 +2945,10 @@ function occursOn(e, iso){
   }
   return true;
 }
+/* ab 7.27: „🔒 Nur für Chef sichtbar“ – solche Termine (priv: true, zusätzlich for: ['chef'] für ältere Programmstände) sieht nur das Chef-Büro */
+function evSees(e){ return !(e && e.priv) || role === 'chef'; }
 function eventsOn(iso){
-  return data.events.filter(e => occursOn(e, iso))
+  return data.events.filter(e => evSees(e) && occursOn(e, iso))
     .sort((a, b) => (a.allDay ? '00' : a.start || '99') < (b.allDay ? '00' : b.start || '99') ? -1 : 1);
 }
 function monthModeLabel(mode, date){
@@ -2977,7 +2998,7 @@ function isoWeek(iso){
 }
 function chipHtml(e, iso){
   const c = col(e), dn = evDone(e, iso);
-  return `<div class="chip ${dn ? 'done' : ''} ${notMe(e)}" title="${esc(e.title)} – ${createdTip(e)}" style="background:${c[1]};color:${c[0]};border-left:3px solid ${c[0]}">${dn ? '✓' : ''}${isHigh(e) ? '❗' : ''}${hasRec(e) ? '🔁' : ''}${e.allDay ? '' : esc(e.start) + ' '}${esc(e.title)}</div>`;
+  return `<div class="chip ${dn ? 'done' : ''} ${notMe(e)}" title="${esc(e.title)} – ${createdTip(e)}" style="background:${c[1]};color:${c[0]};border-left:3px solid ${c[0]}">${dn ? '✓' : ''}${e.priv ? '🔒' : ''}${isHigh(e) ? '❗' : ''}${hasRec(e) ? '🔁' : ''}${e.allDay ? '' : esc(e.start) + ' '}${esc(e.title)}</div>`;
 }
 /* Termin (an einem bestimmten Tag) als erledigt abhaken – keine weitere Erinnerung */
 function toggleEvDone(id, iso, on){
@@ -2998,7 +3019,7 @@ function eventCard(e, iso){
   return `<div class="ev ${isHigh(e) ? 'wichtig' : ''} ${dn ? 'done' : ''} ${notMe(e)}" style="border-left:5px solid ${c[0]}">
     <label class="chk evdone"><input type="checkbox" ${dn ? 'checked' : ''} onchange="toggleEvDone('${e.id}','${iso}',this.checked)">
       ${dn ? `<span>✓ Erledigt – ${esc(dn.by || '')}, ${fmtDT(dn.at)}</span>` : '<span>Abhaken (erledigt, keine Erinnerung mehr)</span>'}</label>
-    <div class="time">${e.allDay ? 'Ganztägig' : esc(e.start) + (e.end ? ' – ' + esc(e.end) : '') + ' Uhr'}${isHigh(e) ? ' <span class="badge b-hoch">Wichtig</span>' : ''}${forBadge(e)}</div>
+    <div class="time">${e.allDay ? 'Ganztägig' : esc(e.start) + (e.end ? ' – ' + esc(e.end) : '') + ' Uhr'}${isHigh(e) ? ' <span class="badge b-hoch">Wichtig</span>' : ''}${e.priv ? ' <span class="badge b-priv" title="Diesen Termin sieht nur das Chef-Büro">🔒 Nur für Chef sichtbar</span>' : forBadge(e)}</div>
     <div class="t">${esc(e.title)}</div>
     ${e.note ? `<div style="white-space:pre-wrap;font-size:14px;margin-top:4px">${esc(e.note)}</div>` : ''}
     ${info ? `<div class="evinfo">${esc(info)}</div>` : ''}
@@ -3103,7 +3124,8 @@ function eventForm(e){
       <div><label>Erinnerung</label><select id="evRem">${REMINDERS.map(([v, l]) => `<option value="${v}" ${v === remDefault ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
     ${recBoxHtml(e, 'Terminen')}
     <div style="margin-top:12px"><label>Link / Verknüpfung (optional) – Webseite, E-Mail oder Datei/Ordner, z. B. X:\\Rechnungen</label><input id="evLink" value="${esc(e.link || '')}" placeholder="https://…  oder  X:\\Ordner\\Datei.pdf"></div>
-    <div style="margin-top:12px"><label>Für welchen Arbeitsplatz? <span style="font-weight:400">(die anderen sehen den Termin ausgegraut und ohne Erinnerung)</span></label>${forPicker('evFor', e.for, !e.id)}</div>
+    ${role === 'chef' ? `<label class="chk evpriv"><input id="evPriv" type="checkbox" ${e.priv ? 'checked' : ''} onchange="evPrivToggle()"> <span>🔒 <b>Nur für Chef sichtbar</b><small>Nur das Chef-Büro sieht diesen Termin. An allen anderen Arbeitsplätzen erscheint er nicht – auch keine Meldung und keine Erinnerung.</small></span></label>` : ''}
+    <div style="margin-top:12px;${e.priv && role === 'chef' ? 'display:none' : ''}" id="evForBox"><label>Für welchen Arbeitsplatz? <span style="font-weight:400">(die anderen sehen den Termin ausgegraut und ohne Erinnerung)</span></label>${forPicker('evFor', e.priv ? [] : e.for, !e.id)}</div>
     <div style="margin-top:10px"><label>Notiz (optional)</label><textarea id="evNote" oninput="liveWichtig('evPrio','evNote')">${esc(e.note || '')}</textarea></div>
     ${hasRec(e) ? '<p style="font-size:13px;color:var(--muted);margin-bottom:0">Hinweis: Änderungen gelten für die ganze Serie.</p>' : ''}`;
 }
@@ -3148,19 +3170,21 @@ function recVis(){
   $('rUntil').style.display = en === 'until' ? '' : 'none';
   $('rCountW').style.display = en === 'count' ? '' : 'none';
 }
+function evPrivToggle(){ const on = document.getElementById('evPriv')?.checked, b = document.getElementById('evForBox'); if (b) b.style.display = on ? 'none' : ''; }
 function readEventForm(){
-  const $ = id => document.getElementById(id);
+  const $ = id => document.getElementById(id), priv = role === 'chef' && !!$('evPriv')?.checked;
   const title = $('evTitle').value.trim(); if (!title) { $('evTitle').focus(); return null; }
   const allDay = $('evAll').checked, date = $('evDate').value || selDay;
   const rec = readRec(date);
   return { title, date, allDay, start: allDay ? '' : $('evStart').value, end: allDay ? '' : $('evEnd').value,
     prio: $('evPrio').checked || saysWichtig(title, $('evNote').value) ? 'hoch' : 'normal', color: document.querySelector('.sw.on')?.dataset.c || 'blau',
-    rec, remind: +$('evRem').value, link: $('evLink').value.trim(), note: $('evNote').value.trim(), for: readFor('evFor') };
+    rec, remind: +$('evRem').value, link: $('evLink').value.trim(), note: $('evNote').value.trim(), for: priv ? ['chef'] : readFor('evFor'), priv: priv || undefined };   // undefined: Feld fällt beim Speichern weg
 }
 /* Nach dem Speichern eines Termins: Wann kommt die Erinnerung an diesem PC – oder warum nicht? */
 function evRemInfo(e){
   if (e.remind == null || +e.remind < 0) return '✓ Termin gespeichert – ohne Erinnerung';
   if (!forMe(e)) return '✓ Gespeichert – an diesem PC keine Erinnerung (Termin ist für: ' + forText(e) + ')';
+  if (e.priv && !wants('remEv')) return '✓ Gespeichert 🔒 nur für Chef sichtbar – Achtung: Erinnerungen an Termine sind hier ausgeschaltet (⚙️ → 🔔 → 📅)';
   if (!wants('remEv')) return '✓ Gespeichert – Achtung: Erinnerungen an Termine sind an diesem Arbeitsplatz ausgeschaltet (⚙️ → 🔔 → 📅)';
   const t0 = dnum(today()); let iso = null;
   for (let i = 0; i <= 400 && !iso; i++) { const d = isoFromDnum(t0 + i); if (occursOn(e, d) && !evDone(e, d)) { const st = new Date(d + 'T' + (e.allDay ? '08:00' : (e.start || '08:00'))).getTime(); if (st + (e.allDay ? 16 * 3600000 : 3600000) > Date.now()) iso = d; } }
@@ -4299,18 +4323,27 @@ function openNote(id){
   if (n.target.memo) setTimeout(() => memoOpen(n.target.memo), 30);   // „Neues Memo“ → gleich öffnen
 }
 function toggleNotes(){ const p = document.getElementById('npanel'); if (p.style.display === 'none') { p.style.display = ''; renderNotes(); } else p.style.display = 'none'; }
+/* ab 7.27: Neue (ungelesene) Meldungen stehen oben unter „Neu“ – deutlich markiert –, darunter blass „Bereits gelesen“ */
 function renderNotes(){
-  const list = notes.filter(n => !n.nobell).reverse();
-  document.getElementById('npanel').innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:6px"><b style="color:var(--navy)">Benachrichtigungen</b>
-    <span><button class="btn ghost small" onclick="notes.forEach(n=>{ if(!stickyOpen(n)) n.read=true });saveNotes();document.getElementById('toasts').innerHTML='';renderNotes()">Alle gelesen</button>
+  const list = notes.filter(n => !n.nobell).reverse(), nu = list.filter(n => !n.read), old = list.filter(n => n.read);
+  const ic = n => n.kind === 'rem' ? '⏰' : n.kind === 'chat' ? '💬' : '🔔';
+  const item = (n, isNew) => { const st = isNew && stickyOpen(n);
+    return `<div class="nitem ${isNew ? 'unread' : 'read'}" data-id="${n.id}" onclick="openNote('${n.id}')" title="${isNew ? 'Neu – zum Öffnen klicken' : 'Schon gelesen – zum Öffnen klicken'}">
+      <div class="nihd">${isNew ? '<span class="npill">NEU</span>' : '<span class="nread">✓ gelesen</span>'}<span class="nit">${ic(n)} <b>${esc(n.title)}</b></span>
+        ${isNew && !st ? `<button class="nok" onclick="event.stopPropagation();markRead('${n.id}')" title="Als gelesen markieren (ohne zu öffnen)">✓</button>` : ''}</div>
+      <div class="ntx">${esc(n.text)}</div><div class="ts">${fmtDT(n.ts)}${st ? ' · <b>bleibt hier, bis die Aufgabe erledigt ist</b>' : ''}</div></div>`; };
+  document.getElementById('npanel').innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:8px"><b style="color:var(--navy)">Benachrichtigungen${nu.length ? ` <span class="ncount">${nu.length} neu</span>` : ''}</b>
+    <span>${nu.length ? `<button class="btn ghost small" id="nAllRead" onclick="notes.forEach(n=>{ if(!stickyOpen(n)) n.read=true });saveNotes();document.getElementById('toasts').innerHTML='';renderNotes()" title="Alle neuen Meldungen als gelesen markieren">✓ Alle gelesen</button>` : ''}
     <button class="btn ghost small" onclick="toggleNotes()">✕</button></span></div>
-    ${list.length ? list.map(n => `<div class="nitem ${n.read ? '' : 'unread'}" onclick="openNote('${n.id}')"><div>${n.kind === 'rem' ? '⏰' : n.kind === 'chat' ? '' : '🔔'} <b>${esc(n.title)}</b></div><div>${esc(n.text)}</div><div class="ts">${fmtDT(n.ts)}</div></div>`).join('') : '<div class="empty">Keine Benachrichtigungen.</div>'}`;
+    ${!list.length ? '<div class="empty">Keine Benachrichtigungen.</div>' : `
+    <div class="nsec nsnew">🔴 Neu <span>(${nu.length})</span></div>${nu.length ? nu.map(n => item(n, true)).join('') : '<div class="nnone">✓ Keine neuen Benachrichtigungen – alles gelesen.</div>'}
+    ${old.length ? `<div class="nsec nsold">✓ Bereits gelesen <span>(${old.length})</span></div>${old.map(n => item(n, false)).join('')}` : ''}`}`;
 }
 
 /* Änderungen des anderen Arbeitsplatzes erkennen */
 function takeSnapshot(d){
   const s = { ev: {}, tk: {} };
-  d.events.forEach(e => s.ev[e.id] = { u: e.updatedAt || 0, t: e.title, d: e.date, f: forList(e) });
+  d.events.forEach(e => { if (evSees(e)) s.ev[e.id] = { u: e.updatedAt || 0, t: e.title, d: e.date, f: forList(e) }; });   // private Chef-Termine merken sich andere PCs gar nicht erst
   d.tasks.forEach(t => s.tk[t.id] = { u: t.updatedAt || 0, s: t.status, t: t.title, f: forList(t) });
   lsSet('snap', JSON.stringify(s));
   apoSnap(d); memoSnap(d); vacSnap(d);
@@ -4325,7 +4358,7 @@ function detectChanges(d){
   const when = e => fmtDate(e.date) + (e.allDay ? '' : ', ' + e.start + ' Uhr') + (hasRec(e) ? ' (' + recText(e) + ')' : '');
   d.events.forEach(e => {
     const o = s.ev[e.id];
-    if (!forMe(e)) return; // Termin für einen anderen Arbeitsplatz: keine Meldung
+    if (!forMe(e) || !evSees(e)) return; // Termin für einen anderen Arbeitsplatz bzw. nur für den Chef: keine Meldung
     const x = { cat: 'cal', imp: isHigh(e) };
     if (!o && other(e)) out.push([(isHigh(e) ? '❗ ' : '') + 'Neuer Termin von ' + (e.createdBy || 'anderem PC'), e.title + '\n' + when(e), { view: 'cal', day: e.date }, x, 'ev']);
     else if (o && o.u !== (e.updatedAt || 0) && other(e)) out.push([(isHigh(e) ? '❗ ' : '') + 'Termin geändert', e.title + '\n' + when(e), { view: 'cal', day: e.date }, x, 'ev']);
@@ -4369,7 +4402,7 @@ function checkReminders(){
   if (wants('remEv')) for (let i = 0; i <= 7; i++) {
     const iso = isoFromDnum(t0 + i);
     for (const e of data.events) {
-      if (e.remind == null || e.remind < 0 || !forMe(e) || !occursOn(e, iso) || evDone(e, iso)) continue;
+      if (e.remind == null || e.remind < 0 || !forMe(e) || !evSees(e) || !occursOn(e, iso) || evDone(e, iso)) continue;
       const start = new Date(iso + 'T' + (e.allDay ? '08:00' : (e.start || '08:00'))).getTime();
       // Schlüssel enthält Uhrzeit und Vorlauf: wird der Termin verschoben, kommt die Erinnerung neu.
       // (Alter Schlüssel ohne Uhrzeit aus Version ≤ 7.0 gilt nur, solange der Termin seitdem nicht geändert wurde.)
