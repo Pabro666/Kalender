@@ -22,6 +22,24 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .tab{background:transparent;border:1px solid transparent;color:#cfd6e6;padding:8px 13px;border-radius:8px;cursor:pointer;font-size:16px}
   .tab.active{background:var(--navy2);color:#fff;border-color:var(--gold)}
   .tab .count{background:var(--gold);color:var(--navy);border-radius:10px;padding:0 7px;margin-left:6px;font-weight:700;font-size:13px}
+  .hdr-row2{flex:1 1 100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+  .guidebtn{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 10px;border:2px solid var(--gold);border-radius:12px;background:rgba(184,151,90,.12);color:#fff;cursor:pointer;font-family:inherit;text-align:left;line-height:1.15}
+  .guidebtn:hover,.guidebtn.active{background:var(--gold);color:var(--navy)}.guidebtn .gbi{font-size:24px}.guidebtn b{display:block;font-size:15px}.guidebtn small{display:block;font-size:11.5px;opacity:.85}
+  .guide-page .gtop .mhrow{gap:12px;flex-wrap:wrap}.gsearch{flex:1 1 320px;min-width:0}.gsearch input{width:100%;font-size:16px;padding:11px 14px;border:2px solid var(--gold);border-radius:10px}
+  .gnav button{font-size:14.5px}.gtitle{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.gtitle > div{flex:1;min-width:200px}.gtitle h2{margin:0}.gic{font-size:34px;line-height:1}
+  .gtoc{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;align-items:baseline}.gtoc a,.glink{color:var(--navy);font-weight:600;text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:3px}
+  .gsec h3{margin:0 0 8px;color:var(--navy);font-size:17px}.gsec.gsc{border-left:4px solid var(--navy)}.gbody{font-size:15px;line-height:1.55}
+  .gsteps{margin:8px 0;padding-left:24px}.gsteps li{margin:5px 0}.glist{margin:8px 0;padding-left:22px}.glist li{margin:4px 0}
+  .gtip{margin-top:10px;padding:9px 12px;background:#faf3e3;border-left:4px solid var(--gold);border-radius:8px;font-size:14.5px}
+  .gkey{display:inline-block;padding:0 7px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;background:#fff;font-weight:600;font-size:.93em;white-space:nowrap}
+  .gchef{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:10px;background:var(--navy);color:#fff;font-size:11.5px;font-weight:600;vertical-align:middle}
+  .gbtn{margin:6px 6px 0 0}.gtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+  .gtile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;background:#fff;cursor:pointer;text-align:left;font-family:inherit;color:var(--text)}
+  .gtile:hover{background:#faf7f1;box-shadow:0 2px 8px rgba(0,0,0,.08)}.gtile b{font-size:16px;color:var(--navy)}.gtile small{color:var(--muted);font-size:13px;line-height:1.35}
+  .gquick{display:flex;flex-wrap:wrap;gap:8px}.gfrom{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#faf3e3;border-color:var(--gold)}
+  .ghit{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:11px 14px;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font-family:inherit;color:var(--text)}
+  .ghit:hover{background:#faf7f1}.ghit b{font-size:15.5px;color:var(--navy)}.ghtop{font-size:12.5px;color:var(--muted)}.ghsn{font-size:14px;color:#444}
+  .gnext{display:flex;justify-content:space-between;gap:10px;margin:4px 0 16px;flex-wrap:wrap}
   .hdr-right{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:14px;flex-wrap:wrap;justify-content:flex-end;max-width:100%}
   .role{background:var(--gold);color:var(--navy);padding:4px 10px;border-radius:6px;font-weight:600}
   .rolebtn{border:0;font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
@@ -650,6 +668,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
     <button class="tab" data-view="memo" id="tabMemo" onclick="setView('memo')">🗒️ Memos <span class="count" id="cntMemo"></span></button>
     <button class="tab" data-view="vac" id="tabVac" onclick="setView('vac')">🏖️ Urlaubsplanung <span class="count" id="cntVac"></span></button>
   </div>
+  <div class="hdr-row2"><button class="guidebtn" id="guideBtn" onclick="openGuide()" title="Anleitung: So funktioniert das Programm – alle Bereiche Schritt für Schritt, mit Suche"><span class="gbi">📖</span><span><b>Anleitung</b><small>Hilfe zu allen Bereichen</small></span></button>
   <div class="hdr-right">
     <div class="htools" role="toolbar" aria-label="Schnellzugriff">
       <button class="hbtn chatbtn" id="chatBtn" onclick="openChat()" title="Team-Chat: Nachrichten an die anderen Arbeitsplätze"><svg class="ic" data-i="chat" viewBox="0 0 24 24"></svg><span class="n" id="chatN" style="display:none"></span><span class="hl">Chat</span></button>
@@ -666,7 +685,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
     <span class="kwnow" id="kwLbl" title="Aktuelle Kalenderwoche"></span>
     <button class="role rolebtn" id="roleBtn" onclick="roleMenu()" title="Arbeitsplatz wechseln"><span id="roleIc"></span><span id="roleLbl"></span> <span class="rarr">▾</span></button>
     <span class="status"><span class="dot" id="dot"></span><span id="statusTxt">…</span></span>
-  </div>
+  </div></div>
 </header>
 <div id="soundHint" onclick="unlockAudio()">🔔 Damit Erinnerungen auch einen Ton abspielen: einmal hier klicken.</div>
 <div id="notifHint"></div>
@@ -690,7 +709,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.25';
+const APP_VERSION = '7.26';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1180,8 +1199,9 @@ function hdrHelp(){
     ${r('gear', 'Einstellungen', 'Benachrichtigungen, Töne, Arbeitsplatz, Urlaubsplanung und vieles mehr.')}
     <div class="hlp-row"><div class="hlp-ic" style="background:var(--gold);color:var(--navy);font-weight:700;font-size:12px">KW</div><div><span class="ht">KW 51</span>Die aktuelle Kalenderwoche.</div></div>
     <div class="hlp-row"><div class="hlp-ic" style="background:var(--gold);color:var(--navy);font-size:11px;font-weight:700;text-align:center;line-height:1.1">Chef-<br>Büro</div><div><span class="ht">Arbeitsplatz</span>Als welcher Arbeitsplatz dieser PC angemeldet ist. Er bleibt nach dem Ausschalten gespeichert. Ein Klick wechselt ihn.</div></div>
-    <div class="hlp-row"><div class="hlp-ic" style="background:#fff"><span class="dot ok" style="width:14px;height:14px"></span></div><div><span class="ht">Grüner Punkt mit Uhrzeit</span>Das Programm ist mit dem gemeinsamen Ordner verbunden; die Uhrzeit ist die letzte Prüfung. Rot bedeutet: keine Verbindung zum Laufwerk X:.</div></div>`,
-    [['Schließen', 'gold', closeDlg]]);
+    <div class="hlp-row"><div class="hlp-ic" style="background:#fff"><span class="dot ok" style="width:14px;height:14px"></span></div><div><span class="ht">Grüner Punkt mit Uhrzeit</span>Das Programm ist mit dem gemeinsamen Ordner verbunden; die Uhrzeit ist die letzte Prüfung. Rot bedeutet: keine Verbindung zum Laufwerk X:.</div></div>
+    <div class="hlp-row"><div class="hlp-ic" style="background:#fff;font-size:20px">📖</div><div><span class="ht">Anleitung</span>Oben links: alle Bereiche des Programms Schritt für Schritt erklärt – mit Suche.</div></div>`,
+    [['📖 Zur Anleitung', 'ghost', () => { closeDlg(); openGuide(); }], ['Schließen', 'gold', closeDlg]]);
 }
 function updatePauseUi(){
   const b = document.getElementById('muteBtn'); if (!b) return;
@@ -1901,7 +1921,8 @@ function secSetup(){
   </div>`;
 }
 function secInfo(){
-  return `<div class="card"><h2>So funktioniert der Kalender</h2>
+  return `<div class="card"><h2>📖 Ausführliche Anleitung</h2><p style="margin-top:0">Alle Bereiche Schritt für Schritt erklärt, mit Suche – auch jederzeit oben links über <b>„📖 Anleitung“</b>.</p><button class="btn gold" onclick="openGuide()">📖 Anleitung öffnen</button></div>
+    <div class="card"><h2>So funktioniert der Kalender</h2>
     <ul class="infolist">
       <li><b>Ihre Daten</b> (Aufgaben, Termine, PIN) liegen <b>nur</b> im Ordner <b>X:\\Kalender Büro Wawi</b> auf Ihrem Server – mit täglicher Sicherungskopie. Sie verlassen die Apotheke nicht.</li>
       <li><b>Das Programm</b> selbst wird aus dem Internet geladen (GitHub). Darüber kommen auch die automatischen Updates. Es merkt sich eine Kopie und startet deshalb auch ohne Internet.</li>
@@ -1923,6 +1944,249 @@ async function askNotif(){
   else if (Notification.permission === 'default') dialog('Kein Fenster erschienen?', `<p style="margin-top:0">Edge zeigt die Frage manchmal nur ganz klein an: Schauen Sie <b>rechts oben in der Adresszeile</b> nach einem kleinen <b>Glocken-Symbol</b> (evtl. durchgestrichen). Klicken Sie darauf und dann auf <b>„Zulassen“</b>.</p><p>Eine genaue Anleitung finden Sie unter ⚙️ → 🛠️ Installation und Initialisierung.</p>`, [['Zur Anleitung', 'gold', () => { closeDlg(); openSettings('setup'); }], ['Schließen', 'ghost', closeDlg]]);
   else dialog('Windows-Benachrichtigungen blockiert', `<p style="margin-top:0">Edge hat die Benachrichtigungen für dieses Programm blockiert. Erinnerungen erscheinen trotzdem im Programm – mit Ton, Hinweisfenster und roter Zahl.</p><p>So geben Sie sie frei: ⚙️ → 🛠️ Installation und Initialisierung, Schritt 3.</p>`, [['Zur Anleitung', 'gold', () => { closeDlg(); openSettings('setup'); }], ['Schließen', 'ghost', closeDlg]]);
 }
+
+/* ---------- ab 7.26: 📖 Anleitung (eigene Ansicht view = 'guide', Knopf #guideBtn oben links in der Kopfzeile) ----------
+   Inhalt in GUIDE(): Themen mit Abschnitten [Überschrift, HTML, Suchwörter, nur Chef-Büro?]. Der Text ist fest im Programm (keine Nutzerdaten).
+   Suche über Überschrift, Text und Suchwörter (Umlaute wie bei den Memos: memoFoldN/memoWords). */
+let guideTopic = 'start', guideQ = '', guidePrev = 'cal', guideQT = 0;
+const GV = { cal: '📅 Kalender & Aufgaben', areas: '🧹 Arbeitsbereiche', apo: '💊 Apothekenaufgaben', memo: '🗒️ Memos', vac: '🏖️ Urlaubsplanung' };
+const gb = (v, t) => `<button class="btn gold small gbtn" onclick="guideGo('${v}')">➜ ${t}</button>`;   // zum Reiter wechseln
+const gs = (s, t) => `<button class="btn ghost small gbtn" onclick="openSettings('${s}')">⚙️ ${t}</button>`;   // Einstellungen öffnen
+const gl = (k, t) => `<a href="#" class="glink" onclick="guideOpen('${k}');return false">${t}</a>`;   // anderes Thema der Anleitung
+const gk = t => `<span class="gkey">${t}</span>`;   // Knopf-Beschriftung
+const GCHEF = '<span class="gchef">nur Chef-Büro</span>';
+function GUIDE(){
+  const AR = esc(areasName());
+  return [
+  { k: 'start', ic: '👋', n: 'Erste Schritte', d: 'Aufbau des Bildschirms, die Symbole oben, Arbeitsplatz, die wichtigsten Regeln', s: [
+    ['Wofür ist das Programm?', `Hier stehen alle <b>Termine</b>, <b>Aufgaben</b>, <b>${AR}</b>, <b>Apothekenaufgaben</b>, <b>Memos</b> und die <b>Urlaubsplanung</b> der Luisen-Apotheke – an allen PCs gleich. Was ein PC einträgt, sehen die anderen nach spätestens <b>10 Sekunden</b>.
+      <div class="gtip">💡 Sie müssen nie speichern: Jede Änderung wird <b>sofort automatisch</b> gespeichert.</div>`, 'zweck überblick einführung start'],
+    ['Der Aufbau des Bildschirms', `<ol class="gsteps"><li><b>Ganz oben</b> stehen die <b>Reiter</b>: ${GV.cal}, ${AR}, 💊 Apothekenaufgaben, 🗒️ Memos und 🏖️ Urlaubsplanung. Ein Klick wechselt dorthin. Eine <b>Zahl</b> am Reiter zeigt, wie viel dort offen oder neu ist.</li>
+      <li><b>Darunter links</b>: der Knopf ${gk('📖 Anleitung')} – diese Seite. Sie ist von jedem Reiter aus erreichbar.</li>
+      <li><b>Darunter rechts</b>: die Symbolleiste (Chat, Meldungen, Stummschalten, Speichern, Aktualisieren, Einstellungen, Hilfe), die Kalenderwoche, Ihr Arbeitsplatz und ein grüner Punkt mit Uhrzeit.</li>
+      <li><b>Darunter</b>: der Inhalt des gewählten Reiters.</li></ol>`, 'reiter oben aufbau bildschirm zahl'],
+    ['Die Symbole oben rechts', `<ul class="glist"><li><b>💬 Chat</b> – Nachrichten an die anderen Arbeitsplätze (${gl('chat', 'mehr dazu')}).</li>
+      <li><b>🔔 Meldungen</b> – alle Benachrichtigungen. Die rote Zahl = noch nicht gelesen.</li>
+      <li><b>🔕 Stummschalten</b> – Ton und Hinweisfenster an <b>diesem PC</b> eine Zeit lang aus. Ist es stumm, wird der Knopf <b>rot</b>; ein Klick schaltet wieder ein.</li>
+      <li><b>💾 Speichern</b> – speichert sofort und legt zusätzlich eine Sicherungskopie an (Tastatur: <b>Strg + S</b>). Normal nicht nötig.</li>
+      <li><b>🔄 Aktualisieren</b> – sofort nachsehen, ob ein anderer PC etwas geändert hat.</li>
+      <li><b>🔒 Sperren</b> – nur im Chef-Büro mit PIN.</li>
+      <li><b>⚙️ Einstellungen</b> – Töne, Benachrichtigungen, Mitarbeiter usw. (${gl('settings', 'mehr dazu')}).</li>
+      <li><b>❔ Hilfe</b> – erklärt kurz jedes Symbol.</li>
+      <li><b>KW 52</b> – die aktuelle Kalenderwoche.</li>
+      <li><b>Arbeitsplatz</b> (z. B. „Chef-Büro ▾“) – als welcher Arbeitsplatz dieser PC läuft. Ein Klick wechselt ihn.</li>
+      <li><b>Grüner Punkt mit Uhrzeit</b> – das Programm ist mit dem Laufwerk X: verbunden. <b>Rot</b> = keine Verbindung (${gl('help', 'was tun?')}).</li></ul>`, 'symbole symbolleiste knöpfe chat glocke stumm speichern aktualisieren sperren einstellungen hilfe kw kalenderwoche punkt grün rot'],
+    ['Was ist ein „Arbeitsplatz“?', `Jeder PC ist <b>einmal</b> als Arbeitsplatz eingerichtet: <b>Chef-Büro</b>, <b>Warenwirtschaft</b>, <b>HV</b> oder <b>Backoffice</b>. Mehrere PCs dürfen derselbe Arbeitsplatz sein (z. B. alle HV-Kassen). Der Arbeitsplatz bleibt auch nach dem Ausschalten gespeichert.
+      <br><br>Beim Eintragen von Terminen und Aufgaben wählt man, <b>für welche Arbeitsplätze</b> sie gelten. Die anderen sehen den Eintrag blass und bekommen keine Meldung dazu.
+      <div class="gtip">💡 Wechseln: oben rechts auf den Arbeitsplatz klicken (z. B. „HV ▾“) und einen anderen wählen. Für das Chef-Büro wird – falls eingerichtet – die PIN gefragt.</div>`, 'arbeitsplatz rolle chef büro warenwirtschaft wawi hv backoffice wechseln pc'],
+    ['Die wichtigsten Regeln', `<ol class="gsteps"><li><b>Programm offen lassen</b> (minimieren ist in Ordnung). Nur ein geöffnetes Programm kann erinnern.</li>
+      <li><b>Nicht speichern müssen</b> – alles wird automatisch gespeichert.</li>
+      <li><b>Mit dem eigenen Kürzel</b> abhaken bzw. bestätigen (Arbeitsbereiche, Apothekenaufgaben, Memos). So sieht man, wer es war.</li>
+      <li><b>Keine Patientennamen oder Gesundheitsdaten</b> eintragen (Datenschutz).</li>
+      <li>Etwas unklar? Oben im Feld <b>„🔎 Anleitung durchsuchen“</b> ein Stichwort eingeben, z. B. „Urlaub beantragen“.</li></ol>`, 'regeln wichtig datenschutz patient offen lassen kürzel'],
+  ] },
+  { k: 'cal', ic: '📅', n: 'Kalender & Termine', d: 'Termine eintragen, ändern, wiederholen, abhaken; Monat, 30 Tage, Vollbild', go: 'cal', s: [
+    ['So ist der Kalender aufgebaut', `Im Reiter ${gk(GV.cal)} steht in der Mitte der <b>Kalender</b>, links die ${gl('tasks', 'Aufgaben-Leiste')}, rechts der <b>gewählte Tag</b> mit seinen Terminen und darunter der ${gl('chat', 'Team-Chat')}.
+      <ul class="glist"><li>${gk('Monat')} zeigt den ganzen Monat, ${gk('Nächste 30 Tage')} eine Liste der kommenden Termine.</li>
+      <li>${gk('‹')} und ${gk('›')} blättern einen Monat zurück bzw. vor, ${gk('Heute')} springt zurück zu heute.</li>
+      <li>Links steht die Kalenderwoche (KW). Feiertage sind rot, Heiligabend/Silvester/Rosenmontag stehen dabei.</li></ul>`, 'monat 30 tage liste blättern heute feiertage kw aufbau'],
+    ['Einen Termin ansehen', `<b>Einmal</b> auf einen Tag klicken – rechts erscheinen alle Termine dieses Tages mit Uhrzeit, Notiz und „📝 Erstellt am … vom Arbeitsplatz …“.
+      <div class="gtip">💡 Fährt man mit der Maus über einen Termin im Kalender, steht dort, wer ihn wann angelegt hat.</div>`, 'ansehen tag klicken anzeigen wer erstellt'],
+    ['Einen Termin eintragen', `<ol class="gsteps"><li><b>Doppelklick</b> auf den Tag – oder den Tag anklicken und rechts auf ${gk('+ Termin eintragen')}.</li>
+      <li><b>Titel</b> eingeben, z. B. „Lieferung Großhandel“.</li>
+      <li><b>Ganztägig</b> ankreuzen oder Uhrzeit <b>von/bis</b> eintragen.</li>
+      <li>Wenn gewünscht: <b>Farbe</b>, <b>❗ Wichtig</b>, <b>Notiz</b>, <b>Link</b>, <b>Erinnerung</b> und <b>Wiederholung</b> wählen (siehe unten).</li>
+      <li>Bei <b>„Für welchen Arbeitsplatz?“</b> ankreuzen, wen es betrifft.</li>
+      <li>Auf <b>Speichern</b> klicken. Unten erscheint kurz, wann die Erinnerung kommt.</li></ol>
+      <div class="gtip">💡 Ab Werk sind neue Einträge für alle Arbeitsplätze <b>außer dem Chef-Büro</b> angekreuzt – so wird das Chef-Büro nicht mit Meldungen überhäuft. Sind alle vier angekreuzt, gilt der Termin für alle.</div>
+      <div class="gtip">💡 Datum schnell eintippen: „020327“ wird automatisch zum 02.03.2027.</div>`, 'termin neu anlegen eintragen doppelklick erstellen hinzufügen arbeitsplatz für wen datum eintippen'],
+    ['Erinnerung, Wichtig, Farbe, Link', `<ul class="glist"><li><b>⏰ Erinnerung</b>: wann das Programm vorher Bescheid gibt (z. B. 15 Minuten, 1 Tag vorher oder „genau zum Terminzeitpunkt“). Die Erinnerung kommt mit Ton, Hinweisfenster und – wenn erlaubt – als Windows-Meldung.</li>
+      <li><b>❗ Wichtig</b>: Der Termin wird rot hervorgehoben und meldet sich mit dem Ton für Wichtiges. Steht das Wort „wichtig“ im Titel oder in der Notiz, wird das automatisch angekreuzt.</li>
+      <li><b>Farbe</b>: 8 Farben zur Übersicht, z. B. eine Farbe für Lieferungen.</li>
+      <li><b>Link</b>: eine Webseite, E-Mail-Adresse oder ein Datei-Pfad. Im Termin erscheint dann ${gk('🔗 Öffnen')}.</li></ul>`, 'erinnerung erinnern vorher wichtig farbe link webseite datei öffnen ausrufezeichen'],
+    ['Wiederkehrende Termine', `Bei <b>Wiederholung</b> wählen: täglich, wöchentlich (mit Wochentagen), monatlich (z. B. „jeden 2. Dienstag“ oder „am letzten Tag“) oder jährlich – und wie lange: ohne Ende, bis zu einem Datum oder eine bestimmte Anzahl.
+      <br>Wiederholte Termine zeigen im Kalender 🔁.
+      <ul class="glist"><li><b>Bearbeiten</b> ändert immer die <b>ganze Serie</b>.</li>
+      <li><b>Löschen</b> fragt: ${gk('Nur am …')} (nur dieser eine Tag) oder ${gk('Ganze Serie')}.</li></ul>`, 'wiederholen wiederholung serie jede woche monatlich jährlich täglich löschen einzeln'],
+    ['Termin ändern, löschen, abhaken', `<ol class="gsteps"><li>Den Tag anklicken.</li>
+      <li>Rechts beim Termin auf ${gk('Bearbeiten')} klicken – dort lässt er sich ändern oder <b>löschen</b>.</li></ol>
+      <b>Abhaken</b>: Rechts beim Termin das Kästchen <b>„Abhaken (erledigt, keine Erinnerung mehr)“</b> anklicken. Der Termin wird durchgestrichen (✓), erinnert nicht mehr, und die Meldung dazu verschwindet an allen PCs. Bei Serien gilt das nur für diesen einen Tag.`, 'ändern bearbeiten löschen entfernen abhaken erledigt durchgestrichen häkchen'],
+    ['Rechte Leiste ein- und ausklappen, Vollbild', `<ul class="glist"><li>Der kleine Pfeil ${gk('›')} am Rand der rechten Leiste klappt sie ein – der Kalender wird breiter. Eingeklappt bleibt ein goldener Streifen mit ${gk('＋')} (Termin eintragen) und der Zahl der Termine. Ein Klick auf den Streifen klappt wieder aus.</li>
+      <li>Der Knopf mit den <b>zwei Pfeilen</b> oben rechts im Kalender vergrößert ihn auf den <b>ganzen Bildschirm</b>. Dort geht alles genauso, mit mehr Platz. Zurück mit ${gk('Verkleinern')} oder der Taste <b>Esc</b>.</li></ul>`, 'einklappen ausklappen leiste seitenleiste vollbild groß bildschirm verkleinern esc pfeil'],
+  ] },
+  { k: 'tasks', ic: '📋', n: 'Aufgaben', d: 'Anstehende Aufgaben, Aufgabe erstellen, abhaken, wiederkehrende Aufgaben, aus Datei', go: 'cal', s: [
+    ['Wo stehen die Aufgaben?', `Im Reiter ${gk(GV.cal)} in der <b>linken Leiste</b>: oben <b>„📋 Anstehende Aufgaben“</b> (dunkelroter Rahmen), darunter <b>„➕ Aufgabe erstellen“</b>, ganz unten <b>„📅 Später fällig“</b> (Aufgaben, die erst in über einem Monat dran sind – zum Aufklappen).
+      <br>Die Zahl am Reiter zeigt, wie viele Aufgaben offen sind.
+      <div class="gtip">💡 Die Leiste lässt sich mit dem Pfeil ${gk('‹')} einklappen. Dann bleibt ein schmaler Streifen mit der Zahl der offenen Aufgaben und einem ${gk('＋')} zum schnellen Anlegen.</div>`, 'aufgaben wo leiste links anstehend später fällig einklappen'],
+    ['Eine Aufgabe erstellen', `<ol class="gsteps"><li>Links bei <b>„➕ Aufgabe erstellen“</b> den <b>Titel</b> eingeben.</li>
+      <li><b>Fällig am</b> und – wenn gewünscht – <b>Uhrzeit</b> wählen. Vorgeschlagen werden heute und „jetzt + 15 Minuten“.</li>
+      <li><b>Erinnerung</b> wählen (auch eine <b>zweite Erinnerung</b> ist möglich), Wichtig und <b>für welchen Arbeitsplatz</b>.</li>
+      <li>Auf <b>Aufgabe anlegen</b> klicken.</li></ol>
+      Die gewählten Arbeitsplätze bekommen sofort eine Meldung mit Ton.`, 'aufgabe neu anlegen erstellen erinnerung zweite fällig uhrzeit'],
+    ['Eine Aufgabe erledigen', `Bei der Aufgabe auf ${gk('✓ Erledigt')} klicken. Optional lässt sich eine Bemerkung dazuschreiben. Wer die Aufgabe angelegt hat, bekommt eine Meldung, wer sie wann erledigt hat.
+      <ul class="glist"><li>Oben in „Anstehende Aufgaben“ schalten die Knöpfe ${gk('Offen')}, ${gk('✓ Erledigt')} (die letzten 7 Tage) und – im Chef-Büro – ${gk('Alle')} die Ansicht um.</li>
+      <li>${gk('Mehr ▾')} zeigt Beschreibung und weitere Angaben einer Aufgabe.</li></ul>`, 'erledigt abhaken fertig erledigen bemerkung offen alle mehr'],
+    ['Wer darf was?', `<ul class="glist"><li><b>Chef-Büro</b>: legt Aufgaben an, ändert und löscht sie und kann sie auch selbst abhaken.</li>
+      <li><b>Die anderen Arbeitsplätze</b>: können eigene Aufgaben anlegen, bearbeiten und löschen. Aufgaben vom Chef-Büro können sie abhaken, aber nicht ändern.</li></ul>`, 'rechte darf ändern löschen chef'],
+    ['Wiederkehrende Aufgaben', `Für Aufgaben, die regelmäßig anfallen (z. B. „jeden Montag Retouren“): ${gk('🔁 Wiederkehrend …')} öffnet ein Fenster mit Titel, Start und Wiederholung (wie bei ${gl('cal', 'Terminen')}). Das Programm legt die Aufgabe dann an jedem passenden Tag automatisch an.
+      <br>Im Kalender erscheinen kommende Fälligkeiten gestrichelt mit 🔁. Beenden fragt, ob offene Aufgaben bleiben oder gelöscht werden.`, 'wiederkehrend wiederholen serie regelmäßig automatisch jede woche beenden'],
+    ['Aufgaben aus einer Datei', `${gk('📥 Aus Datei …')} übernimmt viele Termine auf einmal als Aufgaben – z. B. einen Abfuhrkalender (.ics), eine passende .json-Datei oder einfach Text mit Daten. Vor dem Speichern sieht man eine Vorschau und kann abwählen; schon Eingetragenes wird nicht doppelt angelegt.`, 'datei importieren ics abfuhr tonne viele auf einmal übernehmen'],
+  ] },
+  { k: 'chat', ic: '💬', n: 'Team-Chat', d: 'Kurze Nachrichten an alle oder an einen Arbeitsplatz', go: 'cal', s: [
+    ['Eine Nachricht schreiben', `Der Team-Chat steht im Reiter ${gk(GV.cal)} <b>unter dem Kalender</b> (oder oben über ${gk('💬 Chat')}).
+      <ol class="gsteps"><li>Unten ins Feld schreiben.</li><li>Bei <b>„An“</b> wählen: alle oder ein bestimmter Arbeitsplatz.</li><li><b>Enter</b> oder ${gk('Senden ➤')} drücken. Neue Zeile: <b>Umschalt + Enter</b>.</li></ol>
+      <ul class="glist"><li>😊 fügt Emojis ein.</li><li>❗ markiert die Nachricht als wichtig (kommt deutlicher an). Das Wort „wichtig“ macht das automatisch.</li><li>Eigene Nachrichten lassen sich löschen.</li></ul>`, 'chat nachricht schreiben senden emoji wichtig an arbeitsplatz'],
+    ['Ältere Nachrichten', `Angezeigt werden die letzten <b>48 Stunden</b>. ${gk('🕘 Ältere ▾')} zeigt ältere Nachrichten mit Suche. Nach 30 Tagen kommen Nachrichten ins Archiv auf X:.`, 'älter alte nachrichten archiv suchen'],
+  ] },
+  { k: 'areas', ic: '🧹', n: areasName(), d: 'Feste Aufgaben je Tag, Woche, Monat – abhaken mit Kürzel, Krank/Urlaub, Vertretung', go: 'areas', s: [
+    ['Was sind die ' + AR + '?', `Feste Aufgaben, die sich regelmäßig wiederholen – täglich, wöchentlich, alle zwei Wochen, monatlich, vierteljährlich oder bei Bedarf. Jede Aufgabe hat eine <b>Nummer</b>, eine kurze Anleitung und eine zuständige Person.
+      <br>Ganz oben stehen die <b>täglichen Aufgaben auf einen Blick</b>, darunter alle anderen nach Zustand.`, 'arbeitsbereiche was sind feste aufgaben täglich wöchentlich monatlich nummer'],
+    ['Die Farben und Zustände', `<ul class="glist"><li><b>Jetzt dran</b> – ist in diesem Zeitraum zu erledigen.</li><li><b>Später</b> – kommt in diesem Zeitraum noch (z. B. „3. Woche im Monat“).</li><li><b>Überfällig / ⏳ Deadline</b> – hätte schon erledigt sein sollen (rot).</li><li><b>✓ Erledigt</b> – für diesen Zeitraum abgehakt; erscheint erst im nächsten Zeitraum wieder.</li><li><b>❗ Wichtig</b> – rot umrandet und oben in der Liste.</li></ul>`, 'farben zustand jetzt später überfällig deadline erledigt rot wichtig'],
+    ['Eine Aufgabe abhaken', `<ol class="gsteps"><li>Auf das Kästchen bzw. den Abhaken-Knopf der Aufgabe klicken.</li><li>Im Fenster das eigene <b>Kürzel</b> antippen.</li></ol>
+      Zurücknehmen: noch einmal klicken (Hinweis „zum Zurücknehmen klicken“).
+      <div class="gtip">💡 ${gk('⏭ Im Voraus abhaken')}: Wer eine Aufgabe schon für die nächsten Wochen erledigt hat (z. B. vor dem Urlaub), hakt sie für die kommenden Zeiträume gleich mit ab.</div>`, 'abhaken kürzel erledigt zurücknehmen im voraus vorher urlaub'],
+    ['Wer ist zuständig? Nur meine Aufgaben sehen', `Wer zuständig ist, steht an jeder Aufgabe. Das ergibt sich aus der Monats-Zuteilung, die das Chef-Büro einrichtet.
+      <br>Über die Auswahl der <b>Mitarbeiter</b> oben im Reiter sieht jede Person nur die eigenen Aufgaben.`, 'zuständig wer mitarbeiter filter meine aufgaben zuteilung'],
+    ['Krank oder Urlaub – wer vertritt?', `Fehlt jemand, oben bei ${gk('🤒 Krank / Urlaub eintragen')} die Person und den Zeitraum wählen. Dann übernimmt automatisch die Person, die die Aufgabe im nächsten Monat hätte – das steht als „Vertretung“ an der Aufgabe. Ganz oben erscheint eine Leiste, wer fehlt.`, 'krank urlaub abwesend fehlt vertretung vertreten'],
+    ['Aufgaben einrichten ' + GCHEF, `Neue Aufgaben, Zeiträume, Nummern, Deadlines und die Monats-Zuteilung stellt das Chef-Büro unter ⚙️ → 🧹 ein. ${gs('areas', 'Einrichten öffnen')}`, 'einrichten neue aufgabe anlegen zuteilung nummer deadline chef', true],
+  ] },
+  { k: 'apo', ic: '💊', n: 'Apothekenaufgaben', d: 'Rezeptabholung, Notdienst und Notdienstbestellung – abhaken mit Kürzel', go: 'apo', s: [
+    ['Was steht hier?', `Feste Termine der Apotheke mit Pflicht zum Abhaken: <b>📄 Rezeptabholung</b>, <b>🚑 Notdienst</b> und weitere Aufgaben. Zu jedem Notdienst gibt es automatisch eine <b>Notdienstbestellung</b> am letzten Werktag davor (Wochenende und Feiertage werden übersprungen).
+      <br>Die Zahl am Reiter zeigt, was heute fällig oder überfällig ist.`, 'apothekenaufgaben rezeptabholung notdienst bestellung was'],
+    ['Abhaken', `Bei der Aufgabe auf ${gk('✓ Abhaken')} klicken und das eigene <b>Kürzel</b> antippen (eine Bemerkung ist möglich). Erst dann verschwindet die Erinnerung. Nicht Abgehaktes meldet sich <b>jeden Morgen um 8 Uhr</b> erneut.
+      <div class="gtip">💡 Manche Apothekenaufgaben stehen zusätzlich links bei den ${gl('tasks', 'Aufgaben')} (mit dem Abzeichen „💊 Apothekenaufgabe“). Abhaken geht dort genauso.</div>`, 'abhaken kürzel erinnerung morgen 8 uhr bemerkung'],
+    ['Wer ist verantwortlich?', `An jeder Aufgabe steht, wer verantwortlich ist. Ist die Person krank oder im Urlaub (eingetragen unter ${gl('areas', AR)}), steht dort automatisch die Vertretung. Über ${gk('👤 Nur …')} sieht jede Person nur ihre eigenen Aufgaben.`, 'verantwortlich vertretung nur meine person'],
+    ['Daten eintragen und einrichten', `Notdienste, Rezeptabholungen und neue Aufgaben trägt das Chef-Büro ein – auch viele Daten auf einmal. Darf jeder Arbeitsplatz einrichten, ist das unter ⚙️ → 💊 freigegeben. ${gs('apo', 'Einrichten öffnen')}`, 'eintragen notdienst daten einrichten neu chef', true],
+  ] },
+  { k: 'memo', ic: '🗒️', n: 'Memos', d: 'Memos lesen, gelesen bestätigen, suchen, Archiv, „⭐ Meine Memos“', go: 'memo', s: [
+    ['Ein Memo lesen', `Im Reiter ${gk('🗒️ Memos')} <b>einmal</b> auf ein Memo klicken – es öffnet sich direkt im Programm. ${gk('📄 In Word öffnen')} lädt die Original-Datei (in Edge oben rechts auf „Datei öffnen“ klicken).
+      <br>„<b>Neu</b>“ und die Zahl am Reiter zeigen Memos, die an diesem PC noch nicht geöffnet wurden.`, 'memo lesen öffnen word neu'],
+    ['Gelesen bestätigen', `Nach dem Lesen im geöffneten Memo oben auf das eigene <b>Kürzel</b> klicken – es wird grün (✓). Zurücknehmen: zweimal klicken. An der Karte steht dann z. B. „✓ 3 / 8 gelesen“, und es ist zu sehen, wer noch fehlt.`, 'gelesen bestätigen kürzel lesebestätigung'],
+    ['Anmelden und „⭐ Meine Memos“', `Rechts steht die Leiste <b>„⭐ Meine Memos“</b>. Dort den eigenen <b>Namen</b> antippen (freiwillig).
+      <ol class="gsteps"><li>Danach an einer Memo-Karte oben links auf <b>☆</b> klicken – oder im geöffneten Memo auf ${gk('☆ Für mich merken')}.</li>
+      <li>Das Memo steht dann rechts in Ihrer Liste. Ein Klick öffnet es, <b>✕</b> nimmt es wieder heraus (das Memo selbst bleibt).</li></ol>
+      Jeder sieht nur seine eigene Liste – an jedem PC. Beim Verlassen des Reiters wird man automatisch abgemeldet. ${gk('Wechseln')} wählt einen anderen Namen. Der Pfeil ${gk('›')} klappt die Leiste ein.`, 'meine memos merken stern favorit anmelden name speichern liste'],
+    ['Memos suchen', `Oben im Suchfeld ein Wort eingeben – gesucht wird in Überschrift <b>und Text</b> aller Memos, auch im Archiv. Groß/klein und Umlaute sind egal. Ein Klick auf ein Ergebnis öffnet das Memo, die Fundstellen sind <b>gelb</b> markiert (mit ▲/▼ springen).`, 'suchen suche finden wort text'],
+    ['Dauerhafte Memos und Archiv', `<ul class="glist"><li><b>📌 Dauerhafte Memos</b> bleiben immer oben und kommen nie ins Archiv.</li><li>Alle anderen kommen <b>2 Monate</b> nach dem Erstellungsdatum automatisch ins <b>🗄️ Archiv</b> (ganz unten, zum Aufklappen).</li></ul>`, 'dauerhaft archiv alt 2 monate'],
+    ['Memos hochladen und verwalten ' + GCHEF, `${gk('➕ Memo hochladen (Word-Datei)')} – Word-Datei wählen, Überschrift und Datum prüfen, speichern. ✏️ ändert, 🗄️ archiviert, 🗑 löscht. Unter ⚙️ → 🗒️ lassen sich auch alte Memos übernehmen. ${gs('memo', 'Memo-Einstellungen')}`, 'hochladen neues memo word verwalten archivieren löschen chef', true],
+  ] },
+  { k: 'vac', ic: '🏖️', n: 'Urlaubsplanung', d: 'Urlaub oder Fortbildung beantragen, Besetzung sehen, Entscheidungen', go: 'vac', s: [
+    ['Anmelden mit dem eigenen Namen', `Beim Öffnen des Reiters ${gk('🏖️ Urlaubsplanung')} fragt das Programm <b>„Wer sind Sie?“</b> – auf den eigenen Namen tippen. Oben steht dann Ihr Name, ${gk('Wechseln')} wählt einen anderen.`, 'anmelden wer sind sie name wechseln'],
+    ['Urlaub oder Fortbildung beantragen', `Drei Wege:
+      <ol class="gsteps"><li>Oben auf ${gk('➕ Urlaub / Fortbildung eintragen')} klicken.</li>
+      <li><b>Doppelklick</b> auf einen Tag im Urlaubskalender.</li>
+      <li>Mit gedrückter linker Maustaste über mehrere Tage <b>ziehen</b> – der ganze Zeitraum wird übernommen.</li></ol>
+      Dann Art (Urlaub/Fortbildung), Zeitraum und Dringlichkeit prüfen und speichern. Das Chef-Büro bekommt eine Meldung.
+      <div class="gtip">💡 Einmal auf einen Tag klicken zeigt nur, wer an diesem Tag fehlt und wie die Besetzung ist.</div>`, 'urlaub beantragen antrag fortbildung eintragen doppelklick ziehen zeitraum'],
+    ['Farben im Urlaubskalender', `<ul class="glist"><li>Chips: <b>Genehmigt</b>, <b>Beantragt</b>, <b>Angesehen</b>, <b>Nicht genehmigt</b>, 🎓 Fortbildung (die Legende steht oben).</li>
+      <li>„V“ und „N“ an jedem Tag = wie viele <b>vormittags</b> und <b>nachmittags</b> da sind, verglichen mit der Mindestbesetzung: <b>rot</b> = zu wenig, <b>gelb</b> = genau genug, <b>grün</b> = genug. Beantragte Urlaube zählen schon als „nicht da“.</li></ul>`, 'farben besetzung rot gelb grün v n vormittags nachmittags mindestbesetzung legende'],
+    ['Entscheidung, Meldungen, Zurückziehen', `<ul class="glist"><li>Rechts unter <b>„📬 Meine Meldungen“</b> erscheinen Entscheidungen zu Ihren Anträgen. Mit ${gk('✓ Gelesen')} bestätigen.</li>
+      <li>Solange noch nicht entschieden ist, kann <b>nur die Person selbst</b> ihren Antrag zurückziehen (Antrag anklicken).</li>
+      <li>Die rechte Leiste lässt sich mit ${gk('›')} einklappen, der Knopf mit den zwei Pfeilen zeigt den Urlaubskalender bildschirmfüllend (2–4 Monate).</li></ul>`, 'entscheidung genehmigt abgelehnt meldungen gelesen zurückziehen zurücknehmen vollbild'],
+    ['Anträge entscheiden ' + GCHEF, `Antrag anklicken: ganz oder an einzelnen Tagen <b>genehmigen</b> oder <b>ablehnen</b>, eine Nachricht an den Mitarbeiter schreiben und auf Wunsch eine <b>E-Mail</b> öffnen. Grund und private Notizen sieht nur das Chef-Büro.
+      <br>Mindestbesetzung, Wochenplan, Urlaubstage, Ferien und der <b>Rhythmus je Wochentag</b> (z. B. „samstags nur jede 2. Woche“) stehen unter ⚙️ → 🏖️. ${gs('vac', 'Urlaubsplanung einstellen')}`, 'entscheiden genehmigen ablehnen chef mail email rhythmus wochenplan mindestbesetzung urlaubstage ferien samstag jede zweite woche', true],
+  ] },
+  { k: 'notif', ic: '🔔', n: 'Meldungen & Töne', d: 'Glocke, rote Zahl, Stummschalten, Windows-Meldungen, Ton einstellen', s: [
+    ['Wie meldet sich das Programm?', `<ul class="glist"><li><b>Ton</b> – je Bereich ein eigener Ton.</li><li><b>Hinweisfenster</b> unten rechts mit Knöpfen wie ${gk('Ansehen')}, ${gk('✓ Abhaken')} oder ${gk('OK')}.</li><li><b>Windows-Meldung</b> am Bildschirmrand (wenn in Edge erlaubt).</li><li><b>🔔 Glocke</b> oben mit roter Zahl – dort sammeln sich alle Meldungen.</li><li><b>Rote Zahl</b> am Programm-Symbol in der Taskleiste (bei installierter App).</li></ul>
+      Erinnerungen klingeln jede Minute erneut, bis man sie bestätigt.`, 'melden meldung benachrichtigung ton hinweisfenster windows glocke rote zahl taskleiste klingeln'],
+    ['Kurz stumm schalten', `Oben auf ${gk('🔕 Stummschalten')} klicken und wählen, wie lange (z. B. 30 Minuten oder bis morgen früh). Die Meldungen sammeln sich trotzdem unter der Glocke. Zum Einschalten auf den roten Knopf „Stumm … · Einschalten“ klicken.`, 'stumm leise ruhe ton aus pause'],
+    ['Töne und Meldungen einstellen', `Unter ⚙️ → 🔔 Benachrichtigungen lässt sich <b>je Bereich</b> (Aufgaben, Kalender, ${AR}, Chat, Apothekenaufgaben, Memos, Urlaub) genau einstellen: welche Meldungen, Lautstärke, Ton, Hinweisfenster, Windows-Meldung und mehr. Hinter jedem <b>?</b> steht eine Erklärung. ${gs('notif', 'Benachrichtigungen')} ${gs('tone', 'Töne & Lautstärke')}`, 'einstellen ton ändern lauter leiser lautstärke welche meldungen'],
+    ['Keine Windows-Meldungen?', `Edge muss Benachrichtigungen erlauben. Eine Schritt-für-Schritt-Anleitung steht unter ⚙️ → 🛠️ Installation und Initialisierung (Schritt 3) – dort gibt es auch eine Test-Meldung. ${gs('setup', 'Anleitung öffnen')}`, 'windows meldung kommt nicht erlauben edge blockiert'],
+  ] },
+  { k: 'settings', ic: '⚙️', n: 'Einstellungen', d: 'Was es wo gibt – und was nur das Chef-Büro einstellt', s: [
+    ['Einstellungen öffnen und finden', `Oben auf ${gk('⚙️ Einstellungen')} klicken. Links stehen alle Bereiche in Gruppen, oben im Feld <b>„🔎 Einstellung suchen …“</b> findet man jede Einstellung per Stichwort. Jede Änderung wird sofort gespeichert. ${gs('notif', 'Einstellungen öffnen')}`, 'einstellungen öffnen finden suchen'],
+    ['Die wichtigsten Bereiche', `<ul class="glist"><li><b>🛠️ Installation und Initialisierung</b> – Programm installieren, automatisch starten, Windows-Meldungen erlauben.</li>
+      <li><b>🖥️ Arbeitsplatz & Programm</b> – Arbeitsplatz, PC-Name, Version, „Nach Update suchen“.</li>
+      <li><b>🔔 Benachrichtigungen</b> und <b>🎵 Töne & Lautstärke</b>.</li>
+      <li><b>📅 Kalender & Aufgaben</b> – Schriftgröße, Startansicht, Vorschläge für neue Einträge.</li>
+      <li><b>👥 Mitarbeiter & Arbeitsplätze</b> – Namen, Kürzel, Berufsgruppe, Bild, E-Mail. ${GCHEF}</li>
+      <li><b>🧹 ${AR}</b>, <b>💊 Apothekenaufgaben</b>, <b>🗒️ Memos</b>, <b>🏖️ Urlaubsplanung</b> – einrichten. ${GCHEF}</li>
+      <li><b>🔒 PIN & Schutz</b>, <b>💾 Speichern & Sicherung</b>.</li></ul>`, 'bereiche übersicht schriftgröße schrift größer startansicht mitarbeiter kürzel pin sicherung'],
+    ['Schrift größer machen', `⚙️ → 📅 Kalender & Aufgaben → <b>Schriftgröße</b>. Gilt nur für diesen PC. ${gs('cal', 'Kalender-Einstellungen')}`, 'schrift größer kleiner lesen zoom'],
+    ['Neue Mitarbeiter ' + GCHEF, `Unter ⚙️ → 👥 Mitarbeiter & Arbeitsplätze: ${gk('Neuen Mitarbeiter hinzufügen')}, Name, Kürzel und Berufsgruppe eintragen, auf Wunsch ein Bild. Wird ein Name geändert, ändert er sich überall mit (Urlaub, Memos, ${AR}). ${gs('team', 'Mitarbeiter öffnen')}`, 'mitarbeiter neu hinzufügen kürzel bild name ändern chef', true],
+  ] },
+  { k: 'help', ic: '🛟', n: 'Probleme & Fragen', d: 'Roter Punkt, „Verbinden“, keine Erinnerung, Updates, Datenschutz', s: [
+    ['Oben ist der Punkt rot / „Verbinden“ erscheint', `Das Programm erreicht das Laufwerk X: nicht. Nach einem Neustart fragt Edge manchmal noch einmal um Erlaubnis: auf ${gk('Verbinden')} klicken und erlauben. Ist X: gar nicht erreichbar (Netzwerk), bitte den Dienstleister fragen.`, 'rot punkt verbinden verbindung x laufwerk ordner erlaubnis neustart'],
+    ['Eine Erinnerung ist nicht gekommen', `<ul class="glist"><li>War das Programm geöffnet? (Minimiert reicht.)</li><li>Ist der Termin bzw. die Aufgabe für <b>diesen Arbeitsplatz</b>? Sonst erinnert er hier nicht.</li><li>Ist stumm geschaltet (roter Knopf oben)?</li><li>Unter ⚙️ → 🔔 prüfen, ob diese Meldungs-Art eingeschaltet ist.</li></ul>`, 'erinnerung nicht gekommen kein ton keine meldung warum'],
+    ['Updates', `Neue Versionen kommen <b>automatisch und still</b>: Das Programm lädt in einem ruhigen Moment kurz neu – ohne Hinweis. Sie müssen nichts tun.`, 'update neue version aktualisierung'],
+    ['Wo sind die Daten? Datenschutz', `Alle Daten liegen <b>nur</b> im Ordner <b>X:\\Kalender Büro Wawi</b> auf dem Server der Apotheke, mit täglicher Sicherungskopie. Bitte <b>keine Patientennamen oder Gesundheitsdaten</b> eintragen.`, 'daten wo gespeichert datenschutz sicherung patient server'],
+    ['Etwas wurde versehentlich gelöscht', `Das Chef-Büro kann unter ⚙️ → 💾 Speichern & Sicherung eine Sicherungskopie wiederherstellen (täglich angelegt). ${GCHEF}`, 'gelöscht versehentlich wiederherstellen sicherung zurück', true],
+  ] },
+  ];
+}
+function guideSecs(){ const out = []; GUIDE().forEach(t => t.s.forEach((s, i) => out.push({ t, i, title: s[0], html: s[1], kw: s[2] || '', chef: !!s[3] }))); return out; }
+const guidePlain = h => String(h).replace(/<button[^>]*>[\s\S]*?<\/button>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+function guideSearch(q){
+  const words = memoWords(q); if (!words.length) return { words, hits: [] };
+  const hits = [];
+  guideSecs().forEach(x => {
+    const tt = guidePlain(x.title), body = guidePlain(x.html), all = memoFoldN(x.t.n + ' ' + tt + ' ' + body + ' ' + x.kw);
+    if (!words.every(w => all.includes(w))) return;
+    const ft = memoFoldN(tt + ' ' + x.t.n), score = words.filter(w => ft.includes(w)).length * 10 + words.filter(w => memoFoldN(x.kw).includes(w)).length;
+    hits.push({ ...x, tt, body, score });
+  });
+  hits.sort((a, b) => b.score - a.score);
+  return { words, hits };
+}
+function guideResHtml(){
+  const { words, hits } = guideSearch(guideQ);
+  if (!words.length) return `<div class="card"><div class="empty">Bitte mindestens 2 Buchstaben eingeben.</div></div>`;
+  return `<div class="card gres" id="gRes"><h2>🔎 ${hits.length ? hits.length + (hits.length === 1 ? ' Treffer' : ' Treffer') : 'Nichts gefunden'} für „${esc(guideQ.trim())}“</h2>
+    ${hits.length ? hits.map(h => `<button class="ghit" data-k="${h.t.k}" data-i="${h.i}" onclick="guideOpen(this.dataset.k, +this.dataset.i)"><span class="ghtop">${h.t.ic} ${esc(h.t.n)}${h.chef ? ' · ' + GCHEF : ''}</span><b>${memoHl(h.tt, words)}</b><span class="ghsn">${memoSnip(h.body, memoFoldN(h.body), words) || esc(h.body.slice(0, 160)) + ' …'}</span></button>`).join('')
+      : `<div class="empty">Versuchen Sie ein anderes Wort, z. B. „Urlaub“, „abhaken“, „Erinnerung“ oder „Kürzel“ – oder wählen Sie links ein Thema.</div>`}</div>`;
+}
+function guideTopicHtml(t){
+  const ctx = t.go && t.go !== view ? gb(t.go, 'Zum Reiter „' + GV[t.go].replace(/^\S+ /, '') + '“ wechseln') : '';
+  return `<div class="card ghead"><div class="gtitle"><span class="gic">${t.ic}</span><div><h2>${esc(t.n)}</h2><div class="sd">${esc(t.d)}</div></div>${ctx}</div>
+    ${t.s.length > 2 ? `<div class="gtoc"><b>Inhalt:</b> ${t.s.map((s, i) => `<a href="#" onclick="guideJump('${t.k}',${i});return false">${s[0].replace(/<span class="gchef">[^<]*<\/span>/, '').trim()}</a>`).join('')}</div>` : ''}</div>
+    ${t.s.map((s, i) => `<div class="card gsec ${s[3] ? 'gsc' : ''}" id="g_${t.k}_${i}"><h3>${s[0]}</h3><div class="gbody">${s[1]}</div></div>`).join('')}
+    ${guideNextHtml(t)}`;
+}
+function guideNextHtml(t){
+  const G = GUIDE(), i = G.findIndex(x => x.k === t.k), p = G[i - 1], n = G[i + 1];
+  return `<div class="gnext">${p ? `<button class="btn ghost" onclick="guideOpen('${p.k}')">‹ ${p.ic} ${esc(p.n)}</button>` : '<span></span>'}${n ? `<button class="btn ghost" onclick="guideOpen('${n.k}')">${n.ic} ${esc(n.n)} ›</button>` : ''}</div>`;
+}
+function guideStartHtml(){
+  const G = GUIDE(), from = GV[guidePrev] ? G.find(t => t.go === guidePrev && (guidePrev !== 'cal' || t.k === 'cal')) : null;
+  return `${from ? `<div class="card gfrom"><span>Sie kommen gerade aus <b>${GV[guidePrev]}</b>.</span><button class="btn gold small" onclick="guideOpen('${from.k}')">${from.ic} Anleitung dazu öffnen</button></div>` : ''}
+    <div class="card"><h2>📖 Willkommen in der Anleitung</h2><p class="sd" style="margin-top:-4px">Hier ist alles erklärt, was das Programm kann – Schritt für Schritt. Wählen Sie ein Thema, oder suchen Sie oben nach einem Stichwort.</p>
+      <div class="gtiles">${G.map(t => `<button class="gtile" data-k="${t.k}" onclick="guideOpen(this.dataset.k)"><span class="gic">${t.ic}</span><b>${esc(t.n)}</b><small>${esc(t.d)}</small></button>`).join('')}</div></div>
+    <div class="card"><h2>⚡ Häufig gesucht</h2><div class="gquick">${[['Termin eintragen', 'cal', 2], ['Aufgabe erstellen', 'tasks', 1], ['Urlaub beantragen', 'vac', 1], ['Memo gelesen bestätigen', 'memo', 1], ['Memo merken', 'memo', 2], ['Abhaken mit Kürzel', 'areas', 2], ['Krank / Urlaub eintragen', 'areas', 4], ['Stumm schalten', 'notif', 1], ['Schrift größer', 'settings', 2], ['Punkt ist rot', 'help', 0]].map(([n, k, i]) => `<button class="btn ghost small" onclick="guideOpen('${k}',${i})">${n}</button>`).join('')}</div></div>
+    ${guideTopicSecs(G[0])}`;
+}
+function guideTopicSecs(t){ return t.s.map((s, i) => `<div class="card gsec" id="g_${t.k}_${i}"><h3>${s[0]}</h3><div class="gbody">${s[1]}</div></div>`).join(''); }
+function guideBodyHtml(){
+  if (guideQ.trim()) return guideResHtml();
+  const t = GUIDE().find(x => x.k === guideTopic);
+  return !t || t.k === 'start' ? guideStartHtml() : guideTopicHtml(t);
+}
+function guideNavHtml(){
+  return GUIDE().map(t => `<button data-g="${t.k}" class="${!guideQ.trim() && guideTopic === t.k ? 'active' : ''}" onclick="guideOpen('${t.k}')"><span>${t.ic}</span>${esc(t.n)}</button>`).join('');
+}
+function renderGuide(){
+  const back = GV[guidePrev] || GV.cal;
+  app().innerHTML = `<div class="guide-page"><div class="card gtop"><div class="mhrow"><h2>📖 Anleitung</h2>
+      <div class="gsearch"><input id="guideQ" type="search" autocomplete="off" placeholder="🔎 Anleitung durchsuchen – z. B. „Urlaub beantragen“ oder „Kürzel“" value="${esc(guideQ)}" oninput="guideInput(this.value)"></div>
+      <button class="btn ghost" id="guideBack" onclick="setView('${GV[guidePrev] ? guidePrev : 'cal'}')">← Zurück zu ${back}</button></div></div>
+    <div class="set-wrap"><nav class="set-nav gnav" id="gNav">${guideNavHtml()}</nav><div id="gBody">${guideBodyHtml()}</div></div></div>`;
+}
+function guideDraw(){ const b = document.getElementById('gBody'), n = document.getElementById('gNav'); if (!b) return render(); b.innerHTML = guideBodyHtml(); if (n) n.innerHTML = guideNavHtml(); }
+function guideInput(v){ guideQ = String(v || '').slice(0, 80); clearTimeout(guideQT); guideQT = setTimeout(guideDraw, 150); }
+function openGuide(k, i){
+  if (view === 'settings') { if (GV[prevView]) guidePrev = prevView; } else if (view !== 'guide') guidePrev = view;   // aus den Einstellungen: der Reiter davor
+  guideQ = ''; guideTopic = k || 'start'; view = 'guide'; document.getElementById('npanel').style.display = 'none';
+  render(); window.scrollTo(0, 0); if (k && i != null) guideJump(k, i);
+}
+function guideOpen(k, i){
+  if (view !== 'guide') return openGuide(k, i);
+  guideQ = ''; guideTopic = k; const q = document.getElementById('guideQ'); if (q) q.value = '';
+  guideDraw(); window.scrollTo(0, 0); if (i != null) guideJump(k, i);
+}
+function guideJump(k, i){
+  setTimeout(() => { const el = document.getElementById('g_' + k + '_' + i); if (!el) return;
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' }); el.classList.remove('setflash'); void el.offsetWidth; el.classList.add('setflash'); }, 40);
+}
+function guideGo(v){ setView(v); }
 
 /* ---------- Darstellung ---------- */
 function app(){ return document.getElementById('app'); }
@@ -1964,7 +2228,7 @@ function render(){
   { const ri = document.getElementById('roleIc'); if (ri) ri.innerHTML = roleImgHtml(role, 22); }
   document.body.classList.toggle('wide', view === 'cal' || view === 'vac');
   document.body.classList.toggle('fs', (view === 'cal' && calFull) || (view === 'vac' && vacFull));
-  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view)); document.getElementById('guideBtn')?.classList.toggle('active', view === 'guide');
   const open = openTaskCount();   // nur hier am Reiter, nicht doppelt in der roten Zahl
   document.getElementById('cntOpen').textContent = open || '';
   document.getElementById('tabAreasN').textContent = areasName();
@@ -1982,6 +2246,7 @@ function render(){
   document.getElementById('lockBtn').style.display = role === 'chef' && data.settings.pinHash ? '' : 'none';
   const chatPos = chatScrollState(); updateChatBtn();
   if (view === 'settings') renderSettings();
+  else if (view === 'guide') renderGuide();
   else if (view === 'areas') renderAreas();
   else if (view === 'apo') renderApo();
   else if (view === 'memo') renderMemo();
@@ -6285,7 +6550,7 @@ function updateBusy(){
 }
 function doUpdate(now){
   if (now ? document.getElementById('dlg').open : updateBusy()) return setTimeout(doUpdate, 30000);
-  ssSet('updState', JSON.stringify({ view: view === 'settings' ? prevView : view, calMode, vacUser, memoUser }));
+  ssSet('updState', JSON.stringify({ view: view === 'settings' ? prevView : view === 'guide' ? guidePrev : view, calMode, vacUser, memoUser }));
   allowUnload = true; location.reload();
 }
 /* Geschlossen kann das Programm nicht erinnern – deshalb vor dem Schließen nachfragen (abschaltbar) */
