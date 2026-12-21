@@ -389,6 +389,18 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .mpi .ph{font-weight:700;font-size:21px;color:#1f2a44;margin:2px 0 10px}.mpi .pp{margin:0 0 8px;overflow-wrap:anywhere}
   .mpg.wicon{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(#fff,#f3f6fb)}
   .mpg.wicon span{width:64px;height:64px;border-radius:10px;background:#2b579a;color:#fff;font:700 40px/64px Arial;text-align:center}.mpg.wicon small{color:var(--muted)}
+  .mlay{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}.mlay.msclosed{grid-template-columns:minmax(0,1fr) 44px}
+  .mmain{min-width:0}.mside-c{position:sticky;top:12px}.mside{max-height:calc((100vh - 24px) / var(--zf, 1));overflow-y:auto}.msmini{border-right:4px solid var(--gold)}
+  .mme{display:flex;align-items:center;gap:8px;padding:6px 8px;margin:-4px 0 10px;background:#f6f3ee;border-radius:10px}.mme > div{flex:1;min-width:0;display:flex;flex-direction:column}.mme small{color:var(--muted)}
+  .mpgrid{gap:8px}.mpbtn{min-width:0;flex:1 1 110px;padding:8px;font-size:13px}
+  .mfrow{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:10px;margin-bottom:8px;cursor:pointer;background:#fff}.mfrow:hover{background:#faf7f1}
+  .mfrow .mrb{flex:1;min-width:0;display:flex;flex-direction:column}.mfrow .mrb b{overflow-wrap:anywhere}
+  .mfx{border:0;background:transparent;color:var(--muted);font-size:16px;cursor:pointer;padding:4px 6px;border-radius:6px}.mfx:hover{background:#fde8e8;color:var(--red)}
+  .mfav{position:absolute;top:6px;left:6px;z-index:2;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--gold);font-size:18px;line-height:1;cursor:pointer;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .mfav:hover{background:#faf3e3}.mfav.on{background:var(--gold);color:#fff;border-color:var(--gold)}
+  .mrow .mfav{position:static;flex:none;box-shadow:none}
+  .mfavb{margin-left:auto}.kzb.me{box-shadow:0 0 0 3px var(--gold)}
+  @media (max-width:1000px){.mlay,.mlay.msclosed{grid-template-columns:1fr}.mside-c{position:static}.mside{max-height:none}.mside-c .vstog{display:none}.msmini{width:100%;min-height:0;flex-direction:row;justify-content:center}.msmini .tcv{writing-mode:horizontal-tb}}
   .mnew{position:absolute;top:-6px;right:4px;background:var(--red);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px}
   .mtitle{font-weight:700;color:var(--navy);font-size:15px;line-height:1.3;overflow-wrap:anywhere;margin-top:4px}
   .mdate{font-size:12.5px;color:var(--muted);line-height:1.35}
@@ -678,7 +690,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.24';
+const APP_VERSION = '7.25';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -872,7 +884,7 @@ async function enterApp(){
   document.getElementById('hdr').style.display = ''; document.getElementById('ftr').style.display = '';
   document.getElementById('roleLbl').textContent = ROLES[role] + (pref('pcName') ? ' · ' + pref('pcName') : '');
   if (!entered) { entered = true; view = ['areas', 'apo', 'memo', 'vac'].includes(pref('startView')) ? pref('startView') : 'cal'; /* „Aufgaben“ (bis 7.7) = Kalender */ calMode = pref('calStart') === 'list' ? 'list' : 'month';
-    const u = ssGet('updState'); if (u) { ssSet('updState', ''); try { const o = JSON.parse(u); if (['cal', 'areas', 'apo', 'memo', 'vac'].includes(o.view)) view = o.view; if (['list', 'month'].includes(o.calMode)) calMode = o.calMode; if (o.vacUser) vacUser = o.vacUser; } catch(e){} } }   // nach stillem Update: dieselbe Ansicht wie vorher
+    const u = ssGet('updState'); if (u) { ssSet('updState', ''); try { const o = JSON.parse(u); if (['cal', 'areas', 'apo', 'memo', 'vac'].includes(o.view)) view = o.view; if (['list', 'month'].includes(o.calMode)) calMode = o.calMode; if (o.vacUser) vacUser = o.vacUser; if (o.memoUser) memoUser = o.memoUser; } catch(e){} } }   // nach stillem Update: dieselbe Ansicht wie vorher
   applyZoom(); updatePauseUi(); lastAct = Date.now();
   setStatus(true); render();
   detectChanges(data); checkReminders(); updateBadges(); ensureSeries(); updateNotifHint();
@@ -1916,6 +1928,7 @@ async function askNotif(){
 function app(){ return document.getElementById('app'); }
 /* Vollbild für Kalender und Urlaubskalender (gleiche Ansicht, nur größer – man kann weiter klicken und Termine anlegen) */
 let calFull = false, vacFull = false, vacN = 0, vacUser = '';
+let memoUser = '', memoPend = '';   // ab 7.25: angemeldet im Reiter Memos (nur solange man dort bleibt)
 const AR_GRPS = [['apo', 'Apotheker'], ['pta', 'PTA'], ['pka', 'PKA'], ['sonst', 'Sonstige']];
 const imgOk = u => typeof u === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(u) && u.length < 30000;
 function roleImgHtml(r, sz){ const u = ((data.settings || {}).roleImg || {})[r]; return imgOk(u) ? `<img class="pimg" alt="" src="${u}" style="width:${sz}px;height:${sz}px">` : ''; }
@@ -1947,7 +1960,7 @@ function render(){
   if (!connected || !role) return;
   if (role === 'chef' && data.settings.pinHash && ssGet('chefOk') !== '1') return;
   if (view === 'tasks') view = 'cal';   // alter Reiter „Aufgaben“ → Kalender & Aufgaben
-  if (view !== 'cal') calFull = false; if (view !== 'vac') { vacFull = false; vacUser = ''; }
+  if (view !== 'cal') calFull = false; if (view !== 'vac') { vacFull = false; vacUser = ''; } if (view !== 'memo') { memoUser = ''; memoPend = ''; }
   { const ri = document.getElementById('roleIc'); if (ri) ri.innerHTML = roleImgHtml(role, 22); }
   document.body.classList.toggle('wide', view === 'cal' || view === 'vac');
   document.body.classList.toggle('fs', (view === 'cal' && calFull) || (view === 'vac' && vacFull));
@@ -3418,6 +3431,8 @@ function arRename(a, from, to, d){
   const v = d && d.vac && typeof d.vac === 'object' ? d.vac : null;   // Urlaubsplanung: Anträge und Urlaubstage/Wochenplan mitnehmen
   if (v) { (Array.isArray(v.reqs) ? v.reqs : []).forEach(r => { if (r && r.who === from) r.who = to; });
     if (v.people && typeof v.people === 'object' && v.people[from] && !v.people[to]) { v.people[to] = v.people[from]; delete v.people[from]; } }
+  const mf = d && d.memos && typeof d.memos === 'object' && d.memos.fav && typeof d.memos.fav === 'object' ? d.memos.fav : null;   // ab 7.25: „Meine Memos“ mitnehmen
+  if (mf && mf[from] && !mf[to]) { mf[to] = mf[from]; delete mf[from]; }
   Object.values(a.rot || {}).forEach(arr => arr.forEach((n, i) => { if (n === from) arr[i] = to; }));
   (a.items || []).forEach(it => { if (it.person === from) it.person = to;
     if (it.plan) ['even', 'odd'].forEach(k => (it.plan[k] || []).forEach(row => row && row.forEach((n, i) => { if (n === from) row[i] = to; }))); });
@@ -4841,9 +4856,9 @@ function memoReadInfo(m){
   return { ppl, n: done.length, total: ppl.length, miss, all: Object.keys(m.reads).length };
 }
 function memoReadsHtml(m){
-  const r = memoReadInfo(m), undo = memoUndo && Date.now() - memoUndoT < 6000 ? memoUndo : '';
+  const r = memoReadInfo(m), undo = memoUndo && Date.now() - memoUndoT < 6000 ? memoUndo : '', meK = memoMe() ? memoMe().k.toLowerCase() : '';
   const btn = (k, title) => { const has = memoReadKey(m, k), u = has && undo === m.id + '|' + has;
-    return `<button class="kzb ${has ? 'on' : ''} ${u ? 'undo' : ''}" data-m="${esc(m.id)}" data-k="${esc(has || k)}" onclick="memoReadTap(this.dataset.m,this.dataset.k)"
+    return `<button class="kzb ${has ? 'on' : ''} ${u ? 'undo' : ''} ${meK && String(k).toLowerCase() === meK ? 'me' : ''}" data-m="${esc(m.id)}" data-k="${esc(has || k)}" onclick="memoReadTap(this.dataset.m,this.dataset.k)"
       title="${esc(title)}${has ? ' – gelesen am ' + fmtDT(m.reads[has].at) + ' (zum Zurücknehmen 2× klicken)' : ' – zum Bestätigen klicken'}">${u ? '↩ zurücknehmen?' : (has ? '✓ ' : '') + esc(k)}</button>`; };
   const extra = Object.keys(m.reads).filter(k => !r.ppl.some(p => p.k.toLowerCase() === k.toLowerCase())).sort();
   return `<div class="mreads"><div class="mrh">✓ Gelesen? Bitte auf Ihr <b>Kürzel</b> klicken:</div>
@@ -4873,7 +4888,62 @@ function memoTopHtml(m){
   const arch = memoArchived(m);
   return `<div class="mvinfo"><span>📅 Erstellt: <b>${fmtDate(m.date)}</b></span>${m.perm ? '<span class="badge b-perm">📌 Dauerhaft</span>' : ''}${m.imp ? '<span class="badge b-hoch">❗ Wichtig</span>' : ''}
     ${arch ? `<span class="badge b-later">🗄️ ${esc(memoArchText(m))}</span>` : m.perm ? '' : `<span class="sd">wird am ${fmtDate(memoArchDay(m))} automatisch archiviert</span>`}
-    <span class="sd">📄 ${esc(m.name)}</span></div>${memoReadsHtml(m)}`;
+    <span class="sd">📄 ${esc(m.name)}</span>${memoFavBtn(m.id, true)}</div>${memoReadsHtml(m)}`;
+}
+
+/* ---------- ab 7.25: Anmelden im Reiter Memos (Name, Kürzel, Bild wie in der Urlaubsplanung) und „⭐ Meine Memos“ ----------
+   Gemerkt wird je Mitarbeiter in data.memos.fav[Name] = { Memo-ID: Zeitpunkt }. Die Anmeldung gilt nur, solange man im Reiter bleibt. */
+const memoSideClosed = () => lsGet('memoSideClosed') === '1';
+function toggleMemoSide(){ lsSet('memoSideClosed', memoSideClosed() ? null : '1'); render(); }
+function memoMe(){ return memoUser ? memoPeople().find(p => p.name === memoUser) || { k: memoUser, name: memoUser, img: '' } : null; }
+function memoFavOf(name){
+  const m = data.memos && typeof data.memos === 'object' && !Array.isArray(data.memos) ? data.memos : {}, f = m.fav && typeof m.fav === 'object' && !Array.isArray(m.fav) ? m.fav[name] : null;
+  return f && typeof f === 'object' && !Array.isArray(f) ? f : {};
+}
+function memoIsFav(id){ return !!memoUser && !!memoFavOf(memoUser)[id]; }
+function memoFavList(){ const f = memoFavOf(memoUser); return MM().items.filter(m => f[m.id]).sort((a, b) => (+f[b.id] || 0) - (+f[a.id] || 0)); }   // zuletzt Gemerktes oben
+function memoFavBtn(id, big){
+  const on = memoIsFav(id), t = on ? 'Gemerkt unter „⭐ Meine Memos“ – zum Entfernen klicken' : memoUser ? 'Für mich merken – steht dann rechts unter „⭐ Meine Memos“' : 'Für mich merken (vorher rechts den eigenen Namen antippen)';
+  return big ? `<button class="btn ${on ? 'gold' : 'ghost'} small mfavb" data-id="${esc(id)}" onclick="memoFavToggle(this.dataset.id)" title="${t}">${on ? '★ Gemerkt' + (memoUser ? ' (' + esc(memoUser) + ')' : '') : '☆ Für mich merken'}</button>`
+    : `<button class="mfav ${on ? 'on' : ''}" data-id="${esc(id)}" onclick="event.stopPropagation();memoFavToggle(this.dataset.id)" title="${t}">${on ? '★' : '☆'}</button>`;
+}
+function memoFavToggle(id){
+  if (!memoGet(id)) return flash('Dieses Memo gibt es nicht mehr');
+  if (!memoUser) {   // erst anmelden – danach wird das Memo automatisch gemerkt
+    memoPend = id; lsSet('memoSideClosed', null); closeDlg(); if (view !== 'memo') setView('memo'); else render();
+    setTimeout(() => document.getElementById('mSide')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
+    return flash('Bitte rechts unter „⭐ Meine Memos“ Ihren Namen antippen – dann wird das Memo gemerkt');
+  }
+  const who = memoUser, on = !memoIsFav(id);
+  return memoMut(mm => { if (!mm.fav || typeof mm.fav !== 'object' || Array.isArray(mm.fav)) mm.fav = {};
+    const f = mm.fav[who] && typeof mm.fav[who] === 'object' && !Array.isArray(mm.fav[who]) ? mm.fav[who] : (mm.fav[who] = {});
+    if (on) f[id] = Date.now(); else delete f[id];
+    if (!Object.keys(f).length) delete mm.fav[who]; })
+    .then(() => { memoRefreshTop(id); if (lastSaveOk) flash(on ? '⭐ Gemerkt – steht jetzt unter „Meine Memos“' : '☆ Aus „Meine Memos“ entfernt'); });
+}
+function memoLogin(n){ memoUser = n; const p = memoPend; memoPend = ''; render(); if (p && memoGet(p) && !memoIsFav(p)) memoFavToggle(p); }
+function memoLogout(){ memoUser = ''; memoPend = ''; render(); }
+function memoPickerHtml(){
+  const ppl = memoPeople(), G = {}; ppl.forEach(p => (G[AR_GRPS.some(g => g[0] === p.grp) ? p.grp : 'sonst'] ||= []).push(p));
+  if (!ppl.length) return `<div class="empty">Noch keine Mitarbeiter eingetragen.${role === 'chef' ? ' <a href="#" onclick="goSec(\'team\');return false">⚙️ → 👥 Mitarbeiter eintragen</a>' : ' Das Chef-Büro trägt sie unter ⚙️ → 👥 ein.'}</div>`;
+  return `<p class="sd" style="margin-top:0">${memoPend ? '<b>Bitte Ihren Namen antippen – dann wird das Memo gemerkt.</b>' : 'Wer sind Sie? Tippen Sie auf Ihren Namen – dann können Sie sich Memos merken und sehen sie hier.'}</p>
+    ${AR_GRPS.filter(g => G[g[0]]).map(g => `<h3 class="vpg">${g[1]}</h3><div class="vpgrid mpgrid">${G[g[0]].map(p => `<button class="vpbtn mpbtn" data-n="${esc(p.name)}" onclick="memoLogin(this.dataset.n)" title="Als ${esc(p.name)} anmelden">${personImgHtml(p, 38)}<b>${esc(p.name)}</b>${p.k !== p.name ? `<small>${esc(p.k)}</small>` : ''}</button>`).join('')}</div>`).join('')}`;
+}
+function memoFavRow(m){
+  const arch = memoArchived(m);
+  return `<div class="mfrow" data-id="${esc(m.id)}" onclick="memoOpen(this.dataset.id)" title="Zum Öffnen klicken"><span class="mri">📄</span>
+    <div class="mrb"><b>${m.perm ? '📌 ' : ''}${m.imp ? '❗ ' : ''}${esc(m.title)}</b><span class="sd">${fmtDate(m.date)}${arch ? ' · 🗄️ im Archiv' : ''}</span></div>
+    <button class="mfx" data-id="${esc(m.id)}" onclick="event.stopPropagation();memoFavToggle(this.dataset.id)" title="Aus „Meine Memos“ entfernen (das Memo selbst bleibt)">✕</button></div>`;
+}
+function memoSideHtml(){
+  if (memoSideClosed()) { const n = memoUser ? memoFavList().length : 0;
+    return `<button class="tcmini vsmini msmini" id="msMini" onclick="toggleMemoSide()" title="„Meine Memos“ ausklappen"><span class="tcarr">‹</span>${n ? `<span class="tcn">${n}</span>` : ''}<span class="tcv">⭐ Meine Memos${memoUser ? ' · ' + esc(memoUser) : ''}</span></button>`; }
+  const me = memoMe(), l = me ? memoFavList() : [];
+  return `<button class="sbtog vstog" id="msTog" onclick="toggleMemoSide()" title="„Meine Memos“ einklappen">›</button>
+    <div class="card mside" id="memMine">${me ? `<h2>⭐ Meine Memos (${l.length})</h2>
+      <div class="mme">${personImgHtml(me, 34)}<div><b>${esc(me.name)}</b>${me.k !== me.name ? `<small>${esc(me.k)}</small>` : ''}</div><button class="btn ghost small" onclick="memoLogout()" title="Abmelden oder anderen Namen wählen">Wechseln</button></div>
+      ${l.length ? l.map(memoFavRow).join('') : '<div class="empty">Noch nichts gemerkt.<br>Klicken Sie bei einem Memo auf <b>☆</b> (oben links an der Karte) oder im geöffneten Memo auf <b>„☆ Für mich merken“</b>.</div>'}`
+      : `<h2>⭐ Meine Memos</h2>${memoPickerHtml()}`}</div>`;
 }
 
 /* ---------- Word-Datei (.docx) lesen: ZIP entpacken (ohne Bibliothek) und als Seite darstellen ---------- */
@@ -5321,7 +5391,7 @@ function memoThumb(m){
 function memoCard(m, ed, seen){
   const r = memoReadInfo(m), nu = !seen.has(m.id);
   return `<div class="mcard ${m.imp ? 'imp' : ''}" data-id="${esc(m.id)}" onclick="memoOpen(this.dataset.id)" title="Zum Öffnen klicken">
-    <div class="mthumb">${memoThumb(m)}${nu ? '<span class="mnew">Neu</span>' : ''}</div>
+    <div class="mthumb">${memoThumb(m)}${nu ? '<span class="mnew">Neu</span>' : ''}</div>${memoFavBtn(m.id)}
     <div class="mtitle">${m.imp ? '❗ ' : ''}${esc(m.title)}</div>
     <div class="mdate">Erstellt: ${fmtDate(m.date)}${m.perm ? '' : `<br><span>archiviert am ${fmtDate(memoArchDay(m))}</span>`}</div>
     <div class="mrd ${r.total && r.n === r.total ? 'all' : ''}">${r.total ? `✓ ${r.n} / ${r.total} gelesen` : r.all ? `✓ ${r.all} gelesen` : '✓ noch niemand gelesen'}</div>
@@ -5330,7 +5400,7 @@ function memoCard(m, ed, seen){
 }
 function memoRow(m, ed){
   const r = memoReadInfo(m);
-  return `<div class="mrow" data-id="${esc(m.id)}" onclick="memoOpen(this.dataset.id)" title="Zum Öffnen klicken"><span class="mri">📄</span>
+  return `<div class="mrow" data-id="${esc(m.id)}" onclick="memoOpen(this.dataset.id)" title="Zum Öffnen klicken">${memoFavBtn(m.id)}<span class="mri">📄</span>
     <div class="mrb"><b>${m.perm ? '📌 ' : ''}${m.imp ? '❗ ' : ''}${esc(m.title)}</b><span class="sd">Erstellt: ${fmtDate(m.date)} · ${esc(memoArchText(m))}${r.total ? ` · ✓ ${r.n}/${r.total} gelesen` : r.all ? ` · ✓ ${r.all} gelesen` : ''}</span></div>
     ${ed ? `<div class="mact" onclick="event.stopPropagation()"><button class="btn ghost small" data-id="${esc(m.id)}" onclick="memoUnarchive(this.dataset.id)">↩ Aus dem Archiv holen</button><button class="btn danger small" data-id="${esc(m.id)}" onclick="memoDelete(this.dataset.id)" title="Löschen">🗑</button></div>` : ''}</div>`;
 }
@@ -5342,8 +5412,9 @@ function renderMemo(){
   const act = all.filter(m => !memoArchived(m)).sort(memoByDate), perm = act.filter(m => m.perm), cur = act.filter(m => !m.perm);
   const arch = all.filter(memoArchived).sort(memoByDate), permArch = arch.filter(m => m.perm);
   const grid = l => `<div class="mgrid">${l.map(m => memoCard(m, ed, seen)).join('')}</div>`;
-  app().innerHTML = `<div class="memo-page">
-    <div class="card mhead"><div class="mhrow"><h2>🗒️ Memos</h2>${ed ? '<button class="btn gold" id="memUpBtn" onclick="memoNew()">➕ Memo hochladen (Word-Datei)</button>' : ''}</div>
+  const me = memoMe();
+  app().innerHTML = `<div class="memo-page"><div class="mlay ${memoSideClosed() ? 'msclosed' : ''}"><div class="mmain">
+    <div class="card mhead"><div class="mhrow"><h2>🗒️ Memos</h2>${me ? `<span class="vwho" id="memWho">${personImgHtml(me, 26)} <b>${esc(me.name)}</b> <button class="btn ghost small" onclick="memoLogout()">Wechseln</button></span>` : `<button class="btn ghost" id="memLoginBtn" onclick="lsSet('memoSideClosed', null); render()" title="Mit Ihrem Namen anmelden, um sich Memos zu merken">👤 Anmelden · ⭐ Meine Memos</button>`}${ed ? '<button class="btn gold" id="memUpBtn" onclick="memoNew()">➕ Memo hochladen (Word-Datei)</button>' : ''}</div>
       <p class="sd" style="margin:6px 0 0">Einmal auf ein Memo klicken = öffnen. Nach dem Lesen bitte mit Ihrem <b>Kürzel</b> bestätigen. Memos kommen ${MEMO_MONTHS} Monate nach dem Erstellungsdatum automatisch ins Archiv (ganz unten) – <b>dauerhafte Memos nie</b>.${ed ? '' : ' Hochladen und Archivieren macht das Chef-Büro.'}</p>
       ${memoSearchBar()}</div>
     <div id="memSRes">${memoResHtml()}</div>
@@ -5356,7 +5427,7 @@ function renderMemo(){
     <details class="card mdrop" id="memArch"><summary><h2>🗄️ Archiv (${arch.length})</h2><span class="sd">alle archivierten Memos nach Überschrift und Erstellungsdatum – zum Anzeigen klicken</span></summary>
       <p class="sd" style="margin-top:0">🔎 Suchen (auch im Text der Memos): ganz oben im Suchfeld.</p>
       <div id="memArchList">${memoArchList(arch, ed)}</div></details>
-  </div>`;
+  </div><div class="vsidec mside-c" id="mSide">${memoSideHtml()}</div></div></div>`;
 }
 
 /* ---------- Hochladen ---------- */
@@ -6214,7 +6285,7 @@ function updateBusy(){
 }
 function doUpdate(now){
   if (now ? document.getElementById('dlg').open : updateBusy()) return setTimeout(doUpdate, 30000);
-  ssSet('updState', JSON.stringify({ view: view === 'settings' ? prevView : view, calMode, vacUser }));
+  ssSet('updState', JSON.stringify({ view: view === 'settings' ? prevView : view, calMode, vacUser, memoUser }));
   allowUnload = true; location.reload();
 }
 /* Geschlossen kann das Programm nicht erinnern – deshalb vor dem Schließen nachfragen (abschaltbar) */

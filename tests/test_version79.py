@@ -279,7 +279,7 @@ async def main():
         check(await chef.locator("#memCur .mcard:has-text('Hinweis Inventur')").count() == 0 and await chef.locator("#memArch .mrow:has-text('Hinweis Inventur')").count() == 1, "Älter als 2 Monate: automatisch im Archiv")
         check('automatisch archiviert am' in await chef.text_content("#memArch .mrow:has-text('Hinweis Inventur')"), "Archiv zeigt Erstellungsdatum und 'automatisch archiviert'")
         # Archiv: Dropdown ganz unten, ein Klick öffnet auch archivierte
-        last = await chef.evaluate("[...document.querySelector('.memo-page').children].map(e => e.id)")
+        last = await chef.evaluate("[...document.querySelector('.memo-page .mmain').children].map(e => e.id)")
         check(last[-2:] == ['memArchP', 'memArch'] and await chef.evaluate("!document.getElementById('memArch').open"), f"Archive als Dropdowns ganz unten {last}")
         await chef.click("#memArch summary"); await chef.wait_for_timeout(150)
         await chef.click("#memArch .mrow:has-text('Hinweis Inventur')"); await chef.wait_for_timeout(700)
