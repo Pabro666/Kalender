@@ -205,7 +205,15 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   /* Dialog */
   dialog{border:0;border-radius:14px;padding:0;max-width:520px;width:94%;box-shadow:0 20px 60px rgba(0,0,0,.3)}
   dialog::backdrop{background:rgba(20,26,40,.5)}
+  /* ab 7.34: Fenster nicht mehr „modal“, sondern verschiebbar; der Kalender dahinter bleibt sichtbar (#dlgShade, kaum abgedunkelt) */
+  #dlg{position:fixed;inset:0;margin:auto;height:fit-content;max-height:calc(100vh - 24px);overflow:auto;z-index:1000}
+  #dlgShade{position:fixed;inset:0;background:rgba(20,26,40,.12);z-index:999;pointer-events:none;display:none}#dlgShade.on{display:block}
   .dlg-h{background:var(--navy);color:#fff;padding:14px 20px;font-weight:600;font-size:17px}
+  #dlgH{cursor:move;user-select:none;touch-action:none;position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px}
+  #dlgH .dlgt{flex:1}#dlgH::after{content:'✥ verschieben';font-size:12px;font-weight:500;opacity:.65;white-space:nowrap}
+  #dlg.dragging{box-shadow:0 26px 70px rgba(0,0,0,.38);opacity:.97}
+  #dlg.nudge{animation:dlgnudge .35s}@keyframes dlgnudge{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .dlgok{position:relative}
   .dlg-b{padding:18px 20px}
   .dlg-f{padding:0 20px 18px;display:flex;gap:10px;justify-content:flex-end}
   /* Startbildschirm */
@@ -736,7 +744,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   <span id="verLbl" style="margin-left:8px"></span>
 </footer>
 
-<dialog id="dlg"><div class="dlg-h" id="dlgH"></div><div class="dlg-b" id="dlgB"></div><div class="dlg-f" id="dlgF"></div></dialog>
+<div id="dlgShade"></div><dialog id="dlg"><div class="dlg-h" id="dlgH"></div><div class="dlg-b" id="dlgB"></div><div class="dlg-f" id="dlgF"></div></dialog>
 
 <script>
 /* ============================================================
@@ -746,7 +754,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.33';
+const APP_VERSION = '7.34';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -2037,6 +2045,11 @@ function GUIDE(){
       <li><b>Mit dem eigenen Kürzel</b> abhaken bzw. bestätigen (Arbeitsbereiche, Apothekenaufgaben, Memos). So sieht man, wer es war.</li>
       <li><b>Keine Patientennamen oder Gesundheitsdaten</b> eintragen (Datenschutz).</li>
       <li>Etwas unklar? Oben im Feld <b>„🔎 Anleitung durchsuchen“</b> ein Stichwort eingeben, z. B. „Urlaub beantragen“.</li></ol>`, 'regeln wichtig datenschutz patient offen lassen kürzel'],
+    ['Fenster verschieben', `Jedes Fenster im Programm (z. B. ein Termin, „Neuer Termin“, ein Urlaubsantrag oder eine Tauschanfrage) lässt sich <b>wie bei Windows verschieben</b>:
+      <ol class="gsteps"><li>Mit der Maus auf die <b>dunkelblaue Leiste oben</b> im Fenster zeigen (rechts steht <b>„✥ verschieben“</b>).</li>
+      <li>Linke Maustaste <b>gedrückt halten</b> und das Fenster an eine andere Stelle ziehen, dann loslassen.</li></ol>
+      Was Sie im Fenster schon eingetragen haben, bleibt dabei erhalten. Dahinter sehen Sie den Kalender – er ist nur leicht abgedunkelt. Mit den Pfeilen <b>‹ ›</b> und ${gk('Heute')} können Sie dort sogar den <b>Monat wechseln</b>, ohne das Fenster zu schließen. Alles andere im Hintergrund lässt sich erst wieder anklicken, wenn das Fenster zu ist (ein Klick daneben lässt das Fenster kurz wackeln).
+      <div class="gtip">💡 Ein neues Fenster erscheint immer wieder in der Mitte. Schließen geht wie gewohnt mit den Knöpfen unten oder mit der Taste <b>Esc</b>.</div>`, 'fenster verschieben bewegen ziehen verdeckt kalender dahinter sehen termin urlaub maus leiste'],
   ] },
   { k: 'cal', ic: '📅', n: 'Kalender & Termine', d: 'Termine eintragen, ändern, wiederholen, abhaken; Monat, 30 Tage, Vollbild', go: 'cal', s: [
     ['So ist der Kalender aufgebaut', `Im Reiter ${gk(GV.cal)} steht in der Mitte der <b>Kalender</b>, links die ${gl('tasks', 'Aufgaben-Leiste')}, rechts der <b>gewählte Tag</b> mit seinen Terminen und darunter der ${gl('chat', 'Team-Chat')}.
@@ -3218,9 +3231,9 @@ function renderCal(){
       cells += `<div class="day ${d.getMonth() !== m ? 'other' : ''} ${iso === today() ? 'today' : ''} ${iso === selDay ? 'sel' : ''} ${hol && !hol.spec ? 'holi' : ''}" onclick="selDay='${iso}';render()" ondblclick="addEvent('${iso}')"><div class="num">${d.getDate()}</div>${hol ? `<span class="hol ${hol.spec ? 'spec' : ''}" title="${esc(hol.n)}">${esc(hol.n)}</span>` : ''}${chips}</div>`;
     }
     left = `<div class="card"><div class="cal-head">
-      <span class="navpair"><button class="btn ghost small" onclick="calMonth=new Date(${y},${m - 1},1);render()" title="Einen Monat zurück">‹</button><button class="btn ghost small" onclick="calMonth=new Date(${y},${m + 1},1);render()" title="Einen Monat vor">›</button></span>
+      <span class="navpair"><button class="btn ghost small dlgok" onclick="calMonth=new Date(${y},${m - 1},1);render()" title="Einen Monat zurück">‹</button><button class="btn ghost small dlgok" onclick="calMonth=new Date(${y},${m + 1},1);render()" title="Einen Monat vor">›</button></span>
       <h2>${MONTHS[m]} ${y}${showKw ? `<span class="kwr">KW ${isoWeek(isoDate(gridStart))}–${isoWeek(isoDate(new Date(y, m + 1, 0)))}</span>` : ''}</h2>${modeBtns}
-      <button class="btn ghost small" onclick="calMonth=firstOfMonth(new Date());selDay=today();render()">Heute</button>${fsBtn(calFull, 'toggleCalFull')}
+      <button class="btn ghost small dlgok" onclick="calMonth=firstOfMonth(new Date());selDay=today();render()">Heute</button>${fsBtn(calFull, 'toggleCalFull')}
       </div>
       <div class="cal ${showKw ? 'kwc' : ''}" style="--rows:${rows}">${cells}</div>
       <p style="font-size:13px;color:var(--muted);margin-bottom:0">Tag anklicken = Termine ansehen · Doppelklick = neuer Termin · 🔁 = wiederholt sich · ❗ = wichtig · ✓ = abgehakt · <span class="chip tk" style="display:inline">☐ fällige Aufgabe</span> · <span class="chip tk rep" style="display:inline">🔁 kommende wiederkehrende Aufgabe</span></p></div>`;
@@ -6429,8 +6442,8 @@ function renderVac(){
   const chef = vacChef(), a = mons[0], b = mons[nM - 1], v = VC(), noMin = !['sommer', 'winter'].some(s => Object.values(v.min[s] || {}).some(x => Array.isArray(x) && (x[0] > 0 || x[1] > 0))) && !v.minSp.some(x => !x.off && Object.values(x.m).some(a => Array.isArray(a) && (+a[0] > 0 || +a[1] > 0)));
   app().innerHTML = `<div class="vac-page ${vacFull ? 'vfull' : ''} ${swPickFor != null ? 'swpick' : ''}">${swPickBar()}
     <div class="card vhead"><div class="mhrow"><h2>🏖️ Urlaubsplanung</h2>${!chef && vacUser ? `<span class="vwho">${personImgHtml(vacPeople().find(p => p.name === vacUser) || { name: vacUser }, 26)} <b>${esc(vacUser)}</b> <button class="btn ghost small" onclick="vacLogout()">Wechseln</button></span>` : ''}<div class="vnav">
-      <button class="btn ghost" onclick="vacShift(-1)" title="Einen Monat zurück">‹</button><b id="vacLbl">${MONTHS[a.getMonth()]}${a.getFullYear() !== b.getFullYear() ? ' ' + a.getFullYear() : ''} – ${MONTHS[b.getMonth()]} ${b.getFullYear()}</b><button class="btn ghost" onclick="vacShift(1)" title="Einen Monat vor">›</button>
-      <button class="btn ghost" onclick="vacToday()">Heute</button><button class="btn gold" id="vacNewBtn" onclick="vacNew()">➕ Urlaub / Fortbildung eintragen</button>${vacFull ? `<span class="sub vnsel" title="Wie viele Monate gleichzeitig?">${[2, 3, 4].map(n => `<button class="${nM === n ? 'active' : ''}" onclick="setVacN(${n})">${n} Monate</button>`).join('')}</span>` : ''}${fsBtn(vacFull, 'toggleVacFull')}</div></div>
+      <button class="btn ghost dlgok" onclick="vacShift(-1)" title="Einen Monat zurück">‹</button><b id="vacLbl">${MONTHS[a.getMonth()]}${a.getFullYear() !== b.getFullYear() ? ' ' + a.getFullYear() : ''} – ${MONTHS[b.getMonth()]} ${b.getFullYear()}</b><button class="btn ghost dlgok" onclick="vacShift(1)" title="Einen Monat vor">›</button>
+      <button class="btn ghost dlgok" onclick="vacToday()">Heute</button><button class="btn gold" id="vacNewBtn" onclick="vacNew()">➕ Urlaub / Fortbildung eintragen</button>${vacFull ? `<span class="sub vnsel" title="Wie viele Monate gleichzeitig?">${[2, 3, 4].map(n => `<button class="${nM === n ? 'active' : ''}" onclick="setVacN(${n})">${n} Monate</button>`).join('')}</span>` : ''}${fsBtn(vacFull, 'toggleVacFull')}</div></div>
       <div class="vleg"><span class="vch s-ok k-urlaub">Genehmigt</span><span class="vch s-neu k-urlaub">Beantragt</span><span class="vch s-gesehen k-urlaub">Angesehen</span><span class="vch s-no">Nicht genehmigt</span><span class="vch s-ok k-fortb">🎓 Fortbildung</span><span class="vch s-krank k-krank">Krank</span><span class="vch k-swap">🔄 Schichttausch</span>
         <span class="vs rot">V 1/2 = zu wenig</span><span class="vs gelb">genau Mindestbesetzung</span><span class="vs gruen">genug</span><span class="sd">V = vormittags, N = nachmittags, Zahl = wie viele da sind / Mindestbesetzung. Beantragte Urlaube zählen schon als „nicht da“.</span><span class="sd vhowto">🖱️ <b>Doppelklick</b> auf einen Tag = Urlaub für diesen Tag eintragen · mit gedrückter linker Maustaste über mehrere Tage <b>ziehen</b> = ganzen Zeitraum eintragen.</span></div>
       ${noMin ? `<div class="sd" style="margin-top:6px">ℹ️ Die Mindestbesetzung ist noch nicht eingestellt – dann bleibt die Anzeige grau.${chef ? ' Einstellen unter <b>⚙️ → 🏖️ Urlaubsplanung</b>.' : ''}</div>` : ''}</div>
@@ -7241,13 +7254,47 @@ let dlgActions = [];
 function dialog(title, body, buttons, wide){
   const dl = document.getElementById('dlg');
   dl.classList.toggle('wide', !!wide); dl.classList.remove('memo');
-  document.getElementById('dlgH').textContent = title;
+  document.getElementById('dlgH').innerHTML = `<span class="dlgt">${esc(title)}</span>`;
+  document.getElementById('dlgH').title = 'Zum Verschieben hier anklicken, Maustaste gedrückt halten und ziehen';
   document.getElementById('dlgB').innerHTML = body;
   dlgActions = buttons.map(b => b[2]);
   document.getElementById('dlgF').innerHTML = buttons.map((b, i) => `<button class="btn ${b[1]}" onclick="dlgActions[${i}]()">${b[0]}</button>`).join('');
-  if (!dl.open) dl.showModal();
+  if (!dl.open) { dl.style.translate = ''; dlgPos = [0, 0]; dl.show(); document.getElementById('dlgShade').classList.add('on'); }   // jedes neue Fenster startet in der Mitte
 }
 function closeDlg(){ const dl = document.getElementById('dlg'); if (dl.open) dl.close(); }
+/* ab 7.34: Fenster an der oberen Leiste verschieben wie bei Windows. Der Kalender dahinter bleibt sichtbar; bedienen lassen sich dort nur
+   die Monats-Knöpfe ‹ › und „Heute“ (Klasse dlgok) – alles andere ist gesperrt, solange ein Fenster offen ist (wie vorher beim modalen Fenster). */
+let dlgPos = [0, 0], dlgDrag = null;
+function dlgIsOpen(){ const dl = document.getElementById('dlg'); return !!(dl && dl.open); }
+function dlgClamp(x, y){
+  const dl = document.getElementById('dlg'), r = dl.getBoundingClientRect(), bx = r.left - dlgPos[0], by = r.top - dlgPos[1], W = innerWidth, H = innerHeight, keep = 60;
+  return [Math.min(Math.max(x, keep - r.width - bx), W - keep - bx), Math.min(Math.max(y, -by), H - 48 - by)];   // Leiste bleibt immer erreichbar
+}
+function dlgSetPos(x, y){ dlgPos = dlgClamp(x, y); document.getElementById('dlg').style.translate = dlgPos[0] + 'px ' + dlgPos[1] + 'px'; }
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest && e.target.closest('#dlgH'); if (!h || e.button !== 0 || !dlgIsOpen()) return;
+  e.preventDefault(); dlgDrag = { x: e.clientX, y: e.clientY, p: dlgPos.slice(), id: e.pointerId };
+  try { h.setPointerCapture(e.pointerId); } catch(_){}
+  document.getElementById('dlg').classList.add('dragging');
+});
+document.addEventListener('pointermove', e => { if (!dlgDrag || e.pointerId !== dlgDrag.id) return; dlgSetPos(dlgDrag.p[0] + e.clientX - dlgDrag.x, dlgDrag.p[1] + e.clientY - dlgDrag.y); });
+const dlgDragEnd = e => { if (!dlgDrag || (e && e.pointerId !== dlgDrag.id)) return; dlgDrag = null; document.getElementById('dlg').classList.remove('dragging'); };
+document.addEventListener('pointerup', dlgDragEnd); document.addEventListener('pointercancel', dlgDragEnd);
+addEventListener('resize', () => { if (dlgIsOpen() && (dlgPos[0] || dlgPos[1])) dlgSetPos(dlgPos[0], dlgPos[1]); });
+/* Klicks hinter dem Fenster sperren (außer Monats-Knöpfe); kurz wackeln, damit man sieht, dass das Fenster noch offen ist */
+function dlgBlocked(t){ return dlgIsOpen() && t && t.closest && !t.closest('#dlg') && !t.closest('.dlgok'); }
+['click', 'dblclick', 'mousedown', 'mouseup', 'auxclick', 'contextmenu'].forEach(ev => addEventListener(ev, e => {
+  if (!e.isTrusted || !dlgBlocked(e.target)) return;
+  e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+  if (ev === 'mousedown') { const dl = document.getElementById('dlg'); dl.classList.remove('nudge'); void dl.offsetWidth; dl.classList.add('nudge'); }
+}, true));
+addEventListener('focusin', e => { if (dlgBlocked(e.target)) { const f = document.querySelector('#dlg input, #dlg select, #dlg textarea, #dlg button'); if (f) f.focus(); } }, true);
+addEventListener('keydown', e => {
+  if (!dlgIsOpen()) return;
+  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeDlg(); return; }
+  if (dlgBlocked(e.target) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+document.getElementById('dlg').addEventListener('close', () => { document.getElementById('dlgShade').classList.remove('on'); dlgDrag = null; });
 function alertBox(t, html){ dialog(t, `<p>${html}</p>`, [['OK', 'gold', closeDlg]]); }
 
 /* ---------- Automatisch aktualisieren ---------- */
