@@ -135,6 +135,9 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .tcol .meta{display:block;line-height:1.6}.tcol .meta > span{margin:0 5px;color:#c7bfb2}.tcol .meta b{font-weight:600}
   .card.topen{border:3px solid #8b1a1a;box-shadow:0 2px 10px rgba(139,26,26,.13)}
   .card.topen > h2{color:#8b1a1a}
+  .vsp{border:1px solid var(--line,#e5dccb);border-left:4px solid var(--gold);border-radius:10px;padding:10px 12px;margin:10px 0;background:#fffdf8}.vsp.dim{opacity:.55}
+  .vsph{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.vspn{flex:1;min-width:180px;font-weight:700}.vspbtn{display:flex;gap:4px;margin-left:auto}.vspoff{display:flex;gap:4px;align-items:center;font-size:13px}
+  .vspw{margin:8px 0}.vspw select{width:auto;display:inline-block}
   .chefpill{display:inline-block;background:var(--navy);color:#f3e3bf;border:1px solid var(--gold);border-radius:999px;font-size:11.5px;font-weight:700;padding:1px 8px;margin-bottom:4px;letter-spacing:.2px}
   .toast.chefm{border:3px solid var(--gold) !important;box-shadow:0 0 0 3px rgba(184,151,90,.35),0 8px 24px rgba(0,0,0,.22)}
   .nitem.chefm{border-left:5px solid var(--gold);background:#fbf6ea}
@@ -743,7 +746,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.32';
+const APP_VERSION = '7.33';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1302,7 +1305,7 @@ const SEC_HELP = {
   areas: 'Der Reiter mit den wiederkehrenden Arbeiten (z. B. Putzen, Ordner prüfen): Aufgaben anlegen, wer in welchem Monat zuständig ist, Tagesplan, Hinweise und Import aus einer Datei. Einrichten kann nur das Chef-Büro.',
   apo: 'Rezeptabholung, Notdienst mit automatischer Notdienstbestellung, eigene Apothekenaufgaben, verantwortliche Apotheker und Verantwortungsbereiche.',
   memo: 'Wer Memos hochladen und archivieren darf und wie Sie alte Memos (Word-Dateien) übernehmen.',
-  vac: 'Mindestbesetzung vormittags/nachmittags (Sommer und Winter), Wochenplan und Urlaubstage je Mitarbeiter, E-Mail-Adressen und Ferien. Nur im Chef-Büro sichtbar.',
+  vac: 'Mindestbesetzung vormittags/nachmittags (Sommer und Winter, dazu besondere Zeiträume und Ferien), Wochenplan und Urlaubstage je Mitarbeiter, E-Mail-Adressen und Ferien. Nur im Chef-Büro sichtbar.',
   team: 'Alle Mitarbeiter an <b>einer</b> Stelle: Name, Kürzel, Berufsgruppe (Apotheker, PTA, PKA, Sonstige) und ein kleines Bild. Diese Liste wird überall benutzt: Arbeitsbereiche, Memos (Gelesen-Kürzel), Apothekenaufgaben (Abhaken) und Urlaubsplanung (Namensabfrage). Dazu die Arbeitsplätze mit ihren Bildern.',
   pin: 'Eine PIN schützt das Chef-Büro (und auf Wunsch die Einstellungen) vor versehentlichen Änderungen. Sie ist ein Komfortschutz, keine echte Sicherheit.',
   save: 'Gespeichert wird <b>automatisch</b> bei jeder Änderung. Hier legen Sie zusätzlich Sicherungskopien an, laden die Daten herunter oder holen eine ältere Sicherung zurück (nur Chef-Büro).',
@@ -2172,6 +2175,12 @@ function GUIDE(){
       Mit ${gk('🗄️ Archivieren')} verschwindet er aus Ihrer Liste (nur bei Ihnen); unter <b>„🗄️ Archiv“</b> lässt er sich mit ${gk('↩ Zurückholen')} wieder holen. Im Kalender bleibt er stehen.`, 'getauschte schichten archiv archivieren zurückholen vereinbart kalender'],
     ['Schichttausch im Chef-Büro ' + GCHEF, `Ist ein Schichttausch vereinbart, steht rechts unter <b>„📬 Meine Meldungen“</b> eine kurze Nachricht (und 🔔). Ein Klick darauf führt zum Bereich <b>„🔄 Getauschte Schichten“ unter dem Urlaubskalender</b>: dort stehen alle vereinbarten Schichtwechsel, darunter die noch laufenden Tauschanfragen und das Archiv.
       ${gk('✓ Gelesen')} bestätigt die Nachricht, ${gk('🗄️ Archivieren')} räumt die Übersicht auf (nur im Chef-Büro). Im Fenster des Tauschs kann das Chef-Büro ihn auch löschen. Wurde „Übernahme gegen Urlaub“ vereinbart, kommt zusätzlich ein normaler Urlaubsantrag zum Entscheiden.`, 'chef schichttausch übersicht getauschte schichten archiv meldung löschen', true],
+    ['Besondere Mindestbesetzung (Zeiträume und Ferien) ' + GCHEF, `Unter ⚙️ → 🏖️ Urlaubsplanung → <b>👥 Mindestbesetzung</b> stehen unter der Sommer/Winter-Tabelle die <b>„⭐ Besonderen Zeiträume und Ferien“</b>:
+      <ul class="glist"><li>${gk('＋ Zeitraum hinzufügen')} – einen Zeitraum wählen, z. B. <b>1. November bis 1. Februar</b> (darf über Neujahr gehen). Er gilt <b>jedes Jahr</b>.</li>
+      <li>${gk('＋ Ferien hinzufügen')} – Ferien auswählen, z. B. <b>Sommerferien</b>. Die Besetzung gilt dann immer in den Ferien, die unten bei <b>🏫 Ferien &amp; Feiertage</b> eingetragen sind – auch wenn Sie später neue Ferientermine eintragen.</li>
+      <li>Oben einen <b>Namen</b> vergeben (z. B. „Erkältungszeit“) und in der Tabelle die Mindestbesetzung je Wochentag eintragen. <b>Leeres Feld</b> = wie sonst (Sommer/Winter), <b>0</b> = keine Vorgabe. ${gk('⤵ Normale Werte übernehmen')} füllt die Tabelle mit den normalen Zahlen zum Abändern.</li>
+      <li>Mit dem Haken <b>„aktiv“</b> lässt sich ein Eintrag ausschalten, ohne ihn zu löschen; ${gk('🗑️ Entfernen')} löscht ihn.</li></ul>
+      <b>Überschneidungen:</b> Ferien gehen vor eigenen Zeiträumen, diese vor Sommer/Winter. Bei mehreren gleicher Art gilt der <b>obere</b> (mit ▲▼ verschieben). In der Tagesansicht des Urlaubskalenders steht dann z. B. „Mindestbesetzung 3 – Sommerferien“. ${gs('vac', 'Urlaubsplanung einstellen')}`, 'mindestbesetzung besetzung zeitraum zeiträume ferien sommerferien weihnachtsferien winter sommer besonders weniger personen minimum erkältungszeit'],
     ['Anträge entscheiden ' + GCHEF, `Antrag anklicken: ganz oder an einzelnen Tagen <b>genehmigen</b> oder <b>ablehnen</b>, eine Nachricht an den Mitarbeiter schreiben und auf Wunsch eine <b>E-Mail</b> öffnen. Grund und private Notizen sieht nur das Chef-Büro.
       <br>Mindestbesetzung, Wochenplan, Urlaubstage, Ferien und der <b>Rhythmus je Wochentag</b> (z. B. „samstags nur jede 2. Woche“) stehen unter ⚙️ → 🏖️. ${gs('vac', 'Urlaubsplanung einstellen')}`, 'entscheiden genehmigen ablehnen chef mail email rhythmus wochenplan mindestbesetzung urlaubstage ferien samstag jede zweite woche', true],
   ] },
@@ -6137,7 +6146,9 @@ function memoDetect(d){
 /* ============================================================
    🏖️ URLAUBSPLANUNG (ab Version 7.11) – eigener Reiter (view = 'vac', renderVac)
    data.vac = { reqs: [Antrag], min: { sommer: { 0..5: [vormittags, nachmittags] }, winter: { … } }, sumFrom: 4, sumTo: 9,
-                people: { <Name>: { days (Urlaubstage/Jahr), sched { 0..5: [vm 0/1, nm 0/1] }, mail } }, ferien: [{ id, name, from, to }], ferienOff }
+                people: { <Name>: { days (Urlaubstage/Jahr), sched { 0..5: [vm 0/1, nm 0/1] }, mail } }, ferien: [{ id, name, from, to }], ferienOff,
+                minSp: [{ id, name, kind: 'range'|'ferien', from: 'MM-TT', to: 'MM-TT' (range, jedes Jahr, darf über Neujahr gehen), fer: Ferien-Name (ferien), off, m: { 0..5: [vm, nm] } }] }   // ab 7.33
+   minSp – besondere Mindestbesetzung: leer/fehlend = wie Sommer/Winter. Vorrang: Ferien vor Zeitraum vor Sommer/Winter; bei mehreren gleicher Art der obere.
    Antrag: { id ('v…'), who (Name), short (Kürzel), kind (urlaub|fortb|krank), from, to, prio (normal|wichtig|dringend),
              note (Grund – nur Chef-Büro), seenAt, decidedAt, ok [Tage], no [Tage], noteChef (privat), noteMa (sichtbar),
              createdAt, createdBy, updatedAt, updatedByPc, lastEditBy }
@@ -6166,7 +6177,7 @@ function VC(){
     min: v.min && typeof v.min === 'object' ? v.min : {}, sumFrom: mo(v.sumFrom) || 4, sumTo: mo(v.sumTo) || 9,
     people: v.people && typeof v.people === 'object' && !Array.isArray(v.people) ? v.people : {},
     ferien: (Array.isArray(v.ferien) ? v.ferien : []).filter(f => f && f.id && f.name && apoIso(f.from) && apoIso(f.to) && f.from <= f.to).map(f => ({ id: String(f.id), name: String(f.name).slice(0, 60), from: f.from, to: f.to })),
-    ferienOff: !!v.ferienOff, swaps: swList(v) };
+    ferienOff: !!v.ferienOff, swaps: swList(v), minSp: vacSpList(v) };
 }
 function vacMut(fn){
   return mutate(d => {
@@ -6230,9 +6241,33 @@ function vacSeason(iso){
   const m = +iso.slice(5, 7), v = VC(), a = v.sumFrom, b = v.sumTo;
   return (a <= b ? m >= a && m <= b : m >= a || m <= b) ? 'sommer' : 'winter';
 }
-function vacMin(iso, half){
-  const wd = wdIdx(iso), m = VC().min[vacSeason(iso)], n = m && Array.isArray(m[wd]) ? Math.round(+m[wd][half]) : 0;
-  return n > 0 ? Math.min(n, 99) : 0;
+function vacMin(iso, half){ return vacMinInfo(iso, half).n; }
+/* ab 7.33: besondere Mindestbesetzung (eigene Zeiträume, Ferien) */
+const VAC_MD = d => /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(d || ''));
+function vacSpList(v){
+  return (Array.isArray(v && v.minSp) ? v.minSp : []).filter(x => x && x.id && (x.kind === 'ferien' ? String(x.fer || '').trim() : VAC_MD(x.from) && VAC_MD(x.to)))
+    .map(x => ({ id: String(x.id), name: String(x.name || '').slice(0, 60), kind: x.kind === 'ferien' ? 'ferien' : 'range', from: String(x.from || ''), to: String(x.to || ''), fer: String(x.fer || '').slice(0, 60), off: !!x.off,
+      m: x.m && typeof x.m === 'object' ? x.m : {} }));
+}
+/* Ferien-Name ohne Jahreszahl, Groß/klein egal: „Sommerferien 2027“ = „sommerferien“ */
+function vacFerKey(n){ return memoFoldN(String(n || '').replace(/\d+/g, ' ')).replace(/[^a-z]+/g, ' ').trim(); }
+function vacFerienAll(){ const v = VC(); return (v.ferienOff ? [] : VAC_FERIEN).concat(v.ferien); }
+function vacFerNames(){ const m = new Map(); vacFerienAll().forEach(f => { const k = vacFerKey(f.name); if (k && !m.has(k)) m.set(k, f.name.replace(/\s*\d{2,4}\s*/g, ' ').trim() || f.name); }); return [...m.entries()]; }
+function vacSpHit(x, iso){
+  if (x.off) return false;
+  if (x.kind === 'ferien') { const k = vacFerKey(x.fer); return !!k && vacFerienAll().some(f => vacFerKey(f.name) === k && f.from <= iso && iso <= f.to); }
+  const md = iso.slice(5); return x.from <= x.to ? md >= x.from && md <= x.to : md >= x.from || md <= x.to;
+}
+function vacSpName(x){ return x.name || (x.kind === 'ferien' ? x.fer : vacMdTxt(x.from) + '–' + vacMdTxt(x.to)); }
+function vacMdTxt(md){ return VAC_MD(md) ? md.slice(3) + '.' + md.slice(0, 2) + '.' : '?'; }
+/* Welche Mindestbesetzung gilt? → { n, src (Name der Regel), sp (besonderer Zeitraum oder null) } */
+function vacMinInfo(iso, half){
+  const wd = wdIdx(iso), v = VC(), num = a => { const n = Array.isArray(a) ? Math.round(+a[half]) : 0; return n > 0 ? Math.min(n, 99) : 0; };
+  const sp = ['ferien', 'range'].map(k => v.minSp.filter(x => x.kind === k)).flat();
+  for (const x of sp) { if (!vacSpHit(x, iso)) continue; const a = x.m[wd];
+    if (Array.isArray(a) && a[half] !== '' && a[half] != null && !isNaN(+a[half])) return { n: num(a), src: vacSpName(x), sp: x }; }   // leer = wie sonst
+  const se = vacSeason(iso), m = v.min[se];
+  return { n: num(m && m[wd]), src: se === 'sommer' ? 'Sommer' : 'Winter', sp: null };
 }
 function vacFerien(iso){
   const v = VC(), l = (v.ferienOff ? [] : VAC_FERIEN).concat(v.ferien);
@@ -6257,7 +6292,8 @@ function vacStaff(iso, extra){
   const away = vacAway(iso, extra), adj = swAdj(iso);   // ab 7.28: vereinbarter Schichttausch ändert, wer an diesem Tag arbeitet
   vacPeople().forEach(p => { const s = vacSchedOn(p.name, iso).slice(), c = adj[p.name], aw = away.get(p.name); if (c) for (const h of [0, 1]) if (c[h] != null) s[h] = c[h];
     for (const h of [0, 1]) if (s[h]) { res.sched[h]++; const off = aw && !(aw.r && aw.r.half && aw.r.half !== (h ? 'n' : 'v')); if (!off) { res.pres[h]++; res.names[h].push(p.name); } } });
-  for (const h of [0, 1]) { res.min[h] = vacMin(iso, h);
+  res.minSrc = ['', ''];
+  for (const h of [0, 1]) { const mi = vacMinInfo(iso, h); res.min[h] = mi.n; if (mi.sp) res.minSrc[h] = mi.src;
     res.st[h] = res.min[h] > 0 ? (res.pres[h] < res.min[h] ? 'rot' : res.pres[h] === res.min[h] ? 'gelb' : 'gruen') : 'none'; }
   return res;
 }
@@ -6352,7 +6388,7 @@ function vacStatHtml(){
 function vacDayPanel(){
   if (!vacSel) return '<div class="card vpanel"><div class="empty">Klicken Sie einen Tag an, um zu sehen, wer da ist.</div></div>';
   const iso = vacSel, st = vacStaff(iso), hol = holidaysOf(+iso.slice(0, 4))[iso], fer = vacFerien(iso), away = [...vacAway(iso)].sort((a, b) => a[0].localeCompare(b[0], 'de')), chef = vacChef();
-  const line = h => `<div class="vpl ${st.st[h]}"><b>${h ? 'Nachmittags' : 'Vormittags'}</b>: ${st.pres[h]} da${st.min[h] ? ` (Mindestbesetzung ${st.min[h]})` : ''}${st.st[h] === 'rot' ? ' – <b>zu wenig!</b>' : st.st[h] === 'gelb' ? ' – genau die Mindestbesetzung' : ''}
+  const line = h => `<div class="vpl ${st.st[h]}"><b>${h ? 'Nachmittags' : 'Vormittags'}</b>: ${st.pres[h]} da${st.min[h] ? ` (Mindestbesetzung ${st.min[h]}${st.minSrc && st.minSrc[h] ? ' – ' + esc(st.minSrc[h]) : ''})` : ''}${st.st[h] === 'rot' ? ' – <b>zu wenig!</b>' : st.st[h] === 'gelb' ? ' – genau die Mindestbesetzung' : ''}
     <div class="sd">${st.names[h].length ? 'Da: ' + st.names[h].map(esc).join(', ') : 'Niemand'}</div></div>`;
   const wd = new Date(iso + 'T12:00').toLocaleDateString('de-DE', { weekday: 'long' });
   return `<div class="card vpanel"><div class="mhrow"><h2>${wd}, ${fmtDate(iso)}</h2><button class="btn gold" data-d="${iso}" onclick="vacNew(this.dataset.d)">➕ Ab diesem Tag eintragen</button></div>
@@ -6390,7 +6426,7 @@ function vacMineHtml(){
 function renderVac(){
   if (!vacChef() && !vacUser && vacPeople().length) { app().innerHTML = vacPickerHtml(); return; }
   const nM = vacFull ? (vacN || 2) : 2, mons = Array.from({ length: nM }, (_, i) => new Date(vacMonth.getFullYear(), vacMonth.getMonth() + i, 1));
-  const chef = vacChef(), a = mons[0], b = mons[nM - 1], v = VC(), noMin = !['sommer', 'winter'].some(s => Object.values(v.min[s] || {}).some(x => Array.isArray(x) && (x[0] > 0 || x[1] > 0)));
+  const chef = vacChef(), a = mons[0], b = mons[nM - 1], v = VC(), noMin = !['sommer', 'winter'].some(s => Object.values(v.min[s] || {}).some(x => Array.isArray(x) && (x[0] > 0 || x[1] > 0))) && !v.minSp.some(x => !x.off && Object.values(x.m).some(a => Array.isArray(a) && (+a[0] > 0 || +a[1] > 0)));
   app().innerHTML = `<div class="vac-page ${vacFull ? 'vfull' : ''} ${swPickFor != null ? 'swpick' : ''}">${swPickBar()}
     <div class="card vhead"><div class="mhrow"><h2>🏖️ Urlaubsplanung</h2>${!chef && vacUser ? `<span class="vwho">${personImgHtml(vacPeople().find(p => p.name === vacUser) || { name: vacUser }, 26)} <b>${esc(vacUser)}</b> <button class="btn ghost small" onclick="vacLogout()">Wechseln</button></span>` : ''}<div class="vnav">
       <button class="btn ghost" onclick="vacShift(-1)" title="Einen Monat zurück">‹</button><b id="vacLbl">${MONTHS[a.getMonth()]}${a.getFullYear() !== b.getFullYear() ? ' ' + a.getFullYear() : ''} – ${MONTHS[b.getMonth()]} ${b.getFullYear()}</b><button class="btn ghost" onclick="vacShift(1)" title="Einen Monat vor">›</button>
@@ -7009,6 +7045,71 @@ function swDetect(d){
 /* ---------- Einstellungen → 🏖️ Urlaubsplanung (nur Chef-Büro) ---------- */
 function vacSetRaw(fn){ return vacMut(v => fn(v)).then(() => { if (lastSaveOk) flash('✓ Gespeichert'); }); }
 function vacSetMin(season, wd, half, val){ const n = Math.max(0, Math.min(99, Math.round(+val) || 0)); vacSetRaw(v => { v.min ||= {}; const m = v.min[season] ||= {}; const a = Array.isArray(m[wd]) ? m[wd] : [0, 0]; a[half] = n; m[wd] = a; }); }
+function vacSp(v, id){ return (Array.isArray(v.minSp) ? v.minSp : []).find(x => x && x.id === id); }
+function vacSpAdd(kind){
+  const fer = vacFerNames();
+  if (kind === 'ferien' && !fer.length) return alertBox('Keine Ferien eingetragen', 'Bitte zuerst unten bei <b>🏫 Ferien &amp; Feiertage</b> Ferien eintragen.');
+  const used = new Set(VC().minSp.filter(x => x.kind === 'ferien').map(x => vacFerKey(x.fer))), f = fer.find(e => !used.has(e[0])) || fer[0];
+  const x = kind === 'ferien' ? { id: 'n' + uid(), kind: 'ferien', name: '', fer: f[1], m: {} } : { id: 'n' + uid(), kind: 'range', name: '', from: '11-01', to: '02-01', m: {} };
+  vacSetRaw(v => { (v.minSp = Array.isArray(v.minSp) ? v.minSp : []).push(x); }).then(() => setTimeout(() => { const el = document.querySelector('.vsp[data-id="' + x.id + '"]'); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('setflash'); } }, 150));
+}
+function vacSpSet(id, k, val){
+  vacSetRaw(v => { const x = vacSp(v, id); if (!x) return;
+    if (k === 'name') x.name = String(val || '').trim().slice(0, 60);
+    else if (k === 'fer') x.fer = String(val || '').slice(0, 60);
+    else if (k === 'off') { if (val) x.off = true; else delete x.off; }
+    else if (k === 'fromD' || k === 'fromM' || k === 'toD' || k === 'toM') { const f = k.slice(0, -1), cur = VAC_MD(x[f]) ? x[f] : '01-01', mm = k.endsWith('M') ? pad(+val) : cur.slice(0, 2), dd = k.endsWith('D') ? pad(+val) : cur.slice(3);
+      const max = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][+mm - 1]; x[f] = mm + '-' + pad(Math.min(+dd, max)); } });
+}
+function vacSpMin(id, wd, half, val){
+  const t = String(val).trim(), n = t === '' ? '' : Math.max(0, Math.min(99, Math.round(+t) || 0));
+  vacSetRaw(v => { const x = vacSp(v, id); if (!x) return; x.m = x.m && typeof x.m === 'object' ? x.m : {}; const a = Array.isArray(x.m[wd]) ? x.m[wd] : ['', '']; a[half] = n; if (a[0] === '' && a[1] === '') delete x.m[wd]; else x.m[wd] = a; });
+}
+function vacSpCopy(id){ vacSetRaw(v => { const x = vacSp(v, id); if (!x) return; const se = x.kind === 'range' ? vacSeason('2001-' + x.from) : 'sommer', m = (v.min || {})[se] || {}; x.m = {}; for (let d = 0; d < 6; d++) x.m[d] = Array.isArray(m[d]) ? [+m[d][0] || 0, +m[d][1] || 0] : [0, 0]; }); }
+function vacSpMove(id, dir){ vacSetRaw(v => { const l = Array.isArray(v.minSp) ? v.minSp : [], i = l.findIndex(x => x && x.id === id), j = i + dir; if (i < 0 || j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; }); }
+function vacSpDel(id){
+  const x = VC().minSp.find(y => y.id === id); if (!x) return;
+  dialog('Besondere Mindestbesetzung entfernen?', `„${esc(vacSpName(x))}“ wird entfernt. Dann gilt dort wieder die normale Mindestbesetzung (Sommer/Winter).`,
+    [['Entfernen', 'red', () => { closeDlg(); vacSetRaw(v => { v.minSp = (Array.isArray(v.minSp) ? v.minSp : []).filter(y => !y || y.id !== id); }); }], ['Abbrechen', 'ghost', closeDlg]]);
+}
+/* Nächste Termine, an denen eine besondere Mindestbesetzung gilt (Anzeige) */
+function vacSpWhen(x){
+  if (x.kind === 'range') { const cross = x.from > x.to;
+    return 'jedes Jahr vom ' + vacMdTxt(x.from) + ' bis ' + vacMdTxt(x.to) + (cross ? ' (über Neujahr)' : ''); }
+  const k = vacFerKey(x.fer), t = today(), l = vacFerienAll().filter(f => vacFerKey(f.name) === k && f.to >= t).sort((a, b) => a.from < b.from ? -1 : 1).filter((f, i, a) => !i || f.from !== a[i - 1].from || f.to !== a[i - 1].to);
+  return l.length ? 'gilt in den eingetragenen Ferien: ' + l.slice(0, 3).map(f => vacRange(f.from, f.to)).join(' · ') + (l.length > 3 ? ' …' : '')
+    : '<span style="color:var(--red)">⚠️ Zurzeit sind keine kommenden „' + esc(x.fer) + '“ eingetragen – bitte unten bei den Ferien ergänzen.</span>';
+}
+/* Normaler Wert (Sommer/Winter) als grauer Platzhalter: Zeitraum → Jahreszeit des Beginns, Ferien → Jahreszeit der nächsten eingetragenen Ferien */
+function vacSpBase(x, d, h){
+  let iso = '2001-' + (x.kind === 'range' ? x.from : '07-01');
+  if (x.kind === 'ferien') { const k = vacFerKey(x.fer), f = vacFerienAll().filter(y => vacFerKey(y.name) === k).sort((a, b) => a.to < b.to ? 1 : -1)[0]; if (f) iso = f.from; }
+  const a = (VC().min[vacSeason(iso)] || {})[d]; return Array.isArray(a) ? Math.max(0, Math.round(+a[h]) || 0) : 0;
+}
+function vacSpHtml(v){
+  const WDN = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'], fer = vacFerNames(), list = v.minSp;
+  const dsel = (id, k, val) => `<select data-pref="1" class="vspd" onchange="vacSpSet('${id}', '${k}', this.value)">${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}" ${+val === i + 1 ? 'selected' : ''}>${i + 1}.</option>`).join('')}</select>`;
+  const msel = (id, k, val) => `<select data-pref="1" class="vspm" onchange="vacSpSet('${id}', '${k}', this.value)">${MONTHS.map((m, i) => `<option value="${i + 1}" ${+val === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select>`;
+  const cell = (x, d, h) => { const a = x.m[d], val = Array.isArray(a) && a[h] !== '' && a[h] != null ? Math.max(0, Math.round(+a[h]) || 0) : '';
+    return `<input type="number" min="0" max="99" data-pref="1" class="vnum" value="${val}" placeholder="(${vacSpBase(x, d, h)})" title="Leer = wie sonst (Sommer/Winter): ${vacSpBase(x, d, h)}" onchange="vacSpMin('${x.id}', ${d}, ${h}, this.value)">`; };
+  const one = (x, i) => `<div class="vsp ${x.off ? 'dim' : ''}" data-id="${esc(x.id)}">
+    <div class="vsph"><span class="badge ${x.kind === 'ferien' ? 'b-for' : 'b-imp'}">${x.kind === 'ferien' ? '🏫 Ferien' : '📆 Zeitraum'}</span>
+      <input class="vspn" data-pref="1" maxlength="60" value="${esc(x.name)}" placeholder="${x.kind === 'ferien' ? esc(x.fer) : 'Name, z. B. Erkältungszeit'}" title="Name (frei wählbar)" onchange="vacSpSet('${x.id}', 'name', this.value)">
+      <label class="vspoff" title="Ausschalten, ohne zu löschen"><input type="checkbox" data-pref="1" ${x.off ? '' : 'checked'} onchange="vacSpSet('${x.id}', 'off', !this.checked)"> aktiv</label>
+      <span class="vspbtn"><button class="btn ghost small" title="Nach oben (gilt bei Überschneidung zuerst)" ${i ? '' : 'disabled'} onclick="vacSpMove('${x.id}', -1)">▲</button><button class="btn ghost small" title="Nach unten" ${i < list.length - 1 ? '' : 'disabled'} onclick="vacSpMove('${x.id}', 1)">▼</button>
+      <button class="btn ghost small" onclick="vacSpDel('${x.id}')">🗑️ Entfernen</button></span></div>
+    <div class="vspw">${x.kind === 'ferien' ? `<b>Welche Ferien?</b> <select data-pref="1" class="vspf" onchange="vacSpSet('${x.id}', 'fer', this.value)">${fer.concat(fer.some(e => e[0] === vacFerKey(x.fer)) ? [] : [[vacFerKey(x.fer), x.fer]]).map(e => `<option value="${esc(e[1])}" ${e[0] === vacFerKey(x.fer) ? 'selected' : ''}>${esc(e[1])}</option>`).join('')}</select>`
+      : `<b>Von</b> ${dsel(x.id, 'fromD', x.from.slice(3))} ${msel(x.id, 'fromM', x.from.slice(0, 2))} <b>bis</b> ${dsel(x.id, 'toD', x.to.slice(3))} ${msel(x.id, 'toM', x.to.slice(0, 2))}`}
+      <div class="sd">${vacSpWhen(x)}</div></div>
+    <div class="vscroll"><table class="apotab vmintab"><thead><tr><th>Wochentag</th><th>Vormittags</th><th>Nachmittags</th></tr></thead><tbody>
+      ${[0, 1, 2, 3, 4, 5].map(d => `<tr><td><b>${WDN[d]}</b></td><td>${cell(x, d, 0)}</td><td>${cell(x, d, 1)}</td></tr>`).join('')}</tbody></table></div>
+    <button class="btn ghost small" onclick="vacSpCopy('${x.id}')">⤵ Normale Werte übernehmen</button> <span class="sd">Leeres Feld = wie sonst (Sommer/Winter, grau in Klammern) · 0 = keine Vorgabe</span></div>`;
+  return `<h3 style="margin:16px 0 4px">⭐ Besondere Zeiträume und Ferien</h3>
+    <p class="sd" style="margin-top:0">Hier können Sie für <b>bestimmte Zeiträume</b> (z. B. 01.11.–01.02.) oder für <b>Ferien</b> (z. B. Sommerferien) eine andere Mindestbesetzung festlegen. Ferien richten sich immer nach den <b>unten eingetragenen Ferienterminen</b> – jedes Jahr automatisch.<br>
+    <b>Was gilt, wenn sich etwas überschneidet?</b> Zuerst Ferien, dann eigene Zeiträume, sonst Sommer/Winter. Bei mehreren gleicher Art der <b>obere</b> (mit ▲▼ verschieben).</p>
+    ${list.map(one).join('') || '<div class="empty">Noch keine besonderen Zeiträume.</div>'}
+    <div class="row" style="margin-top:8px"><button class="btn gold" id="vspAddR" onclick="vacSpAdd('range')">＋ Zeitraum hinzufügen</button><button class="btn gold" id="vspAddF" onclick="vacSpAdd('ferien')">＋ Ferien hinzufügen</button></div>`;
+}
 function vacSetSeason(k, val){ vacSetRaw(v => { v[k] = Math.max(1, Math.min(12, +val || 1)); }); }
 function vacPerson(v, n){ v.people ||= {}; return v.people[n] ||= {}; }
 function vacSetDays(n, val){ const x = Math.max(0, Math.min(366, Math.round(+val) || 0)); vacSetRaw(v => { vacPerson(v, n).days = x; }); }
@@ -7061,7 +7162,8 @@ function secVac(){
     <p class="sd" style="margin-top:0">Wie viele Personen müssen <b>mindestens</b> da sein? Wird das unterschritten, wird der Tag <b style="color:var(--red)">rot</b> (für alle sichtbar). <b>0</b> = keine Vorgabe. Im Winter ist meist mehr los, im Sommer weniger – deshalb getrennt.</p>
     <div class="srow"><div class="sl"><b>Sommer ist von … bis …</b><div class="sd">Alle anderen Monate zählen als Winter.</div></div><div class="sc">${mo('sumFrom', v.sumFrom)} bis ${mo('sumTo', v.sumTo)}</div></div>
     <div class="vscroll"><table class="apotab vmintab"><thead><tr><th rowspan="2">Wochentag</th><th colspan="2">❄️ Winter</th><th colspan="2">☀️ Sommer</th></tr><tr><th>Vormittags</th><th>Nachmittags</th><th>Vormittags</th><th>Nachmittags</th></tr></thead><tbody>
-    ${[0, 1, 2, 3, 4, 5].map(d => `<tr><td><b>${['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d]}</b></td><td>${num('winter', d, 0)}</td><td>${num('winter', d, 1)}</td><td>${num('sommer', d, 0)}</td><td>${num('sommer', d, 1)}</td></tr>`).join('')}</tbody></table></div></div>
+    ${[0, 1, 2, 3, 4, 5].map(d => `<tr><td><b>${['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d]}</b></td><td>${num('winter', d, 0)}</td><td>${num('winter', d, 1)}</td><td>${num('sommer', d, 0)}</td><td>${num('sommer', d, 1)}</td></tr>`).join('')}</tbody></table></div>
+    ${vacSpHtml(v)}</div>
   <div class="card"><h2>🧑‍⚕️ Mitarbeiter: Arbeitstage und Urlaubstage ${ALL}</h2>
     <p class="sd" style="margin-top:0">Die Mitarbeiter (Name, Kürzel, <b>E-Mail-Adresse</b>) stehen unter <b>⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze</b> <button class="btn ghost small" onclick="goSec('team')">👥 Mitarbeiter &amp; E-Mail ›</button><br>Hier legen Sie fest, <b>wann</b> jemand normalerweise arbeitet (V = vormittags, N = nachmittags – danach wird „wer ist da“ gerechnet), <b>in welchen Wochen</b> – <b>für jeden Wochentag einzeln</b> (z. B. samstags nur jede 2. Woche, Montag bis Freitag jede Woche) und wie viele <b>Urlaubstage pro Jahr</b> jemand hat. Ohne Angabe gilt jede Woche Montag bis Freitag ganztags.</p>
     ${ppl.length ? ppl.map(p => { const s = vacSched(p.name); return `<div class="vperson"><div class="vpn"><b>${esc(p.name)}</b></div>
