@@ -320,6 +320,13 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - **Der Datenordner heißt weiter `X:\Kalender Büro Wawi`** (Umbenennen würde die Verbindung aller PCs und die Notfall-Kopie trennen). Alle Hinweise auf den Ordner sind unverändert.
   - Anleitung: „Wofür ist das Programm?“ nennt neuen und alten Namen, Suchwörter „büro wawi umbenannt“.
   - `test_version730.py`.
+- **Version 7.31 – Aufgaben melden sich erst, wenn sie fällig sind:**
+  - Wunsch des Nutzers: Eine Aufgabe, die erst in 10 Tagen dran ist, stand rot unter „Anstehende Aufgaben“ und zählte in der roten Zahl. Jetzt: `isCurrent(t)` = offen und (ohne Datum, fällig heute/überfällig oder die früheste Erinnerung ist erreicht, `taskCurAt`/`taskCurDay`); `isUpcoming(t)` = offen, nicht aktuell, nicht `isLater`.
+  - Aufgaben-Spalte: `#tOpen` nur aktuelle (und Apothekenaufgaben im Zustand now/late, `apoIsCur`); neue ruhige Karte `#tNext` „🗓️ Kommende Aufgaben“ (`upcomingCard`, Klasse `.tnext`, gestrichelt, unter „Aufgabe erstellen“). „📅 Später fällig“ (> 1 Monat) bleibt.
+  - Zahlen: `openTaskCount` (#cntOpen, Streifen), `attentionCount` (rote Zahl), `stickyOpen` nur aktuelle.
+  - Meldungen (`detectChanges`): Neue/geänderte/wieder geöffnete Aufgaben, die noch nicht aktuell sind (`quiet`), kommen nur still als gelesen unter die Glocke, Text „🗓️ Noch nicht fällig – meldet sich ab …“. Wird die Aufgabe aktuell, kommt die Erinnerung wie bisher. Alle 30 s prüft `curSig`, ob eine Aufgabe aktuell geworden ist → `render()`.
+  - Anleitung: „Wo stehen die Aufgaben?“ angepasst, neuer Abschnitt „Kommende Aufgaben (noch nicht fällig)“; Erklärung zur roten Zahl bei 🔔 Aufgaben.
+  - `test_version731.py` (Screenshot `screenshot_v731_aufgaben.png`).
 - **Mehrere PCs:** Jeder PC wählt einmal seine Rolle (`chef`, `wawi`, `hv`, `backoffice`). Mehrere PCs dürfen dieselbe Rolle haben. Änderungen werden über die zufällige PC-Kennung (`updatedByPc`) dem anderen PC zugeordnet. Getestet ist das mit drei PCs.
 - **Automatische Updates:** `APP_VERSION`, `checkUpdate()` und `doUpdate()`. Bei `file://` (Notfall-Kopie auf X:) ist das abgeschaltet.
 
@@ -353,6 +360,7 @@ Mehrere PCs (Chef-Büro, Warenwirtschaft, HV, Backoffice) teilen sich einen Kale
   - `test_version728.py`: Urlaubsplanung – Leiste „Urlaubsanträge“/„Genehmigter Urlaub“ (zugeklappt, Pfeil, Inhalt), Schichttausch mit drei PCs (Tag im Kalender anklicken, mehrere Tage anbieten, Überschrift, Notiz, Gegenvorschlag mit Rollenwechsel, Annehmen, Ablehnen, Zurückziehen, Übernahme gegen Urlaub/Minusstunden, halber Tag, Urlaubsantrag daraus), Kalender und Besetzung, Meldungen (Meine Meldungen, 🔔, Chef nur vereinbarte, Verzweigen), Archiv je Person und Chef, Umbenennen, Löschen, HTML-Schutz, Anleitung. Nur erfundene Namen.
   - `test_version729.py`: Einträge anklicken – Termin (ansehen, bearbeiten, abhaken/zurücknehmen, löschen, Vollbild, Doppelklick legt nichts an), Aufgabe (Rechte), Urlaubskalender (Antrag, Schichttausch mit wer/wann/wie für Unbeteiligte ohne Notiz, Beteiligte bearbeiten, Krank-Hinweis, Tag-Anklicken für Tauschanfrage), HTML-Schutz, Anleitung. Nur erfundene Namen.
   - `test_version730.py`: neuer Name (Manifest, Titel, Installations-Texte, Anleitung, Suche nach altem Namen), Datenordner unverändert.
+  - `test_version731.py`: nur fällige Aufgaben oben/in den Zahlen, „Kommende Aufgaben“, „1 Tag vorher“ zählt als aktuell, stille Meldung mit Hinweis, kein Hinweisfenster, wird fällig → rückt ohne Neuladen nach oben und meldet sich, Chef-Büro gleich, „Später fällig“ bleibt, Anleitung. Nur erfundene Namen.
   - `test_version78.py`: Aufgaben-Spalte im Kalender (Aufbau je Bildschirmbreite, alte Sprungziele), „Später fällig“, zweite Erinnerung, Aufgaben aus Datei (JSON/ICS/Text, Doppelte, Sammel-Meldung, Sammel-Löschen, kaputte Dateien, HTML-Schutz). Nur erfundene Namen.
   - `test_version77.py`: Apothekenaufgaben (Bestelltag-Regeln, Daten einfügen, Verantwortliche/Vertretung, Abhaken mit Kürzel, Erinnerungen, rote Zahl, gleichzeitiges Bearbeiten, Rechte, kaputte Daten). Nur erfundene Namen.
   - `test_version6.py`: Einstellungen-Seite, Stumm, Meldungs-Arten und -Wege, PIN, Speichern/Sicherungen/Wiederherstellen, Feiertage, KW (dauert gut 1 Minute wegen der Auto-Sperre).

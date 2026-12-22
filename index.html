@@ -135,6 +135,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .tcol .meta{display:block;line-height:1.6}.tcol .meta > span{margin:0 5px;color:#c7bfb2}.tcol .meta b{font-weight:600}
   .card.topen{border:3px solid #8b1a1a;box-shadow:0 2px 10px rgba(139,26,26,.13)}
   .card.topen > h2{color:#8b1a1a}
+  .card.tnext{border:1px dashed #b9c4d0;background:#fbfcfd}.card.tnext > h2{color:#4a5a70}.tnext .task{border-left-color:#9fb0c4;background:#fbfcfd}.tnext .task.hoch{border-left-color:#d9a0a0}
   .tfilt{flex-wrap:wrap}.tdonehint{margin:-4px 0 10px;font-weight:600;color:var(--green)}
   .tsep{margin:16px 0 8px;color:var(--navy);font-size:15px}
   .tolder{margin-top:12px}.tolder > summary{cursor:pointer;color:var(--navy);font-weight:600;padding:6px 0}
@@ -738,7 +739,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.30';
+const APP_VERSION = '7.31';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1508,7 +1509,7 @@ function catHelp(c, s){
     WinStay: c.k === 'tasks' || c.k === 'cal' ? 'An: Erinnerungen' + (c.k === 'tasks' ? ' (und an Warenwirtschaft, HV und Backoffice auch neue Aufgaben)' : '') + ' bleiben als Windows-Meldung sichtbar, bis jemand darauf klickt. Aus: Windows blendet sie nach einigen Sekunden aus.<br>Änderungs-Meldungen (z. B. „Termin geändert“) verschwinden immer nach einigen Sekunden.'
       : 'An: Die Windows-Meldung bleibt sichtbar, bis jemand darauf klickt. Aus: Windows blendet sie nach einigen Sekunden aus. Wichtige Meldungen (❗) bleiben immer stehen, wenn „Wichtiges immer deutlich melden“ an ist.',
     Bell: 'Die Glocke 🔔 oben ist die Liste aller Meldungen mit Datum und Uhrzeit. Ist das aus, erscheinen Meldungen aus diesem Bereich dort nicht – nur als Ton, Hinweisfenster bzw. Windows-Meldung.' + (c.k === 'chat' ? '<br>Beim Chat ab Werk aus, weil der Chat seine eigene Liste hat.' : ''),
-    Badge: c.k === 'tasks' ? 'An Warenwirtschaft, HV und Backoffice zählt die rote Zahl die <b>offenen Aufgaben</b> für diesen Arbeitsplatz (ohne „📅 Später fällig“, also ohne Aufgaben, die mehr als einen Monat in der Zukunft liegen) – damit nichts vergessen wird. Im Chef-Büro zählt sie die ungelesenen Aufgaben-Meldungen. Ist das aus, zählen Aufgaben nicht in der Zahl im Tab und in der Taskleiste.'
+    Badge: c.k === 'tasks' ? 'An Warenwirtschaft, HV und Backoffice zählt die rote Zahl die <b>offenen Aufgaben</b> für diesen Arbeitsplatz (nur <b>fällige</b> Aufgaben – ohne „🗓️ Kommende Aufgaben“ und „📅 Später fällig“, die noch nicht dran sind) – damit nichts vergessen wird. Im Chef-Büro zählt sie die ungelesenen Aufgaben-Meldungen. Ist das aus, zählen Aufgaben nicht in der Zahl im Tab und in der Taskleiste.'
       : c.k === 'chat' ? 'Ungelesene Chat-Nachrichten zählen in der Zahl im Tab und in der Taskleiste mit. Die Zahl am Knopf 💬 Chat bleibt in jedem Fall.'
       : 'Ungelesene Meldungen aus diesem Bereich (unter der Glocke) zählen in der Zahl im Tab und in der Taskleiste mit.' };
 }
@@ -2055,9 +2056,14 @@ function GUIDE(){
       <li>Der Knopf mit den <b>zwei Pfeilen</b> oben rechts im Kalender vergrößert ihn auf den <b>ganzen Bildschirm</b>. Dort geht alles genauso, mit mehr Platz. Zurück mit ${gk('Verkleinern')} oder der Taste <b>Esc</b>.</li></ul>`, 'einklappen ausklappen leiste seitenleiste vollbild groß bildschirm verkleinern esc pfeil'],
   ] },
   { k: 'tasks', ic: '📋', n: 'Aufgaben', d: 'Anstehende Aufgaben, Aufgabe erstellen, abhaken, wiederkehrende Aufgaben, aus Datei', go: 'cal', s: [
-    ['Wo stehen die Aufgaben?', `Im Reiter ${gk(GV.cal)} in der <b>linken Leiste</b>: oben <b>„📋 Anstehende Aufgaben“</b> (dunkelroter Rahmen), darunter <b>„➕ Aufgabe erstellen“</b>, ganz unten <b>„📅 Später fällig“</b> (Aufgaben, die erst in über einem Monat dran sind – zum Aufklappen).
-      <br>Die Zahl am Reiter zeigt, wie viele Aufgaben offen sind.
-      <div class="gtip">💡 Die Leiste lässt sich mit dem Pfeil ${gk('‹')} einklappen. Dann bleibt ein schmaler Streifen mit der Zahl der offenen Aufgaben und einem ${gk('＋')} zum schnellen Anlegen.</div>`, 'aufgaben wo leiste links anstehend später fällig einklappen'],
+    ['Wo stehen die Aufgaben?', `Im Reiter ${gk(GV.cal)} in der <b>linken Leiste</b>: oben <b>„📋 Anstehende Aufgaben“</b> (dunkelroter Rahmen – nur was <b>jetzt fällig</b> ist), darunter <b>„➕ Aufgabe erstellen“</b>, dann <b>„🗓️ Kommende Aufgaben“</b> (in den nächsten Wochen, noch nicht fällig – ruhig, gestrichelter Rahmen) und ganz unten <b>„📅 Später fällig“</b> (Aufgaben, die erst in über einem Monat dran sind – zum Aufklappen).
+      <br>Die Zahl am Reiter und die rote Zahl zählen nur <b>fällige</b> Aufgaben.
+      <div class="gtip">💡 Die Leiste lässt sich mit dem Pfeil ${gk('‹')} einklappen. Dann bleibt ein schmaler Streifen mit der Zahl der offenen Aufgaben und einem ${gk('＋')} zum schnellen Anlegen.</div>`, 'aufgaben wo leiste links anstehend später fällig einklappen kommende'],
+    ['Kommende Aufgaben (noch nicht fällig)', `Eine Aufgabe, die erst in ein paar Tagen dran ist, steht ruhig unter <b>„🗓️ Kommende Aufgaben“</b>: <b>keine rote Zahl</b>, kein Ton, kein Hinweisfenster.
+      <ul class="glist"><li>Sie wird <b>aktuell</b> am Fälligkeitstag – oder schon früher, wenn eine Erinnerung früher eingestellt ist (z. B. „1 Tag vorher“ → ab dem Vortag).</li>
+      <li>Dann rückt sie von selbst nach oben zu „📋 Anstehende Aufgaben“, zählt in der roten Zahl und die Erinnerung meldet sich wie gewohnt.</li>
+      <li>Die Meldung „Neue Aufgabe“ kommt bei noch nicht fälligen Aufgaben nur still unter die Glocke 🔔 (als gelesen), mit dem Hinweis, ab wann sie sich meldet.</li>
+      <li>Ohne Fälligkeitsdatum gilt eine Aufgabe immer als aktuell.</li></ul>`, 'kommende aufgaben noch nicht fällig zukunft später rote zahl eins markiert melden erst wenn fällig ruhig'],
     ['Eine Aufgabe erstellen', `<ol class="gsteps"><li>Links bei <b>„➕ Aufgabe erstellen“</b> den <b>Titel</b> eingeben.</li>
       <li><b>Fällig am</b> und – wenn gewünscht – <b>Uhrzeit</b> wählen. Vorgeschlagen werden heute und „jetzt + 15 Minuten“.</li>
       <li><b>Erinnerung</b> wählen (auch eine <b>zweite Erinnerung</b> ist möglich), Wichtig und <b>für welchen Arbeitsplatz</b>.</li>
@@ -2391,6 +2397,19 @@ function taskRemText(t){ return !t.due ? '' : taskRems(t).map(v => remLabel(t, v
 /* Aufgaben, die mehr als einen Monat in der Zukunft fällig sind, stehen unten unter „Später fällig“ und zählen noch nicht in den Zahlen */
 function monthAhead(){ const t = new Date(today() + 'T12:00'), y = t.getFullYear(), m = t.getMonth() + 1; return isoDate(new Date(y, m, Math.min(t.getDate(), new Date(y, m + 1, 0).getDate()), 12)); }
 function isLater(t){ return t.status !== 'erledigt' && !!t.due && t.due > monthAhead(); }
+/* ab 7.31: „aktuell“ = fällig (ohne Datum, heute oder überfällig) oder die erste Erinnerung ist schon erreicht (z. B. „1 Tag vorher“).
+   Nur aktuelle Aufgaben stehen unter „Anstehende Aufgaben“, zählen in den Zahlen und melden sich deutlich. Die anderen stehen ruhig unter „🗓️ Kommende Aufgaben“. */
+function taskCurAt(t){ const r = taskRems(t); return new Date(t.due + 'T' + (t.dueTime || '08:00')).getTime() - (r.length ? r[0] : 0) * 60000; }
+function taskCurDay(t){ if (!t.due) return today(); const r = taskRems(t); return r.length ? isoDate(new Date(taskCurAt(t))) : t.due; }   // ab diesem Tag ist sie „aktuell“
+function isCurrent(t){ if (t.status === 'erledigt') return false; if (!t.due || t.due <= today()) return true; return !!taskRems(t).length && Date.now() >= taskCurAt(t); }
+function isUpcoming(t){ return t.status !== 'erledigt' && !isCurrent(t) && !isLater(t); }
+function apoIsCur(o){ const st = apoState(o).st; return st === 'now' || st === 'late'; }
+function upcomingCard(list, apos, forChef){
+  if (!list.length && !apos.length) return '';
+  return `<div class="card tnext" id="tNext"><h2>🗓️ Kommende Aufgaben (${list.length + apos.length})</h2>
+    <p class="sd" style="margin-top:-6px">Noch nicht fällig – nur zur Info. Sie melden sich erst, wenn sie dran sind, und rücken dann nach oben zu „Anstehende Aufgaben“.</p>
+    ${colHtml(colItems(list, apos), forChef)}</div>`;
+}
 /* Neue Aufgabe: Datum = heute, Uhrzeit = in 15 Minuten. Die Werte bleiben aktuell, bis man sie selbst ändert. */
 const autoEdited = new Set();
 function autoDue(){ const d = new Date(Date.now() + 15 * 60000); return { Due: isoDate(d), Time: pad(d.getHours()) + ':' + pad(d.getMinutes()) }; }
@@ -2503,8 +2522,8 @@ function taskColHtml(){ return role === 'chef' ? renderChef() : renderWawi(); }
 const tcClosed = () => lsGet('tcolClosed') === '1';
 function toggleTCol(){ lsSet('tcolClosed', tcClosed() ? null : '1'); render(); }
 function openTaskCount(){
-  return data.tasks.filter(t => t.status !== 'erledigt' && !isLater(t) && (role === 'chef' || forMe(t))).length   // „Später fällig“ (> 1 Monat) zählt noch nicht
-    + apoTaskOpen().filter(o => role === 'chef' || forMe(o.it)).length;   // Apothekenaufgaben, die auch bei den Aufgaben stehen
+  return data.tasks.filter(t => isCurrent(t) && (role === 'chef' || forMe(t))).length   // nur aktuelle (fällige) Aufgaben – „Kommende“ und „Später fällig“ zählen noch nicht (ab 7.31)
+    + apoTaskOpen().filter(o => (role === 'chef' || forMe(o.it)) && apoIsCur(o)).length;   // Apothekenaufgaben, die auch bei den Aufgaben stehen
 }
 function tcMiniHtml(){
   const n = openTaskCount();
@@ -2552,7 +2571,7 @@ function taskFilter(){ return chefFilter === 'erledigt' || (chefFilter === 'alle
 function doneHint(){ return '<p class="sd tdonehint">✓ In den letzten 7 Tagen erledigt</p>'; }
 function renderChef(){
   const all = data.tasks.filter(t => t.status !== 'erledigt').sort(sortOpen);
-  const open = all.filter(t => !isLater(t)), later = all.filter(isLater), apo = apoTaskOpen();
+  const open = all.filter(isCurrent), upcoming = all.filter(isUpcoming), later = all.filter(isLater), apoAll = apoTaskOpen(), apo = apoAll.filter(apoIsCur), apoNext = apoAll.filter(o => !apoIsCur(o));
   const since = Date.now() - 7 * 864e5;
   const done = data.tasks.filter(t => t.status === 'erledigt').sort((a, b) => b.doneAt - a.doneAt);
   const done7 = done.filter(t => t.doneAt > since), older = done.filter(t => !(t.doneAt > since)), apoDone = apoTaskDone(since);
@@ -2564,7 +2583,7 @@ function renderChef(){
       + (older.length ? `<details class="tolder" id="tDoneOld"><summary>Ältere erledigte Aufgaben (${older.length})</summary>${older.map(t => taskCard(t, true)).join('')}</details>` : '');
   } else {
     const l = colItems(open, apo);
-    body = (l.length ? colHtml(l, true) : `<div class="empty">${later.length ? 'In den nächsten 4 Wochen steht nichts an.' : 'Keine offenen Aufgaben.'}</div>`)
+    body = (l.length ? colHtml(l, true) : `<div class="empty">${upcoming.length + apoNext.length ? 'Gerade ist nichts fällig. Was später kommt, steht unten unter „🗓️ Kommende Aufgaben“.' : later.length ? 'In den nächsten 4 Wochen steht nichts an.' : 'Keine offenen Aufgaben.'}</div>`)
       + (f === 'alle' && done.length ? `<h3 class="tsep">Erledigt (${done.length})</h3>` + done.map(t => taskCard(t, true)).join('') : '');
   }
   return `<div class="card topen" id="tOpen"><h2>📋 Anstehende Aufgaben${nOpen ? ' (' + nOpen + ')' : ''}</h2>
@@ -2572,14 +2591,15 @@ function renderChef(){
     ${body}
   </div>
   ${newTaskCard('n')}
+  ${f !== 'erledigt' ? upcomingCard(upcoming, apoNext, true) : ''}
   ${seriesCard()}
   ${f !== 'erledigt' ? laterCard(later, true) : ''}`;
 }
 function renderWawi(){
   const mineAll = data.tasks.filter(t => t.status !== 'erledigt' && forMe(t)).sort(sortOpen);
   const otherAll = data.tasks.filter(t => t.status !== 'erledigt' && !forMe(t)).sort(sortOpen);
-  const open = mineAll.filter(t => !isLater(t)), openOther = otherAll.filter(t => !isLater(t)), later = [...mineAll.filter(isLater), ...otherAll.filter(isLater)];
-  const apoAll = apoTaskOpen(), apo = apoAll.filter(o => forMe(o.it)), apoOther = apoAll.filter(o => !forMe(o.it));
+  const open = mineAll.filter(isCurrent), upcoming = mineAll.filter(isUpcoming), openOther = otherAll.filter(t => !isLater(t)), later = [...mineAll.filter(isLater), ...otherAll.filter(isLater)];
+  const apoAll = apoTaskOpen(), apoMine = apoAll.filter(o => forMe(o.it)), apo = apoMine.filter(apoIsCur), apoNext = apoMine.filter(o => !apoIsCur(o)), apoOther = apoAll.filter(o => !forMe(o.it));
   const since = Date.now() - 7 * 864e5;
   const done = data.tasks.filter(t => t.status === 'erledigt' && t.doneAt > since).sort((a, b) => b.doneAt - a.doneAt), apoDone = apoTaskDone(since);
   const f = taskFilter(), nOpen = open.length + apo.length, nOther = openOther.length + apoOther.length;
@@ -2587,9 +2607,10 @@ function renderWawi(){
   return `<div class="card topen" id="tOpen"><h2>📋 Anstehende Aufgaben (${nOpen})</h2>
     ${tFilterBtns(nOpen, done.length + apoDone.length, false)}
     ${f === 'erledigt' ? doneHint() + (l.length ? colHtml(l, false) : '<div class="empty">In den letzten 7 Tagen wurde nichts erledigt.</div>')
-      : (l.length ? colHtml(l, false) : '<div class="empty">🎉 Alles erledigt – keine offenen Aufgaben.</div>')}
+      : (l.length ? colHtml(l, false) : `<div class="empty">${upcoming.length + apoNext.length ? '🎉 Gerade ist nichts fällig. Was später kommt, steht unten unter „🗓️ Kommende Aufgaben“.' : '🎉 Alles erledigt – keine offenen Aufgaben.'}</div>`)}
   </div>
   ${newTaskCard('w')}
+  ${f !== 'erledigt' ? upcomingCard(upcoming, apoNext, false) : ''}
   ${nOther && f !== 'erledigt' ? `<div class="card"><h2>Für andere Arbeitsplätze (${nOther})</h2>
     <p class="sd" style="margin-top:-6px">Nur zur Info – diese Aufgaben sind für andere Arbeitsplätze bestimmt. Dieser PC wird dazu nicht benachrichtigt.</p>
     ${colHtml(colItems(openOther, apoOther), false)}</div>` : ''}
@@ -4328,7 +4349,7 @@ function attentionCount(){
   const ch = (isOn('chatBadge') ? chatUnread() : 0) + (cOn('apo', 'Badge') && pref('apoLevel') !== 'aus' ? apoDue(true).length : 0);   // Apothekenaufgaben: zählen, bis sie abgehakt sind
   const un = notes.filter(n => !n.read && !n.nobell && catOf(n) !== 'chat' && catOf(n) !== 'apo' && (!ncat(catOf(n)) || cOn(catOf(n), 'Badge')));
   if (worker()) {
-    const openTasks = isOn('tasksBadge') ? (data.tasks || []).filter(t => t.status !== 'erledigt' && forMe(t) && !isLater(t)).length : 0;   // „Später fällig“ (> 1 Monat) zählt noch nicht
+    const openTasks = isOn('tasksBadge') ? (data.tasks || []).filter(t => isCurrent(t) && forMe(t)).length : 0;   // nur aktuelle (fällige) Aufgaben (ab 7.31)
     return openTasks + ch + un.filter(n => catOf(n) !== 'tasks').length;
   }
   return ch + un.length;
@@ -4396,7 +4417,7 @@ function showToast(n){
 /* Aufgaben-Meldungen an der Warenwirtschaft lassen sich nur „vertagen“ – weg sind sie erst, wenn die Aufgabe erledigt ist */
 function stickyOpen(n){
   if (n.ref && n.ref.type === 'apo' && n.ref.clear) { const o = apoOccByKey(n.ref.key); if (!o) return false; const st = apoState(o).st; return st !== 'done' && st !== 'old'; }   // Apothekenaufgaben: an jedem Arbeitsplatz
-  return worker() && n.ref && n.ref.type === 'task' && n.ref.clear && (data.tasks || []).some(t => t.id === n.ref.id && t.status !== 'erledigt' && !isLater(t));
+  return worker() && n.ref && n.ref.type === 'task' && n.ref.clear && (data.tasks || []).some(t => t.id === n.ref.id && isCurrent(t));
 }
 function syncNotes(){
   let ch = false;
@@ -4466,20 +4487,21 @@ function detectChanges(d){
     else if (o && o.u !== (e.updatedAt || 0) && other(e)) out.push([(isHigh(e) ? '❗ ' : '') + 'Termin geändert', e.title + '\n' + when(e), { view: 'cal', day: e.date }, x, 'ev']);
   });
   Object.entries(s.ev).forEach(([id, o]) => { if (forMe({ for: o.f }) && !d.events.some(e => e.id === id)) out.push(['Termin gelöscht', (o.t || '') + (o.d ? ' (' + fmtDate(o.d) + ')' : ''), { view: 'cal', day: o.d }, { cat: 'cal' }, 'ev']); });
-  const tref = t => ({ cat: 'tasks', imp: isHigh(t), ref: worker() && forMe(t) ? { type: 'task', id: t.id, clear: true } : undefined });
+  const tref = t => ({ cat: 'tasks', imp: isHigh(t), ref: worker() && forMe(t) ? { type: 'task', id: t.id, clear: true } : undefined, quiet: !isCurrent(t) || undefined });
+  const notYet = t => isCurrent(t) ? '' : '\n🗓️ Noch nicht fällig – meldet sich ab ' + WD[wdIdx(taskCurDay(t))] + ', ' + fmtDate(taskCurDay(t));
   // Aus einer Datei übernommene Aufgaben (z. B. 13 Abfuhrtermine) → nur EINE Meldung statt vieler
   const imp = {};
   d.tasks.forEach(t => { if (t.importId && !s.tk[t.id] && other(t) && t.status !== 'erledigt' && taskForMe(t)) (imp[t.importId] = imp[t.importId] || []).push(t); });
   Object.values(imp).forEach(g => { if (g.length < 2) { delete imp[g[0].importId]; return; }
     const ds = g.map(t => t.due).filter(Boolean).sort();
     out.push(['📥 ' + g.length + ' Aufgaben aus Datei übernommen', (g[0].importName || g[0].title) + (ds.length ? '\nVom ' + fmtDate(ds[0]) + ' bis ' + fmtDate(ds[ds.length - 1]) : '') + (g[0].createdBy ? '\nvon ' + g[0].createdBy : ''),
-      { view: 'tasks', filter: 'offen' }, { cat: 'tasks', imp: g.some(isHigh) }, 'newTask']); });
+      { view: 'tasks', filter: 'offen' }, { cat: 'tasks', imp: g.some(isHigh), quiet: !g.some(isCurrent) || undefined }, 'newTask']); });
   d.tasks.forEach(t => {
     const o = s.tk[t.id];
     if (!other(t)) return;
     if (!o && t.importId && imp[t.importId]) return;   // schon oben zusammengefasst
     if (!taskForMe(t)) return; // Aufgabe nicht für diesen Arbeitsplatz (Chef-Büro: nur eigene bzw. ausdrücklich für das Chef-Büro)
-    const info = t.title + (t.due ? '\nFällig: ' + dueText(t) : '') + (isHigh(t) ? '\n❗ Wichtig' : '');
+    const info = t.title + (t.due ? '\nFällig: ' + dueText(t) : '') + (isHigh(t) ? '\n❗ Wichtig' : '') + notYet(t);
     if (!o) { if (t.status !== 'erledigt') out.push(['Neue Aufgabe ' + ROLE_VON[roleOf(t)], info, { view: 'tasks', filter: 'offen' }, tref(t), 'newTask']); return; }
     if (o.s !== 'erledigt' && t.status === 'erledigt') { out.push(['Aufgabe erledigt ✓', t.title + (t.doneBy ? '\nvon ' + t.doneBy : '') + (t.doneNote ? '\n„' + t.doneNote + '“' : ''), { view: 'tasks', filter: 'erledigt' }, { cat: 'tasks', imp: isHigh(t) }, 'doneTask']); return; }
     if (o.s === 'erledigt' && t.status !== 'erledigt') { out.push(['Aufgabe wieder geöffnet', info, { view: 'tasks', filter: 'offen' }, tref(t), 'chgTask']); return; }
@@ -4490,7 +4512,11 @@ function detectChanges(d){
   try { out.push(...memoDetect(d)); } catch(e){ console.error(e); }
   try { out.push(...vacDetect(d)); } catch(e){ console.error(e); }
   takeSnapshot(d);
-  const show = out.filter(x => wants(x[4]) && catLevelOk(x[3].cat, x[3].imp));   // was dieser Arbeitsplatz gemeldet haben möchte
+  const all = out.filter(x => wants(x[4]) && catLevelOk(x[3].cat, x[3].imp));   // was dieser Arbeitsplatz gemeldet haben möchte
+  // ab 7.31: noch nicht fällige Aufgaben melden sich nicht laut – sie stehen nur still (als gelesen) unter der Glocke
+  all.filter(x => x[3].quiet).forEach(x => { if (cOn(x[3].cat, 'Bell')) notes.push({ id: uid(), ts: Date.now(), title: x[0], text: x[1], kind: 'chg', target: x[2], read: true, ref: x[3].ref, cat: x[3].cat }); });
+  if (all.some(x => x[3].quiet)) saveNotes();
+  const show = all.filter(x => !x[3].quiet);
   if (show.length > 6) { notify(show.length + ' Änderungen', 'Seit dem letzten Öffnen gab es ' + show.length + ' Änderungen. Details unter der Glocke 🔔.', 'chg', null);
     show.forEach(x => notes.push({ id: uid(), ts: Date.now(), title: x[0], text: x[1], kind: 'chg', target: x[2], read: !x[3].ref, ref: x[3].ref, cat: x[3].cat, imp: x[3].imp || undefined, nobell: cOn(x[3].cat, 'Bell') ? undefined : true })); saveNotes(); }
   else show.forEach(x => notify(x[0], x[1], 'chg', x[2], false, x[3]));
@@ -7091,6 +7117,9 @@ function ringAgain(){
 }
 setInterval(ringAgain, 15000);
 setInterval(() => { if (!document.getElementById('dlg').open) ensureSeries(); }, 60000); // neuer Tag → neue Aufgaben
+let curSig = '';   // ab 7.31: wird eine „kommende“ Aufgabe fällig, rückt sie ohne Neuladen nach oben und zählt mit
+setInterval(() => { try { if (!role || !data || !data.tasks) return; const sg = data.tasks.filter(isCurrent).map(t => t.id).join(',');
+  if (curSig && sg !== curSig) { render(); updateBadges(); } curSig = sg; } catch(e){} }, 30000);
 window.addEventListener('focus', () => reload(false));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reload(false); });
 /* Automatische Updates (nur online-Version): alle 15 Min. version.json prüfen; bei neuer Version

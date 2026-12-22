@@ -16,7 +16,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs, h=1000)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.30', "Version 7.30 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.31', "Version 7.31 in index.html und version.json")
         # Tag in diesem Monat (nicht heute, damit „Tag wählen“ sichtbar wird)
         d0 = await wawi.evaluate("(()=>{ const t = today(); const n = dnum(t) + (+t.slice(8) > 20 ? -2 : 2); return isoFromDnum(n); })()")
         await wawi.evaluate(f"""mutate(d => {{ const now = Date.now();

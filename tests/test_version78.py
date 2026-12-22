@@ -82,10 +82,10 @@ async def main():
         t1 = await chef.evaluate("data.tasks.find(t => t.title === 'Retouren vorbereiten')")
         check(t1 and t1['remind'] == 0 and t1['remind2'] == 1440 and t1['due'] == d2 and t1['dueTime'] == '08:40', "Neue Aufgabe mit zwei Erinnerungen gespeichert")
         check(await chef.input_value("#nRem2") == '-1' and await chef.input_value("#nTitle") == '', "Formular danach wieder leer (zweite Erinnerung: keine)")
-        check(await chef.locator("#tOpen .task:has-text('Retouren vorbereiten')").count() == 1, "Erscheint unter 'Anstehende Aufgaben'")
-        check('1 Tag vorher und genau zum Aufgabenzeitpunkt' in await chef.text_content("#tOpen .task:has-text('Retouren vorbereiten')"), "Karte zeigt beide Erinnerungen")
+        check(await chef.locator("#tNext .task:has-text('Retouren vorbereiten')").count() == 1 and await chef.locator("#tOpen .task:has-text('Retouren vorbereiten')").count() == 0, "Noch nicht fällig: steht unter 'Kommende Aufgaben' (ab 7.31)")
+        check('1 Tag vorher und genau zum Aufgabenzeitpunkt' in await chef.text_content("#tCol .task:has-text('Retouren vorbereiten')"), "Karte zeigt beide Erinnerungen")
         # Bearbeiten behält die zweite Erinnerung
-        await chef.click("#tOpen .task:has-text('Retouren vorbereiten') >> text=Bearbeiten"); await chef.wait_for_timeout(200)
+        await chef.click("#tCol .task:has-text('Retouren vorbereiten') >> text=Bearbeiten"); await chef.wait_for_timeout(200)
         check(await chef.input_value("#eRem2") == '1440', "Bearbeiten-Fenster zeigt die zweite Erinnerung")
         await chef.click("#dlgF >> text=Abbrechen")
 
@@ -116,7 +116,7 @@ async def main():
         check(await chef.evaluate("!document.getElementById('tLater').open") and await chef.evaluate("document.querySelector('#tCol').lastElementChild.id") == 'tLater', "'Später fällig' ist zugeklappt und steht ganz unten")
         check('Später fällig (1)' in await chef.inner_text("#tLater summary"), "Überschrift mit Anzahl")
         cnt = await chef.evaluate("document.getElementById('cntOpen').textContent")
-        check(cnt == '1', f"Zahl am Reiter zählt 'Später fällig' nicht mit ({cnt})")
+        check(cnt == '', f"Zahl am Reiter zählt 'Später fällig' (und ab 7.31 noch nicht fällige 'Kommende') nicht mit ({cnt})")
         await chef.click("#tLater summary"); await chef.wait_for_timeout(200)
         check(await chef.locator("#tLater .task:has-text('Inventur planen')").is_visible(), "Aufklappen zeigt die Aufgabe")
         await chef.evaluate("render()"); await chef.wait_for_timeout(100)
@@ -125,7 +125,7 @@ async def main():
         await sync(wawi); await wawi.evaluate("setView('cal')"); await wawi.wait_for_timeout(500)
         st = await wawi.evaluate("(() => { const a = data.tasks.find(t => t.title === 'Inventur planen'), r = data.tasks.find(t => t.title === 'Retouren vorbereiten'); return [!!a.seenAt, !!r.seenAt]; })()")
         check(st == [False, True], f"WaWi: Sichtbares gilt als gesehen, 'Später fällig' noch nicht {st}")
-        exp = await wawi.evaluate("data.tasks.filter(t => t.status !== 'erledigt' && forMe(t) && !isLater(t)).length + notes.filter(n => !n.read && !n.nobell && !['chat','tasks','apo'].includes(catOf(n))).length")
+        exp = await wawi.evaluate("data.tasks.filter(t => isCurrent(t) && forMe(t)).length + notes.filter(n => !n.read && !n.nobell && !['chat','tasks','apo'].includes(catOf(n))).length")
         check(await wawi.evaluate("attentionCount()") == exp, "Rote Zahl der WaWi ohne 'Später fällig'")
         await wawi.click("#tLater summary"); await wawi.wait_for_timeout(600)
         check(await wawi.evaluate("!!data.tasks.find(t => t.title === 'Inventur planen').seenAt"), "Nach dem Aufklappen: gesehen")
@@ -250,7 +250,7 @@ async def main():
 
         # ---------- Funktionen des alten Aufgaben-Reiters bleiben ----------
         await chef.evaluate("setView('cal')"); await chef.wait_for_timeout(200)
-        await chef.click("#tOpen .task:has-text('Retouren vorbereiten') >> text=✓ Erledigt"); await chef.fill("#dName", "Test"); await chef.click("#dlgF >> text=Als erledigt markieren"); await chef.wait_for_timeout(400)
+        await chef.click("#tCol .task:has-text('Retouren vorbereiten') >> text=✓ Erledigt"); await chef.fill("#dName", "Test"); await chef.click("#dlgF >> text=Als erledigt markieren"); await chef.wait_for_timeout(400)
         await chef.click("#tOpen button:has-text('Erledigt (')"); await chef.wait_for_timeout(200)
         check(await chef.locator("#tOpen .task.done:has-text('Retouren vorbereiten') >> text=Wieder öffnen").count() == 1, "Erledigt-Filter, Wieder öffnen")
         check(await chef.locator("#tLater").count() == 0, "Im Filter 'Erledigt' kein 'Später fällig'")

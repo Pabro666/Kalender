@@ -124,7 +124,7 @@ async def main():
         await chef.check("#apoBstInTasks"); await chef.click("#dlgF >> text=Speichern"); await chef.wait_for_timeout(500)
         nt = await chef.evaluate("[AP().items.find(x => x.id === 'notdienst').inTasks, AP().items.find(x => x.id === 'notdienst').bst.inTasks]")
         check(nt == [False, True], f"Gespeichert: nur die Bestellung bei den Aufgaben {nt}")
-        txt = await chef.inner_text("#tOpen")
+        txt = await chef.inner_text("#tOpen") + await chef.inner_text("#tNext")   # ab 7.31: noch nicht fällige unter „Kommende Aufgaben“
         check('Notdienstbestellung' in txt and '🚑 Notdienst' not in txt, "Bestellung steht bei den Aufgaben, der Notdienst selbst nicht")
         # Meldung nur einmal (WaWi, zum Zeitpunkt)
         await sync(wawi); await fresh(wawi)
@@ -150,7 +150,7 @@ async def main():
         # Tägliche Apothekenaufgabe: nicht 30-mal, sondern heute + nur die nächste
         await chef.evaluate(f"apoMut(a => {{ a.items.push({{ id: 'aTemp', kind: 'custom', title: 'Temperatur notieren', dates: [], start: '{T}', rec: {{ freq: 'day', interval: 1, endType: 'never' }}, time: '09:00', remind: -1, inTasks: true, createdAt: Date.now() - 2 * 864e5, updatedAt: Date.now(), updatedByPc: PC }}); }})"); await chef.wait_for_timeout(400)
         await chef.evaluate("setView('cal')"); await chef.wait_for_timeout(150)
-        nT = await chef.locator("#tOpen .ai:has-text('Temperatur notieren')").count()
+        nT = await chef.locator("#tOpen .ai:has-text('Temperatur notieren'), #tNext .ai:has-text('Temperatur notieren')").count()
         check(nT == 2, f"Tägliche Apothekenaufgabe: heute + nur die nächste ({nT})")
         await chef.evaluate("apoMut(a => { a.items = a.items.filter(x => x.id !== 'aTemp'); })"); await chef.wait_for_timeout(300)
         # 'Erledigt' bleibt nicht hängen; dabei gilt nichts als 'gesehen'
