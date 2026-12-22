@@ -68,8 +68,8 @@ async def main():
 
         # Voreinstellungen je Rolle
         defs = lambda pg: pg.evaluate("NTYPES.map(t=>t[0]+':'+pref('n_'+t[0])).join(' ')")
-        check(await defs(chef) == 'remEv:an remTask:aus newTask:an doneTask:an chgTask:an ev:an areas:aus areasDl:aus remApo:an apoChg:an apoDone:an memoNew:an memoRead:an vacNew:an vacDec:aus vacSwap:an', f"Chef-Voreinstellung: {await defs(chef)}")
-        check(await defs(wawi) == 'remEv:an remTask:an newTask:an doneTask:aus chgTask:an ev:an areas:an areasDl:an remApo:an apoChg:an apoDone:aus memoNew:an memoRead:aus vacNew:aus vacDec:an vacSwap:an', f"WaWi-Voreinstellung: {await defs(wawi)}")
+        check(await defs(chef) == 'remEv:an remTask:aus newTask:an doneTask:an chgTask:an ev:an areas:aus areasDl:aus remApo:an apoChg:an apoDone:an memoNew:an memoRead:an vacNew:an vacDec:aus areasChg:aus vacSwap:an', f"Chef-Voreinstellung: {await defs(chef)}")
+        check(await defs(wawi) == 'remEv:an remTask:an newTask:an doneTask:aus chgTask:an ev:an areas:an areasDl:an remApo:an apoChg:an apoDone:aus memoNew:an memoRead:aus vacNew:aus vacDec:an areasChg:an vacSwap:an', f"WaWi-Voreinstellung: {await defs(wawi)}")
 
         # ---------- Chef: keine Windows-Meldungen, nur Ton ----------
         await chef.click(".srow:has(#p_chWin) .switch")

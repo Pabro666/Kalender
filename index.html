@@ -135,6 +135,10 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .tcol .meta{display:block;line-height:1.6}.tcol .meta > span{margin:0 5px;color:#c7bfb2}.tcol .meta b{font-weight:600}
   .card.topen{border:3px solid #8b1a1a;box-shadow:0 2px 10px rgba(139,26,26,.13)}
   .card.topen > h2{color:#8b1a1a}
+  .chefpill{display:inline-block;background:var(--navy);color:#f3e3bf;border:1px solid var(--gold);border-radius:999px;font-size:11.5px;font-weight:700;padding:1px 8px;margin-bottom:4px;letter-spacing:.2px}
+  .toast.chefm{border:3px solid var(--gold) !important;box-shadow:0 0 0 3px rgba(184,151,90,.35),0 8px 24px rgba(0,0,0,.22)}
+  .nitem.chefm{border-left:5px solid var(--gold);background:#fbf6ea}
+  .cm.chefm{border:2px solid var(--gold);background:#fbf6ea}.cm.chefm .cmh::after{content:'👔';margin-left:6px;font-size:11px;font-weight:700;color:#7a5c1f}
   .card.tnext{border:1px dashed #b9c4d0;background:#fbfcfd}.card.tnext > h2{color:#4a5a70}.tnext .task{border-left-color:#9fb0c4;background:#fbfcfd}.tnext .task.hoch{border-left-color:#d9a0a0}
   .tfilt{flex-wrap:wrap}.tdonehint{margin:-4px 0 10px;font-weight:600;color:var(--green)}
   .tsep{margin:16px 0 8px;color:var(--navy);font-size:15px}
@@ -739,7 +743,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.31';
+const APP_VERSION = '7.32';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -827,7 +831,8 @@ function mutate(fn){
       detectChanges(fresh);            // Änderungen des anderen PCs zuerst melden
       const before = {}; [...fresh.tasks, ...fresh.events].forEach(x => before[x.id] = x.updatedAt || 0);
       fn(fresh);
-      [...fresh.tasks, ...fresh.events].forEach(x => { if (!(x.id in before) || before[x.id] !== (x.updatedAt || 0)) x.updatedByPc = PC; });
+      [...fresh.tasks, ...fresh.events].forEach(x => { if (!(x.id in before) || before[x.id] !== (x.updatedAt || 0)) { x.updatedByPc = PC; if (role) x.updatedByRole = role; } });
+      if (role) { const st = fresh.settings && typeof fresh.settings === 'object' ? fresh.settings : (fresh.settings = {}); const pr = st.pcRole && typeof st.pcRole === 'object' ? st.pcRole : (st.pcRole = {}); if (pr[PC] !== role) pr[PC] = role; }   // ab 7.32: welcher PC welcher Arbeitsplatz ist
       await writeDisk(fresh);
       data = fresh; takeSnapshot(fresh); setStatus(true); lastSaveOk = true; render();
       if (role) setTimeout(checkReminders, 50); // z. B. Termin in 1 Minute: Erinnerung sofort, nicht erst beim nächsten Takt
@@ -1027,6 +1032,7 @@ const NTYPES = [
   ['memoRead', '✓ Memo gelesen', 'Wenn jemand an einem anderen Arbeitsplatz mit seinem Kürzel bestätigt, ein Memo gelesen zu haben.', 'an', 'aus'],
   ['vacNew', '🏖️ Neue Urlaubsanträge', 'Wenn an einem anderen Arbeitsplatz Urlaub oder eine Fortbildung beantragt wird.', 'an', 'aus'],
   ['vacDec', '✅ Urlaub entschieden', 'Wenn das Chef-Büro einen Antrag genehmigt, teilweise genehmigt oder ablehnt.', 'aus', 'an'],
+  ['areasChg', '✏️ Arbeitsbereiche geändert', 'Wenn ein anderer Arbeitsplatz (meist das Chef-Büro) Aufgaben oder Hinweise der Arbeitsbereiche neu einrichtet oder ändert.', 'aus', 'an'],
   ['vacSwap', '🔄 Tauschanfragen und Schichttausch', 'Mitarbeiter: neue Tauschanfragen, Gegenvorschläge und Antworten. Chef-Büro: jeder vereinbarte Schichtwechsel.', 'an', 'an'] ];
 /* Ausführliche Erklärungen zu den Arten (Fragezeichen) */
 const NT_HELP = {
@@ -1044,6 +1050,7 @@ const NT_HELP = {
   memoNew: 'Kommt, wenn ein anderer Arbeitsplatz ein neues Memo hochlädt oder eines aus dem Archiv zurückholt. Ein Klick auf „Ansehen“ öffnet das Memo direkt. Memos, die gleich als archiviert übernommen werden (alte Memos), melden sich nicht.',
   vacNew: 'Kommt im Chef-Büro, wenn jemand in der Urlaubsplanung Urlaub oder eine Fortbildung beantragt – mit Kürzel und Zeitraum, nie mit dem Grund. Ein Klick auf „Ansehen“ öffnet den Antrag. Voreinstellung: im Chef-Büro an, sonst aus.',
   vacDec: 'Kommt an den Arbeitsplätzen, wenn das Chef-Büro über einen Antrag entschieden hat (Kürzel, Zeitraum, Ergebnis). Voreinstellung: im Chef-Büro aus, sonst an.',
+  areasChg: 'Meldet, wenn an einem anderen PC Aufgaben der Arbeitsbereiche <b>neu eingerichtet</b> oder <b>geändert</b> werden (Titel, Beschreibung, Rhythmus, Zuteilung, Wichtig, Pause) oder wenn sich die <b>📌 Hinweise</b> oben auf der Seite ändern. Abhaken und Krank/Urlaub melden sich hier nicht. Voreinstellung: an den Mitarbeiter-Arbeitsplätzen an, im Chef-Büro aus (dort wird ja eingerichtet).',
   vacSwap: 'An den Arbeitsplätzen der Mitarbeiter: wenn jemand eine <b>Tauschanfrage</b> stellt, einen <b>Gegenvorschlag</b> macht, annimmt, ablehnt oder zurückzieht – mit den Namen, damit die betroffene Person weiß, dass sie gemeint ist. Ein Klick auf „Ansehen“ öffnet die Urlaubsplanung; nach der Anmeldung mit dem eigenen Namen öffnet sich die Anfrage.<br>Im Chef-Büro: nur wenn sich zwei Mitarbeiter <b>geeinigt</b> haben (Schichttausch vereinbart). Voreinstellung: überall an.',
   memoRead: 'Kommt, wenn jemand an einem anderen Arbeitsplatz mit seinem Kürzel bestätigt, ein Memo gelesen zu haben – mit der Angabe, wie viele es schon gelesen haben. Voreinstellung: im Chef-Büro an, sonst aus.' };
 
@@ -1062,8 +1069,8 @@ const NCATS = [
     what: 'Erinnerungen an fällige Aufgaben, neue, geänderte und erledigte Aufgaben', imp: 'Aufgaben mit Priorität „❗ Wichtig“ (oder mit dem Wort „wichtig“ im Text)' },
   { k: 'cal', ic: '📅', name: 'Kalender & Termine', tone: 'tonTermin', types: ['remEv', 'ev'], rep: true,
     what: 'Erinnerungen an Termine sowie neue, geänderte und gelöschte Termine', imp: 'Termine, die als „❗ Wichtig“ markiert sind (oder „wichtig“ im Text haben)' },
-  { k: 'areas', ic: '🧹', name: 'Arbeitsbereiche', tone: 'tonAreas', types: ['areas', 'areasDl'],
-    what: 'Aufgaben, die mit einem neuen Zeitraum anstehen, und Deadlines', imp: 'Aufgaben, die unter ⚙️ → 🧹 als „❗ besonders wichtig“ markiert sind' },
+  { k: 'areas', ic: '🧹', name: 'Arbeitsbereiche', tone: 'tonAreas', types: ['areas', 'areasDl', 'areasChg'],
+    what: 'Aufgaben, die mit einem neuen Zeitraum anstehen, Deadlines und Änderungen an den Arbeitsbereichen', imp: 'Aufgaben, die unter ⚙️ → 🧹 als „❗ besonders wichtig“ markiert sind' },
   { k: 'apo', ic: '💊', name: 'Apothekenaufgaben', tone: 'tonApo', types: ['remApo', 'apoChg', 'apoDone'], rep: true,
     what: 'Erinnerungen an Rezeptabholung, Notdienst, Notdienstbestellung und weitere Apothekenaufgaben', imp: 'Notdienste mit Bestellung und alle Apothekenaufgaben, die als „❗ Wichtig“ markiert sind' },
   { k: 'memo', ic: '🗒️', name: 'Memos', tone: 'tonMemo', types: ['memoNew', 'memoRead'],
@@ -1072,7 +1079,7 @@ const NCATS = [
     what: 'neue Urlaubsanträge (Chef-Büro), Entscheidungen und Schichttausch', imp: 'Anträge, die mit „🔥 sehr wichtig – bitte schnell ansehen“ gestellt wurden' },
   { k: 'chat', ic: '💬', name: 'Team-Chat', tone: 'tonChat', types: [], levels: () => CHAT_LEVELS,
     what: 'neue Nachrichten der anderen Arbeitsplätze', imp: 'Nachrichten, die mit ❗ gesendet wurden (oder „wichtig“ im Text haben)' } ];
-const NSUF = ['Level', 'ImpLoud', 'Vol', 'Popup', 'ToastSec', 'Win', 'WinStay', 'Bell', 'Badge', 'Rep'];
+const NSUF = ['Level', 'ImpLoud', 'Chef', 'Vol', 'Popup', 'ToastSec', 'Win', 'WinStay', 'Bell', 'Badge', 'Rep'];
 const NBASE = ['sound', 'vol', 'rep', 'chWin', 'winStay', 'chPopup', 'chBadge', 'allTasks'];
 const NMASTER = ['sound', 'chWin', 'chPopup', 'chBadge'];
 /* Einmalige Reparatur (Version 7.6): Beim Umzug in 7.5 konnte ein ausgeschalteter Hauptschalter eines einzelnen PCs
@@ -1100,7 +1107,7 @@ function defPref(r, k){
     if (s === 'Bell') return c.k === 'chat' ? 'aus' : 'an';
     if (s === 'WinStay') return c.k === 'tasks' || c.k === 'cal' || c.k === 'apo' ? prefFor(r, 'winStay') : 'aus';
     if (s === 'Rep') return prefFor(r, 'rep');
-    return { Level: 'alle', ImpLoud: 'an', Vol: '', Popup: 'an', Win: 'an', Badge: 'an' }[s] ?? '';
+    return { Level: 'alle', ImpLoud: 'an', Chef: 'aus', Vol: '', Popup: 'an', Win: 'an', Badge: 'an' }[s] ?? '';
   }
   const ts = TONE_SLOTS.find(x => x[0] === k); if (ts) return ts[2];
   return PREFS[k] ?? '';
@@ -1116,7 +1123,16 @@ function pref(k){ return prefFor(role, k); }
 function isOn(k){ return pref(k) === 'an'; }
 function typeCat(type){ return NCATS.find(c => c.types.includes(type)); }
 function wants(type){ const c = typeCat(type); return isOn('n_' + type) && !(c && pref(c.k + 'Level') === 'aus'); }
-function catLevelOk(cat, imp){ if (!ncat(cat)) return true; const lv = pref(cat + 'Level'); return lv === 'alle' || (lv !== 'aus' && !!imp); }
+function catLevelOk(cat, imp, chef){ if (!ncat(cat)) return true; const lv = pref(cat + 'Level'); return lv === 'alle' || (lv !== 'aus' && (!!imp || (!!chef && pref(cat + 'Chef') === 'laut'))); }
+/* ab 7.32: Meldungen, die vom Arbeitsplatz Chef-Büro ausgelöst wurden, je Bereich hervorheben (Einstellung <Bereich>Chef: aus / mark / laut).
+   Welcher Arbeitsplatz ein PC ist, merkt sich die Datei in settings.pcRole[PC-Kennung] (bei jedem Speichern). */
+const CHEF_WHAT = { tasks: 'Neue, geänderte und erledigte Aufgaben vom Chef-Büro sowie Erinnerungen an Aufgaben, die das Chef-Büro angelegt hat', cal: 'Neue und geänderte Termine vom Chef-Büro sowie Erinnerungen an seine Termine',
+  areas: 'Änderungen an den Arbeitsbereichen durch das Chef-Büro (neue oder geänderte Aufgaben, Hinweise)', apo: 'Neue, geänderte und abgehakte Apothekenaufgaben vom Chef-Büro',
+  memo: 'Neue Memos vom Chef-Büro, aus dem Archiv geholte Memos und Lesebestätigungen des Chef-Büros', vac: 'Entscheidungen über Urlaubsanträge (trifft immer das Chef-Büro) und Anträge, die das Chef-Büro für jemanden eingetragen hat', chat: 'Chat-Nachrichten, die das Chef-Büro schreibt' };
+const CHEF_OPTS = [['aus', 'Wie alle anderen Meldungen'], ['mark', '👔 Deutlich markieren („vom Chef-Büro“)'], ['laut', '👔 Markieren und immer deutlich melden (wie ❗ Wichtiges)']];
+function chefOpt(cat){ const v = ncat(cat) ? pref(cat + 'Chef') : 'aus'; return v === 'mark' || v === 'laut' ? v : 'aus'; }
+function pcIsChef(pc, d){ const m = ((d || data || {}).settings || {}).pcRole; return !!pc && !!m && typeof m === 'object' && m[pc] === 'chef'; }
+function fromChef(x, d){ if (!x) return false; if (x.updatedByRole) return x.updatedByRole === 'chef'; if (x.updatedByPc && pcIsChef(x.updatedByPc, d)) return true; return !x.updatedByPc && (x.createdByRole === 'chef'); }
 function myName(){ return pref('pcName').trim() || ROLES[role]; }
 /* In den Einstellungen: Welcher Arbeitsplatz wird gerade bearbeitet? (Chef-Büro darf alle einstellen) */
 let npEdit = '';
@@ -1499,6 +1515,7 @@ function catHelp(c, s){
   const nm = esc(catName(c));
   return {
     Level: `Hier legen Sie fest, <b>ob</b> sich ${nm} an diesem Arbeitsplatz überhaupt meldet:<br>• <b>Alle</b>: jede Meldung, die unten eingeschaltet ist.<br>• <b>Nur wichtige (❗)</b>: nur ${esc(c.imp)}.<br>${c.k === 'chat' ? '• <b>Nur an diesen Arbeitsplatz und wichtige</b>: Nachrichten „an alle“ melden sich nicht, nur die direkt an diesen Arbeitsplatz.<br>' : ''}• <b>Gar keine</b>: keine Meldung, kein Ton – ${c.k === 'chat' ? 'ungelesene Nachrichten zeigt nur noch die Zahl am Knopf 💬 Chat' : 'die Einträge sehen Sie natürlich trotzdem im Programm'}.`,
+    Chef: `Hier stellen Sie ein, ob Meldungen, die das <b>Chef-Büro</b> ausgelöst hat, an diesem Arbeitsplatz <b>besonders auffallen</b> sollen – hier: ${esc(CHEF_WHAT[c.k] || 'Meldungen vom Chef-Büro')}.<br>• <b>Wie alle anderen Meldungen</b>: keine Hervorhebung (Voreinstellung).<br>• <b>👔 Deutlich markieren</b>: Hinweisfenster und Eintrag unter der Glocke 🔔 bekommen einen goldenen Rahmen und das Schild „👔 vom Chef-Büro“, die Windows-Meldung beginnt mit „👔 Chef-Büro:“${c.k === 'chat' ? '; im Chat selbst sind die Nachrichten des Chef-Büros golden hervorgehoben' : ''}.<br>• <b>👔 Markieren und immer deutlich melden</b>: zusätzlich wie „❗ Wichtiges“ – Ton für Wichtiges, Hinweisfenster und Windows-Meldung bleiben stehen, bis jemand klickt, und die Meldung kommt <b>auch</b>, wenn oben „Nur wichtige“ eingestellt ist (nicht bei „Gar keine“).<br><br>Welcher PC das Chef-Büro ist, merkt sich das Programm beim Speichern.${c.k === 'areas' ? ' Die automatischen Meldungen zum neuen Zeitraum und zu Deadlines kommen vom Programm selbst und werden nicht markiert – markiert wird „✏️ Arbeitsbereiche geändert“, wenn das Chef-Büro etwas einrichtet oder ändert.' : ''}`,
     ImpLoud: `Wichtiges meldet sich dann immer <b>deutlich</b>: mit dem Ton für „❗ Wichtiges“ in voller Lautstärke, mit Hinweisfenster und Windows-Meldung, die stehen bleiben, bis jemand klickt – <b>auch wenn</b> unten weniger eingestellt ist (z. B. „kein Hinweisfenster“).<br><br>Als wichtig gelten: ${esc(c.imp)}.<br>Ist das aus, melden sich wichtige Einträge genau wie alle anderen.`,
     Tone: 'Dieser Ton erklingt bei allen Meldungen aus diesem Bereich. So erkennen Sie schon am Klang, worum es geht. Mit „▶ Anhören“ können Sie ihn vorher probieren. „– Kein Ton –“ heißt: Die Meldung erscheint still.<br>Wichtige Einträge haben ihren eigenen Ton (unter 🎵 Töne & Lautstärke → „❗ Wichtiges“), wenn „Wichtiges immer deutlich melden“ an ist.',
     Vol: 'Eigene Lautstärke nur für diesen Bereich – z. B. Chat leise, Erinnerungen laut. „Wie die übrigen Töne“ benutzt die allgemeine Lautstärke unter 🎵 Töne & Lautstärke.<br>Wie laut es wirklich ist, hängt zusätzlich von der <b>Windows-Lautstärke</b> ab (Lautsprecher-Symbol unten rechts).',
@@ -1527,6 +1544,7 @@ function secCat(k){
     ${c.k === 'tasks' ? srow('👥 Auch Aufgaben melden, die nicht für diesen Arbeitsplatz bestimmt sind', 'Neue, erledigte und geänderte Aufgaben auch dann melden, wenn sie nur für einen anderen Arbeitsplatz bestimmt sind.', sw('allTasks'), 'h_allt',
       'Voreinstellung: <b>aus</b> an allen Arbeitsplätzen, auch im <b>Chef-Büro</b> – das Chef-Büro soll nicht mit unnötigen Meldungen belastet werden. Dann meldet sich das Chef-Büro nur bei Einträgen, bei denen das Chef-Büro ausdrücklich angehakt ist, und bei <b>seinen eigenen Aufgaben</b> (z. B. „erledigt“). Alles bleibt trotzdem sichtbar. Erinnerungen kommen in jedem Fall nur für eigene Aufgaben.') : ''}
     ${srow('❗ Wichtiges immer deutlich melden', 'Wichtige Einträge: Ton für Wichtiges, Fenster bleibt stehen, Windows-Meldung – auch wenn unten weniger eingestellt ist.', sw(K('ImpLoud')), hk('imp'), H.ImpLoud)}
+    ${srow('👔 Meldungen vom Chef-Büro', esc(CHEF_WHAT[c.k] || 'Meldungen, die das Chef-Büro ausgelöst hat.'), sel(K('Chef'), CHEF_OPTS), hk('chef'), H.Chef)}
   </div>
   <div class="card ${off ? 'dim' : ''}"><h2>🔊 Ton ${WP()}</h2>
     ${soundOffWarn()}
@@ -2167,6 +2185,14 @@ function GUIDE(){
       Eine Meldung gilt als gelesen, wenn man sie anklickt (öffnet die passende Stelle), rechts auf das kleine <b>✓</b> klickt oder oben auf ${gk('✓ Alle gelesen')}.
       <div class="gtip">💡 Meldungen zu offenen Aufgaben bleiben unter „Neu“, bis die Aufgabe erledigt ist – damit nichts vergessen wird.</div>`, 'neu gelesen ungelesen glocke liste markieren alle gelesen rot'],
     ['Töne und Meldungen einstellen', `Unter ⚙️ → 🔔 Benachrichtigungen lässt sich <b>je Bereich</b> (Aufgaben, Kalender, ${AR}, Chat, Apothekenaufgaben, Memos, Urlaub) genau einstellen: welche Meldungen, Lautstärke, Ton, Hinweisfenster, Windows-Meldung und mehr. Hinter jedem <b>?</b> steht eine Erklärung. ${gs('notif', 'Benachrichtigungen')} ${gs('tone', 'Töne & Lautstärke')}`, 'einstellen ton ändern lauter leiser lautstärke welche meldungen'],
+    ['👔 Meldungen vom Chef-Büro hervorheben', `Damit nichts vom Chef untergeht, lässt sich <b>je Bereich</b> einstellen, dass Meldungen, die das <b>Chef-Büro</b> ausgelöst hat, besonders auffallen – z. B. eine <b>Chat-Nachricht</b> vom Chef an der Warenwirtschaft, ein neues Memo, eine neue Aufgabe, ein Termin oder eine Änderung an den ${AR}.
+      <ol class="glist"><li>⚙️ → 🔔 Benachrichtigungen öffnen und oben den Arbeitsplatz wählen, der markiert werden soll (das Chef-Büro kann jeden Arbeitsplatz einstellen).</li>
+      <li>Den Bereich anklicken (z. B. 💬 Team-Chat).</li>
+      <li>Bei <b>„👔 Meldungen vom Chef-Büro“</b> wählen:<ul><li><b>Wie alle anderen Meldungen</b> – keine Hervorhebung (ab Werk).</li>
+        <li><b>👔 Deutlich markieren</b> – goldener Rahmen und Schild <b>„👔 vom Chef-Büro“</b> im Hinweisfenster und unter der Glocke, Windows-Meldung beginnt mit „👔 Chef-Büro:“; im Chat sind die Nachrichten des Chefs golden hervorgehoben.</li>
+        <li><b>👔 Markieren und immer deutlich melden</b> – zusätzlich wie „❗ Wichtiges“: Ton für Wichtiges, Fenster bleiben stehen, bis jemand klickt, und die Meldung kommt auch bei „Nur wichtige“.</li></ul></li></ol>
+      Das gilt für <b>alle PCs dieses Arbeitsplatzes</b>. Bei ${AR} gibt es dafür die neue Meldung <b>„✏️ Arbeitsbereiche geändert“</b> (wenn das Chef-Büro Aufgaben oder Hinweise einrichtet oder ändert). ${gs('notif', 'Benachrichtigungen öffnen')}
+      <div class="gtip">💡 Welcher PC das Chef-Büro ist, merkt sich das Programm beim Speichern. Ein Chef-PC, der seit dem Update noch nichts gespeichert hat, wird bei Memos und Apothekenaufgaben erst danach erkannt.</div>`, 'chef chefbüro chef-büro markieren hervorheben deutlich gold vom chef nachricht chat wawi warenwirtschaft auffallen wichtig arbeitsbereiche geändert'],
     ['Keine Windows-Meldungen?', `Edge muss Benachrichtigungen erlauben. Eine Schritt-für-Schritt-Anleitung steht unter ⚙️ → 🛠️ Installation und Initialisierung (Schritt 3) – dort gibt es auch eine Test-Meldung. ${gs('setup', 'Anleitung öffnen')}`, 'windows meldung kommt nicht erlauben edge blockiert'],
   ] },
   { k: 'settings', ic: '⚙️', n: 'Einstellungen', d: 'Was es wo gibt – und was nur das Chef-Büro einstellt', s: [
@@ -3386,10 +3412,30 @@ function arMut(fn){
   return mutate(d => {
     const a = d.areas && typeof d.areas === 'object' ? d.areas : (d.areas = {});
     a.items ||= []; a.done ||= {};
-    fn(a, d);
+    const h0 = arHash(a); fn(a, d);
+    if (arHash(a) !== h0) { a.editPc = PC; a.editRole = role; a.editAt = Date.now(); }   // ab 7.32: wer zuletzt eingerichtet/geändert hat (für „Arbeitsbereiche geändert“)
     const cut = Date.now() - 400 * 864e5; Object.keys(a.done).forEach(k => { if ((a.done[k].at || 0) < cut) delete a.done[k]; });
     if (Array.isArray(a.absent)) { const old = isoFromDnum(dnum(today()) - 60); a.absent = a.absent.filter(x => x && x.to >= old); } // alte Abwesenheiten aufräumen
   });
+}
+const AR_HKEYS = ['title', 'short', 'desc', 'freq', 'days', 'day', 'win', 'mins', 'no', 'assign', 'group', 'person', 'plan', 'off', 'imp', 'dl'];
+function arItemHash(x){ try { return JSON.stringify(AR_HKEYS.map(k => x[k] == null ? null : x[k])); } catch(e){ return ''; } }
+function arHash(a){ return JSON.stringify([(Array.isArray(a.items) ? a.items : []).map(x => x && x.id + ':' + arItemHash(x)), a.notes || '']); }
+function arSnap(d){ const a = d && d.areas && typeof d.areas === 'object' ? d.areas : {}, s = { it: {}, n: a.notes || '' };
+  (Array.isArray(a.items) ? a.items : []).forEach(x => { if (x && x.id) s.it[x.id] = arItemHash(x); }); lsSet('arSnap', JSON.stringify(s)); }
+function arDetect(d){
+  let s = null; try { s = JSON.parse(lsGet('arSnap') || 'null'); } catch(e){}
+  const a = d && d.areas && typeof d.areas === 'object' ? d.areas : {};
+  if (!s || !s.it || !a.editPc || a.editPc === PC) { arSnap(d); return []; }
+  const items = (Array.isArray(a.items) ? a.items : []).filter(x => x && x.id);
+  const nu = items.filter(x => !(x.id in s.it)), ch = items.filter(x => x.id in s.it && s.it[x.id] !== arItemHash(x)), notes = (a.notes || '') !== (s.n || '');
+  arSnap(d);
+  if (!nu.length && !ch.length && !notes) return [];
+  const by = a.editRole && ROLE_VON[a.editRole] ? ROLE_VON[a.editRole] : '';
+  const lines = [...nu.map(x => '➕ Neu: ' + x.title), ...ch.map(x => '✏️ Geändert: ' + x.title)].slice(0, 6);
+  if (nu.length + ch.length > 6) lines.push('… und ' + (nu.length + ch.length - 6) + ' weitere');
+  if (notes) lines.push('📌 Hinweise oben auf der Seite geändert');
+  return [['🧹 ' + areasName() + ' geändert' + (by ? ' (' + by + ')' : ''), lines.join('\n'), { view: 'areas' }, { cat: 'areas', imp: [...nu, ...ch].some(x => arImp(x)), chef: a.editRole === 'chef' || pcIsChef(a.editPc, d) }, 'areasChg']];
 }
 function arId(v){ return String(v || '').replace(/[^\w-]/g, '').slice(0, 40); }
 function arItem(id){ return A().items.find(x => x.id === id); }
@@ -4062,31 +4108,32 @@ function chatDetect(d){
 }
 function chatWants(m){ const lv = pref('chatLevel'); return lv === 'alle' || (lv === 'mich' && (m.to === role || chatIsImp(m))) || (lv === 'wichtig' && chatIsImp(m)); }
 function chatAlert(list){
-  list = list.filter(chatWants); if (!list.length) return;
-  const m = list[list.length - 1], imp = list.some(chatIsImp);
+  const co = chefOpt('chat');   // ab 7.32: Nachrichten vom Chef-Büro hervorheben
+  list = list.filter(m => chatWants(m) || (co === 'laut' && m.role === 'chef' && pref('chatLevel') !== 'aus')); if (!list.length) return;
+  const m = list[list.length - 1], imp = list.some(chatIsImp), ch = co !== 'aus' && list.some(x => x.role === 'chef');
   const title = list.length === 1 ? '💬 ' + (imp ? '❗ ' : '') + chatAuthor(m) + (m.to ? ' → ' + (ROLES[m.to] || '') : '') : '💬 ' + list.length + ' neue Chat-Nachrichten' + (imp ? ' (❗ wichtig)' : '');
   const text = list.length === 1 ? m.text : list.slice(-4).map(x => (chatIsImp(x) ? '❗ ' : '') + (ROLES[x.role] || '') + ': ' + x.text.replace(/\s+/g, ' ').slice(0, 90)).join('\n');
-  chatShowAlert(title, text, imp && isOn('chatImpLoud'), true);
+  chatShowAlert(title, text, (imp && isOn('chatImpLoud')) || (ch && co === 'laut'), true, ch);
 }
 /* Melden – so, wie es unter ⚙️ → 💬 Team-Chat eingestellt ist. loud = wichtige Nachricht: immer deutlich */
-function chatShowAlert(title, text, loud, store){
-  if (store && isOn('chatBell')) { notes.push({ id: uid(), ts: Date.now(), title, text, kind: 'chat', cat: 'chat', target: { view: 'cal', chat: true }, read: false }); saveNotes(); }
+function chatShowAlert(title, text, loud, store, chef){
+  if (store && isOn('chatBell')) { notes.push({ id: uid(), ts: Date.now(), title, text, kind: 'chat', cat: 'chat', target: { view: 'cal', chat: true }, read: false, chef: chef || undefined }); saveNotes(); }
   if (paused()) return;
-  if (isOn('chPopup') && (isOn('chatPopup') || loud)) chatToast(title, text, loud);
+  if (isOn('chPopup') && (isOn('chatPopup') || loud)) chatToast(title, text, loud, chef);
   playSound('chat', loud ? toneFor('tonWichtig') : toneFor('tonChat'), false, loud ? '' : pref('chatVol'));
   try {
     if (isOn('chWin') && (isOn('chatWin') || loud) && 'Notification' in window && Notification.permission === 'granted') {
-      const w = new Notification(title, { body: text, tag: 'chat-' + Date.now(), requireInteraction: loud || isOn('chatWinStay'), icon: document.querySelector('link[rel=icon]')?.href, silent: false });
+      const w = new Notification((chef ? '👔 Chef-Büro: ' : '') + title, { body: text, tag: 'chat-' + Date.now(), requireInteraction: loud || isOn('chatWinStay'), icon: document.querySelector('link[rel=icon]')?.href, silent: false });
       w.onclick = () => { window.focus(); openChat(); w.close(); };
     }
   } catch(e){}
 }
-function chatToast(title, text, loud){
+function chatToast(title, text, loud, chef){
   const box = document.getElementById('toasts'); if (!box) return;
   box.querySelectorAll('.toast.chat').forEach(e => e.remove());
   while (box.children.length >= 4) box.firstChild.remove();
-  const el = document.createElement('div'); el.className = 'toast chat' + (loud ? ' imp ring' : '');
-  el.innerHTML = `<h4>${esc(title)}</h4><p>${esc(text.length > 400 ? text.slice(0, 400) + ' …' : text)}</p>
+  const el = document.createElement('div'); el.className = 'toast chat' + (loud ? ' imp ring' : '') + (chef ? ' chefm' : '');
+  el.innerHTML = `${chef ? '<div class="chefpill">👔 vom Chef-Büro</div>' : ''}<h4>${esc(title)}</h4><p>${esc(text.length > 400 ? text.slice(0, 400) + ' …' : text)}</p>
     <div class="row"><button class="btn gold small" onclick="this.closest('.toast').remove();openChat()">💬 Zum Chat</button><button class="btn ghost small" onclick="this.closest('.toast').remove()">OK</button></div>`;
   box.appendChild(el);
   const sec = +pref('chatToastSec'); if (sec > 0 && !loud) setTimeout(() => el.remove(), sec * 1000);
@@ -4118,7 +4165,7 @@ function openChat(){
 function chatDayLabel(iso){ const n = dnum(today()) - dnum(iso); return n === 0 ? 'Heute' : n === 1 ? 'Gestern' : WL[wdIdx(iso)] + ', ' + fmtDate(iso); }
 function chatMsgHtml(m, un, arc){
   const own = m.pc === PC, d = new Date(m.at), imp = chatIsImp(m), canDel = !arc && (own || role === 'chef');
-  return `<div class="cm ${own ? 'own' : ''} ${imp ? 'imp' : ''} ${chatForMe(m) ? '' : 'notme'} ${un.has(m.id) ? 'unread' : ''}" data-id="${esc(m.id)}">
+  return `<div class="cm ${own ? 'own' : ''} ${imp ? 'imp' : ''} ${!own && m.role === 'chef' && chefOpt('chat') !== 'aus' ? 'chefm' : ''} ${chatForMe(m) ? '' : 'notme'} ${un.has(m.id) ? 'unread' : ''}" data-id="${esc(m.id)}">
     <div class="cmh"><span class="rtag" style="background:${ROLE_CLR[m.role] || '#667085'}">${esc(ROLES[m.role] || 'Arbeitsplatz')}</span>${m.name && m.name !== ROLES[m.role] ? `<span class="cn">${esc(m.name)}</span>` : ''}${m.to ? `<span class="cto" title="Nur an diesen Arbeitsplatz">→ ${esc(ROLES[m.to] || m.to)}</span>` : ''}
       <span class="ct" title="${fmtDT(m.at)}">${pad(d.getHours())}:${pad(d.getMinutes())}</span>${canDel ? `<button class="cdel" title="Nachricht löschen" onclick="chatDel('${esc(m.id)}')">✕</button>` : ''}</div>
     <div class="cmt">${imp ? '<b class="cimp">❗</b> ' : ''}${esc(m.text)}</div></div>`;
@@ -4374,12 +4421,13 @@ function updateBadges(){
 function notify(title, text, kind, target, silentStore, extra){
   extra = extra || {};
   const cat = ncat(extra.cat) ? extra.cat : 'sys', isC = cat !== 'sys', imp = !!extra.imp;
-  if (isC && !extra.test && !catLevelOk(cat, imp)) return null;   // Bereich aus bzw. „nur wichtige“
-  const loud = isC && imp && cOn(cat, 'ImpLoud');
+  const co = isC && extra.chef ? chefOpt(cat) : 'aus', chefM = co !== 'aus';   // ab 7.32: vom Chef-Büro
+  if (isC && !extra.test && !catLevelOk(cat, imp, extra.chef)) return null;   // Bereich aus bzw. „nur wichtige“
+  const loud = isC && ((imp && cOn(cat, 'ImpLoud')) || co === 'laut');
   const snd = extra.snd || (isC ? toneFor(loud ? 'tonWichtig' : ncat(cat).tone) : toneFor(kind === 'chg' ? 'tonHinweis' : 'tonTermin'));
   const vol = isC && !loud ? cp(cat, 'Vol') : '';
   const n = { id: uid(), ts: Date.now(), title, text, kind, target, read: false, snd, ref: extra.ref, cat };
-  if (vol) n.vol = vol; if (imp) n.imp = true; if (loud) n.loud = true;
+  if (vol) n.vol = vol; if (imp) n.imp = true; if (loud) n.loud = true; if (chefM) n.chef = true;
   if (isC && !cOn(cat, 'Bell')) n.nobell = true;
   if (!silentStore) { notes.push(n); saveNotes(); }
   const quiet = paused();
@@ -4390,7 +4438,7 @@ function notify(title, text, kind, target, silentStore, extra){
     if (isOn('chWin') && (!isC || cOn(cat, 'Win') || loud) && 'Notification' in window && Notification.permission === 'granted') {
       const taskish = worker() && ((target && target.view === 'tasks') || (n.ref && n.ref.type === 'task'));
       const sticky = loud || (isC ? cOn(cat, 'WinStay') && (kind === 'rem' || taskish || (cat !== 'tasks' && cat !== 'cal')) : isOn('winStay') && kind === 'rem');
-      const w = new Notification(title, { body: text, tag: n.id, requireInteraction: sticky, icon: document.querySelector('link[rel=icon]')?.href, silent: false });
+      const w = new Notification((chefM ? '👔 Chef-Büro: ' : '') + title, { body: text, tag: n.id, requireInteraction: sticky, icon: document.querySelector('link[rel=icon]')?.href, silent: false });
       w.onclick = () => { window.focus(); openNote(n.id); w.close(); };
     }
   } catch(e){}
@@ -4399,7 +4447,7 @@ function notify(title, text, kind, target, silentStore, extra){
 function showToast(n){
   const box = document.getElementById('toasts'); if (!box) return;
   while (box.children.length >= 4) box.firstChild.remove();
-  const el = document.createElement('div'); el.className = 'toast' + (n.kind === 'rem' || n.loud ? ' rem ring' : '') + (n.loud ? ' imp' : ''); el.dataset.id = n.id;
+  const el = document.createElement('div'); el.className = 'toast' + (n.kind === 'rem' || n.loud ? ' rem ring' : '') + (n.loud ? ' imp' : '') + (n.chef ? ' chefm' : ''); el.dataset.id = n.id;
   let btns = '';
   if (stickyOpen(n) && n.ref.type === 'apo') btns = `<button class="btn green small" data-k="${esc(n.ref.key)}" onclick="apoCheck(this.dataset.k)">✓ Abhaken</button><button class="btn small" onclick="openNote('${n.id}')">Ansehen</button><button class="btn ghost small" onclick="markRead('${n.id}')">Später</button>`;
   else if (stickyOpen(n)) btns = `<button class="btn green small" onclick="markDone('${n.ref.id}')">✓ Erledigt</button><button class="btn small" onclick="openNote('${n.id}')">Zur Aufgabe</button><button class="btn ghost small" onclick="markRead('${n.id}')">Später</button>`;
@@ -4408,7 +4456,7 @@ function showToast(n){
     if (n.target) btns += `<button class="btn small" onclick="openNote('${n.id}')">Ansehen</button>`;
     btns += `<button class="btn ghost small" onclick="markRead('${n.id}')">OK</button>`;
   }
-  el.innerHTML = `<h4>${n.kind === 'rem' ? '⏰ ' : '🔔 '}${esc(n.title)}</h4><p>${esc(n.text)}</p><div class="row">${btns}</div>`;
+  el.innerHTML = `${n.chef ? '<div class="chefpill">👔 vom Chef-Büro</div>' : ''}<h4>${n.kind === 'rem' ? '⏰ ' : '🔔 '}${esc(n.title)}</h4><p>${esc(n.text)}</p><div class="row">${btns}</div>`;
   box.appendChild(el);
   // Verschwindet nach der eingestellten Zeit (die Meldung bleibt unter der Glocke); Wichtiges bleibt stehen
   const c = catOf(n), sec = ncat(c) && !n.loud ? +cp(c, 'ToastSec') || 0 : 0;
@@ -4451,8 +4499,8 @@ function renderNotes(){
   const list = notes.filter(n => !n.nobell).reverse(), nu = list.filter(n => !n.read), old = list.filter(n => n.read);
   const ic = n => n.kind === 'rem' ? '⏰' : n.kind === 'chat' ? '💬' : '🔔';
   const item = (n, isNew) => { const st = isNew && stickyOpen(n);
-    return `<div class="nitem ${isNew ? 'unread' : 'read'}" data-id="${n.id}" onclick="openNote('${n.id}')" title="${isNew ? 'Neu – zum Öffnen klicken' : 'Schon gelesen – zum Öffnen klicken'}">
-      <div class="nihd">${isNew ? '<span class="npill">NEU</span>' : '<span class="nread">✓ gelesen</span>'}<span class="nit">${ic(n)} <b>${esc(n.title)}</b></span>
+    return `<div class="nitem ${isNew ? 'unread' : 'read'} ${n.chef ? 'chefm' : ''}" data-id="${n.id}" onclick="openNote('${n.id}')" title="${isNew ? 'Neu – zum Öffnen klicken' : 'Schon gelesen – zum Öffnen klicken'}">
+      <div class="nihd">${isNew ? '<span class="npill">NEU</span>' : '<span class="nread">✓ gelesen</span>'}<span class="nit">${n.chef ? '<span class="chefpill">👔 Chef-Büro</span> ' : ''}${ic(n)} <b>${esc(n.title)}</b></span>
         ${isNew && !st ? `<button class="nok" onclick="event.stopPropagation();markRead('${n.id}')" title="Als gelesen markieren (ohne zu öffnen)">✓</button>` : ''}</div>
       <div class="ntx">${esc(n.text)}</div><div class="ts">${fmtDT(n.ts)}${st ? ' · <b>bleibt hier, bis die Aufgabe erledigt ist</b>' : ''}</div></div>`; };
   document.getElementById('npanel').innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:8px"><b style="color:var(--navy)">Benachrichtigungen${nu.length ? ` <span class="ncount">${nu.length} neu</span>` : ''}</b>
@@ -4469,7 +4517,7 @@ function takeSnapshot(d){
   d.events.forEach(e => { if (evSees(e)) s.ev[e.id] = { u: e.updatedAt || 0, t: e.title, d: e.date, f: forList(e) }; });   // private Chef-Termine merken sich andere PCs gar nicht erst
   d.tasks.forEach(t => s.tk[t.id] = { u: t.updatedAt || 0, s: t.status, t: t.title, f: forList(t) });
   lsSet('snap', JSON.stringify(s));
-  apoSnap(d); memoSnap(d); vacSnap(d);
+  apoSnap(d); memoSnap(d); vacSnap(d); arSnap(d);
 }
 function detectChanges(d){
   if (!role) return;
@@ -4482,12 +4530,12 @@ function detectChanges(d){
   d.events.forEach(e => {
     const o = s.ev[e.id];
     if (!forMe(e) || !evSees(e)) return; // Termin für einen anderen Arbeitsplatz bzw. nur für den Chef: keine Meldung
-    const x = { cat: 'cal', imp: isHigh(e) };
+    const x = { cat: 'cal', imp: isHigh(e), chef: fromChef(e, d) };
     if (!o && other(e)) out.push([(isHigh(e) ? '❗ ' : '') + 'Neuer Termin von ' + (e.createdBy || 'anderem PC'), e.title + '\n' + when(e), { view: 'cal', day: e.date }, x, 'ev']);
     else if (o && o.u !== (e.updatedAt || 0) && other(e)) out.push([(isHigh(e) ? '❗ ' : '') + 'Termin geändert', e.title + '\n' + when(e), { view: 'cal', day: e.date }, x, 'ev']);
   });
   Object.entries(s.ev).forEach(([id, o]) => { if (forMe({ for: o.f }) && !d.events.some(e => e.id === id)) out.push(['Termin gelöscht', (o.t || '') + (o.d ? ' (' + fmtDate(o.d) + ')' : ''), { view: 'cal', day: o.d }, { cat: 'cal' }, 'ev']); });
-  const tref = t => ({ cat: 'tasks', imp: isHigh(t), ref: worker() && forMe(t) ? { type: 'task', id: t.id, clear: true } : undefined, quiet: !isCurrent(t) || undefined });
+  const tref = t => ({ cat: 'tasks', imp: isHigh(t), chef: fromChef(t, d), ref: worker() && forMe(t) ? { type: 'task', id: t.id, clear: true } : undefined, quiet: !isCurrent(t) || undefined });
   const notYet = t => isCurrent(t) ? '' : '\n🗓️ Noch nicht fällig – meldet sich ab ' + WD[wdIdx(taskCurDay(t))] + ', ' + fmtDate(taskCurDay(t));
   // Aus einer Datei übernommene Aufgaben (z. B. 13 Abfuhrtermine) → nur EINE Meldung statt vieler
   const imp = {};
@@ -4495,7 +4543,7 @@ function detectChanges(d){
   Object.values(imp).forEach(g => { if (g.length < 2) { delete imp[g[0].importId]; return; }
     const ds = g.map(t => t.due).filter(Boolean).sort();
     out.push(['📥 ' + g.length + ' Aufgaben aus Datei übernommen', (g[0].importName || g[0].title) + (ds.length ? '\nVom ' + fmtDate(ds[0]) + ' bis ' + fmtDate(ds[ds.length - 1]) : '') + (g[0].createdBy ? '\nvon ' + g[0].createdBy : ''),
-      { view: 'tasks', filter: 'offen' }, { cat: 'tasks', imp: g.some(isHigh), quiet: !g.some(isCurrent) || undefined }, 'newTask']); });
+      { view: 'tasks', filter: 'offen' }, { cat: 'tasks', imp: g.some(isHigh), chef: g.some(t => fromChef(t, d)), quiet: !g.some(isCurrent) || undefined }, 'newTask']); });
   d.tasks.forEach(t => {
     const o = s.tk[t.id];
     if (!other(t)) return;
@@ -4503,22 +4551,23 @@ function detectChanges(d){
     if (!taskForMe(t)) return; // Aufgabe nicht für diesen Arbeitsplatz (Chef-Büro: nur eigene bzw. ausdrücklich für das Chef-Büro)
     const info = t.title + (t.due ? '\nFällig: ' + dueText(t) : '') + (isHigh(t) ? '\n❗ Wichtig' : '') + notYet(t);
     if (!o) { if (t.status !== 'erledigt') out.push(['Neue Aufgabe ' + ROLE_VON[roleOf(t)], info, { view: 'tasks', filter: 'offen' }, tref(t), 'newTask']); return; }
-    if (o.s !== 'erledigt' && t.status === 'erledigt') { out.push(['Aufgabe erledigt ✓', t.title + (t.doneBy ? '\nvon ' + t.doneBy : '') + (t.doneNote ? '\n„' + t.doneNote + '“' : ''), { view: 'tasks', filter: 'erledigt' }, { cat: 'tasks', imp: isHigh(t) }, 'doneTask']); return; }
+    if (o.s !== 'erledigt' && t.status === 'erledigt') { out.push(['Aufgabe erledigt ✓', t.title + (t.doneBy ? '\nvon ' + t.doneBy : '') + (t.doneNote ? '\n„' + t.doneNote + '“' : ''), { view: 'tasks', filter: 'erledigt' }, { cat: 'tasks', imp: isHigh(t), chef: fromChef(t, d) }, 'doneTask']); return; }
     if (o.s === 'erledigt' && t.status !== 'erledigt') { out.push(['Aufgabe wieder geöffnet', info, { view: 'tasks', filter: 'offen' }, tref(t), 'chgTask']); return; }
     if (o.u !== (t.updatedAt || 0) && t.status !== 'erledigt') out.push(['Aufgabe geändert' + (t.lastEditBy ? ' (' + t.lastEditBy + ')' : ''), info, { view: 'tasks', filter: 'offen' }, tref(t), 'chgTask']);
   });
   Object.entries(s.tk).forEach(([id, o]) => { if (o.s !== 'erledigt' && (forMe({ for: o.f }) || isOn('allTasks')) && !d.tasks.some(t => t.id === id)) out.push(['Aufgabe gelöscht', o.t || '', { view: 'tasks' }, { cat: 'tasks' }, 'chgTask']); });
   try { out.push(...apoDetect(d)); } catch(e){ console.error(e); }
+  try { out.push(...arDetect(d)); } catch(e){ console.error(e); }
   try { out.push(...memoDetect(d)); } catch(e){ console.error(e); }
   try { out.push(...vacDetect(d)); } catch(e){ console.error(e); }
   takeSnapshot(d);
-  const all = out.filter(x => wants(x[4]) && catLevelOk(x[3].cat, x[3].imp));   // was dieser Arbeitsplatz gemeldet haben möchte
+  const all = out.filter(x => wants(x[4]) && catLevelOk(x[3].cat, x[3].imp, x[3].chef));   // was dieser Arbeitsplatz gemeldet haben möchte
   // ab 7.31: noch nicht fällige Aufgaben melden sich nicht laut – sie stehen nur still (als gelesen) unter der Glocke
   all.filter(x => x[3].quiet).forEach(x => { if (cOn(x[3].cat, 'Bell')) notes.push({ id: uid(), ts: Date.now(), title: x[0], text: x[1], kind: 'chg', target: x[2], read: true, ref: x[3].ref, cat: x[3].cat }); });
   if (all.some(x => x[3].quiet)) saveNotes();
   const show = all.filter(x => !x[3].quiet);
   if (show.length > 6) { notify(show.length + ' Änderungen', 'Seit dem letzten Öffnen gab es ' + show.length + ' Änderungen. Details unter der Glocke 🔔.', 'chg', null);
-    show.forEach(x => notes.push({ id: uid(), ts: Date.now(), title: x[0], text: x[1], kind: 'chg', target: x[2], read: !x[3].ref, ref: x[3].ref, cat: x[3].cat, imp: x[3].imp || undefined, nobell: cOn(x[3].cat, 'Bell') ? undefined : true })); saveNotes(); }
+    show.forEach(x => notes.push({ id: uid(), ts: Date.now(), title: x[0], text: x[1], kind: 'chg', target: x[2], read: !x[3].ref, ref: x[3].ref, cat: x[3].cat, imp: x[3].imp || undefined, chef: x[3].chef && chefOpt(x[3].cat) !== 'aus' || undefined, nobell: cOn(x[3].cat, 'Bell') ? undefined : true })); saveNotes(); }
   else show.forEach(x => notify(x[0], x[1], 'chg', x[2], false, x[3]));
 }
 
@@ -4542,14 +4591,14 @@ function checkReminders(){
       const rel = i === 0 ? (e.allDay ? 'Heute (ganztägig)' : mins > 0 ? (mins < 60 ? `In ${mins} Min.` : 'Heute') + ', ' + e.start + ' Uhr' : 'Heute, ' + e.start + ' Uhr (hat begonnen)')
         : (i === 1 ? 'Morgen' : WD[wdIdx(iso)] + ', ' + fmtDate(iso)) + (e.allDay ? ' (ganztägig)' : ', ' + e.start + ' Uhr');
       notify((isHigh(e) ? '❗ ' : '') + e.title, rel + (e.note ? '\n' + e.note : ''), 'rem', { view: 'cal', day: iso }, false,
-        { cat: 'cal', imp: isHigh(e), ref: { type: 'ev', id: e.id, day: iso, clear: true } });
+        { cat: 'cal', imp: isHigh(e), chef: e.createdByRole === 'chef', ref: { type: 'ev', id: e.id, day: iso, clear: true } });
     }
   }
   // Aufgaben: Erinnerung (Voreinstellung: nur an der Warenwirtschaft), überfällige jeden Morgen erneut
   if (wants('remTask')) for (const t of data.tasks) {
     const rems = taskRems(t);   // bis zu zwei Erinnerungen (remind, remind2)
     if (t.status === 'erledigt' || !t.due || !rems.length || !forMe(t)) continue;
-    const ref = { type: 'task', id: t.id, clear: true }, ex = { cat: 'tasks', imp: isHigh(t), ref };
+    const ref = { type: 'task', id: t.id, clear: true }, ex = { cat: 'tasks', imp: isHigh(t), chef: roleOf(t) === 'chef', ref };
     const title = (isHigh(t) ? '❗ ' : '') + 'Aufgabe: ' + t.title;
     if (t.due >= today()) {
       const start = new Date(t.due + 'T' + (t.dueTime || '08:00')).getTime();
@@ -5164,14 +5213,14 @@ function apoDetect(d){
     const it = apoNorm(x); if (!forMe(it)) return;
     const nx = apoOccs(today(), isoFromDnum(dnum(today()) + 120), [it])[0];
     out.push([(s.it[x.id] == null && !apoDefault(x.id) ? '💊 Neue Apothekenaufgabe: ' : '💊 Geändert: ') + it.title, (nx ? 'Nächster Termin: ' + apoWhenText(nx) : 'Kein kommender Termin') + (x.lastEditBy ? '\nvon ' + x.lastEditBy : ''),
-      { view: 'apo' }, { cat: 'apo', imp: it.imp }, 'apoChg']);
+      { view: 'apo' }, { cat: 'apo', imp: it.imp, chef: pcIsChef(x.updatedByPc, d) }, 'apoChg']);
   });
   Object.entries(a.done && typeof a.done === 'object' ? a.done : {}).forEach(([k, v]) => {
     if (s.dn[k] || !v || !v.pcid || v.pcid === PC) return;
     const [id, date, part] = k.split('|'), x = (Array.isArray(a.items) ? a.items : []).find(y => y && y.id === id) || apoDefault(id); if (!x || !apoIso(date)) return;
     const it = apoNorm(x); if (!forMe(it)) return;
     const o = apoMk(it, part === 'o' ? 'o' : 'm', date);
-    out.push(['✓ Erledigt: ' + o.title, apoWhenText(o) + (v.by ? '\nvon ' + v.by : '') + (v.note ? '\n„' + v.note + '“' : ''), { view: 'apo' }, { cat: 'apo', imp: o.imp }, 'apoDone']);
+    out.push(['✓ Erledigt: ' + o.title, apoWhenText(o) + (v.by ? '\nvon ' + v.by : '') + (v.note ? '\n„' + v.note + '“' : ''), { view: 'apo' }, { cat: 'apo', imp: o.imp, chef: pcIsChef(v.pcid, d) }, 'apoDone']);
   });
   apoSnap(d);
   return out;
@@ -6074,12 +6123,12 @@ function memoDetect(d){
   const out = [], m = d.memos && typeof d.memos === 'object' ? d.memos : {}, list = (Array.isArray(m.items) ? m.items : []).filter(x => x && x.id && x.file).map(memoNorm);
   const nu = list.filter(x => !s.it[x.id] && x.updatedByPc && x.updatedByPc !== PC && !memoArchived(x));
   const back = list.filter(x => s.it[x.id] && s.it[x.id].a && !memoArchived(x) && x.back && x.back !== s.it[x.id].b && x.updatedByPc && x.updatedByPc !== PC);   // wirklich „aus dem Archiv geholt“
-  if (nu.length > 3) out.push(['🗒️ ' + nu.length + ' neue Memos', nu.slice(0, 5).map(x => '• ' + x.title).join('\n') + (nu.length > 5 ? '\n…' : ''), { view: 'memo' }, { cat: 'memo', imp: nu.some(x => x.imp) }, 'memoNew']);
-  else nu.forEach(x => out.push([(x.imp ? '❗ ' : '') + '🗒️ Neues Memo: ' + x.title, 'Erstellt: ' + fmtDate(x.date) + (x.createdBy ? '\nvon ' + x.createdBy : '') + '\nBitte lesen und mit Kürzel bestätigen.', { view: 'memo', memo: x.id }, { cat: 'memo', imp: x.imp }, 'memoNew']));
-  back.forEach(x => out.push(['🗒️ Memo wieder aktuell: ' + x.title, 'Aus dem Archiv geholt' + (x.lastEditBy ? ' von ' + x.lastEditBy : '') + '\nErstellt: ' + fmtDate(x.date), { view: 'memo', memo: x.id }, { cat: 'memo', imp: x.imp }, 'memoNew']));
+  if (nu.length > 3) out.push(['🗒️ ' + nu.length + ' neue Memos', nu.slice(0, 5).map(x => '• ' + x.title).join('\n') + (nu.length > 5 ? '\n…' : ''), { view: 'memo' }, { cat: 'memo', imp: nu.some(x => x.imp), chef: nu.some(x => pcIsChef(x.updatedByPc, d) || x.createdByRole === 'chef') }, 'memoNew']);
+  else nu.forEach(x => out.push([(x.imp ? '❗ ' : '') + '🗒️ Neues Memo: ' + x.title, 'Erstellt: ' + fmtDate(x.date) + (x.createdBy ? '\nvon ' + x.createdBy : '') + '\nBitte lesen und mit Kürzel bestätigen.', { view: 'memo', memo: x.id }, { cat: 'memo', imp: x.imp, chef: pcIsChef(x.updatedByPc, d) || x.createdByRole === 'chef' }, 'memoNew']));
+  back.forEach(x => out.push(['🗒️ Memo wieder aktuell: ' + x.title, 'Aus dem Archiv geholt' + (x.lastEditBy ? ' von ' + x.lastEditBy : '') + '\nErstellt: ' + fmtDate(x.date), { view: 'memo', memo: x.id }, { cat: 'memo', imp: x.imp, chef: pcIsChef(x.updatedByPc, d) }, 'memoNew']));
   list.forEach(x => {
     const ks = Object.keys(x.reads).filter(k => !s.rd[x.id + '|' + k] && x.reads[k] && x.reads[k].pcid && x.reads[k].pcid !== PC);
-    if (ks.length) out.push(['✓ Memo gelesen: ' + x.title, 'Bestätigt von ' + ks.join(', ') + (memoReadInfo(x).total ? '\n' + memoReadInfo(x).n + ' von ' + memoReadInfo(x).total + ' haben gelesen' : ''), { view: 'memo' }, { cat: 'memo', imp: false }, 'memoRead']);   // Lesebestätigungen nie als „Wichtiges“ (kein Alarm)
+    if (ks.length) out.push(['✓ Memo gelesen: ' + x.title, 'Bestätigt von ' + ks.join(', ') + (memoReadInfo(x).total ? '\n' + memoReadInfo(x).n + ' von ' + memoReadInfo(x).total + ' haben gelesen' : ''), { view: 'memo' }, { cat: 'memo', imp: false, chef: ks.some(k => pcIsChef(x.reads[k].pcid, d)) }, 'memoRead']);   // Lesebestätigungen nie als „Wichtiges“ (kein Alarm)
   });
   memoSnap(d);
   return out;
@@ -6546,9 +6595,9 @@ function vacDetect(d){
   const out = [], v = d.vac && typeof d.vac === 'object' ? d.vac : {}, list = (Array.isArray(v.reqs) ? v.reqs : []).filter(r => r && r.id && r.who && apoIso(r.from) && apoIso(r.to)).map(vacNorm);
   list.forEach(r => {
     const o = s[r.id], other = r.updatedByPc && r.updatedByPc !== PC, per = r.who + (r.short ? '' : '');
-    if (!o && other && r.kind !== 'krank' && !r.decidedAt) out.push(['🏖️ Neuer Antrag: ' + (r.who || r.short) + ' – ' + VAC_KINDS[r.kind][1], vacRange(r.from, r.to) + ' · ' + (r.half ? vacDaysTxt(r) + (r.swap ? ' – aus Schichttausch' : '') : vacWorkDays(r.who, r.from, r.to).length + ' Arbeitstage') + (r.prio !== 'normal' ? '\n' + VAC_PRIO[r.prio] : ''), { view: 'vac', req: r.id }, { cat: 'vac', imp: r.prio === 'dringend' }, 'vacNew']);
-    else if (o && !o.d && r.decidedAt && other && r.kind !== 'krank') out.push(vacChef() ? ['🏖️ ' + (r.who || r.short) + ': ' + VAC_KINDS[r.kind][1] + ' ' + VAC_ST[vacStatus(r)].toLowerCase(), vacRange(r.from, r.to), { view: 'vac', req: r.id }, { cat: 'vac', imp: false }, 'vacDec']
-      : ['🏖️ Urlaubsplanung: Es liegt eine Entscheidung vor', 'Bitte im Reiter Urlaubsplanung unter Ihrem Namen nachsehen.', { view: 'vac' }, { cat: 'vac', imp: false }, 'vacDec']);
+    if (!o && other && r.kind !== 'krank' && !r.decidedAt) out.push(['🏖️ Neuer Antrag: ' + (r.who || r.short) + ' – ' + VAC_KINDS[r.kind][1], vacRange(r.from, r.to) + ' · ' + (r.half ? vacDaysTxt(r) + (r.swap ? ' – aus Schichttausch' : '') : vacWorkDays(r.who, r.from, r.to).length + ' Arbeitstage') + (r.prio !== 'normal' ? '\n' + VAC_PRIO[r.prio] : ''), { view: 'vac', req: r.id }, { cat: 'vac', imp: r.prio === 'dringend', chef: r.createdByRole === 'chef' }, 'vacNew']);
+    else if (o && !o.d && r.decidedAt && other && r.kind !== 'krank') out.push(vacChef() ? ['🏖️ ' + (r.who || r.short) + ': ' + VAC_KINDS[r.kind][1] + ' ' + VAC_ST[vacStatus(r)].toLowerCase(), vacRange(r.from, r.to), { view: 'vac', req: r.id }, { cat: 'vac', imp: false, chef: true }, 'vacDec']
+      : ['🏖️ Urlaubsplanung: Es liegt eine Entscheidung vor', 'Bitte im Reiter Urlaubsplanung unter Ihrem Namen nachsehen.', { view: 'vac' }, { cat: 'vac', imp: false, chef: true }, 'vacDec']);   // Entscheidungen trifft immer das Chef-Büro
   });
   try { out.push(...swDetect(d)); } catch(e){ console.error(e); }
   vacSnap(d);
