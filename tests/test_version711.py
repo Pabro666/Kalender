@@ -24,7 +24,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.35', "Version 7.35 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.36', "Version 7.36 in index.html und version.json")
         await chef.click(".tab[data-view=cal]"); await chef.wait_for_timeout(300)
         bx = await chef.evaluate("(()=>{const l=[...document.querySelectorAll('.cal-head .navpair button')].map(b=>b.getBoundingClientRect());return l.length==2?[l[0].right,l[1].left,l[0].left<l[1].left]:null})()")
         check(bx and bx[2] and 0 <= bx[1]-bx[0] <= 12, f"Kalender: Pfeile ‹ › direkt nebeneinander {bx}")
@@ -153,8 +153,8 @@ async def main():
         check('Hochzeit meiner Schwester' in dtxt and await chef.evaluate("window.__g") is None and await chef.locator("#dlgB img").count() == 0, "Chef sieht den Grund (HTML wird nur als Text gezeigt)")
         check('Urlaubstage 2027: 30' in dtxt or 'Urlaubstage' in dtxt, "Chef sieht Urlaubstage")
         check(await chef.locator("#vDays input").count() == 5 and await chef.locator("#vDays input:checked").count() == 5, "Tag-für-Tag-Liste: 5 Tage, alle vorausgewählt")
-        check(await chef.locator("#vsNeu .vrow.vred:has-text('Bert') .vb-red").count() == 1, "Chef-Liste: Antrag mit Unterbesetzung rot hervorgehoben")
-        check(await wawi.locator(".vb-red").count() == 0, "Mitarbeiter sehen die rote Hervorhebung der Liste nicht")
+        check(await chef.locator("#vsNeu .vrow:has-text('Bert') .vb-under").count() == 1 and await chef.locator("#vsNeu .vrow.vimp:has-text('Bert')").count() == 0 and await chef.locator("#vsNeu .vrow.vimp:has-text('Anna')").count() == 1, "Chef-Liste (ab 7.36): Unterbesetzung als oranges Schild, rot nur wichtige")
+        check(await wawi.locator(".vb-under, .vrow.vimp").count() == 0, "Mitarbeiter sehen die Hervorhebung der Liste nicht")
         check(await chef.locator("#vDays .vdr.gelb, #vDays .vdr.rot").count() >= 1, "Tage mit knapper/zu geringer Besetzung sind markiert")
         # teilweise genehmigen: Do + Fr nicht
         await chef.uncheck(f"#vDays input[data-d='{thu}']"); await chef.uncheck(f"#vDays input[data-d='{fri}']")
@@ -255,6 +255,7 @@ async def main():
         # Chef löscht
         await chef.evaluate("setView('vac')"); await sync(chef)
         n0 = await chef.evaluate("VC().reqs.length")
+        await chef.evaluate("document.getElementById('toasts').innerHTML = ''")   # ab 7.36: Filter-Karte schiebt die Liste unter ein Hinweisfenster
         await chef.click("#vsDec .vrow:has-text('Dora')"); await chef.wait_for_timeout(200); await chef.click("#dlgF >> text=🗑"); await chef.click("#dlgF >> text=Ja, löschen"); await chef.wait_for_timeout(500)
         check(await chef.evaluate("VC().reqs.length") == n0 - 1, "Chef löscht einen Antrag")
 

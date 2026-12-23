@@ -210,7 +210,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   #dlgShade{position:fixed;inset:0;background:rgba(20,26,40,.12);z-index:999;pointer-events:none;display:none}#dlgShade.on{display:block}
   .dlg-h{background:var(--navy);color:#fff;padding:14px 20px;font-weight:600;font-size:17px}
   #dlgH{cursor:move;user-select:none;touch-action:none;position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px}
-  #dlgH .dlgt{flex:1}#dlgH::after{content:'✥ verschieben';font-size:12px;font-weight:500;opacity:.65;white-space:nowrap}
+  #dlgH .dlgt{flex:1}#dlgH .dlgx{flex:none;width:34px;height:34px;margin:-6px -8px -6px 0;border:0;border-radius:8px;background:transparent;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:.85}#dlgH .dlgx::before{content:'✕';font-size:20px;line-height:1;font-weight:600}#dlgH .dlgx:hover,#dlgH .dlgx:focus-visible{background:rgba(255,255,255,.18);opacity:1;outline:none}
   #dlg.dragging{box-shadow:0 26px 70px rgba(0,0,0,.38);opacity:.97}
   #dlg.nudge{animation:dlgnudge .35s}@keyframes dlgnudge{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
   .dlgok{position:relative}
@@ -531,7 +531,10 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .swtab{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.swtab th{text-align:left;vertical-align:top;width:150px;color:var(--muted);font-weight:600;padding:5px 8px 5px 0}.swtab td{padding:5px 0;border-bottom:1px solid var(--line)}
   .swgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
   .vrow .badge{align-self:flex-start}
-  .badge.vb-red{background:#c0392b;color:#fff;font-weight:700}.vrow.vred{border-left:6px solid #c0392b !important;background:#fdeceb}
+  .badge.vb-red{background:#c0392b;color:#fff;font-weight:700}.vrow.vimp{border-left:6px solid #c0392b !important;background:#fdeceb}
+  .badge.vb-under{background:#fff0dc;color:#8a4b00;border:1px solid #e8a33c;font-weight:700}
+  .vfilt label{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px}.vfilt label:first-of-type{margin-top:0}.vfilt select{width:100%}.vfilt .vfhint{margin-top:4px;font-size:12.5px;line-height:1.4}
+  .vfon{margin-top:10px;padding:7px 9px;border-radius:8px;background:#fff6e0;border:1px solid #e8c46a;font-size:13px;line-height:1.45}
   .badge.vb-neu{background:#fff1d6;color:#7a4b00}.badge.vb-gesehen{background:#e3edff;color:#1d3f8a}.badge.vb-ok{background:#d6eddc;color:#1f5130}.badge.vb-teils{background:#ffe4b8;color:#7a4400}.badge.vb-no{background:#fbe0dc;color:#a0291c}.badge.vb-krank{background:#efe6f7;color:#59307a}.badge.vb-prio{background:#fde7e4;color:#a0291c}
   .vprev{margin-top:10px;padding:8px 10px;border-radius:8px;background:#f7f6f2}.vwarn{margin-top:6px;padding:6px 10px;border-radius:6px}.vwarn.rot{background:#fbe0dc;color:#7e1d12}.vwarn.gelb{background:#fff1c2}.vwarn.gruen{background:#e1f3e6;color:#1f5130}
   .vquick{margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -757,7 +760,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.35';
+const APP_VERSION = '7.36';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -2049,10 +2052,10 @@ function GUIDE(){
       <li><b>Keine Patientennamen oder Gesundheitsdaten</b> eintragen (Datenschutz).</li>
       <li>Etwas unklar? Oben im Feld <b>„🔎 Anleitung durchsuchen“</b> ein Stichwort eingeben, z. B. „Urlaub beantragen“.</li></ol>`, 'regeln wichtig datenschutz patient offen lassen kürzel'],
     ['Fenster verschieben', `Jedes Fenster im Programm (z. B. ein Termin, „Neuer Termin“, ein Urlaubsantrag oder eine Tauschanfrage) lässt sich <b>wie bei Windows verschieben</b>:
-      <ol class="gsteps"><li>Mit der Maus auf die <b>dunkelblaue Leiste oben</b> im Fenster zeigen (rechts steht <b>„✥ verschieben“</b>).</li>
+      <ol class="gsteps"><li>Mit der Maus auf die <b>dunkelblaue Leiste oben</b> im Fenster zeigen (der Mauszeiger wird zum Verschiebe-Kreuz).</li>
       <li>Linke Maustaste <b>gedrückt halten</b> und das Fenster an eine andere Stelle ziehen, dann loslassen.</li></ol>
       Was Sie im Fenster schon eingetragen haben, bleibt dabei erhalten. Dahinter sehen Sie den Kalender – er ist nur leicht abgedunkelt. Mit den Pfeilen <b>‹ ›</b> und ${gk('Heute')} können Sie dort sogar den <b>Monat wechseln</b>, ohne das Fenster zu schließen. Alles andere im Hintergrund lässt sich erst wieder anklicken, wenn das Fenster zu ist (ein Klick daneben lässt das Fenster kurz wackeln).
-      <div class="gtip">💡 Ein neues Fenster erscheint immer wieder in der Mitte. Schließen geht wie gewohnt mit den Knöpfen unten oder mit der Taste <b>Esc</b>.</div>`, 'fenster verschieben bewegen ziehen verdeckt kalender dahinter sehen termin urlaub maus leiste'],
+      <div class="gtip">💡 Ein neues Fenster erscheint immer wieder in der Mitte. <b>Schließen:</b> oben rechts auf das <b>✕</b> klicken, mit den Knöpfen unten oder mit der Taste <b>Esc</b>.</div>`, 'fenster verschieben bewegen ziehen verdeckt kalender dahinter sehen termin urlaub maus leiste schließen x kreuz zumachen'],
   ] },
   { k: 'cal', ic: '📅', n: 'Kalender & Termine', d: 'Termine eintragen, ändern, wiederholen, abhaken; Monat, 30 Tage, Vollbild', go: 'cal', s: [
     ['So ist der Kalender aufgebaut', `Im Reiter ${gk(GV.cal)} steht in der Mitte der <b>Kalender</b>, links die ${gl('tasks', 'Aufgaben-Leiste')}, rechts der <b>gewählte Tag</b> mit seinen Terminen und darunter der ${gl('chat', 'Team-Chat')}.
@@ -2204,7 +2207,10 @@ function GUIDE(){
       <li>Mit dem Haken <b>„aktiv“</b> lässt sich ein Eintrag ausschalten, ohne ihn zu löschen; ${gk('🗑️ Entfernen')} löscht ihn.</li></ul>
       <b>Überschneidungen:</b> Ferien gehen vor eigenen Zeiträumen, diese vor Sommer/Winter. Bei mehreren gleicher Art gilt der <b>obere</b> (mit ▲▼ verschieben). In der Tagesansicht des Urlaubskalenders steht dann z. B. „Mindestbesetzung 3 – Sommerferien“. ${gs('vac', 'Urlaubsplanung einstellen')}`, 'mindestbesetzung besetzung zeitraum zeiträume ferien sommerferien weihnachtsferien winter sommer besonders weniger personen minimum erkältungszeit'],
     ['Anträge entscheiden ' + GCHEF, `Antrag anklicken: ganz oder an einzelnen Tagen <b>genehmigen</b> oder <b>ablehnen</b>, eine Nachricht an den Mitarbeiter schreiben und auf Wunsch eine <b>E-Mail</b> öffnen. Grund und private Notizen sieht nur das Chef-Büro.
-      <br>Mindestbesetzung, Wochenplan, Urlaubstage, Ferien und der <b>Rhythmus je Wochentag</b> (z. B. „samstags nur jede 2. Woche“) stehen unter ⚙️ → 🏖️. ${gs('vac', 'Urlaubsplanung einstellen')}`, 'entscheiden genehmigen ablehnen chef mail email rhythmus wochenplan mindestbesetzung urlaubstage ferien samstag jede zweite woche', true],
+      <br><b>Reihenfolge:</b> Unter „🔔 Noch zu bearbeiten“ stehen die <b>wichtigsten</b> Anträge oben („🔥 sehr wichtig“, dann „❗ wichtig“, dann normal), bei gleicher Wichtigkeit der <b>früher eingereichte</b> zuerst.
+      <br><b>Farben:</b> <b>Rot</b> sind nur offene Anträge, die als „wichtig“ oder „sehr wichtig“ markiert sind. Würde ein Antrag die Mindestbesetzung unterschreiten, steht ein <b>oranges Schild</b> „⚠️ Unterbesetzt an N Tagen“ dabei.
+      <br><b>🔎 Sortieren &amp; Filtern</b> (oben in der rechten Leiste): links wählen, wie sortiert wird – wichtigste zuerst, nach dem <b>Zeitpunkt der Anfrage</b> (älteste/neueste zuerst), nach dem <b>Urlaubsbeginn</b> – oder nur <b>wichtige</b> bzw. nur <b>unterbesetzte</b> Anträge. Darunter ${gk('👥 Alle Mitarbeiter')} → <b>einen Mitarbeiter</b> wählen, dann stehen nur seine Anträge in allen Listen. Beides lässt sich kombinieren; ${gk('Alle zeigen')} hebt die Filter auf. Der Kalender zeigt weiter alle, damit die Besetzung stimmt. Die Reihenfolge merkt sich der PC, der Mitarbeiter-Filter gilt nur, bis Sie den Reiter verlassen.
+      <br>Mindestbesetzung, Wochenplan, Urlaubstage, Ferien und der <b>Rhythmus je Wochentag</b> (z. B. „samstags nur jede 2. Woche“) stehen unter ⚙️ → 🏖️. ${gs('vac', 'Urlaubsplanung einstellen')}`, 'entscheiden genehmigen ablehnen chef mail email rhythmus wochenplan mindestbesetzung urlaubstage ferien samstag jede zweite woche sortieren filtern filter reihenfolge wichtig rot orange unterbesetzt mitarbeiter anfrage zeitpunkt eingereicht urlaubsbeginn', true],
   ] },
   { k: 'notif', ic: '🔔', n: 'Meldungen & Töne', d: 'Glocke, rote Zahl, Stummschalten, Windows-Meldungen, Ton einstellen', s: [
     ['Wie meldet sich das Programm?', `<ul class="glist"><li><b>Ton</b> – je Bereich ein eigener Ton.</li><li><b>Hinweisfenster</b> unten rechts mit Knöpfen wie ${gk('Ansehen')}, ${gk('✓ Abhaken')} oder ${gk('OK')}.</li><li><b>Windows-Meldung</b> am Bildschirmrand (wenn in Edge erlaubt).</li><li><b>🔔 Meldungen</b> oben mit roter Zahl – dort sammeln sich alle Meldungen (${gl('notif', 'neu und gelesen')}).</li><li><b>Rote Zahl</b> am Programm-Symbol in der Taskleiste (bei installierter App).</li></ul>
@@ -2357,7 +2363,7 @@ function render(){
   if (!connected || !role) return;
   if (role === 'chef' && data.settings.pinHash && ssGet('chefOk') !== '1') return;
   if (view === 'tasks') view = 'cal';   // alter Reiter „Aufgaben“ → Kalender & Aufgaben
-  if (view !== 'cal') calFull = false; if (view !== 'vac') { vacFull = false; vacUser = ''; swPickFor = null; swPend = ''; } if (view !== 'memo') { memoUser = ''; memoPend = ''; }
+  if (view !== 'cal') calFull = false; if (view !== 'vac') { vacFull = false; vacUser = ''; vacWhoF = ''; swPickFor = null; swPend = ''; } if (view !== 'memo') { memoUser = ''; memoPend = ''; }
   { const ri = document.getElementById('roleIc'); if (ri) ri.innerHTML = roleImgHtml(role, 22); }
   document.body.classList.toggle('wide', view === 'cal' || view === 'vac');
   document.body.classList.toggle('fs', (view === 'cal' && calFull) || (view === 'vac' && vacFull));
@@ -6435,25 +6441,76 @@ function vacDayHtml(iso, t){
     <div class="vdn"><b>${+iso.slice(8)}</b>${hol && !hol.spec ? `<small>${esc(hol.n)}</small>` : ''}</div>
     ${!st.free && st.sched.some(x => x) ? `<div class="vst">${sc(0)}${sc(1)}</div>` : ''}<div class="vchips">${chips}</div></div>`;
 }
+/* ab 7.36: Chef-Büro – Wichtigkeit, Unterbesetzung, Sortieren und Filtern der Antragslisten */
+const VAC_PRANK = { dringend: 2, wichtig: 1, normal: 0 };
+const VAC_SORTS = [['prio', '⭐ Wichtigste zuerst', 'Sehr wichtig, dann wichtig, dann normal – bei gleicher Wichtigkeit die früher eingereichte Anfrage zuerst.'],
+  ['reqOld', '📨 Anfrage: älteste zuerst', 'Nach dem Zeitpunkt, an dem der Antrag eingereicht wurde – die erste Anfrage ganz oben.'],
+  ['reqNew', '📨 Anfrage: neueste zuerst', 'Nach dem Zeitpunkt, an dem der Antrag eingereicht wurde – die neueste Anfrage ganz oben.'],
+  ['fromOld', '📅 Urlaub: frühester zuerst', 'Nach dem Beginn des Urlaubs – der nächste Urlaub ganz oben.'],
+  ['fromNew', '📅 Urlaub: spätester zuerst', 'Nach dem Beginn des Urlaubs – der späteste Urlaub ganz oben.'],
+  ['imp', '❗ Nur wichtige', 'Nur Anträge mit „wichtig“ oder „sehr wichtig“ – die wichtigsten zuerst.'],
+  ['under', '⚠️ Nur unterbesetzte', 'Nur Anträge, bei denen die Mindestbesetzung unterschritten wäre – die wichtigsten zuerst.']];
+let vacWhoF = '', vacUnderC = null;
+function vacSortKey(){ const v = lsGet('vacSort'); return VAC_SORTS.some(x => x[0] === v) ? v : 'prio'; }
+function vacImpOpen(r){ return !r.decidedAt && r.kind !== 'krank' && (VAC_PRANK[r.prio] || 0) > 0; }
+/* An wie vielen Tagen dieses Antrags wäre/ist die Mindestbesetzung unterschritten? (offen: alle Arbeitstage, entschieden: genehmigte Tage) */
+function vacUnderN(r){
+  if (r.kind === 'krank') return 0;
+  const c = vacUnderC && vacUnderC.get(r.id); if (c != null) return c;
+  const days = r.decidedAt ? r.ok : vacWorkDays(r.who, r.from, r.to);
+  const n = days.filter(d => { const st = vacStaff(d); return st.st[0] === 'rot' || st.st[1] === 'rot'; }).length;
+  if (vacUnderC) vacUnderC.set(r.id, n); return n;
+}
+function vacCreated(r){ return +r.createdAt || 0; }
+function vacCmp(k){
+  const by = (a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0, cr = (a, b) => vacCreated(a) - vacCreated(b);
+  if (k === 'reqOld') return (a, b) => cr(a, b) || by(a, b);
+  if (k === 'reqNew') return (a, b) => cr(b, a) || by(a, b);
+  if (k === 'fromOld') return (a, b) => by(a, b) || cr(a, b);
+  if (k === 'fromNew') return (a, b) => by(b, a) || cr(a, b);
+  return (a, b) => ((VAC_PRANK[b.prio] || 0) - (VAC_PRANK[a.prio] || 0)) || cr(a, b) || by(a, b);   // prio, imp, under: Wichtigkeit, dann Zeitpunkt der Anfrage
+}
+function vacFiltOk(r, k){
+  if (vacWhoF && r.who !== vacWhoF) return false;
+  if (k === 'imp') return (VAC_PRANK[r.prio] || 0) > 0;
+  if (k === 'under') return vacUnderN(r) > 0;
+  return true;
+}
+function vacFiltReset(){ vacWhoF = ''; lsSet('vacSort', null); render(); }
+function vacFiltHtml(){
+  const k = vacSortKey(), names = [...new Set(vacPeople().map(p => p.name).concat(VC().reqs.map(r => r.who)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+  if (vacWhoF && !names.includes(vacWhoF)) names.push(vacWhoF);
+  const on = vacWhoF || k === 'imp' || k === 'under';
+  return `<div class="card vside vfilt" id="vacFilt"><h2>🔎 Sortieren &amp; Filtern</h2>
+    <label for="vfSort">Sortieren / nur bestimmte zeigen</label><select id="vfSort" data-pref="1" onchange="lsSet('vacSort', this.value === 'prio' ? null : this.value); render()">${VAC_SORTS.map(([v, t]) => `<option value="${v}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <div class="sd vfhint" id="vfHint">${VAC_SORTS.find(x => x[0] === k)[2]}</div>
+    <label for="vfWho">Mitarbeiter</label><select id="vfWho" data-pref="1" onchange="vacWhoF = this.value; render()"><option value="">👥 Alle Mitarbeiter</option>${names.map(n => `<option value="${esc(n)}" ${n === vacWhoF ? 'selected' : ''}>👤 Nur ${esc(n)}</option>`).join('')}</select>
+    ${on ? `<div class="vfon" id="vfOn">🔎 Gefiltert: ${[vacWhoF ? 'nur <b>' + esc(vacWhoF) + '</b>' : '', k === 'imp' ? 'nur wichtige' : k === 'under' ? 'nur unterbesetzte' : ''].filter(Boolean).join(' · ')} – andere Anträge sind ausgeblendet. <button class="linkbtn" id="vfReset" onclick="vacFiltReset()">Alle zeigen</button></div>` : ''}</div>`;
+}
 function vacListRow(r, chef){
   const k = VAC_KINDS[r.kind], s = vacStatus(r), days = r.kind === 'krank' || r.decidedAt ? r.ok.length : vacWorkDays(r.who, r.from, r.to).length;
-  /* Chef-Liste: offener Antrag, der die Mindestbesetzung unterschreitet, wird rot hervorgehoben */
-  let redN = 0;
-  if (chef && !r.decidedAt && r.kind !== 'krank') redN = vacWorkDays(r.who, r.from, r.to).filter(d => { const st = vacStaff(d); return st.st[0] === 'rot' || st.st[1] === 'rot'; }).length;
-  const redB = redN ? ` <span class="badge vb-red" title="An diesen Tagen wäre die Mindestbesetzung unterschritten">⚠️ Unterbesetzt an ${redN} Tag${redN === 1 ? '' : 'en'}</span>` : '';
-  return `<div class="vrow s-${s} ${redN ? 'vred' : ''}" data-id="${esc(r.id)}" onclick="vacOpen(this.dataset.id)" title="Zum Öffnen klicken"><b>${vacWho(r)}</b> <span class="sd">${esc(r.short && r.short !== r.who ? '(' + r.short + ')' : '')}</span>
+  /* Chef-Liste (ab 7.36): rot nur offene Anträge mit „wichtig“ / „sehr wichtig“; Unterbesetzung als oranges Schild */
+  const redN = chef ? vacUnderN(r) : 0, imp = chef && vacImpOpen(r);
+  const redB = redN ? ` <span class="badge vb-under" title="An diesen Tagen ${r.decidedAt ? 'ist' : 'wäre'} die Mindestbesetzung unterschritten">⚠️ Unterbesetzt an ${redN} Tag${redN === 1 ? '' : 'en'}</span>` : '';
+  return `<div class="vrow s-${s} ${imp ? 'vimp' : ''}" data-id="${esc(r.id)}" onclick="vacOpen(this.dataset.id)" title="Zum Öffnen klicken"><b>${vacWho(r)}</b> <span class="sd">${esc(r.short && r.short !== r.who ? '(' + r.short + ')' : '')}</span>
     <div>${k[0]} ${k[1]} · ${vacRange(r.from, r.to)} · ${vacDaysTxt(r, days)}${r.swap ? ' · 🔄 aus Schichttausch' : ''}</div><div class="sd vmade">${createdLine(r)}</div><div>${vacBadge(r)}${redB}${chef && r.prio !== 'normal' && !r.decidedAt ? ` <span class="badge vb-prio">${VAC_PRIO[r.prio]}</span>` : ''}</div></div>`;
 }
 function vacSideHtml(){
   const v = VC(), chef = vacChef(), t = today(), by = (a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0;
-  const open = v.reqs.filter(r => vacStatus(r) === 'neu').sort((a, b) => (b.prio === 'dringend') - (a.prio === 'dringend') || (b.prio === 'wichtig') - (a.prio === 'wichtig') || by(a, b));
-  const seen = v.reqs.filter(r => vacStatus(r) === 'gesehen').sort(by);
-  const dec = v.reqs.filter(r => r.kind !== 'krank' && r.decidedAt), kr = v.reqs.filter(r => r.kind === 'krank');
-  const decUp = dec.concat(kr).filter(r => r.to >= t).sort(by), decOld = dec.concat(kr).filter(r => r.to < t).sort((a, b) => by(b, a)).slice(0, 40);
   const sec = (id, title, l, empty) => `<div class="card vside" id="${id}"><h2>${title} (${l.length})</h2>${l.length ? l.map(r => vacListRow(r, chef)).join('') : `<div class="empty">${empty}</div>`}</div>`;
-  if (chef) return sec('vsNeu', '🔔 Noch zu bearbeiten', open, 'Keine neuen Anträge.') + sec('vsSeen', '👀 Angesehen, noch nicht entschieden', seen, 'Keine.')
-    + sec('vsDec', '✅ Entschieden – kommende und laufende', decUp, 'Keine.')
-    + `<details class="card vside" id="vsOld"><summary><h2 style="display:inline">🗂️ Vergangene (${decOld.length})</h2></summary>${decOld.map(r => vacListRow(r, chef)).join('') || '<div class="empty">Keine.</div>'}</details>`;
+  if (chef) {
+    vacUnderC = new Map();
+    try {
+      const k = vacSortKey(), cmp = vacCmp(k), f = r => vacFiltOk(r, k), fl = vacWhoF || k === 'imp' || k === 'under', none = fl ? 'Keine passenden Anträge.' : '';
+      const open = v.reqs.filter(r => vacStatus(r) === 'neu' && f(r)).sort(cmp);
+      const seen = v.reqs.filter(r => vacStatus(r) === 'gesehen' && f(r)).sort(cmp);
+      const dec = v.reqs.filter(r => r.kind !== 'krank' && r.decidedAt), kr = v.reqs.filter(r => r.kind === 'krank');
+      const decUp = dec.concat(kr).filter(r => r.to >= t && f(r)).sort(cmp), decOld = dec.concat(kr).filter(r => r.to < t && f(r)).sort((a, b) => by(b, a)).slice(0, 40).sort(cmp);
+      return vacFiltHtml() + sec('vsNeu', '🔔 Noch zu bearbeiten', open, none || 'Keine neuen Anträge.') + sec('vsSeen', '👀 Angesehen, noch nicht entschieden', seen, none || 'Keine.')
+        + sec('vsDec', '✅ Entschieden – kommende und laufende', decUp, none || 'Keine.')
+        + `<details class="card vside" id="vsOld"><summary><h2 style="display:inline">🗂️ Vergangene (${decOld.length})</h2></summary>${decOld.map(r => vacListRow(r, chef)).join('') || `<div class="empty">${none || 'Keine.'}</div>`}</details>`;
+    } finally { vacUnderC = null; }
+  }
   /* ab 7.28 (Wunsch des Nutzers): aufgeteilt in „Urlaubsanträge“ und „Genehmigter Urlaub“ – zugeklappt steht nur die Überschrift, der Pfeil klappt die Liste auf */
   const up = v.reqs.filter(r => r.to >= t && r.kind !== 'krank'), req = up.filter(r => !r.decidedAt || vacStatus(r) === 'no').sort(by), ok = up.filter(r => vacStatus(r) === 'ok' || vacStatus(r) === 'teils').sort(by);
   const drop = (id, title, l, empty, hint) => `<details class="card vside vdrop" id="${id}"><summary><h2>${title} (${l.length})</h2><span class="vdarr" aria-hidden="true">▾</span></summary>
@@ -7333,7 +7390,7 @@ let dlgActions = [];
 function dialog(title, body, buttons, wide){
   const dl = document.getElementById('dlg');
   dl.classList.toggle('wide', !!wide); dl.classList.remove('memo');
-  document.getElementById('dlgH').innerHTML = `<span class="dlgt">${esc(title)}</span>`;
+  document.getElementById('dlgH').innerHTML = `<span class="dlgt">${esc(title)}</span><button type="button" class="dlgx" id="dlgX" title="Fenster schließen (Esc)" aria-label="Fenster schließen" onclick="closeDlg()"></button>`;
   document.getElementById('dlgH').title = 'Zum Verschieben hier anklicken, Maustaste gedrückt halten und ziehen';
   document.getElementById('dlgB').innerHTML = body;
   dlgActions = buttons.map(b => b[2]);
@@ -7351,7 +7408,7 @@ function dlgClamp(x, y){
 }
 function dlgSetPos(x, y){ dlgPos = dlgClamp(x, y); document.getElementById('dlg').style.translate = dlgPos[0] + 'px ' + dlgPos[1] + 'px'; }
 document.addEventListener('pointerdown', e => {
-  const h = e.target.closest && e.target.closest('#dlgH'); if (!h || e.button !== 0 || !dlgIsOpen()) return;
+  const h = e.target.closest && e.target.closest('#dlgH'); if (!h || e.button !== 0 || !dlgIsOpen() || e.target.closest('.dlgx')) return;   // ✕ schließt, zieht nicht
   e.preventDefault(); dlgDrag = { x: e.clientX, y: e.clientY, p: dlgPos.slice(), id: e.pointerId };
   try { h.setPointerCapture(e.pointerId); } catch(_){}
   document.getElementById('dlg').classList.add('dragging');

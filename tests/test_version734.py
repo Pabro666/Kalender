@@ -17,12 +17,12 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=900)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.35', "Version 7.35 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.36', "Version 7.36 in index.html und version.json")
         await chef.evaluate("setView('cal')"); await chef.wait_for_timeout(300)
         # --- Neuer Termin: Fenster in der Mitte, Leiste mit „✥ verschieben“
         await chef.evaluate("addEvent(today())"); await chef.wait_for_timeout(300)
         check(await chef.evaluate("document.getElementById('dlg').open && !document.getElementById('dlg').matches(':modal')"), "Fenster offen (nicht mehr gesperrt-modal)")
-        check('✥ verschieben' in await chef.evaluate("getComputedStyle(document.getElementById('dlgH'), '::after').content") and await chef.evaluate("document.getElementById('dlgH').textContent") == 'Neuer Termin' and await chef.evaluate("getComputedStyle(document.getElementById('dlgH')).cursor") == 'move', "Obere Leiste: „✥ verschieben“ und Verschiebe-Mauszeiger")
+        check(await chef.locator('#dlgH .dlgx').count() == 1 and await chef.evaluate("document.getElementById('dlgH').textContent") == 'Neuer Termin' and await chef.evaluate("getComputedStyle(document.getElementById('dlgH')).cursor") == 'move', "Obere Leiste (ab 7.36): ✕ statt „verschieben“, Verschiebe-Mauszeiger")
         sh = await chef.evaluate("getComputedStyle(document.getElementById('dlgShade'))")
         bg = await chef.evaluate("getComputedStyle(document.getElementById('dlgShade')).backgroundColor")
         check(await chef.evaluate("getComputedStyle(document.getElementById('dlgShade')).display") == 'block' and bg.endswith('0.12)'), f"Hintergrund nur leicht abgedunkelt ({bg})")

@@ -16,7 +16,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs, h=1000)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.35', "Version 7.35 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.36', "Version 7.36 in index.html und version.json")
         await wawi.evaluate("notes.length = 0; saveNotes(); document.getElementById('toasts').innerHTML=''")
         await add(chef, 'Inventur Lager vorbereiten', "isoFromDnum(dnum(today())+10)")
         await add(chef, 'Kasse heute zählen', "today()")
