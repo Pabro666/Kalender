@@ -652,6 +652,9 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .b-now{background:#fef3c7;color:#92400e}
   .b-later{background:#f1f2f4;color:#4b5563}
   .b-miss{background:#fde8e6;color:var(--red)}
+  .sub button.armissb{border-color:#e7b4ae;color:var(--red);font-weight:600}.sub button.armissb.active{background:var(--red);border-color:var(--red);color:#fff}
+  .armn{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--red);color:#fff;font-size:12px;line-height:18px;text-align:center}.armissb.active .armn{background:#fff;color:var(--red)}
+  .armtop{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}.armg{font-weight:700;color:var(--navy);margin:14px 0 6px}
   .b-ahead{background:var(--green-l);color:var(--green)}
   .ckbtn{width:44px;height:44px;border-radius:10px;border:2px solid var(--green);background:#fff;color:var(--green);font-size:22px;cursor:pointer;flex:0 0 auto;font-weight:700;line-height:1}
   .ckbtn:hover{background:var(--green-l)}
@@ -754,7 +757,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.34';
+const APP_VERSION = '7.35';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -954,7 +957,7 @@ async function enterApp(){
   setStatus(true); render();
   detectChanges(data); checkReminders(); updateBadges(); ensureSeries(); updateNotifHint();
   if (audio() && actx.state === 'suspended' && lsGet('sound') !== 'aus') document.getElementById('soundHint').style.display = 'block';
-  updateChatBtn(); setTimeout(() => chatArchive(), 20000); npFix76(); npMigrate();
+  updateChatBtn(); setTimeout(() => chatArchive(), 20000); npFix76(); npMigrate(); arMissInit();
   // ab 7.21: keine „Neu in Version …“-Fenster mehr (Wunsch des Nutzers: Updates still). Nur ein ganz neuer PC bekommt einmal „Willkommen!“.
   if (!lsGet('welcome7')) { WELCOME_KEYS.forEach(k => lsSet(k, '1')); setTimeout(welcome, 300); }
   else WELCOME_KEYS.forEach(k => { if (!lsGet(k)) lsSet(k, '1'); });
@@ -2125,6 +2128,12 @@ function GUIDE(){
     ['Eine Aufgabe abhaken', `<ol class="gsteps"><li>Auf das Kästchen bzw. den Abhaken-Knopf der Aufgabe klicken.</li><li>Im Fenster das eigene <b>Kürzel</b> antippen.</li></ol>
       Zurücknehmen: noch einmal klicken (Hinweis „zum Zurücknehmen klicken“).
       <div class="gtip">💡 ${gk('⏭ Im Voraus abhaken')}: Wer eine Aufgabe schon für die nächsten Wochen erledigt hat (z. B. vor dem Urlaub), hakt sie für die kommenden Zeiträume gleich mit ab.</div>`, 'abhaken kürzel erledigt zurücknehmen im voraus vorher urlaub'],
+    ['Nicht erledigt – verpasste Aufgaben nachholen', `Wurde eine Aufgabe an einem Tag (oder in einer Woche, einem Monat …) nicht abgehakt, erscheint oben neben ${gk('Noch offen')}, ${gk('Erledigt')} und ${gk('Alle')} der rote Knopf ${gk('⚠️ Nicht erledigt')} mit einer Zahl.
+      <ol class="gsteps"><li>Auf ${gk('⚠️ Nicht erledigt')} klicken – die verpassten Aufgaben stehen nach Tag bzw. Woche sortiert da, mit der Person, die zuständig war.</li>
+      <li>Einzelne Aufgabe: auf das Kästchen davor klicken – sie ist nachträglich abgehakt und aus der Liste weg.</li>
+      <li>Alle auf einmal: ${gk('✓ Alle … abhaken')} und bestätigen.</li></ol>
+      Es wird kein Kürzel abgefragt; im Verlauf (📜 Zuletzt abgehakt) steht „nachträglich“. Sonntage und Feiertage zählen bei täglichen Aufgaben nicht. Gezählt wird ab dem Tag, an dem diese Funktion dazukam. Ist alles nachgeholt, verschwindet der Knopf.`, 'nicht erledigt verpasst vergessen nachträglich abhaken gestern letzte woche alle abhaken rot zahl'],
+    ['Wann beginnt ein neuer Tag?', `In den ${AR} beginnt ein neuer Tag (bzw. eine neue Woche, ein neuer Monat) erst um <b>${(() => { try { const h = A().hour; return h === 0 ? 'Mitternacht' : h + ' Uhr'; } catch(e){ return '8 Uhr'; } })()}</b> – vorher steht dort noch der Vortag, damit Spätdienste noch abhaken können. Danach springt die Seite von selbst auf den neuen Tag um, auch wenn sie die ganze Zeit offen war. Die Uhrzeit stellt das Chef-Büro unter ⚙️ → 🧹 ein.`, 'neuer tag datum gestern falsches datum 8 uhr uhrzeit zeitraum beginnt wechsel'],
     ['Wer ist zuständig? Nur meine Aufgaben sehen', `Wer zuständig ist, steht an jeder Aufgabe. Das ergibt sich aus der Monats-Zuteilung, die das Chef-Büro einrichtet.
       <br>Über die Auswahl der <b>Mitarbeiter</b> oben im Reiter sieht jede Person nur die eigenen Aufgaben.`, 'zuständig wer mitarbeiter filter meine aufgaben zuteilung'],
     ['Krank oder Urlaub – wer vertritt?', `Fehlt jemand, oben bei ${gk('🤒 Krank / Urlaub eintragen')} die Person und den Zeitraum wählen. Dann übernimmt automatisch die Person, die die Aufgabe im nächsten Monat hätte – das steht als „Vertretung“ an der Aufgabe. Ganz oben erscheint eine Leiste, wer fehlt.`, 'krank urlaub abwesend fehlt vertretung vertreten'],
@@ -3603,13 +3612,83 @@ function arRows(){
   return A().items.filter(it => !it.off).map(it => { const s = arState(it, ref), wi = arWhoInfo(it, s.p, ref); return { it, ...s, wi, who: wi.text, num: nums[it.id] }; });
 }
 function arDueCount(){ try { return arRows().filter(r => r.st === 'now' || r.st === 'late').length; } catch(e){ return 0; } }
+/* ab 7.35 „Nicht erledigt“: frühere Zeiträume (Tage, Wochen, Monate …), in denen eine Aufgabe nicht abgehakt wurde.
+   Gezählt wird erst ab areas.missFrom (= Arbeitstag, an dem das Update zum ersten Mal lief), höchstens 400 Tage zurück. */
+function arMissFrom(){ const v = (data && data.areas || {}).missFrom; return typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? v : ''; }
+function arMissInit(){ try { if (!connected || !data || !data.areas || !A().items.length || arMissFrom()) return; const r = arRef(); arMut(a => { if (!a.missFrom) a.missFrom = r; }); } catch(e){} }
+function arClosedDay(iso){ return wdIdx(iso) === 6 || !!apoLegalHoliday(iso); }
+function arMissed(who){
+  const from = arMissFrom(); if (!from) return [];
+  const ref = arRef(), nums = arNums(), out = [], lim = isoFromDnum(dnum(ref) - 400), start = from > lim ? from : lim;
+  A().items.filter(it => !it.off && it.freq !== 'need').forEach(it => {
+    let p = arPeriod(it, isoFromDnum(dnum(arPeriod(it, ref).start) - 1));
+    for (let i = 0; i < 500 && p.start >= start; i++, p = arPeriod(it, isoFromDnum(dnum(p.start) - 1))) {
+      if (arDone(it, p.key)) continue;
+      const w = arWin(it, p);
+      if ((it.createdAt || 0) > new Date(w[1] + 'T23:59').getTime()) break;   // gab es damals noch nicht
+      if (dayBased(it) && arClosedDay(p.start)) continue;                      // Sonntag / Feiertag: geschlossen
+      const wi = arWhoInfo(it, p, w[0]);
+      if (!arWhoMatch(wi.names, who)) continue;
+      out.push({ it, p, wi, num: nums[it.id] });
+    }
+  });
+  return out.sort((x, y) => (y.p.end < x.p.end ? -1 : y.p.end > x.p.end ? 1 : 0) || x.p.label.localeCompare(y.p.label, 'de') || (x.num || 999) - (y.num || 999));
+}
+function arMissRow(m){
+  const it = m.it, imp = arImp(it), suf = h => h === 0 ? ' (vorm.)' : h === 1 ? ' (nachm.)' : '';
+  const who = m.wi.parts.map(x => esc((x.ab && x.sub ? x.sub : x.n) + suf(x.h))).join(', ');
+  return `<div class="ad late armiss ${imp ? 'imp' : ''}" data-miss="${it.id}|${m.p.key}"><button class="ckbtn" title="Nachträglich abhaken – dann ist es aus dieser Liste weg" onclick="arMissTick('${it.id}','${m.p.key}')"></button><span class="anum">${m.num || ''}</span>
+    <div class="adm"><span class="adt">${esc(it.title)}</span>${imp ? '<span class="badge b-hoch">❗ Wichtig</span>' : ''}${it.short ? `<span class="ads" title="${esc(it.short)}">${esc(it.short)}</span>` : ''}</div>
+    <span class="adw" title="Zuständig war">${who ? '👤 ' + who : ''}</span></div>`;
+}
+function arMissHtml(list){
+  const from = arMissFrom();
+  if (!list.length) return `<div class="card" id="arMiss"><div class="empty">🎉 Nichts mehr offen aus früheren Tagen und Wochen.</div></div>`;
+  const groups = [];
+  list.forEach(m => { const g = m.p.label + '|' + m.p.end, l = groups[groups.length - 1]; if (l && l.g === g) l.r.push(m); else groups.push({ g, label: m.p.label, r: [m] }); });
+  const body = groups.map(x => `<div class="armg">📅 ${esc(x.label)}</div><div class="adl">${x.r.map(arMissRow).join('')}</div>`).join('');
+  return `<div class="card ar-sec" id="arMiss"><h2>⚠️ Nicht erledigt<small>${list.length} ${list.length === 1 ? 'Aufgabe' : 'Aufgaben'} aus früheren Tagen / Wochen${from ? ' · gezählt seit ' + fmtDate(from) : ''}</small></h2>
+    <div class="armtop"><span class="sd">Diese Aufgaben wurden in ihrem Zeitraum nicht abgehakt. Einzeln mit dem Kästchen nachträglich abhaken – oder alle auf einmal. Danach sind sie aus dieser Liste weg.</span>
+      <button class="btn green" id="arMissAll" onclick="arMissAll()">✓ Alle ${list.length} abhaken</button></div>
+    ${body}</div>`;
+}
+function arMissTick(id, key){
+  arMut(a => { const k = id + '|' + key; if (!a.done[k]) a.done[k] = { by: '', at: Date.now(), pc: myName(), late: 1 }; })
+    .then(() => { if (lastSaveOk) flash('✓ Nachträglich abgehakt'); });
+}
+function arMissAll(){
+  const who = lsGet('arWho') || '', list = arMissed(who); if (!list.length) return;
+  dialog('Alle nachträglich abhaken?', `<p style="margin-top:0">Sollen <b>alle ${list.length}</b> nicht erledigten Aufgaben${who ? ' von <b>' + esc(who) + '</b>' : ''} nachträglich abgehakt werden?</p>
+    <p>Sie verschwinden dann aus „Nicht erledigt“. Im Verlauf („📜 Zuletzt abgehakt“) steht „nachträglich“.</p>`,
+    [['Abbrechen', 'ghost', closeDlg], ['✓ Ja, alle abhaken', 'green', () => {
+      closeDlg(); const now = Date.now(), keys = list.map(m => m.it.id + '|' + m.p.key);
+      arMut(a => keys.forEach(k => { if (!a.done[k]) a.done[k] = { by: '', at: now, pc: myName(), late: 1 }; }))
+        .then(() => { if (lastSaveOk) flash('✓ ' + keys.length + ' Aufgaben nachträglich abgehakt'); });
+    }]]);
+}
+/* Neuer Arbeitstag (ab <hour> Uhr): Seite springt von selbst um, auch ohne Klick oder Änderung in der Datei */
+let arRefSeen = '';
+function arDayTick(){
+  try {
+    if (!role || !data) return;
+    arMissInit();
+    const r = arRef(); if (!arRefSeen) { arRefSeen = r; return; }
+    if (r === arRefSeen || document.getElementById('dlg').open) return;
+    const ae = document.activeElement;
+    if (ae && ae.closest && ae.closest('#app') && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !ae.dataset.pref) return;
+    arRefSeen = r; render();
+  } catch(e){}
+}
+setInterval(arDayTick, 30000);
 const AR_ORD = { late: 0, now: 1, later: 2, need: 3, done: 4 };
 /* Reihenfolge: zuerst nach Zustand (überfällig, jetzt dran, später, erledigt), darin nach der Nummer */
 function arSort(a, b){ return (AR_ORD[a.st] - AR_ORD[b.st]) || ((a.num || 999) - (b.num || 999)) || a.it.title.localeCompare(b.it.title, 'de'); }
 
 function renderAreas(){
   const a = A(), ref = arRef(), who = lsGet('arWho') || '', chef = role === 'chef';
-  const all = arRows(), rows = all.filter(r => arWhoMatch(r.wi.names, who));
+  const all = arRows(), rows = all.filter(r => arWhoMatch(r.wi.names, who)), miss = arMissed(who);
+  if (arFilter === 'miss' && !miss.length) arFilter = 'offen';
+  arRefSeen = ref;
   const pick = r => arFilter === 'alle' || (arFilter === 'offen' ? r.st !== 'done' : r.st === 'done' || (r.st === 'need' && r.dn));
   const names = [...new Set(a.people.map(p => p.name).filter(Boolean))];
   if (who && !names.includes(who)) names.push(who);
@@ -3645,15 +3724,15 @@ function renderAreas(){
   <div class="sub" style="margin-top:8px">
     <button class="${arFilter === 'offen' ? 'active' : ''}" onclick="arFilter='offen';render()">Noch offen (${rows.filter(r => r.st !== 'done' && r.st !== 'need').length})</button>
     <button class="${arFilter === 'erledigt' ? 'active' : ''}" onclick="arFilter='erledigt';render()">Erledigt (${rows.filter(r => r.st === 'done').length})</button>
-    <button class="${arFilter === 'alle' ? 'active' : ''}" onclick="arFilter='alle';render()">Alle</button></div>
+    <button class="${arFilter === 'alle' ? 'active' : ''}" onclick="arFilter='alle';render()">Alle</button>
+    ${miss.length ? `<button id="arMissBtn" class="armissb ${arFilter === 'miss' ? 'active' : ''}" onclick="arFilter='miss';render()" title="Aufgaben aus früheren Tagen / Wochen, die nicht abgehakt wurden">⚠️ Nicht erledigt <span class="armn">${miss.length}</span></button>` : ''}</div>
   ${a.items.length ? '' : `<div class="card"><div class="empty" style="text-align:left;line-height:1.6"><b>Noch keine Aufgaben hinterlegt.</b><br>
     ${chef ? 'Klicken Sie oben auf <b>⚙️ Einrichten</b>. Dort können Sie die Datei <b>Arbeitsbereiche-Import.json</b> einlesen oder Aufgaben einzeln anlegen.' : 'Die Aufgaben werden im <b>Chef-Büro</b> eingerichtet (⚙️ Einstellungen → 🧹).'}</div></div>`}
-  ${daily}
+  ${arFilter === 'miss' ? arMissHtml(miss) : daily}
   ${a.notes ? `<details class="card" id="arNotes"><summary><h2>📌 Hinweise</h2></summary><div style="white-space:pre-wrap;line-height:1.55">${esc(a.notes)}</div></details>` : ''}
-  ${sum ? `<div class="ar-sum">${sum}</div>` : ''}
-  ${secs}
+  ${arFilter === 'miss' ? '' : (sum ? `<div class="ar-sum">${sum}</div>` : '') + secs}
   ${hist.length ? `<details class="card" id="arHist"><summary><h2>📜 Zuletzt abgehakt</h2></summary>
-    ${hist.map(x => `<div class="hist">✓ <b>${esc(x.it.title)}</b> · ${esc(arKeyLabel(x.it, x.k.split('|')[1]))} · ${x.v.by ? esc(x.v.by) + ', ' : ''}${fmtDT(x.v.at)}${x.v.ahead ? ' · im Voraus' : ''}</div>`).join('')}</details>` : ''}
+    ${hist.map(x => `<div class="hist">✓ <b>${esc(x.it.title)}</b> · ${esc(arKeyLabel(x.it, x.k.split('|')[1]))} · ${x.v.by ? esc(x.v.by) + ', ' : ''}${fmtDT(x.v.at)}${x.v.ahead ? ' · im Voraus' : ''}${x.v.late ? ' · nachträglich' : ''}</div>`).join('')}</details>` : ''}
   <p class="sd" style="text-align:center">Ein neuer Zeitraum beginnt um ${a.hour} Uhr (z. B. montags für die Wochenaufgaben). Abgehaktes erscheint erst im nächsten Zeitraum wieder.</p>`;
 }
 /* Leiste „Abwesend“ oben in den Arbeitsbereichen (diese Woche und später) */
@@ -3755,7 +3834,7 @@ function arCard(r){
   meta.push('🔁 ' + esc(arWhenText(it)));
   if (dayBased(it) && it.freq !== 'daily') meta.push('📅 ' + esc(r.p.label));
   if (it.mins) meta.push('⏱ ' + esc(it.mins));
-  if (r.dn) meta.push(`<span class="dn">✓ ${r.st === 'need' ? 'Zuletzt erledigt' : 'Erledigt'}${r.dn.by ? ' von ' + esc(r.dn.by) : ''}, ${fmtDT(r.dn.at)}${r.dn.ahead ? ' (im Voraus)' : ''}</span>`);
+  if (r.dn) meta.push(`<span class="dn">✓ ${r.st === 'need' ? 'Zuletzt erledigt' : 'Erledigt'}${r.dn.by ? ' von ' + esc(r.dn.by) : ''}, ${fmtDT(r.dn.at)}${r.dn.ahead ? ' (im Voraus)' : ''}${r.dn.late ? ' (nachträglich)' : ''}</span>`);
   if (r.nextDn) meta.push(`<span class="badge b-ahead" style="margin:0">⏭ ${esc(r.next.label)} schon erledigt${r.nextDn.by ? ' – ' + esc(r.nextDn.by) : ''}</span>`);
   const ck = arCk(r);
   return `<div class="ai ${r.st} ${imp ? 'imp' : ''}" data-ar="${id}">${ck}

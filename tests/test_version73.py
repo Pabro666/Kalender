@@ -133,6 +133,7 @@ async def main():
         await chef.set_viewport_size({'width': 1400, 'height': 1000}); await chef.wait_for_timeout(200)
         check(await chef.locator("#chatCard").count() == 1 and await chef.locator("#dayCard").count() == 1, "Chat unter der Tagesansicht")
         # Senden mit Emoji
+        await hv.evaluate("lsSet('chatLevel','wichtig'); 0")   # vorher einstellen: HV kann die Nachricht schon über die 10-s-Abfrage bekommen
         await chef.click("#chatIn"); await chef.type("#chatIn", "Hallo Team ")
         await chef.click("#chatCard .emob"); await chef.wait_for_timeout(200)
         check(await chef.locator("#chatEmo button").count() >= 40, "Emoji-Auswahl öffnet sich")
@@ -145,7 +146,6 @@ async def main():
         check(await chef.input_value("#chatIn") == '' and await chef.locator("#chatList .cm.own").count() == 1, "Eingabefeld leer, eigene Nachricht rechts")
         check(await chef.evaluate("chatUnread()") == 0 and await chef.evaluate("window.__plays.filter(x=>x[0]==='chat').length") == 0, "Eigene Nachricht meldet sich nicht")
         # Andere PCs: Meldung je nach Einstellung
-        await hv.evaluate("lsSet('chatLevel','wichtig'); 0")
         await sync(wawi, hv)
         check(await wawi.evaluate("chatUnread()") == 1 and await wawi.inner_text("#chatN") == '1', "Warenwirtschaft: 1 ungelesen, Zahl am 💬-Knopf")
         check(await wawi.locator(".toast.chat").count() == 1 and 'Hallo Team' in await wawi.inner_text(".toast.chat"), "Warenwirtschaft: Hinweisfenster mit dem Text")

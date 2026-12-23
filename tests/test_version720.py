@@ -14,7 +14,7 @@ async def main():
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs, h=900)
         for pg in (chef, wawi):
             await pg.set_viewport_size({'width': 1280, 'height': 900}); await pg.evaluate("lsSet('ntOpen', null); setView('cal')"); await pg.wait_for_timeout(200)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.34', "Version 7.30")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.35', "Version 7.30")
         # ---- Aufgabe erstellen: zugeklappt rechts
         check(await chef.locator('#tCol #nNew.ntmini #ntBtn').count() == 1 and await chef.locator('#nTitle').count() == 0, "„Aufgabe erstellen“ steht zugeklappt in der Leiste links (ab 7.22)")
         side0 = await chef.evaluate(R + "('.cal-side')"); cal0 = await chef.evaluate(R + "('.cmain')"); tc0 = await chef.evaluate(R + "('#tCol')")
