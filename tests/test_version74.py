@@ -32,7 +32,7 @@ async def open_pc(b, origin, roleName, errs, h=1000, forDef='alle'):
     await pg.click(f".choice button:has-text('{roleName}')"); await pg.wait_for_timeout(450)
     await pg.click("#dlgF >> text=Schließen")
     await pg.evaluate(f"lsSet('forDef','{forDef}')") if forDef else None
-    await pg.evaluate("lsSet('ntOpen','1')")
+    await pg.evaluate("lsSet('ntOpen','1'); lsSet('ncFine','1')")
     await pg.evaluate("lsSet('notifHintOff','1'); updateNotifHint(); window.__plays=[]; const _p=playSound; playSound=(k,t,f,v)=>{window.__plays.push([k,t,v||'']); _p(k,t,f,v);}; 0")
     return pg
 

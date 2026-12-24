@@ -45,10 +45,14 @@ async def main():
         # ---------- Einstellungen: Apotheker und Verantwortungsbereiche ----------
         await chef.evaluate("openSettings('apo')"); await chef.wait_for_timeout(300)
         check('Verantwortliche Apotheker' in await chef.inner_text("#setBody") and 'Verantwortungsbereiche' in await chef.inner_text("#setBody"), "⚙️ → 💊: Apotheker und Verantwortungsbereiche")
+        # ab 7.38: Apotheker kommen aus ⚙️ → 👥 (Berufsgruppe Apotheker)
+        await chef.evaluate("openSettings('team')"); await chef.wait_for_timeout(300)
         for n, k in [('Anna Muster', 'AM'), ('Bernd Probe', 'BP'), ('Clara Test', 'CT')]:
-            await chef.fill("#apoPhName", n); await chef.fill("#apoPhShort", k); await chef.click("button:text-is('+ Hinzufügen')"); await chef.wait_for_timeout(350)
-        await chef.fill("#apoPhName", "anna muster"); await chef.click("button:text-is('+ Hinzufügen')"); await chef.wait_for_timeout(300)
-        check(await chef.evaluate("AP().pharmacists.map(p => p.name + '/' + p.short).join()") == 'Anna Muster/AM,Bernd Probe/BP,Clara Test/CT', "Drei Apotheker gespeichert, doppelter Name abgelehnt")
+            await chef.fill("#arNewName", n); await chef.fill("#arNewShort", k); await chef.select_option("#arNewGrp", "apo"); await chef.evaluate("arPersonAdd()"); await chef.wait_for_timeout(400)
+        await chef.fill("#arNewName", "anna muster"); await chef.evaluate("arPersonAdd()"); await chef.wait_for_timeout(300); await chef.evaluate("closeDlg()")
+        check(await chef.evaluate("apoPharm().map(p => p.name + '/' + p.short).join()") == 'Anna Muster/AM,Bernd Probe/BP,Clara Test/CT', "Drei Apotheker (aus 👥) gespeichert, doppelter Name abgelehnt")
+        await chef.evaluate("openSettings('apo')"); await chef.wait_for_timeout(300)
+        check('Clara Test' in await chef.inner_text("#apoPhCard"), "⚙️ → 💊 zeigt die Apotheker aus 👥")
         await chef.click("button:text-is('+ Rezeptabrechnung')"); await chef.wait_for_timeout(350)
         await chef.fill("#apoRespName", "Notdienst-Organisation"); await chef.click("button:text-is('+ Bereich anlegen')"); await chef.wait_for_timeout(350)
         check(await chef.evaluate("AP().resp.map(r => r.name).join()") == 'Rezeptabrechnung,Notdienst-Organisation', "Verantwortungsbereiche angelegt (Vorschlag und eigener)")
@@ -214,7 +218,7 @@ async def main():
         await chef.screenshot(path='screenshot_v77_4_reiter.png', full_page=True)
 
         # ---------- Namen ändern: überall mit ----------
-        await chef.evaluate("apoPhSet(2, 'name', 'Clara Neu')"); await chef.wait_for_timeout(500)
+        await chef.evaluate("arPerson(A().people.findIndex(p => p.name === 'Clara Test'), 'name', 'Clara Neu')"); await chef.wait_for_timeout(500)
         r = await chef.evaluate(f"[AP().resp[1].main, apoItem('notdienst').ndPh['{mon}']]")
         check(r == ['Clara Neu', 'Clara Neu'], f"Name geändert → auch bei Bereich und Notdienst {r}")
 

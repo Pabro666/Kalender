@@ -35,7 +35,7 @@ async def open_pc(b, origin, roleName, errs, perm=True):
     check(await pg.evaluate("document.getElementById('dlg').open && document.getElementById('dlgH').textContent") == 'Willkommen!', f"{roleName}: Begrüßung beim ersten Start")
     await pg.click("#dlgF >> text=Schließen")
     await pg.evaluate("lsSet('notifHintOff','1'); updateNotifHint(); window.__plays=[]; const _p=playSound; playSound=(k,t,f)=>{window.__plays.push([k,t||null]); _p(k,t,f);}; 0")
-    await pg.evaluate("lsSet('forDef','alle'); lsSet('ntOpen','1')")
+    await pg.evaluate("lsSet('forDef','alle'); lsSet('ncFine','1'); lsSet('ntOpen','1')")
     return pg
 
 async def sync(*pgs):
@@ -54,7 +54,7 @@ async def main():
         # ---------- Einstellungen-Seite: alle Bereiche ----------
         await chef.click("#gearBtn")
         check(await chef.is_visible(".set-nav") and await chef.evaluate("view") == 'settings', "⚙️ öffnet die Einstellungen-Seite")
-        for sec in ('notif', 'tone', 'cal', 'pin', 'save', 'pc', 'info'):
+        for sec in ('notif', 'tone', 'cal', 'disp', 'pin', 'save', 'pc', 'info'):
             await chef.click(f".set-nav button[data-sec={sec}]"); await chef.wait_for_timeout(150)
             check(await chef.locator("#setBody .card").count() >= 1, f"Bereich '{sec}' wird angezeigt")
         await chef.click(".set-nav button[data-sec=notif]")
@@ -234,7 +234,7 @@ async def main():
         check(kws == [51, 53, 1, 1, 1], f"Kalenderwochen richtig: {kws}")
         await chef.click(".set-nav button[data-sec=cal]")
         await chef.select_option("#p_defEvRem", "30"); await chef.click(".srow .colors .sw[title=Grün]")
-        await chef.select_option("#p_defTaskRem", "60"); await chef.select_option("#p_zoom", "115")
+        await chef.select_option("#p_defTaskRem", "60"); await chef.click(".set-nav button[data-sec=disp]"); await chef.select_option("#p_zoom", "115")
         check(await chef.evaluate("document.body.style.zoom") == '1.15', "Schriftgröße 'Groß' wird sofort angewendet")
         await chef.screenshot(path='screenshot_v6_6_kalender_einst.png', full_page=True)
         await chef.select_option("#p_zoom", "100")

@@ -302,6 +302,17 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .set-nav button.active{background:var(--navy);color:#fff}
   .set-nav button span{width:24px;text-align:center;flex:none}
   .set-nav .setg{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:12px 12px 4px}
+  .npre .nprow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
+  .npre .npb{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;font:inherit;color:var(--text)}
+  .npre .npb:hover{border-color:var(--gold)}.npre .npb b{font-size:16px}.npre .npb small{color:var(--muted);line-height:1.35}
+  .npre .npb.on{border-color:var(--navy);background:#eef1f8;box-shadow:0 0 0 2px var(--navy) inset}
+  @media (max-width:1100px){.npre .nprow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  details.ncfine{margin:0 0 14px}details.ncfine > summary{cursor:pointer;list-style:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-weight:700;font-size:16px;color:var(--navy)}
+  details.ncfine > summary::-webkit-details-marker{display:none}details.ncfine > summary small{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
+  details.ncfine > summary .ncarr{display:inline-block;transition:transform .15s}details.ncfine[open] > summary .ncarr{transform:rotate(180deg)}details.ncfine[open] > summary{margin-bottom:14px}
+  .set-nav.more::after{content:'▼ weitere Punkte – nach unten scrollen';position:sticky;bottom:-8px;display:block;margin:4px -8px -8px;padding:7px 10px;background:linear-gradient(rgba(255,255,255,.75),#fff 45%);color:var(--navy);font-size:12.5px;font-weight:700;text-align:center;border-top:1px solid var(--line);pointer-events:none}
+  @media (max-height:860px){.set-nav button{padding:7px 10px;font-size:14px}.set-nav .setg{padding:7px 10px 2px}.set-nav button.subn{padding:5px 10px 5px 24px}}
+  .warn.vferwarn{background:#fff6dc;border:1px solid #e3c46b;color:#5a4400}
   .set-nav .slock{font-style:normal;font-size:11px;margin-left:auto;opacity:.7}
   .setsearch input{width:100%;padding:9px 10px;border-radius:8px;border:1.5px solid var(--line);font-size:14px}
   .setres{display:flex;flex-direction:column;gap:2px;margin:6px 0;border:1px solid var(--gold);border-radius:8px;padding:4px;background:#fffdf7}
@@ -761,7 +772,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.37';
+const APP_VERSION = '7.38';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -929,7 +940,7 @@ function mutate(fn){
       await sleepMs(80 + Math.random() * 200);   // ein anderer PC hat gleichzeitig geschrieben → noch einmal
       }
       pendingMut = Math.max(0, pendingMut - 1);
-      data = fresh; npPend.forEach(t => npApply(data, t.r, { [t.k]: t.v })); takeSnapshot(fresh); setStatus(true); lastSaveOk = true; render();
+      data = fresh; npPend.forEach(t => npApply(data, t.r, t.vals)); takeSnapshot(fresh); setStatus(true); lastSaveOk = true; render();
       if (role) setTimeout(checkReminders, 50); // z. B. Termin in 1 Minute: Erinnerung sofort, nicht erst beim nächsten Takt
     } catch(e){ console.error(e); lastSaveOk = false; setStatus(false, e); pendingMut = Math.max(0, pendingMut - 1); alertBox('Speichern hat nicht geklappt', e && e.name === 'EmptyDataError' ? 'Die Datendatei auf X: ist <b>leer</b> (z. B. nach einem Netzwerkfehler). Damit nichts verloren geht, wurde <b>nicht</b> gespeichert. Bitte die neueste Sicherung aus dem Ordner „Sicherungen“ zurückkopieren lassen (siehe 📖 Anleitung → „Datendatei leer oder beschädigt“).' : 'Die Änderung konnte nicht gespeichert werden. Ist das Laufwerk X: erreichbar?<br><br><small>' + esc(e.message || e) + '</small>'); }
   });
@@ -1052,7 +1063,7 @@ async function enterApp(){
   setStatus(true); render();
   detectChanges(data); checkReminders(); updateBadges(); ensureSeries(); updateNotifHint();
   if (audio() && actx.state === 'suspended' && lsGet('sound') !== 'aus') document.getElementById('soundHint').style.display = 'block';
-  updateChatBtn(); setTimeout(() => chatArchive(), 20000); npFix76(); npMigrate(); arMissInit();
+  updateChatBtn(); setTimeout(() => chatArchive(), 20000); npFix76(); npMigrate(); arMissInit(); apoPhMigrate();
   // ab 7.21: keine „Neu in Version …“-Fenster mehr (Wunsch des Nutzers: Updates still). Nur ein ganz neuer PC bekommt einmal „Willkommen!“.
   if (!lsGet('welcome7')) { WELCOME_KEYS.forEach(k => lsSet(k, '1')); setTimeout(welcome, 300); }
   else WELCOME_KEYS.forEach(k => { if (!lsGet(k)) lsSet(k, '1'); });
@@ -1066,7 +1077,7 @@ function welcome(){
   const np = 'Notification' in window && Notification.permission === 'default';
   dialog(isNew ? 'Willkommen!' : 'Neu in Version 7', isNew ? `
     <p style="margin-top:0">Das Programm ist bereit. Vier kurze Tipps:</p>
-    <ol class="infolist"><li><b>Einrichtung prüfen</b>: Unter ⚙️ Einstellungen → <b>🛠️ Installation und Initialisierung</b> installieren Sie das Programm als App und sehen, ob alles fertig ist.<br><button class="btn gold small" style="margin-top:6px" onclick="closeDlg();openSettings('setup')">Jetzt einrichten</button></li>
+    <ol class="infolist"><li><b>Einrichtung prüfen</b>: Unter ⚙️ Einstellungen → <b>🛠️ Erste Einrichtung dieses PCs</b> installieren Sie das Programm als App und sehen, ob alles fertig ist.<br><button class="btn gold small" style="margin-top:6px" onclick="closeDlg();openSettings('setup')">Jetzt einrichten</button></li>
     <li><b>Windows-Meldungen erlauben</b>, damit Erinnerungen auch unten rechts am Bildschirm erscheinen.${np ? '<br><button class="btn gold small" style="margin-top:6px" onclick="askNotif()">Jetzt erlauben</button>' : ''}</li>
     <li>Alles Weitere – Töne, Lautstärke, welche Meldungen kommen${role === 'chef' ? ', PIN' : ''} – finden Sie oben rechts unter <b>⚙️ Einstellungen</b>.</li>
     <li>Mit <b>🔕</b> oben schalten Sie alle Benachrichtigungen mit einem Klick stumm.</li></ol>` : `
@@ -1085,7 +1096,7 @@ function welcome75(){
     <li><b>🔔 Benachrichtigungen je Bereich</b>: Für Aufgaben, Kalender, ${esc(areasName())} und Chat stellen Sie jetzt einzeln ein, welche Meldungen kommen und wie (Ton, Lautstärke, Fenster, wie lange, Windows-Meldung …). Jede Einstellung hat ein <b>?</b> mit Erklärung.</li>
     <li>Die Benachrichtigungen gehören jetzt zum <b>Arbeitsplatz</b>: Jeder Arbeitsplatz hat seine eigenen – an allen PCs dieses Arbeitsplatzes.${role === 'chef' ? ' Im Chef-Büro können Sie auch die der anderen Arbeitsplätze einstellen.' : ''}</li>
     <li><b>🧹 ${esc(areasName())}</b>: Die täglichen Aufgaben stehen oben auf einen Blick. Alle Aufgaben haben eine <b>Nummer</b> – damit legen Sie die Reihenfolge fest (⚙️ → 🧹).</li>
-    <li><b>🛠️ Installation und Initialisierung</b> (⚙️ Einstellungen, ganz oben): Programm installieren, <b>🖥️ Desktop-Verknüpfung</b> und <b>🚀 automatischer Start</b> (ein- und ausschaltbar), Windows-Benachrichtigungen erlauben – mit Übersicht, was an diesem PC noch fehlt.${todo ? ' <b style="color:var(--red)">An diesem PC fehlt noch etwas.</b>' : ''}</li></ul>`,
+    <li><b>🛠️ Erste Einrichtung dieses PCs</b> (⚙️ Einstellungen, ganz oben): Programm installieren, <b>🖥️ Desktop-Verknüpfung</b> und <b>🚀 automatischer Start</b> (ein- und ausschaltbar), Windows-Benachrichtigungen erlauben – mit Übersicht, was an diesem PC noch fehlt.${todo ? ' <b style="color:var(--red)">An diesem PC fehlt noch etwas.</b>' : ''}</li></ul>`,
     [['🔔 Zu den Benachrichtigungen', todo ? 'ghost' : 'gold', () => { closeDlg(); openSettings('notif'); }], ['🛠️ Jetzt einrichten', todo ? 'gold' : 'ghost', () => { closeDlg(); openSettings('setup'); }], ['Schließen', 'ghost', closeDlg]]);
 }
 function welcome73(){
@@ -1094,7 +1105,7 @@ function welcome73(){
     <li>Wie sich der Chat meldet (Ton, Lautstärke, Fenster), stellen Sie unter <b>⚙️ → 💬 Team-Chat</b> ein.</li>
     <li><b>🧹 ${esc(areasName())}</b>: Aufgaben können <b>❗ besonders wichtig</b> sein und eine <b>⏳ Deadline</b> haben (z. B. „Deadline: Morgen (Freitag)“).</li>
     <li><b>🤒 Krank / Urlaub</b>: Fehlt jemand, übernimmt automatisch die Person, die die Aufgabe im nächsten Monat hätte.</li>
-    <li><b>🛠️ Installation und Initialisierung</b> unter ⚙️ Einstellungen: Programm als App installieren und Windows-Benachrichtigungen erlauben – Schritt für Schritt, mit Übersicht, was an diesem PC noch fehlt.</li></ul>`,
+    <li><b>🛠️ Erste Einrichtung dieses PCs</b> unter ⚙️ Einstellungen: Programm als App installieren und Windows-Benachrichtigungen erlauben – Schritt für Schritt, mit Übersicht, was an diesem PC noch fehlt.</li></ul>`,
     [['💬 Zum Chat', 'gold', () => { closeDlg(); openChat(); }], ['Schließen', 'ghost', closeDlg]]);
 }
 
@@ -1272,8 +1283,42 @@ function setNp(r, k, v){
   if (r === role) lsSet(k, null);
   prefSide(k, v);
   flash('✓ Gespeichert – gilt für ' + ROLES[r] + (r === role ? '' : ' (anderer Arbeitsplatz)'));
-  const tok = { r, k, v }; npPend.push(tok);   // ab 7.37: gilt sofort, auch wenn ein früheres Speichern vorher fertig wird
-  mutate(d => npApply(d, r, { [k]: v })).then(() => { npPend = npPend.filter(x => x !== tok); });
+  npSave(r, { [k]: v });
+}
+function npSave(r, vals){
+  const tok = { r, vals }; npPend.push(tok);   // ab 7.37: gilt sofort, auch wenn ein früheres Speichern vorher fertig wird
+  return mutate(d => npApply(d, r, vals)).then(() => { npPend = npPend.filter(x => x !== tok); });
+}
+/* ab 7.38: vier Schnell-Einstellungen je Bereich. null = Voreinstellung (Wert wird entfernt). */
+const NPRESETS = [
+  ['laut', '🔊 Laut', 'Sehr laut · Hinweisfenster und Windows-Meldung bleiben stehen, bis jemand klickt · Erinnerungen klingeln bis zu 10 Minuten nach'],
+  ['normal', '🔔 Normal', 'Wie ab Werk · Ton, Hinweisfenster und Windows-Meldung'],
+  ['leise', '🔉 Leise', 'Leiser Ton · Hinweisfenster nur 15 Sekunden · keine Windows-Meldung · kein Nachklingeln (Wichtiges bleibt deutlich)'],
+  ['aus', '🔕 Aus', 'Keine Meldungen aus diesem Bereich – die Einträge sehen Sie natürlich trotzdem im Programm']];
+function npPresetVals(c, p){
+  if (p === 'aus') return { [c.k + 'Level']: 'aus' };
+  const v = p === 'laut' ? { Level: 'alle', ImpLoud: 'an', Vol: 'sehrlaut', Popup: 'an', ToastSec: '0', Win: 'an', WinStay: 'an', Bell: 'an', Badge: 'an', Rep: '10' }
+    : p === 'leise' ? { Level: 'alle', ImpLoud: 'an', Vol: 'leise', Popup: 'an', ToastSec: '15', Win: 'aus', WinStay: 'aus', Bell: 'an', Badge: 'an', Rep: '0' }
+    : { Level: null, ImpLoud: null, Vol: null, Popup: null, ToastSec: null, Win: null, WinStay: null, Bell: null, Badge: null, Rep: null };
+  if (!c.rep) delete v.Rep;
+  if (c.k === 'chat') delete v.Bell;   // der Chat hat seine eigene Liste
+  const o = {}; Object.entries(v).forEach(([s, x]) => o[c.k + s] = x); return o;
+}
+function npPresetOf(c){
+  const r = editRole();
+  for (const [p] of NPRESETS) {
+    const vals = npPresetVals(c, p);
+    if (Object.entries(vals).every(([k, v]) => String(ep(k)) === String(v ?? defPref(r, k)))) return p;
+  }
+  return '';
+}
+function ncFineTog(el){ if (!el.isConnected || el.open === !!lsGet('ncFine')) return; lsSet('ncFine', el.open ? '1' : null); }   // nur echte Klicks merken (der Browser meldet „toggle“ auch beim Neuzeichnen)
+function npPresetSet(k, p){
+  const c = ncat(k); if (!c) return; const r = editRole(), vals = npPresetVals(c, p);
+  npApply(data, r, vals); if (r === role) Object.keys(vals).forEach(x => lsSet(x, null));
+  const nm = (NPRESETS.find(x => x[0] === p) || [, ''])[1];
+  flash('✓ ' + catName(c) + ': „' + nm + '“ – gilt für ' + ROLES[r]);
+  npSave(r, vals); updateBadges(); if (k === 'chat') updateChatBtn(); render();
 }
 let npPend = [];
 /* Einmalig beim Umstieg auf 7.4: bisherige Einstellungen dieses PCs werden zu Einstellungen seines Arbeitsplatzes */
@@ -1390,8 +1435,9 @@ function askSetPin(){
 }
 /* Bereiche der Einstellungen: [Schlüssel, Symbol, Name, kurze Beschreibung, nur im Chef-Büro einzurichten?] */
 const SET_SECS = [
-  ['setup', '🛠️', 'Installation und Initialisierung', 'Programm installieren, automatisch starten, Windows-Meldungen erlauben'],
-  ['pc', '🖥️', 'Arbeitsplatz & Programm', 'Als welcher Arbeitsplatz dieser PC läuft, PC-Name, Version, Datenordner'],
+  ['setup', '🛠️', 'Erste Einrichtung dieses PCs', 'Programm installieren, automatisch starten, Windows-Meldungen erlauben'],
+  ['disp', '🖥️', 'Anzeige & Bedienung', 'Startseite, Schriftgröße, Nachfrage beim Schließen, Kürzel beim Abhaken'],
+  ['pc', '💻', 'Arbeitsplatz & Programm', 'Als welcher Arbeitsplatz dieser PC läuft, PC-Name, Version, Datenordner'],
   ['notif', '🔔', 'Benachrichtigungen', 'Was sich wann und wie meldet – je Bereich einstellbar'],
   ['tone', '🎵', 'Töne & Lautstärke', 'Welcher Ton für was, wie laut, wie oft wiederholen'],
   ['cal', '📅', 'Kalender & Aufgaben', 'Ansicht, Kalenderwochen, Vorschläge für neue Termine und Aufgaben'],
@@ -1403,9 +1449,10 @@ const SET_SECS = [
   ['pin', '🔒', 'PIN & Schutz', 'Chef-Büro und Einstellungen mit PIN schützen, automatisch sperren', 1],
   ['save', '💾', 'Speichern & Sicherung', 'Sicherungskopien anlegen, herunterladen, wiederherstellen'],
   ['info', '❓', 'So funktioniert es', 'Kurze Anleitung zum ganzen Programm']];
-const SET_GROUPS = [['Dieser PC', ['setup', 'pc']], ['Melden & Töne', ['notif', 'tone']], ['Reiter einrichten', ['cal', 'areas', 'apo', 'memo', 'vac']], ['Team & Sicherheit', ['team', 'pin', 'save']], ['Hilfe', ['info']]];
+const SET_GROUPS = [['Dieser PC', ['setup', 'disp', 'pc']], ['Melden & Töne', ['notif', 'tone']], ['Reiter einrichten', ['cal', 'areas', 'apo', 'memo', 'vac']], ['Team & Sicherheit', ['team', 'pin', 'save']], ['Hilfe', ['info']]];
 const SEC_HELP = {
   setup: 'Hier richten Sie <b>diesen PC</b> einmalig ein: das Programm als App installieren (eigenes Fenster, rote Zahl in der Taskleiste), beim Hochfahren automatisch starten und Windows-Meldungen erlauben. Oben sehen Sie mit grünen Haken, was schon erledigt ist.',
+  disp: 'Wie das Programm <b>an diesem PC</b> aussieht und sich bedienen lässt: womit es startet, wie groß die Schrift ist, ob es beim Schließen nachfragt und ob beim Abhaken das Namenskürzel abgefragt wird. Alles hier gilt nur für diesen PC.',
   pc: 'Hier steht, <b>als welcher Arbeitsplatz</b> dieser PC eingerichtet ist (z. B. Warenwirtschaft), welche Programmversion läuft und mit welchem Ordner auf X: er verbunden ist.',
   notif: 'Hier stellen Sie ein, <b>ob</b> und <b>wie</b> sich das Programm meldet: Ton, Hinweisfenster im Programm, Windows-Meldung und rote Zahl. Jeder Bereich (Aufgaben, Termine, Chat …) hat eine eigene Seite – links unter „🔔 Benachrichtigungen“. Die Einstellungen gelten für den ganzen <b>Arbeitsplatz</b>, also für jeden PC, der so eingerichtet ist.',
   tone: 'Welcher Ton für Termine, Aufgaben, Chat usw. erklingt, wie laut und ob Erinnerungen wiederholt klingeln. Mit „▶ Anhören“ können Sie jeden Ton vorher probieren.',
@@ -1433,7 +1480,7 @@ function sw(k){ return `<label class="switch" title="Ein / Aus"><input type="che
 function sel(k, opts){ return `<select id="p_${k}" data-pref="1" onchange="setPref('${k}', this.value)">${opts.map(([v, l]) => `<option value="${v}" ${String(ep(k)) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`; }
 const ONLY = '<span class="scope">gilt nur für diesen PC</span>', ALL = '<span class="scope all">gilt für alle PCs</span>';
 
-const SEC_FN = () => ({ setup: secSetup, notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, apo: secApo, memo: secMemo, vac: secVac, team: secTeam, pin: secPin, save: secSave, pc: secPc, info: secInfo });
+const SEC_FN = () => ({ setup: secSetup, disp: secDisp, notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, apo: secApo, memo: secMemo, vac: secVac, team: secTeam, pin: secPin, save: secSave, pc: secPc, info: secInfo });
 const setVis = x => x[0] !== 'vac' || role === 'chef';
 function secTitle(k){
   if (k.startsWith('nc_')) { const c = ncat(k.slice(3)); return c ? [c.ic, 'Benachrichtigungen: ' + catName(c), 'Wann und wie sich „' + catName(c) + '“ meldet: Ton, Fenster, Windows-Meldung, Glocke, rote Zahl'] : null; }
@@ -1468,7 +1515,7 @@ function setFolds(){ try { return new Set(JSON.parse(lsGet('setFold') || '[]'));
 function cardTitle(h){ const c = h.cloneNode(true); c.querySelectorAll('.scope,.q,.cfold,button,select,input,.help').forEach(e => e.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); }
 function setDecorate(k){
   const body = document.getElementById('setBody'); if (!body) return;
-  const folds = setFolds(), cards = [...body.querySelectorAll(':scope > .card, :scope > div > .card')].filter(c => c.querySelector(':scope > h2'));
+  const folds = setFolds(), cards = [...body.querySelectorAll(':scope > .card, :scope > div > .card, :scope > details > .card')].filter(c => c.querySelector(':scope > h2'));
   cards.forEach((c, i) => {
     const h = c.querySelector(':scope > h2'), key = k + '|' + cardTitle(h); c.dataset.fold = key; c.id = c.id || 'sc_' + i;
     const b = document.createElement('button'); b.className = 'cfold'; b.type = 'button'; b.title = 'Abschnitt zuklappen / aufklappen'; b.textContent = '▾'; h.appendChild(b);
@@ -1501,25 +1548,39 @@ function setIndex(){
   }
   return out;
 }
-function setResHtml(q){
+/* ab 7.38: Treffer nach Güte sortiert – Name der Einstellung vor Abschnitt vor Bereich vor Beschreibung/Hilfetext */
+function setFind(q){
+  const w = memoWords(q); if (!w.length) return [];
+  const all = (s) => { const f = memoFoldN(s || ''); return w.every(x => f.includes(x)); };
+  return setIndex().map((e, i) => {
+    if (!all(e.txt)) return null;
+    const lab = memoFoldN(e.lab), inLab = all(e.lab);
+    let sc = inLab ? (e.row ? 40 : e.card ? 34 : 30) : (e.row ? 12 : e.card ? 8 : 2);
+    if (inLab && lab.startsWith(w[0])) sc += 6;
+    if (inLab && w.some(x => new RegExp('(^|[^a-z0-9])' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(lab))) sc += 3;   // ganzes Wort am Wortanfang
+    return { e, sc, i };
+  }).filter(Boolean).sort((a, b) => b.sc - a.sc || a.i - b.i).slice(0, 14).map(x => x.e);
+}
+function setResHtml(q, hits){
   const w = memoWords(q); if (!w.length) return '';
-  const hits = setIndex().filter(e => { const f = memoFoldN(e.txt); return w.every(x => f.includes(x)); }).slice(0, 14);
+  hits = hits || setFind(q);
   if (!hits.length) return '<div class="setres none">Nichts gefunden. Versuchen Sie ein anderes Wort, z. B. „Ton“, „PIN“ oder „Urlaub“.</div>';
   return '<div class="setres">' + hits.map((e, i) => { const t = secTitle(e.k); return `<button data-i="${i}" onclick="setGo(${i})"><span>${t[0]}</span><b>${esc(e.lab)}</b><small>${esc(t[1])}${e.card && e.row ? ' › ' + esc(e.card) : ''}</small></button>`; }).join('') + '</div>';
 }
 let setHits = [], setQT = 0;
 function setSearch(v){
   setQ = v; clearTimeout(setQT);
-  setQT = setTimeout(() => { const box = document.getElementById('setQRes'); if (!box) return; const w = memoWords(v); setHits = w.length ? setIndex().filter(e => { const f = memoFoldN(e.txt); return w.every(x => f.includes(x)); }).slice(0, 14) : []; box.innerHTML = setResHtml(v); }, 200);
+  setQT = setTimeout(() => { const box = document.getElementById('setQRes'); if (!box) return; setHits = setFind(v); box.innerHTML = setResHtml(v, setHits); }, 200);
 }
 function setGo(i){
-  const w = memoWords(setQ), e = (setHits.length ? setHits : setIndex().filter(x => { const f = memoFoldN(x.txt); return w.every(y => f.includes(y)); }))[i]; if (!e) return;
+  const e = (setHits.length ? setHits : setFind(setQ))[i]; if (!e) return;
   goSec(e.k);
   setTimeout(() => {
     let el = null;
     if (e.row) el = [...document.querySelectorAll('#setBody .srow')].find(r => r.querySelector('.sl > b')?.textContent.trim() === e.row && (!e.card || cardTitle(r.closest('.card')?.querySelector(':scope > h2') || document.createElement('b')) === e.card));
     if (!el && e.card) el = [...document.querySelectorAll('#setBody .card[data-fold]')].find(c => cardTitle(c.querySelector(':scope > h2')) === e.card);
     if (!el) return;
+    const dt = el.closest('details'); if (dt && !dt.open) dt.open = true;
     const c = el.closest('.card[data-fold]'); if (c) setFold(c, false); setFlash(el);
   }, 80);
 }
@@ -1576,8 +1637,8 @@ function npBar(){
 function catSummary(c){
   const K = s => c.k + s, lvl = catLevels(c), lv = (lvl.find(x => x[0] === ep(K('Level'))) || lvl[0])[1];
   if (ep(K('Level')) === 'aus') return ['🔕 ' + lv];
-  const t = toneForR(editRole(), c.tone), v = ep(K('Vol')), sec = ep(K('ToastSec'));
-  return ['📣 ' + lv,
+  const t = toneForR(editRole(), c.tone), v = ep(K('Vol')), sec = ep(K('ToastSec')), pp = npPresetOf(c);
+  return [(pp ? '⚡ ' + NPRESETS.find(x => x[0] === pp)[1] : '⚙️ Genau eingestellt') + ' · 📣 ' + lv,
     '🔊 ' + (t === 'aus' ? 'ohne Ton' : TONES[t][0]) + (v && VOLUMES[v] ? ' · ' + VOLUMES[v][1] : ''),
     '💬 ' + (epOn(K('Popup')) ? 'Hinweisfenster ' + (sec === '0' ? 'bleibt stehen' : 'für ' + (+sec >= 60 ? +sec / 60 + ' Min.' : sec + ' Sek.')) : 'kein Hinweisfenster'),
     '🪟 ' + (epOn(K('Win')) ? 'Windows-Meldung' + (epOn(K('WinStay')) ? ' (bleibt stehen)' : '') : 'keine Windows-Meldung')];
@@ -1589,7 +1650,7 @@ function secNotif(){
   const permTxt = perm === 'granted' ? '<b style="color:var(--green)">✓ von Edge erlaubt</b>' : perm === 'denied' ? '<b style="color:var(--red)">von Edge blockiert</b>' : perm === 'na' ? 'in diesem Browser nicht verfügbar' : '<b style="color:var(--red)">noch nicht erlaubt</b>';
   const permBtn = perm === 'default' ? '<button class="btn gold small" onclick="askNotif()">Erlauben</button>' : perm === 'denied' ? '<button class="btn ghost small" onclick="openSettings(\'setup\')">Wie freigeben?</button>' : '';
   return `${npBar()}
-  ${editRole() === 'chef' ? `<div class="card"><h2>👔 Chef-Büro: nur Meldungen, die für mich bestimmt sind ${ONLY}</h2>
+  ${editRole() === 'chef' ? `<div class="card"><h2>👔 Chef-Büro: nur Meldungen, die für mich bestimmt sind ${WP()}</h2>
     ${srow('Auch Meldungen zu Einträgen für andere Arbeitsplätze', '<b>Aus</b> (empfohlen): Ton, Fenster und Windows-Meldung kommen im Chef-Büro nur, wenn ein Eintrag ausdrücklich für das Chef-Büro bestimmt ist (Haken bei „Chef-Büro“) oder vom Chef-Büro selbst stammt. Sehen kann das Chef-Büro trotzdem alles. <b>An</b>: wie bisher alle Aufgaben melden.', sw('allTasks'), 'h_allt2', 'Neue Aufgaben, Termine und Importe bekommen ab Version 7.14 als Voreinstellung „alle Arbeitsplätze außer dem Chef-Büro“. Wenn das Chef-Büro eine Meldung oder Erinnerung bekommen soll, muss beim Eintrag „Chef-Büro“ angehakt werden. Dieser Schalter bestimmt, ob das Chef-Büro darüber hinaus auch Meldungen zu Aufgaben für andere Arbeitsplätze bekommt.')}
   </div>` : ''}
   <div class="card"><h2>Alle Benachrichtigungen ${ONLY}</h2>
@@ -1648,11 +1709,18 @@ function secCat(k){
   const vols = [['', 'Wie die übrigen Töne (' + VOLUMES[VOLUMES[ep('vol')] ? ep('vol') : 'laut'][1] + ')']].concat(Object.entries(VOLUMES).map(([v, x]) => [v, x[1]]));
   return `${npBar()}
   <div class="crumb"><button class="linkbtn" onclick="goSec('notif')">← 🔔 Benachrichtigungen</button> › <b>${c.ic} ${esc(catName(c))}</b></div>
+  ${(() => { const cur = npPresetOf(c); return `<div class="card npre" id="npPre"><h2>⚡ Schnell einstellen ${WP()}</h2>
+    <p class="sd" style="margin-top:0">Ein Klick stellt alles Wichtige für ${esc(catName(c))} ein. Danach können Sie unter „Genau einstellen“ jederzeit einzelne Punkte ändern. ${qBtn(hk('pre'))}</p>
+    ${helpBox(hk('pre'), '<b>🔊 Laut</b>: sehr laut, Hinweisfenster und Windows-Meldung bleiben stehen, bis jemand klickt' + (c.rep ? ', Erinnerungen klingeln bis zu 10 Minuten lang jede Minute nach' : '') + '.<br><b>🔔 Normal</b>: so, wie das Programm ab Werk eingestellt ist.<br><b>🔉 Leise</b>: leiser Ton, das Hinweisfenster verschwindet nach 15 Sekunden, keine Windows-Meldung' + (c.rep ? ', kein Nachklingeln' : '') + '. Wichtiges (❗) meldet sich weiter deutlich.<br><b>🔕 Aus</b>: keine Meldung, kein Ton – nichts geht verloren, alles steht weiter im Programm.<br><br>Welcher <b>Ton</b> erklingt und die Hervorhebung von Meldungen des Chef-Büros ändern die Knöpfe nicht. Ist keiner der Knöpfe hervorgehoben, wurde genau eingestellt – das bleibt so, bis Sie einen Knopf wählen.')}
+    <div class="nprow">${NPRESETS.map(([p, l, d]) => `<button type="button" class="npb ${cur === p ? 'on' : ''}" data-np="${p}" onclick="npPresetSet('${c.k}', '${p}')"><b>${l}${cur === p ? ' ✓' : ''}</b><small>${esc(c.rep || p !== 'laut' ? d : d.replace(' · Erinnerungen klingeln bis zu 10 Minuten nach', ''))}</small></button>`).join('')}</div>
+    ${cur ? '' : '<p class="sd" id="npOwn" style="margin-bottom:0">Zurzeit: <b>eigene, genaue Einstellung</b> – bleibt so, bis Sie einen der Knöpfe wählen.</p>'}</div>`; })()}
+  <details class="ncfine" id="ncFine" ${lsGet('ncFine') ? 'open' : ''} ontoggle="ncFineTog(this)"><summary>⚙️ Genau einstellen <span class="ncarr">▾</span> <small>Welche Meldungen genau, Ton, Lautstärke, Fenster, Windows-Meldung, Glocke, rote Zahl</small></summary>
   <div class="card"><h2>${c.ic} ${esc(catName(c))}: Welche Meldungen? ${WP()}</h2>
     <p class="sd" style="margin-top:0">Dieser Bereich meldet: ${esc(c.what)}.</p>
     ${srow('📣 Meldungen aus diesem Bereich', c.k === 'chat' ? 'Nachrichten der <b>anderen</b> Arbeitsplätze. Eigene Nachrichten melden sich nie.' : 'Grundeinstellung für den ganzen Bereich.', sel(K('Level'), catLevels(c)), hk('lv'), H.Level)}
     ${types.length ? `<div class="${off ? 'dim' : ''}"><div class="subh">Was genau? ${off ? '(zurzeit ist der ganze Bereich aus)' : ''}</div>${types.map(t => srow(t[1], t[2], sw('n_' + t[0]), 'h_n_' + t[0], NT_HELP[t[0]] || t[2])).join('')}</div>` : ''}
-    ${c.k === 'tasks' ? srow('👥 Auch Aufgaben melden, die nicht für diesen Arbeitsplatz bestimmt sind', 'Neue, erledigte und geänderte Aufgaben auch dann melden, wenn sie nur für einen anderen Arbeitsplatz bestimmt sind.', sw('allTasks'), 'h_allt',
+    ${c.k === 'tasks' && editRole() === 'chef' ? srow('👥 Auch Aufgaben melden, die nicht für diesen Arbeitsplatz bestimmt sind', 'Für das Chef-Büro steht dieser Schalter ganz oben unter 🔔 Benachrichtigungen.', `<button class="btn ghost" onclick="goSec('notif')">🔔 Öffnen ›</button>`) : ''}
+    ${c.k === 'tasks' && editRole() !== 'chef' ? srow('👥 Auch Aufgaben melden, die nicht für diesen Arbeitsplatz bestimmt sind', 'Neue, erledigte und geänderte Aufgaben auch dann melden, wenn sie nur für einen anderen Arbeitsplatz bestimmt sind.', sw('allTasks'), 'h_allt',
       'Voreinstellung: <b>aus</b> an allen Arbeitsplätzen, auch im <b>Chef-Büro</b> – das Chef-Büro soll nicht mit unnötigen Meldungen belastet werden. Dann meldet sich das Chef-Büro nur bei Einträgen, bei denen das Chef-Büro ausdrücklich angehakt ist, und bei <b>seinen eigenen Aufgaben</b> (z. B. „erledigt“). Alles bleibt trotzdem sichtbar. Erinnerungen kommen in jedem Fall nur für eigene Aufgaben.') : ''}
     ${srow('❗ Wichtiges immer deutlich melden', 'Wichtige Einträge: Ton für Wichtiges, Fenster bleibt stehen, Windows-Meldung – auch wenn unten weniger eingestellt ist.', sw(K('ImpLoud')), hk('imp'), H.ImpLoud)}
     ${srow('👔 Meldungen vom Chef-Büro', esc(CHEF_WHAT[c.k] || 'Meldungen, die das Chef-Büro ausgelöst hat.'), sel(K('Chef'), CHEF_OPTS), hk('chef'), H.Chef)}
@@ -1673,7 +1741,7 @@ function secCat(k){
     ${srow('🔴 In der roten Zahl mitzählen', 'Zahl im Tab und in der Taskleiste.', sw(K('Badge')), hk('badge'), H.Badge)}
     <div class="row" style="margin-top:14px"><button class="btn ghost" onclick="catTest('${c.k}')">🔊 Probe-Meldung anzeigen</button><span class="sd">So meldet sich ${esc(catName(c))} an ${editRole() === role ? 'diesem Arbeitsplatz' : 'der ' + esc(ROLES[editRole()])}${paused() ? ' · 🔕 dieser PC ist gerade stumm geschaltet' : ''}.</span></div>
     <p class="sd">Die Hauptschalter unter „🔔 Benachrichtigungen“ und der Knopf „🔕 Stummschalten“ gelten zusätzlich.</p>
-  </div>
+  </div></details>
   ${c.k === 'chat' ? `<div class="card"><h2>📚 Wo werden die Nachrichten gespeichert?</h2>
     <p style="margin-top:0;line-height:1.55">Alle Nachrichten werden <b>dauerhaft</b> auf Laufwerk X: gespeichert: die letzten ${CHAT_KEEP} Tage in der Datendatei, ältere automatisch im Ordner <b>„Chat-Archiv“</b> (eine Datei je Monat). Es geht nichts verloren.</p>
     <p style="line-height:1.55;margin-bottom:0">Im Chat sehen Sie die letzten <b>48 Stunden</b>. Ältere Nachrichten und das Archiv öffnen Sie im Chat mit <b>🕘 Ältere ▾</b> – dort können Sie auch suchen.</p></div>` : ''}`;
@@ -1727,17 +1795,16 @@ function secTone(){
 function secCal(){
   return `
   <div class="card"><h2>Ansicht ${ONLY}</h2>
-    ${srow('Beim Öffnen anzeigen', 'Womit das Programm startet.', sel('startView', [['cal', 'Kalender & Aufgaben'], ['areas', esc(areasName())], ['apo', '💊 Apothekenaufgaben'], ['memo', '🗒️ Memos'], ['vac', '🏖️ Urlaubsplanung']]))}
     ${srow('Kalender zeigt zuerst', 'Ansicht, wenn Sie auf „Kalender & Aufgaben“ wechseln.', sel('calStart', [['month', 'Monat'], ['list', 'Nächste 30 Tage']]))}
     ${srow('Feiertage', 'Feiertage in Nordrhein-Westfalen im Kalender anzeigen.', sel('holidays', [['alle', 'Feiertage NRW + Rosenmontag, Heiligabend, Silvester'], ['gesetzlich', 'Nur gesetzliche Feiertage NRW'], ['aus', 'Keine anzeigen']]), 'h_hol',
       'Gesetzliche Feiertage in NRW: Neujahr, Karfreitag, Ostermontag, 1. Mai, Christi Himmelfahrt, Pfingstmontag, Fronleichnam, Tag der Deutschen Einheit, Allerheiligen, 1. und 2. Weihnachtstag (rot).<br>Zusätzlich auf Wunsch die in Aachen wichtigen Tage <b>Rosenmontag</b>, <b>Heiligabend</b> und <b>Silvester</b> (braun) – das sind keine gesetzlichen Feiertage.<br>Die Daten werden für jedes Jahr automatisch berechnet.')}
     ${srow('Kalenderwochen', 'Die Kalenderwoche (KW) als eigene Spalte im Monatskalender und als Überschrift in der Liste anzeigen. Oben in der Kopfzeile steht die aktuelle KW immer.', sw('kw'))}
+    ${srow('Startseite und Schriftgröße', 'Stehen unter 🖥️ Anzeige &amp; Bedienung.', `<button class="btn ghost" onclick="goSec('disp')">🖥️ Öffnen ›</button>`)}
   </div>
   <div class="card"><h2>„Wichtig“ automatisch erkennen ${ALL}</h2>
     ${srow('❗ Automatisch als wichtig markieren', 'Steht im Titel, in der Beschreibung oder Notiz das Wort „wichtig“ (auch „Wichtig“, „WICHTIG“, „wichtige …“), wird die Aufgabe bzw. der Termin automatisch als wichtig markiert.',
       `<label class="switch"><input type="checkbox" id="p_autoW" ${autoWichtig() ? 'checked' : ''} onchange="setShared('autoWichtigOff', !this.checked)"><span></span></label>`, 'h_autow',
       'Wichtige Einträge sind rot markiert, stehen oben in der Liste und melden sich mit dem Ton für „❗ Wichtiges“. Das Wort „unwichtig“ zählt nicht. Das gilt auch für Einträge, die schon vorhanden sind.')}
-    ${srow('Schriftgröße', 'Alles größer oder kleiner darstellen.', sel('zoom', [['90', 'Klein (90 %)'], ['100', 'Normal (100 %)'], ['115', 'Groß (115 %)'], ['130', 'Sehr groß (130 %)']]), 'h_zoom', 'Vergrößert das ganze Programm an diesem PC. Alternativ geht das jederzeit mit <b>Strg und +</b> bzw. <b>Strg und −</b>.')}
   </div>
   <div class="card"><h2>Vorschläge für neue Einträge ${ONLY}</h2>
     <p class="sd" style="margin-top:0">Diese Werte sind beim Anlegen schon ausgewählt – Sie können sie dort jederzeit ändern. ${qBtn('h_def')}</p>
@@ -1968,8 +2035,6 @@ function secPc(){
       '<b>Chef-Büro</b>: legt Aufgaben an, sieht, wer was wann erledigt hat, richtet die Arbeitsbereiche ein, kann die PIN festlegen und Sicherungen wiederherstellen.<br><b>Warenwirtschaft, HV und Backoffice</b>: sehen und erledigen Aufgaben, können eigene Aufgaben anlegen. Jeder dieser Arbeitsplätze stellt seine Meldungen selbst ein, und Aufgaben/Termine lassen sich gezielt einem Arbeitsplatz zuordnen.<br>Mehrere PCs dürfen denselben Arbeitsplatz haben.')}
     ${srow('Name dieses PCs (freiwillig)', 'Erscheint bei „Angelegt von“ und „Geändert von“. Praktisch bei mehreren PCs, z. B. „Warenwirtschaft 2“.',
       `<input id="p_pcName" data-pref="1" value="${esc(pref('pcName'))}" placeholder="${ROLES[role]}" maxlength="30" style="width:230px" onchange="setPref('pcName', this.value.trim())">`)}
-    ${srow('Beim Schließen nachfragen', 'Warnt, bevor das Programm geschlossen wird.', sw('closeAsk'), 'h_close',
-      'Ein <b>geschlossenes</b> Programm kann nicht erinnern – kein Ton, keine Meldung. <b>Minimieren</b> (Strich „–“ oben rechts) ist dagegen kein Problem. Deshalb fragt das Programm beim Schließen sicherheitshalber nach.')}
   </div>
   <div class="card"><h2>Gemeinsamer Datenordner</h2>
     ${srow('Ordner', demo ? 'Probemodus (Daten nur in diesem Browser)' : '<b>' + esc(dirHandle?.name || '') + '</b> – hier liegen alle Aufgaben und Termine.', demo ? '' : '<button class="btn ghost" onclick="confirmFolder()">Anderen Ordner wählen …</button>', 'h_folder',
@@ -1981,11 +2046,26 @@ function secPc(){
     ${srow('Programmversion', '<b>' + APP_VERSION + '</b> · ' + (file ? 'Notfall-Kopie von Laufwerk X: (ohne automatische Updates)' : 'Updates kommen automatisch – Sie müssen nichts tun.'), file ? '' : '<button class="btn ghost" onclick="manualUpdate()">Nach Update suchen</button>', 'h_upd',
       'Etwa alle 15 Minuten schaut das Programm nach, ob es eine neue Version gibt. Wenn ja, lädt es sich still neu, ohne Hinweis – nur in einem ruhigen Moment: nie, während Sie gerade etwas eingeben oder ein Fenster offen ist, und erst, wenn 2 Minuten niemand Maus oder Tastatur benutzt hat. Danach sehen Sie dieselbe Seite wie vorher. Ihre Aufgaben und Termine bleiben dabei unverändert.')}
     ${srow('Als App installiert', inst ? '<b style="color:var(--green)">✓ Ja</b> – eigenes Fenster und rote Zahl in der Taskleiste.' : installEvt ? 'Nein – als App bekommt das Programm ein eigenes Fenster und die rote Zahl in der Taskleiste.' : 'Läuft im Browser-Fenster.', (installEvt ? '<button class="btn gold" onclick="installApp()">Als App installieren</button>' : '') + (inst ? '' : '<button class="btn ghost" onclick="openSettings(\'setup\')">Anleitung</button>'))}
-    ${srow('🖥️ Desktop-Verknüpfung & 🚀 automatischer Start', 'Erstellen, einschalten und wieder ausschalten: unter 🛠️ Installation und Initialisierung, Schritt 2.', '<button class="btn ghost" onclick="goSetup(2)">Öffnen …</button>')}
-    ${srow('Einstellungen zurücksetzen', 'Alle Einstellungen dieses PCs auf die Voreinstellung. Aufgaben, Termine, PIN und Arbeitsplatz bleiben.', '<button class="btn danger" onclick="resetPrefs()">Zurücksetzen …</button>')}
+    ${srow('🖥️ Desktop-Verknüpfung & 🚀 automatischer Start', 'Erstellen, einschalten und wieder ausschalten: unter 🛠️ Erste Einrichtung dieses PCs, Schritt 2.', '<button class="btn ghost" onclick="goSetup(2)">Öffnen …</button>')}
+    ${srow('Einstellungen dieses PCs zurücksetzen', 'Alle Einstellungen, die nur für diesen PC gelten (z. B. Startseite, Schriftgröße, Vorschläge), auf die Voreinstellung. Aufgaben, Termine, PIN, Arbeitsplatz und die Benachrichtigungen des Arbeitsplatzes bleiben.', '<button class="btn danger" onclick="resetPrefs()">Zurücksetzen …</button>')}
   </div>`;
 }
-/* ---------- Einstellungen → 🛠️ Installation und Initialisierung (Version 7.4) ---------- */
+/* ---------- Einstellungen → 🖥️ Anzeige & Bedienung (ab 7.38, nur dieser PC) ---------- */
+function secDisp(){
+  return `
+  <div class="card"><h2>Startseite ${ONLY}</h2>
+    ${srow('Beim Öffnen anzeigen', 'Womit das Programm startet.', sel('startView', [['cal', 'Kalender & Aufgaben'], ['areas', esc(areasName())], ['apo', '💊 Apothekenaufgaben'], ['memo', '🗒️ Memos'], ['vac', '🏖️ Urlaubsplanung']]), 'h_start', 'Diese Seite sehen Sie, wenn das Programm startet (z. B. morgens nach dem Hochfahren). Danach wechseln Sie wie gewohnt über die Reiter oben.')}
+  </div>
+  <div class="card"><h2>Schrift ${ONLY}</h2>
+    ${srow('Schriftgröße', 'Alles größer oder kleiner darstellen.', sel('zoom', [['90', 'Klein (90 %)'], ['100', 'Normal (100 %)'], ['115', 'Groß (115 %)'], ['130', 'Sehr groß (130 %)']]), 'h_zoom', 'Vergrößert das ganze Programm an diesem PC. Alternativ geht das jederzeit mit <b>Strg und +</b> bzw. <b>Strg und −</b>.')}
+  </div>
+  <div class="card"><h2>Bedienung ${ONLY}</h2>
+    ${srow('Beim Schließen nachfragen', 'Warnt, bevor das Programm geschlossen wird.', sw('closeAsk'), 'h_close',
+      'Ein <b>geschlossenes</b> Programm kann nicht erinnern – kein Ton, keine Meldung. <b>Minimieren</b> (Strich „–“ oben rechts) ist dagegen kein Problem. Deshalb fragt das Programm beim Schließen sicherheitshalber nach.')}
+    ${srow('Kürzel beim Abhaken abfragen', 'Beim Abhaken in den ' + esc(areasName()) + ' und bei den Apothekenaufgaben erscheint ein Fenster, in dem man sein Namenskürzel antippt. Aus: sofort abgehakt, ohne Kürzel.', sw('arAsk'), 'h_arask', 'So ist später nachvollziehbar, <b>wer</b> etwas erledigt hat. Die Kürzel kommen aus ⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze.')}
+  </div>`;
+}
+/* ---------- Einstellungen → 🛠️ Erste Einrichtung dieses PCs (Version 7.4, früher „Installation und Initialisierung“) ---------- */
 const APP_URL = 'https://pabro666.github.io/Kalender/';
 function isInstalled(){ return !!(window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches)); }
 function copyTxt(t, what){
@@ -2078,7 +2158,7 @@ function secSetup(){
     <ol class="steps"><li>Am neuen PC <b>Microsoft Edge</b> öffnen und diese Adresse eingeben: ${adr(APP_URL)}</li>
       <li>Den Ordner <b>X:\\Kalender Büro Wawi</b> wählen (oben in die Adresszeile des Auswahlfensters tippen) und „Änderungen zulassen“.</li>
       <li>Den Arbeitsplatz wählen.</li>
-      <li>Hier unter ⚙️ → <b>🛠️ Installation und Initialisierung</b> die Schritte 1 bis 3 durchgehen, bis überall ein grüner Haken steht.</li></ol>
+      <li>Hier unter ⚙️ → <b>🛠️ Erste Einrichtung dieses PCs</b> die Schritte 1 bis 3 durchgehen, bis überall ein grüner Haken steht.</li></ol>
   </div>`;
 }
 function secInfo(){
@@ -2102,8 +2182,8 @@ async function askNotif(){
   try { await Notification.requestPermission(); } catch(e){}
   updateNotifHint(); closeDlg(); if (view === 'settings') render();
   if (Notification.permission === 'granted') testNotify();
-  else if (Notification.permission === 'default') dialog('Kein Fenster erschienen?', `<p style="margin-top:0">Edge zeigt die Frage manchmal nur ganz klein an: Schauen Sie <b>rechts oben in der Adresszeile</b> nach einem kleinen <b>Glocken-Symbol</b> (evtl. durchgestrichen). Klicken Sie darauf und dann auf <b>„Zulassen“</b>.</p><p>Eine genaue Anleitung finden Sie unter ⚙️ → 🛠️ Installation und Initialisierung.</p>`, [['Zur Anleitung', 'gold', () => { closeDlg(); openSettings('setup'); }], ['Schließen', 'ghost', closeDlg]]);
-  else dialog('Windows-Benachrichtigungen blockiert', `<p style="margin-top:0">Edge hat die Benachrichtigungen für dieses Programm blockiert. Erinnerungen erscheinen trotzdem im Programm – mit Ton, Hinweisfenster und roter Zahl.</p><p>So geben Sie sie frei: ⚙️ → 🛠️ Installation und Initialisierung, Schritt 3.</p>`, [['Zur Anleitung', 'gold', () => { closeDlg(); openSettings('setup'); }], ['Schließen', 'ghost', closeDlg]]);
+  else if (Notification.permission === 'default') dialog('Kein Fenster erschienen?', `<p style="margin-top:0">Edge zeigt die Frage manchmal nur ganz klein an: Schauen Sie <b>rechts oben in der Adresszeile</b> nach einem kleinen <b>Glocken-Symbol</b> (evtl. durchgestrichen). Klicken Sie darauf und dann auf <b>„Zulassen“</b>.</p><p>Eine genaue Anleitung finden Sie unter ⚙️ → 🛠️ Erste Einrichtung dieses PCs.</p>`, [['Zur Anleitung', 'gold', () => { closeDlg(); openSettings('setup'); }], ['Schließen', 'ghost', closeDlg]]);
+  else dialog('Windows-Benachrichtigungen blockiert', `<p style="margin-top:0">Edge hat die Benachrichtigungen für dieses Programm blockiert. Erinnerungen erscheinen trotzdem im Programm – mit Ton, Hinweisfenster und roter Zahl.</p><p>So geben Sie sie frei: ⚙️ → 🛠️ Erste Einrichtung dieses PCs, Schritt 3.</p>`, [['Zur Anleitung', 'gold', () => { closeDlg(); openSettings('setup'); }], ['Schließen', 'ghost', closeDlg]]);
 }
 
 /* ---------- ab 7.26: 📖 Anleitung (eigene Ansicht view = 'guide', Knopf #guideBtn oben links in der Kopfzeile) ----------
@@ -2242,7 +2322,8 @@ function GUIDE(){
     ['Abhaken', `Bei der Aufgabe auf ${gk('✓ Abhaken')} klicken und das eigene <b>Kürzel</b> antippen (eine Bemerkung ist möglich). Erst dann verschwindet die Erinnerung. Nicht Abgehaktes meldet sich <b>jeden Morgen um 8 Uhr</b> erneut.
       <div class="gtip">💡 Manche Apothekenaufgaben stehen zusätzlich links bei den ${gl('tasks', 'Aufgaben')} (mit dem Abzeichen „💊 Apothekenaufgabe“). Abhaken geht dort genauso.</div>`, 'abhaken kürzel erinnerung morgen 8 uhr bemerkung'],
     ['Wer ist verantwortlich?', `An jeder Aufgabe steht, wer verantwortlich ist. Ist die Person krank oder im Urlaub (eingetragen unter ${gl('areas', AR)}), steht dort automatisch die Vertretung. Über ${gk('👤 Nur …')} sieht jede Person nur ihre eigenen Aufgaben.`, 'verantwortlich vertretung nur meine person'],
-    ['Daten eintragen und einrichten', `Notdienste, Rezeptabholungen und neue Aufgaben trägt das Chef-Büro ein – auch viele Daten auf einmal. Darf jeder Arbeitsplatz einrichten, ist das unter ⚙️ → 💊 freigegeben. ${gs('apo', 'Einrichten öffnen')}`, 'eintragen notdienst daten einrichten neu chef', true],
+    ['Daten eintragen und einrichten', `Notdienste, Rezeptabholungen und neue Aufgaben trägt das Chef-Büro ein – auch viele Daten auf einmal. Darf jeder Arbeitsplatz einrichten, ist das unter ⚙️ → 💊 freigegeben.
+      <br><b>Apotheker:</b> Die verantwortlichen Apotheker kommen aus ⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze – jeder mit der Berufsgruppe <b>„Apotheker“</b>. Neue Apotheker also dort anlegen; Namensänderungen gelten überall mit. ${gs('apo', 'Einrichten öffnen')} ${gs('team', 'Mitarbeiter öffnen')}`, 'apotheker verantwortlich berufsgruppe mitarbeiter eintragen notdienst daten einrichten neu chef', true],
   ] },
   { k: 'memo', ic: '🗒️', n: 'Memos', d: 'Memos lesen, gelesen bestätigen, suchen, Archiv, „⭐ Meine Memos“', go: 'memo', s: [
     ['Ein Memo lesen', `Im Reiter ${gk('🗒️ Memos')} <b>einmal</b> auf ein Memo klicken – es öffnet sich direkt im Programm. ${gk('📄 In Word öffnen')} lädt die Original-Datei (in Edge oben rechts auf „Datei öffnen“ klicken).
@@ -2253,7 +2334,7 @@ function GUIDE(){
       <li>Das Memo steht dann rechts in Ihrer Liste. Ein Klick öffnet es, <b>✕</b> nimmt es wieder heraus (das Memo selbst bleibt).</li></ol>
       Jeder sieht nur seine eigene Liste – an jedem PC. Beim Verlassen des Reiters wird man automatisch abgemeldet. ${gk('Wechseln')} wählt einen anderen Namen. Der Pfeil ${gk('›')} klappt die Leiste ein.`, 'meine memos merken stern favorit anmelden name speichern liste'],
     ['Memos suchen', `Oben im Suchfeld ein Wort eingeben – gesucht wird in Überschrift <b>und Text</b> aller Memos, auch im Archiv. Groß/klein und Umlaute sind egal. Ein Klick auf ein Ergebnis öffnet das Memo, die Fundstellen sind <b>gelb</b> markiert (mit ▲/▼ springen).`, 'suchen suche finden wort text'],
-    ['Dauerhafte Memos und Archiv', `<ul class="glist"><li><b>📌 Dauerhafte Memos</b> bleiben immer oben und kommen nie ins Archiv.</li><li>Alle anderen kommen <b>2 Monate</b> nach dem Erstellungsdatum automatisch ins <b>🗄️ Archiv</b> (ganz unten, zum Aufklappen).</li></ul>`, 'dauerhaft archiv alt 2 monate'],
+    ['Dauerhafte Memos und Archiv', `<ul class="glist"><li><b>📌 Dauerhafte Memos</b> bleiben immer oben und kommen nie ins Archiv.</li><li>Alle anderen kommen nach dem Erstellungsdatum automatisch ins <b>🗄️ Archiv</b> (ganz unten, zum Aufklappen) – ab Werk nach <b>2 Monaten</b>. Das Chef-Büro kann unter ⚙️ → 🗒️ Memos „Automatisch archivieren nach“ <b>1, 2, 3, 6 oder 12 Monaten</b> oder <b>nie</b> einstellen; das gilt sofort für alle Memos.</li></ul>`, 'dauerhaft archiv alt 2 monate archivieren zeit einstellen nie 6 monate'],
     ['Memos hochladen und verwalten ' + GCHEF, `${gk('➕ Memo hochladen (Word-Datei)')} – Word-Datei wählen, Überschrift und Datum prüfen, speichern. ✏️ ändert, 🗄️ archiviert, 🗑 löscht. Unter ⚙️ → 🗒️ lassen sich auch alte Memos übernehmen. ${gs('memo', 'Memo-Einstellungen')}`, 'hochladen neues memo word verwalten archivieren löschen chef', true],
   ] },
   { k: 'vac', ic: '🏖️', n: 'Urlaubsplanung', d: 'Urlaub oder Fortbildung beantragen, Besetzung sehen, Entscheidungen, Schichttausch', go: 'vac', s: [
@@ -2300,6 +2381,10 @@ function GUIDE(){
       <li>Oben einen <b>Namen</b> vergeben (z. B. „Erkältungszeit“) und in der Tabelle die Mindestbesetzung je Wochentag eintragen. <b>Leeres Feld</b> = wie sonst (Sommer/Winter), <b>0</b> = keine Vorgabe. ${gk('⤵ Normale Werte übernehmen')} füllt die Tabelle mit den normalen Zahlen zum Abändern.</li>
       <li>Mit dem Haken <b>„aktiv“</b> lässt sich ein Eintrag ausschalten, ohne ihn zu löschen; ${gk('🗑️ Entfernen')} löscht ihn.</li></ul>
       <b>Überschneidungen:</b> Ferien gehen vor eigenen Zeiträumen, diese vor Sommer/Winter. Bei mehreren gleicher Art gilt der <b>obere</b> (mit ▲▼ verschieben). In der Tagesansicht des Urlaubskalenders steht dann z. B. „Mindestbesetzung 3 – Sommerferien“. ${gs('vac', 'Urlaubsplanung einstellen')}`, 'mindestbesetzung besetzung zeitraum zeiträume ferien sommerferien weihnachtsferien winter sommer besonders weniger personen minimum erkältungszeit'],
+    ['Ferien eintragen (Warnung „Ferien fehlen“) ' + GCHEF, `Fehlen für dieses oder das nächste Jahr Oster-, Sommer-, Herbst- oder Weihnachtsferien, zeigt das Chef-Büro oben in der Urlaubsplanung und unter ⚙️ → 🏖️ einen gelben Hinweis <b>„🏫 Ferien fehlen: …“</b>. Ferien, die schon vorbei sind, zählen nicht.
+      <ol class="gsteps"><li>Auf ${gk('🏫 Ferien eintragen')} klicken – es öffnet sich ⚙️ → 🏖️ bei <b>„🏫 Ferien &amp; Feiertage“</b>, der Name ist schon vorgeschlagen.</li>
+      <li><b>Von</b> und <b>Bis</b> eintragen (aus der Ferienordnung des Schulministeriums NRW) und ${gk('+ Hinzufügen')} klicken. Viele Ferien auf einmal gehen mit „Viele auf einmal einfügen“.</li></ol>
+      Danach verschwindet der Hinweis. Die Mindestbesetzung „in den Ferien“ (siehe oben) gilt automatisch auch für die neu eingetragenen Ferien. ${gs('vac', 'Urlaubsplanung einstellen')}`, 'ferien fehlen warnung eintragen schulferien osterferien sommerferien herbstferien weihnachtsferien nächstes jahr', true],
     ['Anträge entscheiden ' + GCHEF, `Antrag anklicken: ganz oder an einzelnen Tagen <b>genehmigen</b> oder <b>ablehnen</b>, eine Nachricht an den Mitarbeiter schreiben und auf Wunsch eine <b>E-Mail</b> öffnen. Grund und private Notizen sieht nur das Chef-Büro.
       <br><b>Reihenfolge:</b> Unter „🔔 Noch zu bearbeiten“ stehen die <b>wichtigsten</b> Anträge oben („🔥 sehr wichtig“, dann „❗ wichtig“, dann normal), bei gleicher Wichtigkeit der <b>früher eingereichte</b> zuerst.
       <br><b>Farben:</b> <b>Rot</b> sind nur offene Anträge, die als „wichtig“ oder „sehr wichtig“ markiert sind. Würde ein Antrag die Mindestbesetzung unterschreiten, steht ein <b>oranges Schild</b> „⚠️ Unterbesetzt an N Tagen“ dabei.
@@ -2316,6 +2401,12 @@ function GUIDE(){
       Eine Meldung gilt als gelesen, wenn man sie anklickt (öffnet die passende Stelle), rechts auf das kleine <b>✓</b> klickt oder oben auf ${gk('✓ Alle gelesen')}.
       <div class="gtip">💡 Meldungen zu offenen Aufgaben bleiben unter „Neu“, bis die Aufgabe erledigt ist – damit nichts vergessen wird.</div>`, 'neu gelesen ungelesen glocke liste markieren alle gelesen rot'],
     ['Töne und Meldungen einstellen', `Unter ⚙️ → 🔔 Benachrichtigungen lässt sich <b>je Bereich</b> (Aufgaben, Kalender, ${AR}, Chat, Apothekenaufgaben, Memos, Urlaub) genau einstellen: welche Meldungen, Lautstärke, Ton, Hinweisfenster, Windows-Meldung und mehr. Hinter jedem <b>?</b> steht eine Erklärung. ${gs('notif', 'Benachrichtigungen')} ${gs('tone', 'Töne & Lautstärke')}`, 'einstellen ton ändern lauter leiser lautstärke welche meldungen'],
+    ['⚡ Schnell einstellen: Laut, Normal, Leise, Aus', `Am einfachsten geht es mit den <b>vier großen Knöpfen</b> oben auf jeder Bereichs-Seite (⚙️ → 🔔 Benachrichtigungen → Bereich anklicken, z. B. 💬 Team-Chat):
+      <ul class="glist"><li><b>🔊 Laut</b> – sehr laut, Hinweisfenster und Windows-Meldung bleiben stehen, bis jemand klickt; Erinnerungen klingeln bis zu 10 Minuten nach.</li>
+      <li><b>🔔 Normal</b> – so, wie das Programm ab Werk eingestellt ist.</li>
+      <li><b>🔉 Leise</b> – leiser Ton, das Hinweisfenster verschwindet nach 15 Sekunden, keine Windows-Meldung, kein Nachklingeln. Wichtiges (❗) meldet sich weiter deutlich.</li>
+      <li><b>🔕 Aus</b> – keine Meldung, kein Ton. Die Einträge stehen trotzdem im Programm.</li></ul>
+      Der gewählte Knopf ist dunkel umrandet (✓). Wer es genauer möchte, klappt darunter <b>„⚙️ Genau einstellen ▾“</b> auf – dort stehen alle einzelnen Schalter wie bisher. Ist kein Knopf hervorgehoben, wurde genau eingestellt; das bleibt so, bis Sie einen Knopf wählen. Den <b>Ton</b> selbst und „👔 Meldungen vom Chef-Büro“ ändern die Knöpfe nicht. ${gs('notif', 'Benachrichtigungen')}`, 'schnell laut normal leise aus knopf vorgabe einfach genau einstellen feineinstellung zugeklappt'],
     ['👔 Meldungen vom Chef-Büro hervorheben', `Damit nichts vom Chef untergeht, lässt sich <b>je Bereich</b> einstellen, dass Meldungen, die das <b>Chef-Büro</b> ausgelöst hat, besonders auffallen – z. B. eine <b>Chat-Nachricht</b> vom Chef an der Warenwirtschaft, ein neues Memo, eine neue Aufgabe, ein Termin oder eine Änderung an den ${AR}.
       <ol class="glist"><li>⚙️ → 🔔 Benachrichtigungen öffnen und oben den Arbeitsplatz wählen, der markiert werden soll (das Chef-Büro kann jeden Arbeitsplatz einstellen).</li>
       <li>Den Bereich anklicken (z. B. 💬 Team-Chat).</li>
@@ -2324,18 +2415,21 @@ function GUIDE(){
         <li><b>👔 Markieren und immer deutlich melden</b> – zusätzlich wie „❗ Wichtiges“: Ton für Wichtiges, Fenster bleiben stehen, bis jemand klickt, und die Meldung kommt auch bei „Nur wichtige“.</li></ul></li></ol>
       Das gilt für <b>alle PCs dieses Arbeitsplatzes</b>. Bei ${AR} gibt es dafür die neue Meldung <b>„✏️ Arbeitsbereiche geändert“</b> (wenn das Chef-Büro Aufgaben oder Hinweise einrichtet oder ändert). ${gs('notif', 'Benachrichtigungen öffnen')}
       <div class="gtip">💡 Welcher PC das Chef-Büro ist, merkt sich das Programm beim Speichern. Ein Chef-PC, der seit dem Update noch nichts gespeichert hat, wird bei Memos und Apothekenaufgaben erst danach erkannt.</div>`, 'chef chefbüro chef-büro markieren hervorheben deutlich gold vom chef nachricht chat wawi warenwirtschaft auffallen wichtig arbeitsbereiche geändert'],
-    ['Keine Windows-Meldungen?', `Edge muss Benachrichtigungen erlauben. Eine Schritt-für-Schritt-Anleitung steht unter ⚙️ → 🛠️ Installation und Initialisierung (Schritt 3) – dort gibt es auch eine Test-Meldung. ${gs('setup', 'Anleitung öffnen')}`, 'windows meldung kommt nicht erlauben edge blockiert'],
+    ['Keine Windows-Meldungen?', `Edge muss Benachrichtigungen erlauben. Eine Schritt-für-Schritt-Anleitung steht unter ⚙️ → 🛠️ Erste Einrichtung dieses PCs (Schritt 3) – dort gibt es auch eine Test-Meldung. ${gs('setup', 'Anleitung öffnen')}`, 'windows meldung kommt nicht erlauben edge blockiert'],
   ] },
   { k: 'settings', ic: '⚙️', n: 'Einstellungen', d: 'Was es wo gibt – und was nur das Chef-Büro einstellt', s: [
     ['Einstellungen öffnen und finden', `Oben auf ${gk('⚙️ Einstellungen')} klicken. Links stehen alle Bereiche in Gruppen, oben im Feld <b>„🔎 Einstellung suchen …“</b> findet man jede Einstellung per Stichwort. Jede Änderung wird sofort gespeichert. ${gs('notif', 'Einstellungen öffnen')}`, 'einstellungen öffnen finden suchen'],
-    ['Die wichtigsten Bereiche', `<ul class="glist"><li><b>🛠️ Installation und Initialisierung</b> – Programm installieren, automatisch starten, Windows-Meldungen erlauben.</li>
-      <li><b>🖥️ Arbeitsplatz & Programm</b> – Arbeitsplatz, PC-Name, Version, „Nach Update suchen“.</li>
+    ['Die wichtigsten Bereiche', `<ul class="glist"><li><b>🛠️ Erste Einrichtung dieses PCs</b> – Programm installieren, automatisch starten, Windows-Meldungen erlauben.</li>
+      <li><b>🖥️ Anzeige & Bedienung</b> – womit das Programm startet, Schriftgröße, Nachfrage beim Schließen, Kürzel beim Abhaken (nur dieser PC).</li>
+      <li><b>💻 Arbeitsplatz & Programm</b> – Arbeitsplatz, PC-Name, Version, „Nach Update suchen“.</li>
       <li><b>🔔 Benachrichtigungen</b> und <b>🎵 Töne & Lautstärke</b>.</li>
-      <li><b>📅 Kalender & Aufgaben</b> – Schriftgröße, Startansicht, Vorschläge für neue Einträge.</li>
+      <li><b>📅 Kalender & Aufgaben</b> – Feiertage, Kalenderwochen, Vorschläge für neue Einträge.</li>
       <li><b>👥 Mitarbeiter & Arbeitsplätze</b> – Namen, Kürzel, Berufsgruppe, Bild, E-Mail. ${GCHEF}</li>
       <li><b>🧹 ${AR}</b>, <b>💊 Apothekenaufgaben</b>, <b>🗒️ Memos</b>, <b>🏖️ Urlaubsplanung</b> – einrichten. ${GCHEF}</li>
-      <li><b>🔒 PIN & Schutz</b>, <b>💾 Speichern & Sicherung</b>.</li></ul>`, 'bereiche übersicht schriftgröße schrift größer startansicht mitarbeiter kürzel pin sicherung'],
-    ['Schrift größer machen', `⚙️ → 📅 Kalender & Aufgaben → <b>Schriftgröße</b>. Gilt nur für diesen PC. ${gs('cal', 'Kalender-Einstellungen')}`, 'schrift größer kleiner lesen zoom'],
+      <li><b>🔒 PIN & Schutz</b>, <b>💾 Speichern & Sicherung</b>.</li></ul>`, 'bereiche übersicht schriftgröße schrift größer startansicht mitarbeiter kürzel pin sicherung installation initialisierung erste einrichtung anzeige bedienung'],
+    ['Schrift größer machen', `⚙️ → 🖥️ Anzeige &amp; Bedienung → <b>Schriftgröße</b>. Gilt nur für diesen PC. ${gs('disp', 'Anzeige & Bedienung')}`, 'schrift größer kleiner lesen zoom'],
+    ['Wo gilt eine Einstellung?', `Die kleinen Schildchen an den Überschriften zeigen es: <span class="scope">gilt nur für diesen PC</span> – nur an diesem Computer · <span class="scope wp">gilt für den Arbeitsplatz …</span> – an jedem PC dieses Arbeitsplatzes (z. B. Warenwirtschaft) · <span class="scope all">gilt für alle PCs</span> – für alle, steht in der gemeinsamen Datei auf X:. Jede Einstellung gibt es nur an <b>einer</b> Stelle; wo sie früher doppelt stand, führt jetzt ein Knopf „Öffnen ›“ dorthin.
+      <br>Die Liste links zeigt unten <b>„▼ weitere Punkte“</b>, solange darunter noch Bereiche kommen. Bei der Suche stehen Treffer im <b>Namen</b> einer Einstellung oben. Unter 🧹 werden Name des Reiters und Hinweise <b>automatisch</b> gespeichert, sobald man das Feld verlässt.`, 'gilt wo schild dieser pc arbeitsplatz alle pcs doppelt liste weitere suche speichern hinweise'],
     ['Neue Mitarbeiter ' + GCHEF, `Unter ⚙️ → 👥 Mitarbeiter & Arbeitsplätze: ${gk('Neuen Mitarbeiter hinzufügen')}, Name, Kürzel und Berufsgruppe eintragen, auf Wunsch ein Bild. Wird ein Name geändert, ändert er sich überall mit (Urlaub, Memos, ${AR}). ${gs('team', 'Mitarbeiter öffnen')}`, 'mitarbeiter neu hinzufügen kürzel bild name ändern chef', true],
   ] },
   { k: 'help', ic: '🛟', n: 'Probleme & Fragen', d: 'Roter Punkt, „Verbinden“, keine Erinnerung, Updates, Datenschutz', s: [
@@ -2490,7 +2584,7 @@ function renderMain(){
   // Was gerade eingetippt wird, bleibt beim automatischen Neuzeichnen erhalten
   const keep = {}, act = document.activeElement && app().contains(document.activeElement) ? document.activeElement.id : '';
   app().querySelectorAll('input[id],textarea[id],select[id]').forEach(el => { if (el.type !== 'checkbox' && el.type !== 'file' && !el.dataset.pref) keep[el.id] = el.value; });
-  const opened = [...app().querySelectorAll('details[id]')].filter(d => d.open).map(d => d.id);
+  const opened = [...app().querySelectorAll('details[id]')].filter(d => d.open && d.id !== 'ncFine').map(d => d.id);   // ncFine merkt sich selbst (localStorage)
   const picks = {}; app().querySelectorAll('.forpick[id]').forEach(b => picks[b.id] = [...b.querySelectorAll('input')].map(c => c.checked));
   document.getElementById('lockBtn').style.display = role === 'chef' && data.settings.pinHash ? '' : 'none';
   const chatPos = chatScrollState(); updateChatBtn();
@@ -2506,6 +2600,7 @@ function renderMain(){
   Object.entries(picks).forEach(([id, st]) => { const b = document.getElementById(id); if (b && app().contains(b)) b.querySelectorAll('input').forEach((c, i) => { if (i < st.length) c.checked = st[i]; }); });
   refreshAutoDue(); chatScrollRestore(chatPos); fitSetNav();
   if (act) document.getElementById(act)?.focus({ preventScroll: true });
+  if (dlgIsOpen() && (!document.activeElement || document.activeElement === document.body)) document.getElementById('dlg').focus({ preventScroll: true });   // 7.38: neu gezeichneter Knopf (z. B. ‹ ›) → Tastatur bleibt im Fenster
 }
 /* ab 7.24: Die Einstellungs-Liste links ist immer genau so hoch wie der SICHTBARE Platz unter ihrer Oberkante.
    Vorher war sie fensterhoch, begann aber erst unter der Kopfzeile → ihr unteres Ende lag außerhalb des Fensters, und das Mausrad
@@ -2514,7 +2609,8 @@ function fitSetNav(){ const n = document.querySelector('.set-nav'); if (!n) retu
   if (getComputedStyle(n).position !== 'sticky') { n.style.maxHeight = ''; return; }   // schmale Fenster: Liste steht über den Einstellungen
   const r = n.getBoundingClientRect(), k = r.height ? n.offsetHeight / r.height : 1;   // k rechnet die Schriftgröße (zoom) heraus
   const vis = innerHeight - Math.max(r.top, 0) - 12;
-  n.style.maxHeight = Math.max(160, Math.floor(vis * k)) + 'px'; }
+  n.style.maxHeight = Math.max(160, Math.floor(vis * k)) + 'px'; setNavMore(n); n.onscroll = () => setNavMore(n); }
+function setNavMore(n){ n.classList.toggle('more', n.scrollHeight - n.scrollTop - n.clientHeight > 6); }   // ab 7.38: Hinweis „weitere Punkte“, solange unten noch etwas verborgen ist
 let fitSetNavQ = 0;
 addEventListener('scroll', () => { if (!fitSetNavQ) fitSetNavQ = requestAnimationFrame(() => { fitSetNavQ = 0; fitSetNav(); }); }, { passive: true });
 addEventListener('resize', () => fitSetNav());
@@ -4055,7 +4151,7 @@ function arPeopleOpts(v){
 }
 function secAreas(){
   const a = A(), chef = role === 'chef', mi = new Date().getMonth();
-  const ask = srow('Kürzel beim Abhaken abfragen ' + ONLY, 'Beim Abhaken erscheint ein Fenster, in dem man sein Namenskürzel antippt. Aus: sofort abgehakt, ohne Kürzel.', sw('arAsk'));
+  const ask = srow('Kürzel beim Abhaken abfragen', 'Steht jetzt unter 🖥️ Anzeige &amp; Bedienung (gilt für ' + esc(areasName()) + ' und Apothekenaufgaben).', `<button class="btn ghost" onclick="goSec('disp')">🖥️ Öffnen ›</button>`);
   if (!chef) return `<div class="card"><h2>🧹 ${esc(areasName())}</h2>${ask}
     <p class="sd">Aufgaben, Mitarbeiter und die Monats-Zuteilung richtet das <b>Chef-Büro</b> ein.</p></div>`;
   const rowsN = a.rotCycle === 12 ? 12 : 3;
@@ -4063,12 +4159,12 @@ function secAreas(){
   const isCur = r => rowsN === 12 ? r === mi : mi % 3 === r;
   return `
   <div class="card"><h2>Allgemein ${ALL}</h2>
-    ${srow('Name des Reiters', 'So heißt der Reiter oben neben „Kalender & Aufgaben“.', `<input id="arNameIn" data-pref="1" value="${esc(areasName())}" maxlength="30" style="width:220px"><button class="btn gold small" onclick="arSaveName()">Speichern</button>`)}
+    ${srow('Name des Reiters', 'So heißt der Reiter oben neben „Kalender & Aufgaben“.', `<input id="arNameIn" data-pref="1" value="${esc(areasName())}" maxlength="30" style="width:220px" onchange="arSaveName()" onkeydown="if(event.key==='Enter')this.blur()">`)}
     ${srow('Neuer Zeitraum beginnt um', 'Ab dieser Uhrzeit erscheinen die Aufgaben des neuen Tages / der neuen Woche / des neuen Monats.', `<select id="arHourSel" data-pref="1" onchange="arMut(a => { a.hour = +this.value; }).then(() => flash('✓ Gespeichert – gilt für alle PCs'))">${[0, 5, 6, 7, 8, 9, 10].map(h => `<option value="${h}" ${h === a.hour ? 'selected' : ''}>${h === 0 ? 'Mitternacht' : h + ':00 Uhr'}</option>`).join('')}</select>`, 'h_arh',
       'Beispiel bei 8 Uhr: Eine wöchentliche Aufgabe erscheint jeden <b>Montag um 8 Uhr</b>. Wird sie am Donnerstag abgehakt, erscheint sie erst am folgenden Montag um 8 Uhr wieder offen. Monatliche Aufgaben erscheinen am 1. um 8 Uhr, halbmonatliche am 1. und am 15.')}
     ${ask}
-    <div style="margin-top:10px"><label>📌 Hinweise oben auf der Seite (z. B. „Bei Abwesenheit der PKA zu erledigen …“)</label><textarea id="arNotesIn" data-pref="1" style="min-height:90px">${esc(a.notes)}</textarea>
-      <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn gold small" onclick="arMut(a => { a.notes = document.getElementById('arNotesIn').value.trim(); }).then(() => flash('✓ Hinweise gespeichert'))">Hinweise speichern</button></div></div>
+    <div style="margin-top:10px"><label>📌 Hinweise oben auf der Seite (z. B. „Bei Abwesenheit der PKA zu erledigen …“)</label><textarea id="arNotesIn" data-pref="1" style="min-height:90px" onchange="const v = this.value.trim(); arMut(a => { a.notes = v; }).then(() => flash('✓ Hinweise gespeichert – gilt für alle PCs'))">${esc(a.notes)}</textarea>
+      <div class="sd" style="margin-top:4px">Wird automatisch gespeichert, sobald Sie das Feld verlassen (irgendwo daneben klicken).</div></div>
   </div>
   <div class="card"><h2>👥 Mitarbeiter</h2>
     ${srow('Mitarbeiter, Kürzel, Berufsgruppe und Bilder', 'Die Mitarbeiter stehen jetzt an einer eigenen Stelle, weil sie überall gebraucht werden (Arbeitsbereiche, Memos, Urlaubsplanung).', '<button class="btn gold" onclick="goSec(\'team\')">👥 Mitarbeiter &amp; Arbeitsplätze öffnen</button>')}
@@ -4127,6 +4223,11 @@ function arRename(a, from, to, d){
       ['ack', 'arch'].forEach(k => { const o = x[k]; if (o && typeof o === 'object' && from in o && !(to in o)) { o[to] = o[from]; delete o[from]; } }); }); }
   const mf = d && d.memos && typeof d.memos === 'object' && d.memos.fav && typeof d.memos.fav === 'object' ? d.memos.fav : null;   // ab 7.25: „Meine Memos“ mitnehmen
   if (mf && mf[from] && !mf[to]) { mf[to] = mf[from]; delete mf[from]; }
+  const ap = d && d.apo && typeof d.apo === 'object' ? d.apo : null;   // ab 7.38: Apothekenaufgaben (Apotheker kommen aus 👥)
+  if (ap) { (Array.isArray(ap.pharmacists) ? ap.pharmacists : []).forEach(x => { if (x && x.name === from) x.name = to; });
+    (Array.isArray(ap.resp) ? ap.resp : []).forEach(r => { if (r && r.main === from) r.main = to; if (r && r.dep === from) r.dep = to; });
+    (Array.isArray(ap.items) ? ap.items : []).forEach(it => { if (!it || typeof it !== 'object') return; if (it.person === from) it.person = to; if (it.bst && it.bst.person === from) it.bst.person = to;
+      if (it.ndPh && typeof it.ndPh === 'object') Object.keys(it.ndPh).forEach(k => { if (it.ndPh[k] === from) it.ndPh[k] = to; }); }); }
   Object.values(a.rot || {}).forEach(arr => arr.forEach((n, i) => { if (n === from) arr[i] = to; }));
   (a.items || []).forEach(it => { if (it.person === from) it.person = to;
     if (it.plan) ['even', 'odd'].forEach(k => (it.plan[k] || []).forEach(row => row && row.forEach((n, i) => { if (n === from) row[i] = to; }))); });
@@ -4940,7 +5041,7 @@ function AP(){
   return { items, done: a.done && typeof a.done === 'object' && !Array.isArray(a.done) ? a.done : {},
     pharmacists: (Array.isArray(a.pharmacists) ? a.pharmacists : []).filter(apoNm).map(p => ({ name: String(p.name).trim(), short: String(p.short || '').trim() })),
     resp: (Array.isArray(a.resp) ? a.resp : []).filter(apoNm).map(r => ({ name: String(r.name).trim(), main: String(r.main || ''), dep: String(r.dep || '') })),
-    editAll: !!a.editAll };
+    editAll: !!a.editAll, phMig: !!a.phMig };
 }
 function apoItem(id){ return AP().items.find(x => x.id === id); }
 function apoCanEdit(){ return role === 'chef' || AP().editAll; }
@@ -5083,9 +5184,27 @@ function apoSubText(o){
 }
 
 /* ---------- Reiter „💊 Apothekenaufgaben“ ---------- */
+/* ab 7.38: Die Apotheker kommen aus ⚙️ → 👥 (Berufsgruppe „Apotheker“). Ältere Einträge der früheren eigenen Liste (apo.pharmacists)
+   zählen weiter mit, bis apoPhMigrate() sie einmalig nach 👥 übernommen hat. */
+function apoPharm(){
+  const out = [], seen = new Set(), add = p => { if (!p || !p.name) return; const k = String(p.name).trim().toLowerCase(); if (!k || seen.has(k)) return; seen.add(k); out.push({ name: String(p.name).trim(), short: String(p.short || '').trim() }); };
+  A().people.filter(p => p && p.grp === 'apo').forEach(add);
+  if (!AP().phMig) AP().pharmacists.forEach(add);
+  return out;
+}
+function apoPhMigrate(){
+  if (!connected || demo || !role || !data.apo || typeof data.apo !== 'object' || data.apo.phMig) return;
+  const fix = d => { const ap = d.apo; if (!ap || typeof ap !== 'object' || ap.phMig) return; ap.phMig = 1;
+    const ar = d.areas && typeof d.areas === 'object' ? d.areas : (d.areas = {}); const ppl = Array.isArray(ar.people) ? ar.people : (ar.people = []);
+    (Array.isArray(ap.pharmacists) ? ap.pharmacists : []).forEach(p => { if (!p || !p.name) return; const n = String(p.name).trim().slice(0, 25); if (!n || badKey(n)) return;
+      const ex = ppl.find(x => x && String(x.name).toLowerCase() === n.toLowerCase());
+      if (!ex) ppl.push({ name: n, short: String(p.short || '').trim().slice(0, 6), grp: 'apo' });
+      else { if (!ex.grp || ex.grp === 'sonst') ex.grp = 'apo'; if (!ex.short && p.short) ex.short = String(p.short).trim().slice(0, 6); } }); };
+  mutate(fix).then(() => { if (view === 'settings' || view === 'apo') render(); });
+}
 function apoNames(){
   const a = AP(), s = new Set();
-  a.pharmacists.forEach(p => s.add(p.name)); a.resp.forEach(r => { if (r.main) s.add(r.main); if (r.dep) s.add(r.dep); });
+  apoPharm().forEach(p => s.add(p.name)); a.resp.forEach(r => { if (r.main) s.add(r.main); if (r.dep) s.add(r.dep); });
   return [...s].filter(Boolean);
 }
 function apoRow(o, compact, inCol){
@@ -5197,7 +5316,7 @@ function apoCheck(key){
   if (s.st === 'done') return dialog('Abhaken zurücknehmen?', `<p style="margin-top:0">„<b>${esc(o.title)}</b>“ (${esc(apoWhenText(o))}) wurde ${s.dn.by ? 'von <b>' + esc(s.dn.by) + '</b> ' : ''}am ${fmtDT(s.dn.at)} abgehakt.</p><p>Soll das zurückgenommen werden? Dann ist die Aufgabe wieder offen.</p>`,
     [['Abbrechen', 'ghost', closeDlg], ['Ja, wieder öffnen', 'danger', () => { closeDlg(); apoSetDone(key, false); }]]);
   const ppl = []; const seen = new Set();
-  [...AP().pharmacists, ...A().people].forEach(p => { if (!p || !p.name) return; const k = (p.short || p.name).toLowerCase(); if (!seen.has(k)) { seen.add(k); ppl.push(p); } });
+  [...apoPharm(), ...A().people].forEach(p => { if (!p || !p.name) return; const k = (p.short || p.name).toLowerCase(); if (!seen.has(k)) { seen.add(k); ppl.push(p); } });
   apoPending = key;
   const sub = apoSubText(o);
   dialog('✓ Erledigt: ' + o.title, `<p style="margin-top:0"><b>${esc(apoWhenText(o))}</b>${sub ? '<br>' + esc(sub) : ''}</p>
@@ -5223,7 +5342,7 @@ function apoSetDone(key, on, by, note){
 
 /* ---------- Einrichten: Aufgabe anlegen / bearbeiten (Chef-Büro oder alle, siehe ⚙️ → 💊) ---------- */
 function apoPersonOpts(v){
-  const names = [...new Set([...AP().pharmacists.map(p => p.name), ...A().people.map(p => p.name), v].filter(Boolean))];
+  const names = [...new Set([...apoPharm().map(p => p.name), ...A().people.map(p => p.name), v].filter(Boolean))];
   return `<option value="">– niemand fest –</option>` + names.map(n => `<option value="${esc(n)}" ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('');
 }
 function apoRespOpts(v){
@@ -5232,7 +5351,7 @@ function apoRespOpts(v){
     + (has ? '' : `<option value="${esc(v)}" selected>${esc(v)} (gibt es nicht mehr)</option>`);
 }
 function apoPhOpts(v){
-  const names = [...new Set([...AP().pharmacists.map(p => p.name), v].filter(Boolean))];
+  const names = [...new Set([...apoPharm().map(p => p.name), v].filter(Boolean))];
   return `<option value="">– Apotheker/in –</option>` + names.map(n => `<option value="${esc(n)}" ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('');
 }
 function apoRemSel(id, v){ return `<select id="${id}">${APO_REM.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`; }
@@ -5403,20 +5522,19 @@ function apoRespDel(i){
 }
 function secApo(){
   const a = AP(), ed = apoCanEdit(), chef = role === 'chef';
-  const phRows = a.pharmacists.map((p, i) => `<div class="srow"><div class="sl">${ed ? `<input value="${esc(p.name)}" maxlength="40" style="width:240px" onchange="apoPhSet(${i},'name',this.value)">` : `<b>${esc(p.name)}</b>`}</div>
-    <div class="sc">${ed ? `<input value="${esc(p.short)}" maxlength="10" placeholder="Kürzel" style="width:110px" onchange="apoPhSet(${i},'short',this.value)"><button class="btn ghost small" title="Entfernen" onclick="apoPhDel(${i})">🗑</button>` : esc(p.short)}</div></div>`).join('');
-  const phOpts = v => `<option value="">–</option>` + [...new Set([...a.pharmacists.map(p => p.name), v].filter(Boolean))].map(n => `<option value="${esc(n)}" ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  const ph = apoPharm(), phRows = ph.map(p => `<div class="srow"><div class="sl">${personImgHtml(A().people.find(x => x && x.name === p.name) || { name: p.name }, 26)} <b>${esc(p.name)}</b></div><div class="sc">${p.short ? '<span class="badge">' + esc(p.short) + '</span>' : ''}</div></div>`).join('');
+  const phOpts = v => `<option value="">–</option>` + [...new Set([...ph.map(p => p.name), v].filter(Boolean))].map(n => `<option value="${esc(n)}" ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('');
   const rRows = a.resp.map((r, i) => `<div class="srow"><div class="sl">${ed ? `<input value="${esc(r.name)}" maxlength="50" style="width:100%" onchange="apoRespSet(${i},'name',this.value)">` : `<b>${esc(r.name)}</b>`}
       ${(() => { const w = apoRespInfo(r.name, today()); return w && w.sub ? `<div class="sd">Heute: <b>${esc(w.text)}</b></div>` : w && w.warn ? `<div class="sd apowarn">Heute: ${esc(w.text)}</div>` : ''; })()}</div>
     <div class="sc">${ed ? `<label class="sd">verantwortlich</label><select onchange="apoRespSet(${i},'main',this.value)">${phOpts(r.main)}</select><label class="sd">Vertretung</label><select onchange="apoRespSet(${i},'dep',this.value)">${phOpts(r.dep)}</select><button class="btn ghost small" title="Bereich löschen" onclick="apoRespDel(${i})">🗑</button>`
       : `${esc(r.main || '–')}${r.dep ? ' · Vertretung: ' + esc(r.dep) : ''}`}</div></div>`).join('');
   const sugg = APO_RESP_SUGG.filter(n => !a.resp.some(r => r.name.toLowerCase() === n.toLowerCase()));
   return `
-  <div class="card"><h2>👩‍⚕️ Verantwortliche Apotheker ${ALL}</h2>
-    <p class="sd" style="margin-top:0">Diese Personen stehen bei den Verantwortungsbereichen und bei den Notdiensten zur Auswahl. Das Kürzel erscheint beim Abhaken. ${qBtn('h_apoPh')}</p>
-    ${helpBox('h_apoPh', 'Wird ein Name hier geändert, ändert er sich automatisch überall mit (Verantwortungsbereiche, Notdienste, feste Personen). <b>Krank oder Urlaub</b> tragen Sie wie gewohnt im Reiter <b>🧹 ' + esc(areasName()) + '</b> über „🤒 Krank / Urlaub“ ein (mit genau demselben Namen) – dann übernimmt bei den Verantwortungsbereichen automatisch die Vertretung.')}
-    ${phRows || '<div class="empty" style="text-align:left">Noch niemand eingetragen.</div>'}
-    ${ed ? `<div class="row" style="margin-top:10px"><input id="apoPhName" placeholder="Name, z. B. Dr. Anna Beispiel" maxlength="40" style="width:260px" onkeydown="if(event.key==='Enter')apoPhAdd()"><input id="apoPhShort" placeholder="Kürzel" maxlength="10" style="width:110px" onkeydown="if(event.key==='Enter')apoPhAdd()"><button class="btn gold" onclick="apoPhAdd()">+ Hinzufügen</button></div>` : ''}</div>
+  <div class="card" id="apoPhCard"><h2>👩‍⚕️ Verantwortliche Apotheker ${ALL}</h2>
+    <p class="sd" style="margin-top:0">Hier stehen alle Mitarbeiter mit der Berufsgruppe <b>„Apotheker“</b> aus ⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze. Sie stehen bei den Verantwortungsbereichen und bei den Notdiensten zur Auswahl; das Kürzel erscheint beim Abhaken. ${qBtn('h_apoPh')}</p>
+    ${helpBox('h_apoPh', 'Neue Apotheker legen Sie unter <b>👥 Mitarbeiter &amp; Arbeitsplätze</b> an (Berufsgruppe „Apotheker“). Dort ändern Sie auch Namen und Kürzel – sie ändern sich automatisch überall mit (Verantwortungsbereiche, Notdienste, feste Personen). So gibt es jede Person nur <b>einmal</b> im Programm. <b>Krank oder Urlaub</b> tragen Sie wie gewohnt im Reiter <b>🧹 ' + esc(areasName()) + '</b> über „🤒 Krank / Urlaub“ ein.')}
+    ${phRows || '<div class="empty" style="text-align:left">Noch niemand mit der Berufsgruppe „Apotheker“ eingetragen.</div>'}
+    <div class="row" style="margin-top:10px"><button class="btn ${ph.length ? 'ghost' : 'gold'}" id="apoPhTeam" onclick="goSec('team')">👥 Apotheker hinzufügen oder ändern ›</button></div></div>
   <div class="card"><h2>🗂️ Verantwortungsbereiche ${ALL}</h2>
     <p class="sd" style="margin-top:0">Jeder Bereich hat eine verantwortliche Person und eine Vertretung. Jede Apothekenaufgabe kann einem Bereich zugeordnet werden. ${qBtn('h_apoRb')}</p>
     ${helpBox('h_apoRb', 'Beispiel: Bereich „Rezeptabrechnung“ – verantwortlich Frau A., Vertretung Herr B. Die Aufgabe „Rezeptabholung“ wird diesem Bereich zugeordnet. Ist Frau A. unter 🤒 Krank / Urlaub eingetragen, steht bei der Rezeptabholung automatisch „Herr B. (Vertretung für Frau A.)“.<br>Über die Auswahl „👤 Nur …“ im Reiter 💊 sieht jede Person nur ihre eigenen Aufgaben.')}
@@ -5427,7 +5545,7 @@ function secApo(){
   <div class="card"><h2>⚙️ Allgemein</h2>
     ${srow('Wer darf Apothekenaufgaben einrichten? ' + ALL, 'Aufgaben anlegen, Notdienste und Rezeptabholung eintragen, Apotheker und Bereiche pflegen. Abhaken darf jeder Arbeitsplatz.',
       chef ? `<select id="apoEditAll" data-pref="1" onchange="apoSetEditAll(this.value==='1')"><option value="0" ${a.editAll ? '' : 'selected'}>Nur das Chef-Büro</option><option value="1" ${a.editAll ? 'selected' : ''}>Alle Arbeitsplätze</option></select>` : `<b>${a.editAll ? 'Alle Arbeitsplätze' : 'Nur das Chef-Büro'}</b>`)}
-    ${srow('Kürzel beim Abhaken abfragen ' + ONLY, 'Gilt auch für die ' + esc(areasName()) + '.', sw('arAsk'))}
+    ${srow('Kürzel beim Abhaken abfragen', 'Steht jetzt unter 🖥️ Anzeige &amp; Bedienung (gilt für ' + esc(areasName()) + ' und Apothekenaufgaben).', `<button class="btn ghost" onclick="goSec('disp')">🖥️ Öffnen ›</button>`)}
     ${srow('Benachrichtigungen', 'Welche Meldungen kommen und wie (Ton, Lautstärke, Fenster, Windows-Meldung …).', `<button class="btn ghost" onclick="goSec('nc_apo')">💊 Benachrichtigungen einstellen</button>`)}</div>`;
 }
 
@@ -5542,7 +5660,14 @@ function memoAddMonths(iso, n){
   const [y, mo, d] = iso.split('-').map(Number), t = new Date(y, mo - 1 + n, 1), last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
   return isoDate(new Date(t.getFullYear(), t.getMonth(), Math.min(d, last)));
 }
-function memoArchDay(m){ return memoAddMonths(m.back && m.back > m.date ? m.back : m.date, MEMO_MONTHS); }
+/* ab 7.38: Archivzeit einstellbar (data.memos.archM: 1, 2, 3, 6, 12 Monate oder 0 = nie; fehlt = 2). Ältere Programmstände rechnen weiter mit 2 Monaten. */
+const MEMO_ARCH_OPTS = [[1, '1 Monat'], [2, '2 Monaten (Voreinstellung)'], [3, '3 Monaten'], [6, '6 Monaten'], [12, '12 Monaten'], [0, 'Nie automatisch']];
+function memoMonths(){ const m = data.memos && typeof data.memos === 'object' ? data.memos.archM : undefined; return MEMO_ARCH_OPTS.some(x => x[0] === m) ? m : MEMO_MONTHS; }
+function memoMonthsTxt(){ const n = memoMonths(); return n === 1 ? '1 Monat' : n + ' Monate'; }
+function memoArchFrom(d){ const n = memoMonths(); return n ? memoAddMonths(d, n) : '9999-12-31'; }
+function memoArchDay(m){ return memoArchFrom(m.back && m.back > m.date ? m.back : m.date); }
+function memoSetArchM(v){ if (!memoCanEdit()) return; const n = +v; if (!MEMO_ARCH_OPTS.some(x => x[0] === n)) return;
+  memoMut(m => { if (n === MEMO_MONTHS) delete m.archM; else m.archM = n; }).then(() => { if (lastSaveOk) flash('✓ Gespeichert – gilt für alle PCs'); }); }
 function memoArchived(m){ return !!m.arch || (!m.perm && memoArchDay(m) <= today()); }
 function memoArchText(m){ return m.arch ? (m.arch.imp ? 'als archiviert übernommen' : 'archiviert am ' + fmtDate(isoDate(new Date(m.arch.at || Date.now())))) + (m.arch.by && !m.arch.imp ? ' von ' + m.arch.by : '') : 'automatisch archiviert am ' + fmtDate(memoArchDay(m)); }
 function memoByDate(a, b){ return a.date < b.date ? 1 : a.date > b.date ? -1 : (b.createdAt || 0) - (a.createdAt || 0); }
@@ -6135,7 +6260,7 @@ function renderMemo(){
   const me = memoMe();
   app().innerHTML = `<div class="memo-page"><div class="mlay ${memoSideClosed() ? 'msclosed' : ''}"><div class="mmain">
     <div class="card mhead"><div class="mhrow"><h2>🗒️ Memos</h2>${me ? `<span class="vwho" id="memWho">${personImgHtml(me, 26)} <b>${esc(me.name)}</b> <button class="btn ghost small" onclick="memoLogout()">Wechseln</button></span>` : `<button class="btn ghost" id="memLoginBtn" onclick="lsSet('memoSideClosed', null); render()" title="Mit Ihrem Namen anmelden, um sich Memos zu merken">👤 Anmelden · ⭐ Meine Memos</button>`}${ed ? '<button class="btn gold" id="memUpBtn" onclick="memoNew()">➕ Memo hochladen (Word-Datei)</button>' : ''}</div>
-      <p class="sd" style="margin:6px 0 0">Einmal auf ein Memo klicken = öffnen. Nach dem Lesen bitte mit Ihrem <b>Kürzel</b> bestätigen. Memos kommen ${MEMO_MONTHS} Monate nach dem Erstellungsdatum automatisch ins Archiv (ganz unten) – <b>dauerhafte Memos nie</b>.${ed ? '' : ' Hochladen und Archivieren macht das Chef-Büro.'}</p>
+      <p class="sd" style="margin:6px 0 0">Einmal auf ein Memo klicken = öffnen. Nach dem Lesen bitte mit Ihrem <b>Kürzel</b> bestätigen. ${memoMonths() ? 'Memos kommen ' + memoMonthsTxt() + ' nach dem Erstellungsdatum automatisch ins Archiv (ganz unten)' : 'Memos kommen nur von Hand ins Archiv (ganz unten)'} – <b>dauerhafte Memos nie</b>.${ed ? '' : ' Hochladen und Archivieren macht das Chef-Büro.'}</p>
       ${memoSearchBar()}</div>
     <div id="memSRes">${memoResHtml()}</div>
     <div class="card mperm" id="memPerm"><h2>📌 Dauerhafte Memos (${perm.length})</h2><p class="sd" style="margin-top:-6px">Langfristig wichtig – werden nie automatisch archiviert.</p>
@@ -6186,8 +6311,9 @@ function memoUpHint(){
   const el = document.getElementById('memUpHint'), d = document.getElementById('memDate')?.value, p = document.getElementById('memUpPerm')?.checked; if (!el) return;
   if (p) { el.innerHTML = '📌 Dauerhaft: wird <b>nie</b> automatisch archiviert.'; return; }
   if (!apoIso(d)) { el.textContent = ''; return; }
-  const a = memoAddMonths(d, MEMO_MONTHS);
-  el.innerHTML = a <= today() ? `<b style="color:var(--red)">Achtung: Mit diesem Datum ist das Memo älter als ${MEMO_MONTHS} Monate und kommt sofort ins Archiv.</b>` : `Kommt am <b>${fmtDate(a)}</b> automatisch ins Archiv.`;
+  if (!memoMonths()) { el.textContent = 'Kommt nur ins Archiv, wenn es jemand von Hand archiviert.'; return; }
+  const a = memoArchFrom(d);
+  el.innerHTML = a <= today() ? `<b style="color:var(--red)">Achtung: Mit diesem Datum ist das Memo älter als ${memoMonthsTxt()} und kommt sofort ins Archiv.</b>` : `Kommt am <b>${fmtDate(a)}</b> automatisch ins Archiv.`;
 }
 async function memoSaveNew(){
   if (memoBusy) return;
@@ -6236,7 +6362,7 @@ function memoUnarchive(id){
   const m = memoGet(id); if (!m || !memoCanEdit()) return;
   const now = Date.now(), t = today();
   memoMut(mm => { const x = memoRaw(mm, id); if (x) Object.assign(x, { arch: null, back: t, updatedAt: now, updatedByPc: PC, lastEditBy: myName() }); })
-    .then(() => { if (lastSaveOk) flash('↩ „' + m.title + '“ ist wieder aktuell' + (m.perm ? '' : ' – bis ' + fmtDate(memoAddMonths(t, MEMO_MONTHS)))); });
+    .then(() => { if (lastSaveOk) flash('↩ „' + m.title + '“ ist wieder aktuell' + (m.perm || !memoMonths() ? '' : ' – bis ' + fmtDate(memoArchFrom(t)))); });
 }
 function memoDelete(id){
   const m = memoGet(id); if (!m || !memoCanEdit()) return;
@@ -6260,7 +6386,9 @@ function secMemo(){
     <p class="sd" style="margin-top:0">${n} Memos gespeichert, davon ${na} im Archiv. Die Word-Dateien liegen im Ordner <b>„${MEMO_DIR}“</b> neben der Datendatei (Laufwerk X:).</p>
     ${srow('Wer darf Memos verwalten? ' + ALL, 'Hochladen, bearbeiten, archivieren, aus dem Archiv holen und löschen. Öffnen und „Gelesen“ bestätigen darf jeder Arbeitsplatz.',
       chef ? `<select id="memEditAll" data-pref="1" onchange="memoSetEditAll(this.value==='1')"><option value="0" ${mm.editAll ? '' : 'selected'}>Nur das Chef-Büro</option><option value="1" ${mm.editAll ? 'selected' : ''}>Alle Arbeitsplätze</option></select>` : `<b>${mm.editAll ? 'Alle Arbeitsplätze' : 'Nur das Chef-Büro'}</b>`)}
-    ${srow('Automatisch archivieren', `Memos kommen <b>${MEMO_MONTHS} Monate nach dem Erstellungsdatum</b> ins Archiv (Holt man eines zurück, zählen die ${MEMO_MONTHS} Monate ab diesem Tag neu). <b>📌 Dauerhafte Memos</b> nie.`, '')}
+    ${srow('Automatisch archivieren nach ' + ALL, memoMonths() ? `Memos kommen <b>${memoMonthsTxt()} nach dem Erstellungsdatum</b> ins Archiv (holt man eines zurück, zählt die Zeit ab diesem Tag neu). <b>📌 Dauerhafte Memos</b> nie.` : 'Memos kommen <b>nie automatisch</b> ins Archiv – nur, wenn jemand auf „🗄️ Archivieren“ klickt.',
+      ed ? `<select id="memArchM" data-pref="1" onchange="memoSetArchM(this.value)">${MEMO_ARCH_OPTS.map(([v, l]) => `<option value="${v}" ${v === memoMonths() ? 'selected' : ''}>${l}</option>`).join('')}</select>` : '<b>' + (memoMonths() ? memoMonthsTxt() : 'nie') + '</b>', 'h_memArchM',
+      'Ändern Sie die Zeit, gilt sie sofort für <b>alle</b> Memos, auch für die schon vorhandenen: Bei „1 Monat“ wandern ältere Memos gleich ins Archiv, bei einer längeren Zeit kommen Memos aus dem automatischen Archiv wieder nach oben. Von Hand archivierte Memos bleiben im Archiv. Es wird nichts gelöscht.')}
     ${srow('Kürzel für „Gelesen“', `Die Knöpfe zum Bestätigen kommen aus der Mitarbeiter-Liste unter <b>⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze</b> (Name + Kürzel).`, `<button class="btn ghost" onclick="goSec('team')">👥 Mitarbeiter-Liste</button>`)}
     ${srow('Benachrichtigungen', 'Neue Memos und Lesebestätigungen – Ton, Lautstärke, Fenster, Windows-Meldung …', `<button class="btn ghost" onclick="goSec('nc_memo')">🗒️ Benachrichtigungen einstellen</button>`)}</div>
   <div class="card"><h2>📥 Alte Memos übernehmen (als archiviert)</h2>
@@ -6488,6 +6616,27 @@ function vacSpList(v){
 /* Ferien-Name ohne Jahreszahl, Groß/klein egal: „Sommerferien 2027“ = „sommerferien“ */
 function vacFerKey(n){ return memoFoldN(String(n || '').replace(/\d+/g, ' ')).replace(/[^a-z]+/g, ' ').trim(); }
 function vacFerienAll(){ const v = VC(); return (v.ferienOff ? [] : VAC_FERIEN).concat(v.ferien); }
+/* ab 7.38: Fehlen Ferien für dieses oder nächstes Jahr? (nur, was noch nicht vorbei ist; Pfingstferien sind in NRW oft nur ein Tag und zählen nicht) */
+const VAC_FER_KINDS = [['osterferien', 'Osterferien', '04-30'], ['sommerferien', 'Sommerferien', '08-31'], ['herbstferien', 'Herbstferien', '11-10'], ['weihnachtsferien', 'Weihnachtsferien', '+01-10']];
+function vacFerienMissing(){
+  const t = today(), y = +t.slice(0, 4), all = vacFerienAll(), out = [];
+  for (const yy of [y, y + 1]) for (const [k, n, end] of VAC_FER_KINDS) {
+    const last = end[0] === '+' ? (yy + 1) + '-' + end.slice(1) : yy + '-' + end;
+    if (last < t) continue;   // schon vorbei
+    if (!all.some(f => vacFerKey(f.name) === k && +String(f.from).slice(0, 4) === yy)) out.push(n + ' ' + yy + (k === 'weihnachtsferien' ? '/' + String(yy + 1).slice(2) : ''));
+  }
+  return out;
+}
+function vacFerienWarn(where){
+  const m = vacFerienMissing(); if (!m.length || role !== 'chef') return '';
+  return `<div class="warn vferwarn" id="vferWarn${where || ''}">🏫 <b>Ferien fehlen:</b> ${m.map(esc).join(', ')}. Ohne Ferientermine rechnet die Mindestbesetzung „in den Ferien“ nicht richtig und die Ferien erscheinen nicht im Kalender.
+    <button class="btn gold small" style="margin-left:6px" onclick="vacFerienGo(${jsq(m[0])})">🏫 Ferien eintragen</button></div>`;
+}
+function vacFerienGo(name){
+  openSettings('vac');
+  setTimeout(() => { const n = document.getElementById('vfName'); if (!n) return; const c = n.closest('.card[data-fold]'); if (c) setFold(c, false);
+    if (!n.value) n.value = name || ''; setFlash(n.closest('.card') || n); n.focus(); }, 120);
+}
 function vacFerNames(){ const m = new Map(); vacFerienAll().forEach(f => { const k = vacFerKey(f.name); if (k && !m.has(k)) m.set(k, f.name.replace(/\s*\d{2,4}\s*/g, ' ').trim() || f.name); }); return [...m.entries()]; }
 function vacSpHit(x, iso){
   if (x.off) return false;
@@ -6720,6 +6869,7 @@ function renderVac(){
       <button class="btn ghost dlgok" onclick="vacToday()">Heute</button><button class="btn gold" id="vacNewBtn" onclick="vacNew()">➕ Urlaub / Fortbildung eintragen</button>${vacFull ? `<span class="sub vnsel" title="Wie viele Monate gleichzeitig?">${[2, 3, 4].map(n => `<button class="${nM === n ? 'active' : ''}" onclick="setVacN(${n})">${n} Monate</button>`).join('')}</span>` : ''}${fsBtn(vacFull, 'toggleVacFull')}</div></div>
       <div class="vleg"><span class="vch s-ok k-urlaub">Genehmigt</span><span class="vch s-neu k-urlaub">Beantragt</span><span class="vch s-gesehen k-urlaub">Angesehen</span><span class="vch s-no">Nicht genehmigt</span><span class="vch s-ok k-fortb">🎓 Fortbildung</span><span class="vch s-krank k-krank">Krank</span><span class="vch k-swap">🔄 Schichttausch</span>
         <span class="vs rot">V 1/2 = zu wenig</span><span class="vs gelb">genau Mindestbesetzung</span><span class="vs gruen">genug</span><span class="sd">V = vormittags, N = nachmittags, Zahl = wie viele da sind / Mindestbesetzung. Beantragte Urlaube zählen schon als „nicht da“.</span><span class="sd vhowto">🖱️ <b>Doppelklick</b> auf einen Tag = Urlaub für diesen Tag eintragen · mit gedrückter linker Maustaste über mehrere Tage <b>ziehen</b> = ganzen Zeitraum eintragen.</span></div>
+      ${chef ? vacFerienWarn() : ''}
       ${noMin ? `<div class="sd" style="margin-top:6px">ℹ️ Die Mindestbesetzung ist noch nicht eingestellt – dann bleibt die Anzeige grau.${chef ? ' Einstellen unter <b>⚙️ → 🏖️ Urlaubsplanung</b>.' : ''}</div>` : ''}</div>
     <div class="vlay ${vacSideClosed() ? 'vsclosed' : ''}"><div class="vmain"><div class="vmons">${mons.map(vacMonthHtml).join('')}</div>${vacDayPanel()}
       ${chef ? swChefHtml() : ''}
@@ -7442,7 +7592,7 @@ function secVac(){
   const v = VC(), ppl = vacPeople(), mo = (k, val) => `<select data-pref="1" onchange="vacSetSeason('${k}', this.value)">${MONTHS.map((m, i) => `<option value="${i + 1}" ${val === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select>`;
   const num = (s, wd, h) => { const a = (v.min[s] || {})[wd]; return `<input type="number" min="0" max="99" data-pref="1" class="vnum" value="${Array.isArray(a) ? Math.max(0, Math.round(+a[h]) || 0) : 0}" onchange="vacSetMin('${s}', ${wd}, ${h}, this.value)">`; };
   const ferienAll = (v.ferienOff ? [] : VAC_FERIEN).concat(v.ferien).sort((a, b) => a.from < b.from ? -1 : 1);
-  return `<div class="card"><h2>🏖️ Urlaubsplanung ${ALL}</h2>
+  return `<div class="card"><h2>🏖️ Urlaubsplanung ${ALL}</h2>${vacFerienWarn('T')}
     <p class="sd" style="margin-top:0">Alles hier gilt nur für das Chef-Büro. Was <b>nur das Chef-Büro</b> sieht: der Grund der Anträge, Ihre Notizen, die Urlaubstage, die Statistik und die E-Mail-Adressen. <b>Hinweis:</b> Das ist im Programm ausgeblendet, steht aber technisch in der Datendatei auf X: – eine einfache Absicherung, kein echter Schutz.</p>
     ${srow('Benachrichtigungen', 'Ton, Fenster, Windows-Meldung bei neuen Anträgen …', `<button class="btn ghost" onclick="goSec('nc_vac')">🏖️ Benachrichtigungen einstellen</button>`)}</div>
   <div class="card"><h2>👥 Mindestbesetzung ${ALL}</h2>
@@ -7462,7 +7612,7 @@ function secVac(){
       <div class="vpf"><label>Urlaubstage / Jahr<input type="number" min="0" max="366" data-pref="1" data-n="${esc(p.name)}" value="${vacDaysOf(p.name) || ''}" onchange="vacSetDays(this.dataset.n, this.value)" placeholder="z. B. 30"></label>
 </div></div>`; }).join('')
       : '<div class="empty">Noch keine Mitarbeiter – bitte unter <b>⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze</b> eintragen. <button class="btn ghost small" onclick="goSec(\'team\')">Öffnen ›</button></div>'}</div>
-  <div class="card"><h2>🏫 Ferien &amp; Feiertage ${ALL}</h2>
+  <div class="card" id="vacFerCard"><h2>🏫 Ferien &amp; Feiertage ${ALL}</h2>${vacFerienWarn('S')}
     <p class="sd" style="margin-top:0"><b>Feiertage NRW</b> sind fest eingebaut (und sind keine Arbeitstage). <b>Ferien</b> erscheinen hellgelb im Kalender. Eingebaut sind nur die Termine, die die Ferienordnung des Schulministeriums NRW nennt – <b>bitte mit der aktuellen Ferienordnung abgleichen und fehlende selbst ergänzen</b> (Ostern, Herbst usw.).</p>
     ${srow('Eingebaute Ferientermine anzeigen', 'Ausschalten, wenn Sie alle Ferien lieber selbst eintragen.', `<label class="switch"><input type="checkbox" data-pref="1" ${v.ferienOff ? '' : 'checked'} onchange="vacFerienToggle(this.checked)"><span></span></label>`)}
     ${ferienAll.map(f => `<div class="apodate"><b>${esc(f.name)}</b> ${vacRange(f.from, f.to)} ${f.built ? '<span class="badge b-for">Schulministerium NRW (eingebaut)</span>' : `<button class="btn ghost small" data-id="${esc(f.id)}" onclick="vacFerienDel(this.dataset.id)">Entfernen</button>`}</div>`).join('') || '<div class="empty">Keine Ferien eingetragen.</div>'}

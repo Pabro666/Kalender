@@ -34,7 +34,7 @@ async def open_pc(b, origin, roleName, errs, notif):
     await pg.evaluate("(async()=>{dirHandle=window.__fake; await afterConnect();})()"); await pg.wait_for_timeout(300)
     await pg.click(f"text={roleName} >> nth=0"); await pg.wait_for_timeout(400)
     await pg.evaluate("window.__plays=[]; const _p=playSound; playSound=k=>{window.__plays.push(k); _p(k);}; 0")
-    await pg.evaluate("lsSet('forDef','alle'); lsSet('ntOpen','1')")
+    await pg.evaluate("lsSet('forDef','alle'); lsSet('ncFine','1'); lsSet('ntOpen','1')")
     return pg
 
 async def main():

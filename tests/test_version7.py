@@ -51,7 +51,7 @@ async def open_pc(b, origin, roleName, errs, perm=True):
     check(await pg.evaluate("document.getElementById('dlg').open && document.getElementById('dlgH').textContent") == 'Willkommen!', f"{roleName}: Begrüßung")
     await pg.click("#dlgF >> text=Schließen")
     await pg.evaluate("lsSet('notifHintOff','1'); updateNotifHint(); 0")
-    await pg.evaluate("lsSet('forDef','alle'); lsSet('ntOpen','1')")
+    await pg.evaluate("lsSet('forDef','alle'); lsSet('ncFine','1'); lsSet('ntOpen','1')")
     return pg
 
 async def sync(*pgs):
@@ -270,7 +270,7 @@ async def main():
         await chef.evaluate(f"arMove('{first}', 1)"); await chef.wait_for_timeout(400)
         check(await chef.evaluate(f"arNums()['{first}']") == 2, "Reihenfolge mit ▲▼ änderbar")
         # Reiter umbenennen
-        await chef.fill("#arNameIn", "Daueraufgaben"); await chef.click("#arNameIn + button"); await chef.wait_for_timeout(400)
+        await chef.fill("#arNameIn", "Daueraufgaben"); await chef.press("#arNameIn", "Tab"); await chef.wait_for_timeout(400)
         await sync(wawi)
         check(await wawi.inner_text("#tabAreasN") == 'Daueraufgaben', "Chef benennt den Reiter um – gilt an allen PCs")
         # Pausieren
@@ -345,7 +345,7 @@ async def main():
 
         # ---------- Version 7.3: Einstellungen → Installation und Initialisierung ----------
         await wawi.evaluate("openSettings('setup')"); await wawi.wait_for_timeout(300)
-        check(await wawi.inner_text(".set-nav button >> nth=0") == '🛠️Installation und Initialisierung' or 'Installation und Initialisierung' in await wawi.inner_text(".set-nav button >> nth=0"), "Einstellungen: erster Bereich heißt 'Installation und Initialisierung'")
+        check(await wawi.inner_text(".set-nav button >> nth=0") == '🛠️Erste Einrichtung dieses PCs' or 'Erste Einrichtung dieses PCs' in await wawi.inner_text(".set-nav button >> nth=0"), "Einstellungen: erster Bereich heißt 'Erste Einrichtung dieses PCs'")
         txt = await wawi.inner_text("#setBody")
         check('Schritt 1: Programm herunterladen und installieren' in txt and 'Schritt 3: Windows-Benachrichtigungen erlauben' in txt, "Schritte 'Installieren' und 'Benachrichtigungen erlauben' vorhanden")
         check('Noch nicht als App installiert' in txt and 'Weg A' in txt and 'Weg C' in txt, "Nicht installiert: Anleitung mit drei Wegen")

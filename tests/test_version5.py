@@ -26,7 +26,7 @@ async def open_pc(b, origin, roleName, errs):
     await pg.click(f"text={roleName} >> nth=0"); await pg.wait_for_timeout(400)
     if await pg.evaluate("document.getElementById('dlg').open"): await pg.click("#dlgF >> text=Schließen")
     await pg.evaluate("lsSet('notifHintOff','1'); updateNotifHint(); window.__plays=[]; const _p=playSound; playSound=(k,t)=>{window.__plays.push([k,t||null]); _p(k,t);}; 0")
-    await pg.evaluate("lsSet('forDef','alle'); lsSet('ntOpen','1')")
+    await pg.evaluate("lsSet('forDef','alle'); lsSet('ncFine','1'); lsSet('ntOpen','1')")
     return pg
 
 async def sync(*pgs):

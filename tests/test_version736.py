@@ -15,7 +15,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.37', "Version 7.37 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.38', "Version 7.37 in index.html und version.json")
         t = datetime.date.today(); m0 = t + datetime.timedelta(days=(7 - t.weekday()) % 7 + 21)   # Montag in gut 3 Wochen
         W = lambda w, d=0: (m0 + datetime.timedelta(days=7 * w + d)).isoformat()
         T0 = int(datetime.datetime.now().timestamp() * 1000) - 10 * 864e5
