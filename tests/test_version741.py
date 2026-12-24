@@ -15,7 +15,7 @@ async def main():
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=900)
         hv1 = await open_pc(b, 'http://127.0.0.1:8765', 'HV', errs, h=900)
         hv2 = await open_pc(b, 'http://pc3.localhost:8765', 'HV', errs, h=900)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.41', "Version 7.41")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.42', "Version 7.41")
 
         # ================= 1. Chat: Chef schreibt vom Büro-PC an HV, wechselt dann am selben PC zu HV =================
         await chef.evaluate("setView('cal'); chatTo = 'hv'; render()"); await chef.wait_for_timeout(200)

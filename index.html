@@ -757,6 +757,22 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   @media (max-width:820px){ .ad{grid-template-columns:36px 30px minmax(0,1fr) auto} .ad .adw{grid-column:3/5;white-space:normal;max-width:none} }
   .arl .mv button{padding:0 7px;font-size:11px;line-height:1.4}
   .hist{font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
+  /* ab 7.42: 👔 Chefkalender – ganze Ansicht wechselt (eigenes Programm im Ordner chef/) */
+  #chefWrap{position:fixed;inset:0;z-index:45;background:#f3f1f8;display:none}
+  body.chefv #chefWrap{display:block}
+  #chefWrap iframe{border:0;width:100%;height:100%;display:block}
+  body.chefv{overflow:hidden}
+  body.chefv #hdr, body.chefv #app, body.chefv #ftr, body.chefv #soundHint, body.chefv #notifHint, body.chefv #npanel{display:none!important}
+  .tabs.t1{gap:2px}.tabs.t1 .tab{padding:8px 9px}
+  .tabs.t2{gap:1px}.tabs.t2 .tab{padding:7px 7px;font-size:14.5px}
+  .tabs.t3{gap:0}.tabs.t3 .tab{padding:6px 5px;font-size:13.5px}
+  .tab#tabChef{border-color:#8a7bb8}
+  .tab#tabChef.active{background:#3d3466;border-color:var(--gold)}
+  .set-nav .swarn{font-style:normal;margin-left:6px;color:#c0392b;font-weight:700}
+  .chefoff{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:12px;background:#fdecea;color:#b42318;font-size:14px;font-weight:700;border:1px solid #f3b8b2}
+  .chefcard .chefst{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:10px;background:#f4f2fa;border:1px solid #d9d3ee;margin-bottom:10px}
+  .chefcard .chefst.off{background:#fff4f2;border-color:#f3b8b2}
+  .chefcard .chefst .big{font-size:30px}
   @media (max-width:850px){.ar-top .sp{display:none}.cal-wrap{grid-template-columns:1fr}.g2,.g3{grid-template-columns:1fr}.set-wrap{grid-template-columns:1fr}.set-nav{position:static;max-height:none}.srow{flex-direction:column}.srow .sc{max-width:none;justify-content:flex-start}}
 </style>
 </head>
@@ -769,6 +785,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
     <button class="tab" data-view="apo" id="tabApo" onclick="setView('apo')">💊 Apothekenaufgaben <span class="count" id="cntApo"></span></button>
     <button class="tab" data-view="memo" id="tabMemo" onclick="setView('memo')">🗒️ Memos <span class="count" id="cntMemo"></span></button>
     <button class="tab" data-view="vac" id="tabVac" onclick="setView('vac')">🏖️ Urlaubsplanung <span class="count" id="cntVac"></span></button>
+    <button class="tab" data-view="chefcal" id="tabChef" onclick="setView('chefcal')" style="display:none" title="Chefkalender: Personal-, Urlaubs- und Notdienstplanung (nur Chef-Büro, mit Passwort)">👔 Chefkalender</button>
   </div>
   <div class="hdr-row2"><button class="guidebtn" id="guideBtn" onclick="openGuide()" title="Anleitung: So funktioniert das Programm – alle Bereiche Schritt für Schritt, mit Suche"><span class="gbi">📖</span><span><b>Anleitung</b><small>Hilfe zu allen Bereichen</small></span></button>
   <div class="hdr-right">
@@ -792,6 +809,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
 <div id="soundHint" onclick="unlockAudio()">🔔 Damit Erinnerungen auch einen Ton abspielen: einmal hier klicken.</div>
 <div id="notifHint"></div>
 <main id="app"></main>
+<div id="chefWrap"></div>
 <div id="toasts"></div>
 <div class="npanel" id="npanel" style="display:none"></div>
 <footer id="ftr" style="display:none">
@@ -811,7 +829,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.41';
+const APP_VERSION = '7.42';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -919,6 +937,7 @@ function cleanData(d){
   // ab 7.41: Meldungen, Chat-Lesestand und geöffnete Memos je Arbeitsplatz
   if (d.inbox != null) { if (!isObj(d.inbox)) d.inbox = {}; Object.keys(d.inbox).forEach(r => { if (!ROLES[r] || !Array.isArray(d.inbox[r])) { delete d.inbox[r]; return; }
     d.inbox[r] = d.inbox[r].filter(n => isObj(n) && typeof n.id === 'string' && ID_OK.test(n.id)).slice(-200).map(noteClean); }); }
+  if (d.settings.chefCal != null) { const c = d.settings.chefCal; d.settings.chefCal = isObj(c) ? { off: c.off === true, at: typeof c.at === 'number' && isFinite(c.at) ? c.at : 0, by: typeof c.by === 'string' ? c.by.slice(0, 80) : '' } : {}; }   // ab 7.42
   if (d.settings.chatSeen != null) { const cs = d.settings.chatSeen; if (!isObj(cs)) d.settings.chatSeen = {}; else Object.keys(cs).forEach(r => { const o = cs[r];
     if (!ROLES[r] || !isObj(o) || typeof o.t !== 'number' || !isFinite(o.t)) { delete cs[r]; return; } cs[r] = { t: o.t, ids: Array.isArray(o.ids) ? o.ids.filter(x => typeof x === 'string' && ID_OK.test(x)).slice(-500) : [] }; }); }
   if (isObj(d.memos) && d.memos.seen != null) { const sv = d.memos.seen; if (!isObj(sv)) d.memos.seen = {}; else Object.keys(sv).forEach(r => { if (!ROLES[r] || !Array.isArray(sv[r])) delete sv[r]; else sv[r] = sv[r].filter(x => typeof x === 'string' && ID_OK.test(x)); }); }
@@ -1092,7 +1111,7 @@ function roleMenu(){
 function switchRole(r){
   closeDlg(); if (!ROLES[r] || r === role) return;
   inboxFlush();   // ab 7.41: Gelesenes des bisherigen Arbeitsplatzes noch speichern
-  if (role === 'chef') ssSet('chefOk', '');
+  if (role === 'chef') { ssSet('chefOk', ''); chefDrop(true); }   // ab 7.42: Chefkalender beim Verlassen des Chef-Büros sperren
   role = r; lsSet('rolle', r);
   if (!['cal', 'areas', 'apo', 'memo', 'vac'].includes(view)) view = 'cal';
   notesInit();   // ab 7.41: Meldungen des neuen Arbeitsplatzes – und frisch einlesen, damit schon Gelesenes sich nicht noch einmal meldet
@@ -1106,13 +1125,14 @@ async function enterApp(){
   document.getElementById('hdr').style.display = ''; document.getElementById('ftr').style.display = '';
   document.getElementById('roleLbl').textContent = ROLES[role] + (pref('pcName') ? ' · ' + pref('pcName') : '');
   if (!entered) { entered = true; view = ['areas', 'apo', 'memo', 'vac'].includes(pref('startView')) ? pref('startView') : 'cal'; /* „Aufgaben“ (bis 7.7) = Kalender */ calMode = pref('calStart') === 'list' ? 'list' : 'month';
-    const u = ssGet('updState'); if (u) { ssSet('updState', ''); try { const o = JSON.parse(u); if (['cal', 'areas', 'apo', 'memo', 'vac'].includes(o.view)) view = o.view; if (['list', 'month'].includes(o.calMode)) calMode = o.calMode; if (o.vacUser) vacUser = o.vacUser; if (o.memoUser) memoUser = o.memoUser; } catch(e){} } }   // nach stillem Update: dieselbe Ansicht wie vorher
+    const u = ssGet('updState'); if (u) { ssSet('updState', ''); try { const o = JSON.parse(u); if (['cal', 'areas', 'apo', 'memo', 'vac'].includes(o.view) || (o.view === 'chefcal' && chefVis())) view = o.view; if (['list', 'month'].includes(o.calMode)) calMode = o.calMode; if (o.vacUser) vacUser = o.vacUser; if (o.memoUser) memoUser = o.memoUser; } catch(e){} } }   // nach stillem Update: dieselbe Ansicht wie vorher
   applyZoom(); updatePauseUi(); lastAct = Date.now();
   notesInit(); chatSeenInit(); memoSeenInit();   // ab 7.41: Meldungen, Chat und Memos je Arbeitsplatz
   setStatus(true); render();
   detectChanges(data); checkReminders(); updateBadges(); ensureSeries(); updateNotifHint();
   if (audio() && actx.state === 'suspended' && lsGet('sound') !== 'aus') document.getElementById('soundHint').style.display = 'block';
   updateChatBtn(); setTimeout(() => chatArchive(), 20000); npFix76(); npMigrate(); arMissInit(); apoPhMigrate();
+  if (chefVis() && (view === 'chefcal' || chefSessionOpen())) chefEnsure();   // ab 7.42: schon entsperrt → im Hintergrund laden (Erinnerungen)
   // ab 7.21: keine „Neu in Version …“-Fenster mehr (Wunsch des Nutzers: Updates still). Nur ein ganz neuer PC bekommt einmal „Willkommen!“.
   if (!lsGet('welcome7')) { WELCOME_KEYS.forEach(k => lsSet(k, '1')); setTimeout(welcome, 300); }
   else WELCOME_KEYS.forEach(k => { if (!lsGet(k)) lsSet(k, '1'); });
@@ -1202,9 +1222,13 @@ const NTYPES = [
   ['vacNew', '🏖️ Neue Urlaubsanträge', 'Wenn an einem anderen Arbeitsplatz Urlaub oder eine Fortbildung beantragt wird.', 'an', 'aus'],
   ['vacDec', '✅ Urlaub entschieden', 'Wenn das Chef-Büro einen Antrag genehmigt, teilweise genehmigt oder ablehnt.', 'aus', 'an'],
   ['areasChg', '✏️ Arbeitsbereiche geändert', 'Wenn ein anderer Arbeitsplatz (meist das Chef-Büro) Aufgaben oder Hinweise der Arbeitsbereiche neu einrichtet oder ändert.', 'aus', 'an'],
-  ['vacSwap', '🔄 Tauschanfragen und Schichttausch', 'Mitarbeiter: neue Tauschanfragen, Gegenvorschläge und Antworten. Chef-Büro: jeder vereinbarte Schichtwechsel.', 'an', 'an'] ];
+  ['vacSwap', '🔄 Tauschanfragen und Schichttausch', 'Mitarbeiter: neue Tauschanfragen, Gegenvorschläge und Antworten. Chef-Büro: jeder vereinbarte Schichtwechsel.', 'an', 'an'],
+  ['chefEv', '👔 Termine im Chefkalender', '15 Minuten vor einem Termin mit Uhrzeit, ganztägige Termine morgens ab 8 Uhr.', 'an', 'aus'],
+  ['chefBd', '🎂 Geburtstage im Chefkalender', 'Morgens ab 8 Uhr am Geburtstag (Mitarbeiter und weitere Geburtstage aus dem Chefkalender).', 'an', 'aus'] ];
 /* Ausführliche Erklärungen zu den Arten (Fragezeichen) */
 const NT_HELP = {
+  chefEv: 'Kommt nur im <b>Chef-Büro</b> und nur, solange der Chefkalender an diesem PC <b>entsperrt</b> ist (das Passwort wird einmal nach dem Start gefragt). Termine mit Uhrzeit melden sich 15 Minuten vorher, ganztägige morgens ab 8 Uhr. Die Meldung steht nur an diesem PC unter der Glocke – sie wird <b>nicht</b> in die gemeinsame Datei auf X: geschrieben, damit niemand sonst den Termin lesen kann.',
+  chefBd: 'Geburtstage aus dem Chefkalender (Mitarbeiter mit Geburtsdatum und weitere Geburtstage) melden sich am Tag morgens ab 8 Uhr – nur im Chef-Büro, nur solange der Chefkalender entsperrt ist und nur an diesem PC.',
   remEv: 'Wie früh erinnert wird, legen Sie <b>beim Termin</b> fest („Erinnerung: 15 Minuten vorher“ usw.). Termine, die nur für einen anderen Arbeitsplatz eingetragen sind, erinnern hier nie. Abgehakte Termine erinnern nicht mehr.',
   remTask: 'Kommt zum Fälligkeitszeitpunkt der Aufgabe (bzw. so früh, wie es bei der Aufgabe eingestellt ist). Ist die Aufgabe danach noch offen, erinnert das Programm <b>jeden Morgen um 8 Uhr</b> erneut, bis sie erledigt ist.<br>Voreinstellung: im Chef-Büro aus, an den anderen Arbeitsplätzen an.',
   newTask: 'Kommt, sobald ein <b>anderer</b> Arbeitsplatz eine Aufgabe anlegt (oder eine wiederkehrende Aufgabe neu erscheint). Eigene Einträge melden sich nie.',
@@ -1247,7 +1271,11 @@ const NCATS = [
   { k: 'vac', ic: '🏖️', name: 'Urlaubsplanung', tone: 'tonVac', types: ['vacNew', 'vacDec', 'vacSwap'],
     what: 'neue Urlaubsanträge (Chef-Büro), Entscheidungen und Schichttausch', imp: 'Anträge, die mit „🔥 sehr wichtig – bitte schnell ansehen“ gestellt wurden' },
   { k: 'chat', ic: '💬', name: 'Team-Chat', tone: 'tonChat', types: [], levels: () => CHAT_LEVELS,
-    what: 'neue Nachrichten der anderen Arbeitsplätze', imp: 'Nachrichten, die mit ❗ gesendet wurden (oder „wichtig“ im Text haben)' } ];
+    what: 'neue Nachrichten der anderen Arbeitsplätze', imp: 'Nachrichten, die mit ❗ gesendet wurden (oder „wichtig“ im Text haben)' },
+  { k: 'chefcal', ic: '👔', name: 'Chefkalender', tone: 'tonChef', types: ['chefEv', 'chefBd'], chefOnly: true,
+    what: 'Erinnerungen an Termine und Geburtstage aus dem Chefkalender (nur Chef-Büro, nur solange er entsperrt ist)', imp: 'Termine im Chefkalender mit dem Wort „wichtig“ in der Überschrift' } ];
+/* ab 7.42: Bereiche, die beim gerade eingestellten Arbeitsplatz zu sehen sind (👔 Chefkalender nur im Chef-Büro und nur, wenn er eingeschaltet ist) */
+function NCV(){ return NCATS.filter(c => !c.chefOnly || (editRole() === 'chef' && CHEF_OK && !chefCfg().off)); }
 const NSUF = ['Level', 'ImpLoud', 'Chef', 'Vol', 'Popup', 'ToastSec', 'Win', 'WinStay', 'Bell', 'Badge', 'Rep'];
 const NBASE = ['sound', 'vol', 'rep', 'chWin', 'winStay', 'chPopup', 'chBadge', 'allTasks'];
 const NMASTER = ['sound', 'chWin', 'chPopup', 'chBadge'];
@@ -1392,7 +1420,13 @@ function npReset(){
       mutate(d => { if (d.settings && d.settings.np) delete d.settings.np[r]; }).then(() => { updateBadges(); updateChatBtn(); if (lastSaveOk) flash('✓ Benachrichtigungen von ' + ROLES[r] + ' zurückgesetzt'); });
     }]]);
 }
-function applyZoom(){ const z = +pref('zoom') || 100; document.body.style.zoom = z === 100 ? '' : z / 100; document.documentElement.style.setProperty('--zf', z / 100); fitSetNav(); }   // --zf: die Einstellungs-Liste links passt sonst bei größerer Schrift nicht ins Fenster
+function applyZoom(){ const z = +pref('zoom') || 100; document.body.style.zoom = z === 100 ? '' : z / 100; document.documentElement.style.setProperty('--zf', z / 100); fitTabs(); fitSetNav(); }
+/* ab 7.42: Reiter bleiben in einer Zeile (große Schrift, schmales Fenster, zusätzlicher Reiter 👔) – sonst rücken sie stufenweise enger zusammen */
+function fitTabs(){ const t = document.querySelector('#hdr .tabs'); if (!t || !t.offsetParent) return;
+  const one = () => { const v = [...t.children].filter(x => x.offsetParent); return !v.length || v.every(x => Math.abs(x.offsetTop - v[0].offsetTop) < 4); };
+  t.classList.remove('t1', 't2', 't3'); if (one()) return;
+  for (const c of ['t1', 't2', 't3']) { t.classList.remove('t1', 't2', 't3'); t.classList.add(c); if (one()) return; } }
+addEventListener('resize', () => fitTabs());   // --zf: die Einstellungs-Liste links passt sonst bei größerer Schrift nicht ins Fenster
 let flashT = null;
 function flash(msg){
   let el = document.getElementById('flash');
@@ -1494,12 +1528,14 @@ const SET_SECS = [
   ['apo', '💊', 'Apothekenaufgaben', 'Rezeptabholung, Notdienst, verantwortliche Apotheker', 1],
   ['memo', '🗒️', 'Memos', 'Wer Memos verwaltet, alte Memos übernehmen', 1],
   ['vac', '🏖️', 'Urlaubsplanung', 'Mindestbesetzung, Wochenplan, Urlaubstage, Ferien', 1],
+  ['chefcal', '👔', 'Chefkalender', 'Einschalten oder ausschalten, Passwort, wo die Daten liegen', 1],
   ['team', '👥', 'Mitarbeiter & Arbeitsplätze', 'Wer arbeitet hier? Namen, Kürzel, Berufsgruppe, Bilder', 1],
   ['pin', '🔒', 'PIN & Schutz', 'Chef-Büro und Einstellungen mit PIN schützen, automatisch sperren', 1],
   ['save', '💾', 'Speichern & Sicherung', 'Sicherungskopien anlegen, herunterladen, wiederherstellen'],
   ['info', '❓', 'So funktioniert es', 'Kurze Anleitung zum ganzen Programm']];
-const SET_GROUPS = [['Dieser PC', ['setup', 'disp', 'pc']], ['Melden & Töne', ['notif', 'tone']], ['Reiter einrichten', ['cal', 'areas', 'apo', 'memo', 'vac']], ['Team & Sicherheit', ['team', 'pin', 'save']], ['Hilfe', ['info']]];
+const SET_GROUPS = [['Dieser PC', ['setup', 'disp', 'pc']], ['Melden & Töne', ['notif', 'tone']], ['Reiter einrichten', ['cal', 'areas', 'apo', 'memo', 'vac', 'chefcal']], ['Team & Sicherheit', ['team', 'pin', 'save']], ['Hilfe', ['info']]];
 const SEC_HELP = {
+  chefcal: 'Der <b>Chefkalender</b> ist ein eigenes Programm für die Personal-, Urlaubs- und Notdienstplanung – nur für das Chef-Büro. Hier schalten Sie ihn für <b>alle Chef-PCs</b> ein oder aus. Ausgeschaltet verschwindet der Reiter „👔 Chefkalender“, und es kommen keine Meldungen mehr daraus. Seine Daten bleiben dabei verschlüsselt auf X: erhalten.',
   setup: 'Hier richten Sie <b>diesen PC</b> einmalig ein: das Programm als App installieren (eigenes Fenster, rote Zahl in der Taskleiste), beim Hochfahren automatisch starten und Windows-Meldungen erlauben. Oben sehen Sie mit grünen Haken, was schon erledigt ist.',
   disp: 'Wie das Programm <b>an diesem PC</b> aussieht und sich bedienen lässt: womit es startet, wie groß die Schrift ist, ob es beim Schließen nachfragt und ob beim Abhaken das Namenskürzel abgefragt wird. Alles hier gilt nur für diesen PC.',
   pc: 'Hier steht, <b>als welcher Arbeitsplatz</b> dieser PC eingerichtet ist (z. B. Warenwirtschaft), welche Programmversion läuft und mit welchem Ordner auf X: er verbunden ist.',
@@ -1529,15 +1565,15 @@ function sw(k){ return `<label class="switch" title="Ein / Aus"><input type="che
 function sel(k, opts){ return `<select id="p_${k}" data-pref="1" onchange="setPref('${k}', this.value)">${opts.map(([v, l]) => `<option value="${v}" ${String(ep(k)) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`; }
 const ONLY = '<span class="scope">gilt nur für diesen PC</span>', ALL = '<span class="scope all">gilt für alle PCs</span>';
 
-const SEC_FN = () => ({ setup: secSetup, disp: secDisp, notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, apo: secApo, memo: secMemo, vac: secVac, team: secTeam, pin: secPin, save: secSave, pc: secPc, info: secInfo });
-const setVis = x => x[0] !== 'vac' || role === 'chef';
+const SEC_FN = () => ({ setup: secSetup, disp: secDisp, notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, apo: secApo, memo: secMemo, vac: secVac, chefcal: secChefCal, team: secTeam, pin: secPin, save: secSave, pc: secPc, info: secInfo });
+const setVis = x => (x[0] !== 'vac' && x[0] !== 'chefcal') || role === 'chef';   // Urlaubsplanung und 👔 Chefkalender richtet nur das Chef-Büro ein
 function secTitle(k){
   if (k.startsWith('nc_')) { const c = ncat(k.slice(3)); return c ? [c.ic, 'Benachrichtigungen: ' + catName(c), 'Wann und wie sich „' + catName(c) + '“ meldet: Ton, Fenster, Windows-Meldung, Glocke, rote Zahl'] : null; }
   const x = SET_SECS.find(y => y[0] === k); return x ? [x[1], x[0] === 'areas' ? areasName() : x[2], x[3]] : null;
 }
 function renderSettings(){
   if (setSec === 'chat') setSec = 'nc_chat';
-  const nc = setSec.startsWith('nc_') && ncat(setSec.slice(3)) ? setSec.slice(3) : '';
+  const nc = setSec.startsWith('nc_') && NCV().some(c => c.k === setSec.slice(3)) ? setSec.slice(3) : '';
   const sec = nc ? ['nc_' + nc] : SET_SECS.find(x => x[0] === setSec) || SET_SECS[0];
   const body = nc ? secCat(nc) : SEC_FN()[sec[0]]();
   const t = secTitle(sec[0]), hk = 'hs_' + (nc ? 'nc' : sec[0]);
@@ -1545,8 +1581,8 @@ function renderSettings(){
   const subOpen = setSubOpen === null ? !!(nc || sec[0] === 'notif') : setSubOpen;   // Unterpunkte nur aufgeklappt, wenn man in den Benachrichtigungen ist (oder ▸ angeklickt hat)
   const nb = x => x[0] === 'notif'
     ? `<div class="navrow"><button class="${x[0] === sec[0] ? 'active' : ''} ${nc ? 'inside' : ''}" data-sec="notif" title="${esc(x[3])}" onclick="goSec('notif')"><span>${x[1]}</span>${x[2]}</button><button class="subtog ${subOpen ? 'on' : ''}" id="subTog" title="${subOpen ? 'Unterpunkte zuklappen' : 'Unterpunkte anzeigen: Benachrichtigungen je Bereich'}" onclick="setSubOpen = ${subOpen ? 'false' : 'true'}; render()">▸</button></div>
-      <div class="subwrap ${subOpen ? '' : 'closed'}" id="subWrap">${NCATS.map(c => `<button class="subn ${'nc_' + c.k === sec[0] ? 'active' : ''}" data-sec="nc_${c.k}" title="Benachrichtigungen für ${esc(catName(c))}" onclick="goSec('nc_${c.k}')"><span>${c.ic}</span>${esc(catName(c))}</button>`).join('')}</div>`
-    : `<button class="${x[0] === sec[0] ? 'active' : ''}" data-sec="${x[0]}" title="${esc(x[3])}" onclick="goSec('${x[0]}')"><span>${x[1]}</span>${x[0] === 'areas' ? esc(areasName()) : x[2]}${lockI(x)}</button>`;
+      <div class="subwrap ${subOpen ? '' : 'closed'}" id="subWrap">${NCV().map(c => `<button class="subn ${'nc_' + c.k === sec[0] ? 'active' : ''}" data-sec="nc_${c.k}" title="Benachrichtigungen für ${esc(catName(c))}" onclick="goSec('nc_${c.k}')"><span>${c.ic}</span>${esc(catName(c))}</button>`).join('')}</div>`
+    : `<button class="${x[0] === sec[0] ? 'active' : ''}" data-sec="${x[0]}" title="${esc(x[0] === 'chefcal' && chefCfg().off ? 'Der Chefkalender ist ausgeschaltet' : x[3])}" onclick="goSec('${x[0]}')"><span>${x[1]}</span>${x[0] === 'areas' ? esc(areasName()) : x[2]}${lockI(x)}${x[0] === 'chefcal' && (chefCfg().off || !CHEF_OK) ? '<i class="swarn" id="chefWarn" title="Ausgeschaltet">❗</i>' : ''}</button>`;
   app().innerHTML = `<div class="set-head"><button class="btn ghost" onclick="setView(prevView)">← Zurück</button><h2>⚙️ Einstellungen</h2>
       <span class="sd">Jede Änderung wird <b>sofort gespeichert</b> – kein Speichern-Knopf nötig. ${qBtn('h_scope')}</span>
       ${helpBox('h_scope', 'Die kleinen Schildchen zeigen, <b>wo</b> eine Einstellung gilt:<br><span class="scope">gilt nur für diesen PC</span> nur an diesem Computer.<br><span class="scope wp">gilt für den Arbeitsplatz …</span> an jedem PC, der als dieser Arbeitsplatz (z. B. Warenwirtschaft) eingerichtet ist.<br><span class="scope all">gilt für alle PCs</span> für alle – steht in der gemeinsamen Datei auf X:.<br><br>Ein <b>?</b> öffnet eine Erklärung. Mit <b>▾</b> rechts neben einer Überschrift klappen Sie einen Abschnitt zu oder auf. 🔒 in der Liste links: wird im Chef-Büro eingerichtet.')}</div>
@@ -1584,7 +1620,7 @@ function setJumpTo(id){ const c = document.getElementById(id); if (!c) return; s
 function setFlash(el){ el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('setflash'); setTimeout(() => el.classList.remove('setflash'), 2200); }
 /* Suche über alle Einstellungen */
 function setIndex(){
-  const out = [], secs = SET_SECS.filter(setVis).map(x => x[0]).concat(NCATS.map(c => 'nc_' + c.k)), fn = SEC_FN();
+  const out = [], secs = SET_SECS.filter(setVis).map(x => x[0]).concat(NCV().map(c => 'nc_' + c.k)), fn = SEC_FN();
   for (const k of secs) {
     let html = ''; try { html = k.startsWith('nc_') ? secCat(k.slice(3)) : fn[k](); } catch(e){ continue; }
     const d = document.createElement('div'); d.innerHTML = html; const t = secTitle(k);
@@ -1712,7 +1748,7 @@ function secNotif(){
   <div class="card"><h2>Benachrichtigungen je Bereich ${WP()}</h2>
     <p class="sd" style="margin-top:0">Für jeden Bereich stellen Sie genau ein, <b>welche</b> Meldungen kommen und <b>wie</b>: Ton, Lautstärke, Hinweisfenster, wie lange es stehen bleibt, Windows-Meldung, Glocke und rote Zahl. Klicken Sie auf einen Bereich. ${qBtn('h_cats')}</p>
     ${helpBox('h_cats', 'So kann z. B. der Chat leise und kurz erscheinen, während Termin-Erinnerungen laut klingeln und stehen bleiben, bis jemand klickt.<br><br>Jeder Bereich hat dieselben Einstellungen – auch <b>neue Reiter</b>, die später dazukommen, bekommen automatisch einen eigenen Bereich hier.<br><br>Die <b>Hauptschalter</b> weiter unten gelten zusätzlich für alle Bereiche: Ist dort z. B. der Ton aus, ist er überall aus.')}
-    <div class="ncgrid">${NCATS.map(c => `<button class="nctile" data-nc="${c.k}" onclick="goSec('nc_${c.k}')"><div class="nch"><span class="ic">${c.ic}</span><b>${esc(catName(c))}</b><span class="go">Einstellen ›</span></div>
+    <div class="ncgrid">${NCV().map(c => `<button class="nctile" data-nc="${c.k}" onclick="goSec('nc_${c.k}')"><div class="nch"><span class="ic">${c.ic}</span><b>${esc(catName(c))}</b><span class="go">Einstellen ›</span></div>
       ${catSummary(c).map(x => `<div class="ncs">${esc(x)}</div>`).join('')}</button>`).join('')}</div>
   </div>
   <div class="card"><h2>Hauptschalter für alle Bereiche ${WP()}</h2>
@@ -1835,7 +1871,7 @@ function secTone(){
   <div class="card"><h2>Welcher Ton wofür? ${WP()}</h2>
     <p class="sd" style="margin-top:0">So erkennen Sie schon am Klang, worum es geht. ${qBtn('h_tone')}</p>
     ${helpBox('h_tone', '„<b>❗ Wichtiges</b>“ gilt für alles, was als wichtig markiert ist – dieser Ton hat Vorrang vor dem Ton des Bereichs (abschaltbar je Bereich: „Wichtiges immer deutlich melden“).<br>„<b>🔔 Sonstige Hinweise</b>“: z. B. „Neue Programmversion“ oder viele Änderungen auf einmal.<br>„<b>Kein Ton</b>“ heißt: Die Meldung erscheint, aber ohne Ton.')}
-    ${TONE_SLOTS.map(([k, l, , desc]) => srow(l, desc, toneSelHtml(k)).replace('<div class="sc">', '<div class="sc nw">')).join('')}
+    ${TONE_SLOTS.filter(t => t[0] !== 'tonChef' || NCV().some(c => c.k === 'chefcal')).map(([k, l, , desc]) => srow(l, desc, toneSelHtml(k)).replace('<div class="sc">', '<div class="sc nw">')).join('')}
   </div>
   <div class="card"><h2>Alle Töne zum Probehören</h2>
     <div class="tonegal">${Object.entries(TONES).map(([v, t]) => `<button onclick="previewTone('${v}')">▶ <b>${t[0]}</b><small>${t[1]}</small></button>`).join('')}</div></div>`;
@@ -2251,7 +2287,7 @@ function GUIDE(){
   { k: 'start', ic: '👋', n: 'Erste Schritte', d: 'Aufbau des Bildschirms, die Symbole oben, Arbeitsplatz, die wichtigsten Regeln', s: [
     ['Wofür ist das Programm?', `Das Programm heißt <b>„Kalender Apotheke“</b> (bis Version 7.29 „Kalender Büro Wawi“). Hier stehen alle <b>Termine</b>, <b>Aufgaben</b>, <b>${AR}</b>, <b>Apothekenaufgaben</b>, <b>Memos</b> und die <b>Urlaubsplanung</b> der Luisen-Apotheke – an allen PCs gleich. Was ein PC einträgt, sehen die anderen nach spätestens <b>10 Sekunden</b>.
       <div class="gtip">💡 Sie müssen nie speichern: Jede Änderung wird <b>sofort automatisch</b> gespeichert.</div>`, 'zweck überblick einführung start name kalender apotheke büro wawi umbenannt'],
-    ['Der Aufbau des Bildschirms', `<ol class="gsteps"><li><b>Ganz oben</b> stehen die <b>Reiter</b>: ${GV.cal}, ${AR}, 💊 Apothekenaufgaben, 🗒️ Memos und 🏖️ Urlaubsplanung. Ein Klick wechselt dorthin. Eine <b>Zahl</b> am Reiter zeigt, wie viel dort offen oder neu ist.</li>
+    ['Der Aufbau des Bildschirms', `<ol class="gsteps"><li><b>Ganz oben</b> stehen die <b>Reiter</b>: ${GV.cal}, ${AR}, 💊 Apothekenaufgaben, 🗒️ Memos und 🏖️ Urlaubsplanung – im Chef-Büro zusätzlich 👔 Chefkalender (${gl('chefcal', 'mehr dazu')}). Ein Klick wechselt dorthin. Eine <b>Zahl</b> am Reiter zeigt, wie viel dort offen oder neu ist.</li>
       <li><b>Darunter links</b>: der Knopf ${gk('📖 Anleitung')} – diese Seite. Sie ist von jedem Reiter aus erreichbar.</li>
       <li><b>Darunter rechts</b>: die Symbolleiste (Chat, Meldungen, Stummschalten, Speichern, Aktualisieren, Einstellungen, Hilfe), die Kalenderwoche, Ihr Arbeitsplatz und ein grüner Punkt mit Uhrzeit.</li>
       <li><b>Darunter</b>: der Inhalt des gewählten Reiters.</li></ol>`, 'reiter oben aufbau bildschirm zahl'],
@@ -2458,6 +2494,26 @@ function GUIDE(){
       <br><b>🔎 Sortieren &amp; Filtern</b> (oben in der rechten Leiste): links wählen, wie sortiert wird – wichtigste zuerst, nach dem <b>Zeitpunkt der Anfrage</b> (älteste/neueste zuerst), nach dem <b>Urlaubsbeginn</b> – oder nur <b>wichtige</b> bzw. nur <b>unterbesetzte</b> Anträge. Darunter ${gk('👥 Alle Mitarbeiter')} → <b>einen Mitarbeiter</b> wählen, dann stehen nur seine Anträge in allen Listen. Beides lässt sich kombinieren; ${gk('Alle zeigen')} hebt die Filter auf. Der Kalender zeigt weiter alle, damit die Besetzung stimmt. Die Reihenfolge merkt sich der PC, der Mitarbeiter-Filter gilt nur, bis Sie den Reiter verlassen.
       <br>Mindestbesetzung, Wochenplan, Urlaubstage, Ferien und der <b>Rhythmus je Wochentag</b> (z. B. „samstags nur jede 2. Woche“) stehen unter ⚙️ → 🏖️. ${gs('vac', 'Urlaubsplanung einstellen')}`, 'entscheiden genehmigen ablehnen chef mail email rhythmus wochenplan mindestbesetzung urlaubstage ferien samstag jede zweite woche sortieren filtern filter reihenfolge wichtig rot orange unterbesetzt mitarbeiter anfrage zeitpunkt eingereicht urlaubsbeginn', true],
   ] },
+  { k: 'chefcal', ic: '👔', n: 'Chefkalender', d: 'Nur Chef-Büro: Personal-, Urlaubs- und Notdienstplanung mit Passwort – öffnen, zurück, ein- und ausschalten', s: [
+    ['Was ist der Chefkalender?', `Der <b>Chefkalender</b> ist ein eigenes Programm für die Planung des Chefs: Dienstplan (Planer), Kalender, Besetzung, Mitarbeiter, Urlaubs- und Stundenkonten, Notdienste, Termine und Werkzeuge. Er ist im Kalender Apotheke eingebaut und steht <b>nur im Chef-Büro</b> zur Verfügung – die anderen Arbeitsplätze sehen ihn nie.
+      <div class="gtip">💡 Der normale Kalender heißt im Chefkalender <b>„Personalkalender“</b>. Beide sind getrennt: Was im Chefkalender steht, sieht niemand sonst.</div>`, 'chefkalender chef kalender zusatzkalender personalkalender planer dienstplan', 1],
+    ['Öffnen und zurück zum Personalkalender', `<ol class="gsteps"><li>Oben auf den Reiter ${gk('👔 Chefkalender')} klicken. Die <b>ganze Ansicht</b> wechselt zum Chefkalender.</li>
+      <li>Zurück geht es oben mit dem goldenen Knopf ${gk('← Personalkalender')} – Sie landen wieder dort, wo Sie vorher waren.</li></ol>
+      Meldungen (Hinweisfenster unten rechts, Ton, Windows-Meldung) kommen auch, während der Chefkalender offen ist. Ein Klick auf „Ansehen“ wechselt zurück.`, 'öffnen zurück wechseln personalkalender reiter ansicht', 1],
+    ['Beim ersten Öffnen: Daten übernehmen und Passwort festlegen', `<ol class="gsteps"><li>Beim allerersten Öffnen fragt der Chefkalender, womit Sie beginnen: Excel-Datei übernehmen, <b>Sicherung laden</b> (z. B. die Sicherungsdatei aus dem bisherigen Chef-Kalender), Demo oder leer.</li>
+      <li>Danach legen Sie ein <b>Passwort</b> fest. Die Länge bestimmen Sie selbst – <b>mindestens 4 Zeichen</b>. Erst jetzt wird etwas gespeichert, und zwar <b>verschlüsselt</b>.</li>
+      <li>Es erscheint ein <b>Wiederherstellungscode</b>. Bitte aufschreiben oder ausdrucken und sicher aufbewahren: Ohne Passwort <b>und</b> ohne Code kann niemand die Daten wieder öffnen.</li></ol>`, 'einrichten erste mal passwort festlegen sicherung laden übernehmen alter chef-kalender wiederherstellungscode excel', 1],
+    ['Passwort: nur einmal nach dem Start', `Das Passwort wird an jedem Chef-PC <b>nur einmal nach dem Start</b> gefragt. Danach bleibt der Chefkalender offen – auch beim Wechsel zwischen Chefkalender und Personalkalender –, bis Sie
+      <ul class="glist"><li>im Chefkalender oben auf <b>🔒</b> klicken,</li><li>Edge (bzw. das Programm) schließen oder</li><li>den Arbeitsplatz wechseln (z. B. zur HV).</li></ul>
+      Passwort ändern, Wiederherstellungscode erneuern oder ein Nur-Lesen-Passwort einrichten: im Chefkalender unter ⚙️ Einstellungen → 🔐 Passwort &amp; Sicherheit.`, 'passwort sperren entsperren einmal start schloss ändern vergessen code', 1],
+    ['Chefkalender ein- und ausschalten', `${gs('chefcal', 'Chefkalender einstellen')}<br>Unter ⚙️ → 👔 Chefkalender gibt es den Schalter <b>„Chefkalender eingeschaltet“</b>. Er gilt für <b>alle Chef-PCs</b>.
+      <ul class="glist"><li><b>Aus:</b> Der Reiter verschwindet, und es kommen <b>keinerlei Meldungen</b> mehr aus dem Chefkalender. In den Einstellungen steht dann ein rotes <b>❗</b> neben „👔 Chefkalender“, damit Sie es nicht vergessen.</li>
+      <li><b>Wieder an:</b> Schalter einschalten – alles ist wie vorher da. Die Daten bleiben beim Ausschalten unverändert verschlüsselt auf X:.</li></ul>`, 'ausschalten einschalten abschalten aus an verschwunden ausrufezeichen reiter weg', 1],
+    ['Erinnerungen aus dem Chefkalender', `Solange der Chefkalender <b>entsperrt</b> ist, erinnert das Programm an seine Termine (mit Uhrzeit 15 Minuten vorher, ganztägige morgens ab 8 Uhr) und an Geburtstage (morgens ab 8 Uhr). Einstellen wie jeden anderen Bereich unter ⚙️ → 🔔 Benachrichtigungen → <b>👔 Chefkalender</b>.
+      <div class="gtip">🔒 Diese Meldungen stehen nur an <b>diesem PC</b> unter der Glocke und werden nie in die gemeinsame Datei geschrieben – so kann niemand an einem anderen PC die Termine lesen.</div>`, 'erinnerung meldung termin geburtstag glocke ton', 1],
+    ['Wo liegen die Daten?', `Die Daten liegen <b>verschlüsselt</b> auf X: im Ordner <code>Kalender Büro Wawi\\Chef-Kalender</code> (Datei <code>chef-kalender-daten.json</code>). Jeden Tag kommt eine verschlüsselte Kopie in den Unterordner <code>Sicherungen</code>.
+      <ul class="glist"><li>Mehrere Chef-PCs können gleichzeitig arbeiten: Vor jedem Speichern wird der neueste Stand gelesen und Ihre Änderung dazugefügt.</li>
+      <li>In der Notfall-Kopie (Programm direkt von X: geöffnet) gibt es den Chefkalender nicht.</li></ul>`, 'daten speicherort verschlüsselt x: ordner sicherung datei notfall', 1] ]},
   { k: 'notif', ic: '🔔', n: 'Meldungen & Töne', d: 'Glocke, rote Zahl, Stummschalten, Windows-Meldungen, Ton einstellen', s: [
     ['Wie meldet sich das Programm?', `<ul class="glist"><li><b>Ton</b> – je Bereich ein eigener Ton.</li><li><b>Hinweisfenster</b> unten rechts mit Knöpfen wie ${gk('Ansehen')}, ${gk('✓ Abhaken')} oder ${gk('OK')}.</li><li><b>Windows-Meldung</b> am Bildschirmrand (wenn in Edge erlaubt).</li><li><b>🔔 Meldungen</b> oben mit roter Zahl – dort sammeln sich alle Meldungen (${gl('notif', 'neu und gelesen')}).</li><li><b>Rote Zahl</b> am Programm-Symbol in der Taskleiste (bei installierter App).</li></ul>
       Erinnerungen klingeln jede Minute erneut, bis man sie bestätigt.`, 'melden meldung benachrichtigung ton hinweisfenster windows glocke rote zahl taskleiste klingeln'],
@@ -2498,6 +2554,7 @@ function GUIDE(){
       <li><b>📅 Kalender & Aufgaben</b> – Feiertage, Kalenderwochen, Vorschläge für neue Einträge.</li>
       <li><b>👥 Mitarbeiter & Arbeitsplätze</b> – Namen, Kürzel, Berufsgruppe, Bild, E-Mail. ${GCHEF}</li>
       <li><b>🧹 ${AR}</b>, <b>💊 Apothekenaufgaben</b>, <b>🗒️ Memos</b>, <b>🏖️ Urlaubsplanung</b> – einrichten. ${GCHEF}</li>
+      <li><b>👔 Chefkalender</b> – ein- und ausschalten (für alle Chef-PCs); steht ein <b>❗</b> daneben, ist er ausgeschaltet. ${GCHEF}</li>
       <li><b>🔒 PIN & Schutz</b>, <b>💾 Speichern & Sicherung</b>.</li></ul>`, 'bereiche übersicht schriftgröße schrift größer startansicht mitarbeiter kürzel pin sicherung installation initialisierung erste einrichtung anzeige bedienung'],
     ['Schrift größer machen', `⚙️ → 🖥️ Anzeige &amp; Bedienung → <b>Schriftgröße</b>. Gilt nur für diesen PC. ${gs('disp', 'Anzeige & Bedienung')}`, 'schrift größer kleiner lesen zoom'],
     ['Wo gilt eine Einstellung?', `Die kleinen Schildchen an den Überschriften zeigen es: <span class="scope">gilt nur für diesen PC</span> – nur an diesem Computer · <span class="scope wp">gilt für den Arbeitsplatz …</span> – an jedem PC dieses Arbeitsplatzes (z. B. Warenwirtschaft) · <span class="scope all">gilt für alle PCs</span> – für alle, steht in der gemeinsamen Datei auf X:. Jede Einstellung gibt es nur an <b>einer</b> Stelle; wo sie früher doppelt stand, führt jetzt ein Knopf „Öffnen ›“ dorthin.
@@ -2623,6 +2680,102 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.
 function setView(v){ if (v === 'tasks') v = 'cal';   // Aufgaben stehen seit 7.8 im Kalender
   if (v === 'cal' && view !== 'cal') chefFilter = 'offen';   // beim Wechsel in den Reiter immer zuerst die offenen Aufgaben
   if (v !== 'settings') { setUnlocked = false; npEdit = ''; } view = v; render(); window.scrollTo(0, 0); }
+/* ===== ab 7.42: 👔 Chefkalender – eigenes Programm im Ordner chef/ (nur Chef-Büro) =====
+   - Die ganze Ansicht wechselt (iframe über dem ganzen Fenster); „← Personalkalender“ kommt zurück.
+   - Daten verschlüsselt auf X: in „Chef-Kalender/chef-kalender-daten.json“ (siehe chef/js/core/store.js). Dieses Programm gibt
+     dem Chefkalender nur den Ordner (window.KCHEF.dir) – es liest dessen Daten nie.
+   - Ein-/Ausschalten für alle Chef-PCs: data.settings.chefCal = {off, at, by} (nur Ergänzung).
+   - Erinnerungen: Der entsperrte Chefkalender meldet Termine/Geburtstage von heute und morgen (KCHEF.events) → chefRemind().
+     Diese Meldungen bleiben am PC (n.priv) und kommen nie in die Datei auf X:. */
+const CHEF_OK = location.protocol !== 'file:';   // das Programm im Ordner chef/ läuft nicht über file:// (Notfall-Kopie auf X:)
+let chefFrame = null, chefLast = 'cal', chefList = null, chefAct = 0;
+function chefCfg(d){ const s = ((d || data) || {}).settings; return s && isObj(s.chefCal) ? s.chefCal : {}; }
+function chefOn(d){ return CHEF_OK && !chefCfg(d).off; }
+function chefVis(){ return !!connected && role === 'chef' && chefOn() && !(data.settings && data.settings.pinHash && ssGet('chefOk') !== '1'); }
+function chefSessionOpen(){ try { return !!sessionStorage.getItem('kalchef_sitzung'); } catch(e){ return false; } }
+window.KCHEF = Object.freeze({
+  dir: () => (chefVis() && !demo ? dirHandle : null),
+  demo: () => !!demo,
+  back: () => { if (view === 'chefcal') setView(chefLast && chefLast !== 'chefcal' ? chefLast : 'cal'); },
+  events: list => chefEvents(list),
+  activity: () => { chefAct = Date.now(); lastAct = Date.now(); },
+  version: APP_VERSION });
+function chefEnsure(){
+  if (!chefVis()) return null;
+  if (!chefFrame) {
+    chefFrame = document.createElement('iframe');
+    chefFrame.id = 'chefFrame'; chefFrame.title = 'Chefkalender';
+    chefFrame.src = 'chef/index.html?v=' + encodeURIComponent(APP_VERSION);
+    document.getElementById('chefWrap').appendChild(chefFrame);
+  }
+  return chefFrame;
+}
+/* Chefkalender schließen: Ausstehendes noch speichern, bei lock auch sperren (Schlüssel für heute weg) */
+async function chefDrop(lock){
+  const f = chefFrame; if (!f) return;
+  chefFrame = null; chefList = null; document.body.classList.remove('chefv');
+  if (lock) notes = notes.filter(n => n.cat !== 'chefcal');
+  try { const api = f.contentWindow && f.contentWindow.chefApi; if (api) await Promise.race([lock ? api.lock() : api.flush(), new Promise(r => setTimeout(r, 8000))]); } catch(e){ console.warn('Chefkalender schließen', e); }
+  f.remove(); updateBadges();
+}
+function chefBusy(){
+  if (!chefFrame) return false;
+  if (Date.now() - chefAct < 120000) return true;
+  try { const api = chefFrame.contentWindow && chefFrame.contentWindow.chefApi; return !!(api && api.busy && api.busy()); } catch(e){ return false; }
+}
+function renderChefCal(){
+  app().innerHTML = '';
+  if (!chefEnsure()) return;
+  setTimeout(() => { try { chefFrame && chefFrame.contentWindow && chefFrame.contentWindow.focus(); } catch(e){} }, 50);
+}
+function chefEvents(list){
+  chefList = Array.isArray(list) ? list.filter(isObj).slice(0, 400) : null;
+  if (!chefList) { notes = notes.filter(n => !(n.cat === 'chefcal' && !n.read)); updateBadges(); }   // gesperrt: offene Erinnerungen weg
+  chefRemind();
+}
+function chefRemind(){
+  if (!chefList || !chefVis()) return;
+  let fired = {}; try { fired = JSON.parse(lsGet('firedChef') || '{}') || {}; } catch(e){}
+  const now = Date.now(); let ch = false;
+  for (const x of chefList) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(x.iso || ''))) continue;
+    const type = x.kind === 'bd' ? 'chefBd' : 'chefEv'; if (!wants(type)) continue;
+    const timed = x.kind === 'ev' && /^\d{2}:\d{2}$/.test(String(x.time || ''));
+    const start = new Date(x.iso + 'T' + (timed ? x.time : '08:00')).getTime(), lead = timed ? 15 * 60000 : 0;
+    if (!(start > 0) || now < start - lead || now > start + (timed ? 3600000 : 16 * 3600000)) continue;
+    const key = 'c' + strHash([x.kind, x.id, x.iso, x.time || '', x.title].join('|'));   // nur eine Prüfsumme – kein Text im Speicher
+    if (fired[key]) continue; fired[key] = now; ch = true;
+    const mins = Math.round((start - now) / 60000);
+    const rel = x.kind === 'bd' ? '🎂 Heute hat Geburtstag' : !timed ? 'Heute (ganztägig)' : mins > 0 ? 'In ' + mins + ' Min., ' + x.time + ' Uhr' : 'Heute, ' + x.time + ' Uhr';
+    notify((x.kind === 'bd' ? '🎂 ' : x.imp ? '❗ ' : '👔 ') + String(x.title || '').slice(0, 200), rel + (x.note ? '\n' + String(x.note).slice(0, 300) : ''), 'rem', { view: 'chefcal' }, false, { cat: 'chefcal', imp: !!x.imp, priv: true });
+  }
+  if (ch) { Object.keys(fired).forEach(k => { if (fired[k] < now - 3 * 864e5) delete fired[k]; }); lsSet('firedChef', JSON.stringify(fired)); }
+}
+/* Ein-/Ausschalten für alle Chef-PCs */
+function chefSetOff(off){
+  if (role !== 'chef') return;
+  if (off) chefDrop(true);
+  mutate(d => { d.settings = d.settings || {}; d.settings.chefCal = Object.assign({}, chefCfg(d), { off: !!off, at: Date.now(), by: myName() }); })
+    .then(() => { render(); if (lastSaveOk) flash(off ? '✓ Chefkalender ausgeschaltet – gilt für alle Chef-PCs' : '✓ Chefkalender eingeschaltet – gilt für alle Chef-PCs'); });
+}
+function secChefCal(){
+  const c = chefCfg(), off = !!c.off;
+  const st = !CHEF_OK
+    ? `<div class="chefst off"><span class="big">❗</span><div><b>Hier nicht verfügbar.</b><div class="sd">Diese Seite wurde direkt als Datei geöffnet (z. B. die Notfall-Kopie auf X:). Der Chefkalender läuft nur im installierten Programm bzw. unter der Internet-Adresse des Programms.</div></div></div>`
+    : off ? `<div class="chefst off"><span class="big">❗</span><div><b>Der Chefkalender ist ausgeschaltet.</b><div class="sd">Der Reiter „👔 Chefkalender“ ist an allen Chef-PCs verschwunden, und es kommen keine Meldungen daraus. Die Daten bleiben verschlüsselt auf X: erhalten.${c.at ? ' Ausgeschaltet am ' + fmtDT(c.at) + (c.by ? ' (' + esc(c.by) + ')' : '') + '.' : ''}</div></div></div>`
+    : `<div class="chefst"><span class="big">👔</span><div><b>Der Chefkalender ist eingeschaltet.</b><div class="sd">Oben steht der Reiter „👔 Chefkalender“ (nur im Chef-Büro).</div></div></div>`;
+  return `<div class="card chefcard" id="chefCard"><h2>👔 Chefkalender ${off || !CHEF_OK ? '<span class="chefoff">❗ ' + (off ? 'ausgeschaltet' : 'nicht verfügbar') + '</span>' : ''}</h2>${st}
+    ${srow('Chefkalender eingeschaltet ' + ALL, 'Aus: Der Reiter verschwindet an allen Chef-PCs, und es kommen keine Meldungen mehr aus dem Chefkalender – bis Sie ihn hier wieder einschalten.',
+      `<label class="switch" title="Ein / Aus"><input type="checkbox" id="p_chefOn" ${off ? '' : 'checked'} ${role === 'chef' ? '' : 'disabled'} onchange="chefSetOff(!this.checked)"><span></span></label>`, 'h_chefon',
+      'Gilt für <b>alle PCs im Chef-Büro</b>. Die anderen Arbeitsplätze sehen den Chefkalender ohnehin nie. Beim Ausschalten wird ein geöffneter Chefkalender gesperrt; Ihre Daten bleiben unverändert verschlüsselt auf X: liegen.')}
+    ${!off && CHEF_OK ? `<p><button class="btn gold" id="chefOpenBtn" onclick="setView('chefcal')">👔 Chefkalender öffnen</button></p>` : ''}</div>
+  <div class="card"><h2>🔒 Passwort und Daten</h2>
+    <ul class="infolist"><li>Die Daten liegen <b>verschlüsselt</b> auf X: im Ordner <code>Kalender Büro Wawi\\Chef-Kalender</code>. Ohne Ihr Passwort (oder den Wiederherstellungscode) kann sie niemand lesen – auch nicht an den anderen PCs.</li>
+    <li>Das Passwort legen Sie beim ersten Öffnen selbst fest; die <b>Länge bestimmen Sie</b> (mindestens 4 Zeichen). Ändern: im Chefkalender unter ⚙️ Einstellungen → 🔐 Passwort &amp; Sicherheit.</li>
+    <li>Es wird an jedem Chef-PC <b>nur einmal nach dem Start</b> gefragt. Danach bleibt der Chefkalender offen, bis Sie im Chefkalender auf 🔒 klicken, Edge schließen oder den Arbeitsplatz wechseln.</li>
+    <li>Jeden Tag wird eine verschlüsselte Sicherung in <code>Chef-Kalender\\Sicherungen</code> abgelegt. Eine Sicherung aus dem alten Chef-Kalender spielen Sie beim ersten Öffnen über „Sicherung laden“ ein (oder später im Chefkalender unter ⚙️ → Daten &amp; Sicherung).</li>
+    <li>Erinnerungen aus dem Chefkalender stellen Sie unter ${NCV().some(x => x.k === 'chefcal') ? `<a class="glink" onclick="goSec('nc_chefcal')">🔔 → 👔 Chefkalender</a>` : '🔔 → 👔 Chefkalender (erscheint, wenn er eingeschaltet ist)'} ein.</li></ul></div>`;
+}
 /* ab 7.37: Fehler beim Zeichnen (z. B. durch beschädigte Daten) legen nicht mehr das ganze Programm lahm – es erscheint ein Hinweis mit Ausweg */
 function render(){
   try { renderMain(); }
@@ -2639,11 +2792,16 @@ function renderMain(){
   if (!connected || !role) return;
   if (role === 'chef' && data.settings.pinHash && ssGet('chefOk') !== '1') return;
   if (view === 'tasks') view = 'cal';   // alter Reiter „Aufgaben“ → Kalender & Aufgaben
+  if (view === 'chefcal' && !chefVis()) view = 'cal';   // ab 7.42: nur Chef-Büro, nur eingeschaltet
+  if (view !== 'chefcal') chefLast = view;
+  if (chefFrame && !chefVis()) chefDrop(true);
+  { const tc = document.getElementById('tabChef'); if (tc) tc.style.display = role === 'chef' && chefOn() ? '' : 'none'; }
+  document.body.classList.toggle('chefv', view === 'chefcal');
   if (view !== 'cal') calFull = false; if (view !== 'vac') { vacFull = false; vacUser = ''; vacWhoF = ''; swPickFor = null; swPend = ''; } if (view !== 'memo') { memoUser = ''; memoPend = ''; }
   { const ri = document.getElementById('roleIc'); if (ri) ri.innerHTML = roleImgHtml(role, 22); }
   document.body.classList.toggle('wide', view === 'cal' || view === 'vac');
   document.body.classList.toggle('fs', (view === 'cal' && calFull) || (view === 'vac' && vacFull));
-  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view)); document.getElementById('guideBtn')?.classList.toggle('active', view === 'guide');
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view)); document.getElementById('guideBtn')?.classList.toggle('active', view === 'guide'); fitTabs();
   const open = openTaskCount();   // nur hier am Reiter, nicht doppelt in der roten Zahl
   document.getElementById('cntOpen').textContent = open || '';
   document.getElementById('tabAreasN').textContent = areasName();
@@ -2666,6 +2824,7 @@ function renderMain(){
   else if (view === 'apo') renderApo();
   else if (view === 'memo') renderMemo();
   else if (view === 'vac') renderVac();
+  else if (view === 'chefcal') renderChefCal();
   else renderCal();
   Object.entries(keep).forEach(([id, v]) => { const el = document.getElementById(id); if (el && app().contains(el)) el.value = v; });
   opened.forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
@@ -4766,11 +4925,12 @@ function notesPrune(list){ const cut = Date.now() - NOTE_DAYS * 864e5; return li
 /* Unterscheidet sich die Arbeitskopie von der gespeicherten Fassung? (neu, gelesen, „Später“) */
 function notesDirty(r, list, d){
   const sm = new Map(inboxOf(d || data, r || role).map(x => [x.id, x]));
-  return (list || notes).some(n => { const x = sm.get(n.id) || sm.get(noteAlias[n.id]); return x ? (n.read && !x.read) || (n.snoozed || 0) > (x.snoozed || 0) : !!n._new && !n._synced; });
+  return (list || notes).some(n => { if (n.priv) return false; const x = sm.get(n.id) || sm.get(noteAlias[n.id]); return x ? (n.read && !x.read) || (n.snoozed || 0) > (x.snoozed || 0) : !!n._new && !n._synced; });
 }
 function inboxMerge(d, r, list){
   const ib = isObj(d.inbox) ? d.inbox : (d.inbox = {}), arr = Array.isArray(ib[r]) ? ib[r] : [];
   list.forEach(n => {
+    if (n.priv) return;   // Chefkalender-Meldungen bleiben am PC
     let x = arr.find(y => y.id === n.id) || (noteAlias[n.id] ? arr.find(y => y.id === noteAlias[n.id]) : null);
     if (!x && n._new && !n._synced) { x = arr.find(y => noteSame(y, n)); if (x) noteAlias[n.id] = x.id; else { arr.push(noteStore(n)); n._synced = Date.now(); return; } }
     if (!x) return;
@@ -4792,6 +4952,7 @@ function notesFromInbox(d){
   d = d || data; if (!role) return;
   const out = inboxOf(d).map(x => Object.assign({}, x));
   notes.forEach(n => {
+    if (n.priv) { out.push(n); return; }
     let c = out.find(x => x.id === n.id) || (noteAlias[n.id] ? out.find(x => x.id === noteAlias[n.id]) : null);
     if (!c && n._new && !n._synced) { c = out.find(x => noteSame(x, n)); if (c) noteAlias[n.id] = c.id; else { out.push(n); return; } }
     if (!c) return;   // an einem anderen PC aufgeräumt
@@ -4801,7 +4962,7 @@ function notesFromInbox(d){
   });
   notes = out.sort((a, b) => (a.ts || 0) - (b.ts || 0));
   notes.forEach(n => { if (n.read) toastOff(n); });
-  lsSet('notes:' + role, JSON.stringify(notes));
+  lsSet('notes:' + role, JSON.stringify(notes.filter(n => !n.priv)));
   updateBadges(); if (document.getElementById('npanel')?.style.display === '') renderNotes();
   if (notesDirty()) inboxLater();
 }
@@ -4840,6 +5001,7 @@ const TONE_SLOTS = [['tonTermin', '📅 Kalender & Termine', 'dingdong', 'Erinne
   ['tonAreas', '🧹 Arbeitsbereiche', 'marimba', 'Aufgaben, die neu anstehen, und Deadlines.'], ['tonChat', '💬 Team-Chat', 'harfe', 'Neue Nachrichten im Team-Chat.'], ['tonApo', '💊 Apothekenaufgaben', 'glocke', 'Rezeptabholung, Notdienst, Notdienstbestellung und weitere Apothekenaufgaben.'],
   ['tonMemo', '🗒️ Memos', 'zweiklang', 'Neue Memos und Lesebestätigungen.'],
   ['tonVac', '🏖️ Urlaubsplanung', 'marimba', 'Neue Urlaubsanträge und Entscheidungen.'],
+  ['tonChef', '👔 Chefkalender', 'glocke', 'Erinnerungen an Termine und Geburtstage aus dem Chefkalender (nur Chef-Büro).'],
   ['tonWichtig', '❗ Wichtiges', 'signal', 'Alles, was als „Wichtig“ markiert ist (Termine, Aufgaben, Arbeitsbereiche, Chat).'], ['tonHinweis', '🔔 Sonstige Hinweise', 'zweiklang', 'Z. B. „Neue Programmversion“ oder viele Änderungen auf einmal.']];
 function toneForR(r, slot){ const v = prefFor(r, slot); if (TONES[v] || v === 'aus') return v; const d = TONE_SLOTS.find(x => x[0] === slot); return d ? d[2] : 'dingdong'; }
 function toneFor(slot){ return toneForR(role, slot); }
@@ -4897,7 +5059,7 @@ function updateNotifHint(){
   el.innerHTML = html; el.style.display = html ? 'block' : 'none';
 }
 const NOTIF_HELP = 'Klicken Sie in Edge links neben der Adresse auf das kleine Symbol (Schloss bzw. „i“ oder Datei-Symbol) → <b>Berechtigungen für diese Website</b> → bei <b>Benachrichtigungen</b> „<b>Zulassen</b>“ wählen. Danach das Programm einmal schließen und wieder öffnen.<br><br>Erscheinen trotzdem keine Meldungen unten rechts am Bildschirm: Windows-<b>Start</b> → <b>Einstellungen</b> → <b>System</b> → <b>Benachrichtigungen</b> → Benachrichtigungen und <b>Microsoft Edge</b> einschalten, „Nicht stören“ aus.';
-function saveNotes(){ notes = notesPrune(notes); if (role) lsSet('notes:' + role, JSON.stringify(notes)); updateBadges(); if (role && notesDirty()) inboxLater(); }
+function saveNotes(){ notes = notesPrune(notes); if (role) lsSet('notes:' + role, JSON.stringify(notes.filter(n => !n.priv))); updateBadges(); if (role && notesDirty()) inboxLater(); }
 function unreadCount(){ return notes.filter(n => !n.read && !n.nobell).length; }
 
 /* Rote Zahl: Glocke, Browser-Tab (Titel + Symbol) und – falls als App installiert – Taskleiste */
@@ -4956,6 +5118,7 @@ function notify(title, text, kind, target, silentStore, extra){
   if (vol) n.vol = vol; if (imp) n.imp = true; if (loud) n.loud = true; if (chefM) n.chef = true;
   if (isC && !cOn(cat, 'Bell')) n.nobell = true;
   if (extra.key) n.k = '#' + extra.key;   // feste Kennung (z. B. Erinnerung) – gleich an allen PCs
+  if (extra.priv) n.priv = 1;   // ab 7.42: Meldung aus dem Chefkalender – bleibt an diesem PC (Arbeitsspeicher), kommt nie in die Datei auf X:
   if (!silentStore) {
     const ex = notes.find(x => noteSame(x, n));   // ab 7.41: dieselbe Meldung gibt es schon für diesen Arbeitsplatz
     if (ex) { noteAlias[n.id] = ex.id; if (ex.read || (ex.snoozed && ex.ref && ex.ref.type === 'apo')) return null;   // schon gelesen (z. B. an einem anderen PC) → nicht noch einmal melden
@@ -5108,6 +5271,7 @@ function detectChanges(d){
 /* Erinnerungen an anstehende Termine */
 function checkReminders(){
   if (!role) return;
+  chefRemind();
   const now = Date.now(); let fired = {}; try { fired = JSON.parse(lsGet('fired') || '{}'); } catch(e){}
   const t0 = dnum(today()); let changed = false;
   if (wants('remEv')) for (let i = 0; i <= 7; i++) {
@@ -9331,6 +9495,7 @@ async function checkUpdate(){
 /* Still aktualisieren: nur in einem ruhigen Moment – kein Fenster offen, nichts angefangen getippt, 2 Minuten niemand an Maus/Tastatur, kein Vollbild */
 function updateBusy(){
   if (document.getElementById('dlg').open || calFull || vacFull) return true;
+  if (chefBusy()) return true;   // ab 7.42: im Chefkalender wird gerade gearbeitet bzw. noch gespeichert
   if (Date.now() - lastAct < 120000) return true;
   const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
   return [...document.querySelectorAll('#app textarea, #app input[type=text], #app input:not([type])')].some(e => !e.dataset.pref && e.value.trim());

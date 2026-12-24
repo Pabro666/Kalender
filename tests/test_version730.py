@@ -9,13 +9,13 @@ async def main():
     man = json.load(open(os.path.join(root, 'manifest.json')))
     check(man['name'] == man['short_name'] == 'Kalender Apotheke', "Manifest: App-Name „Kalender Apotheke“")
     src = open(os.path.join(root, 'index.html')).read()
-    rest = [m for m in re.findall(r'.{0,40}Kalender Büro Wawi.{0,3}', src) if 'X:\\\\Kalender Büro Wawi' not in m and 'früher „Kalender Büro Wawi“' not in m and 'bis Version 7.29 „Kalender Büro Wawi“' not in m and 'noch „Kalender Büro Wawi“' not in m]
+    rest = [m for m in re.findall(r'.{0,40}Kalender Büro Wawi.{0,3}', src) if 'X:\\\\Kalender Büro Wawi' not in m and 'früher „Kalender Büro Wawi“' not in m and 'bis Version 7.29 „Kalender Büro Wawi“' not in m and 'noch „Kalender Büro Wawi“' not in m and 'Kalender Büro Wawi\\\\' not in m]   # ab 7.42: Pfad X:\\Kalender Büro Wawi\\Chef-Kalender
     check(not rest, f"Alter Name nur noch beim Datenordner und als „früher“ {rest}")
     check(src.count('X:\\\\Kalender Büro Wawi') >= 5, "Datenordner X:\\Kalender Büro Wawi unverändert")
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         pg = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
-        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(root, 'version.json')))['version'] == '7.41', "Version 7.37 in index.html und version.json")
+        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(root, 'version.json')))['version'] == '7.42', "Version 7.37 in index.html und version.json")
         await pg.evaluate("updateBadge && updateBadge()") if await pg.evaluate("typeof updateBadge === 'function'") else None
         check('Kalender Apotheke' in await pg.title(), f"Fenster-/Tab-Titel: {await pg.title()}")
         g = await pg.evaluate("GUIDE().find(x => x.k === 'start').s[0][1]")

@@ -4,13 +4,13 @@ import asyncio, os, json
 from playwright.async_api import async_playwright
 from test_version74 import open_pc, check, CHROME, HERE
 
-TOPICS = ['start', 'cal', 'tasks', 'chat', 'areas', 'apo', 'memo', 'vac', 'notif', 'settings', 'help']
+TOPICS = ['start', 'cal', 'tasks', 'chat', 'areas', 'apo', 'memo', 'vac', 'chefcal', 'notif', 'settings', 'help']
 
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=900)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.41', "Version 7.30")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.42', "Version 7.30")
 
         # ---------- Knopf oben links, von jedem Reiter erreichbar ----------
         for w in (1212, 1400, 1920):
@@ -22,7 +22,7 @@ async def main():
             await chef.evaluate(f"setView('{v}')"); await chef.wait_for_timeout(200)
             await chef.click("#guideBtn"); await chef.wait_for_timeout(250)
             ok = await chef.evaluate(f"view === 'guide' && guidePrev === '{v}' && document.getElementById('guideBtn').classList.contains('active')")
-            check(ok and await chef.locator(".gtile").count() == 11, f"Aus Reiter „{v}“: Anleitung öffnet mit Übersicht (11 Themen)")
+            check(ok and await chef.locator(".gtile").count() == await chef.evaluate("GUIDE().length"), f"Aus Reiter „{v}“: Anleitung öffnet mit Übersicht (alle Themen)")
         await chef.evaluate("openSettings('tone')"); await chef.wait_for_timeout(200); await chef.click("#guideBtn"); await chef.wait_for_timeout(200)
         check(await chef.evaluate("view === 'guide' && guidePrev === 'vac'"), "Auch aus den Einstellungen erreichbar (Zurück führt zum letzten Reiter)")
 
@@ -41,7 +41,7 @@ async def main():
             n = await chef.locator("#gBody .gsec").count()
             txt = await chef.inner_text("#gBody")
             if n < 2 or len(txt) < 400 or 'undefined' in txt or '${' in txt: bad.append((k, n, len(txt)))
-        check(not bad, f"Alle 11 Themen haben Inhalt, ohne Platzhalter {bad}")
+        check(not bad, f"Alle Themen haben Inhalt, ohne Platzhalter {bad}")
         # alle Sprung-Ziele gültig
         r = await chef.evaluate("""(() => { const keys = SET_SECS.map(s => s[0]), out = [];
           GUIDE().forEach(t => t.s.forEach(s => { const h = s[1];

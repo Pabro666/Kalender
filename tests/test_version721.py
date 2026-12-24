@@ -11,7 +11,7 @@ async def main():
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
         hv = await open_pc(b, 'http://pc3.localhost:8765', 'HV', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.41', "Version 7.30")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.42', "Version 7.30")
         # ================= Updates still =================
         for pg in (wawi, hv):
             await pg.evaluate("lsSet('welcome711', null); lsSet('welcome79', null); entered = false; enterApp()"); await pg.wait_for_timeout(600)
