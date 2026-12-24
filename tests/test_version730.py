@@ -15,7 +15,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         pg = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
-        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(root, 'version.json')))['version'] == '7.38', "Version 7.37 in index.html und version.json")
+        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(root, 'version.json')))['version'] == '7.39', "Version 7.37 in index.html und version.json")
         await pg.evaluate("updateBadge && updateBadge()") if await pg.evaluate("typeof updateBadge === 'function'") else None
         check('Kalender Apotheke' in await pg.title(), f"Fenster-/Tab-Titel: {await pg.title()}")
         g = await pg.evaluate("GUIDE().find(x => x.k === 'start').s[0][1]")

@@ -479,6 +479,22 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .docpage h2{font-size:18pt}.docpage h3{font-size:14pt}.docpage h4{font-size:12pt}
   .docpage img{max-width:100%;height:auto}.dtab{display:inline-block;width:3em}.dpage{display:block;border-top:1px dashed #bbb;margin:14px 0}
   .dli{display:flex;gap:8px}.dnum{flex:0 0 auto;min-width:1.2em}
+  /* ab 7.39: Seite wie in Word (Größe, Ränder, Schrift aus der Datei; .dw) */
+  .docpage.dw{position:relative;isolation:isolate;box-sizing:border-box;max-width:none;margin:0 auto;box-shadow:0 2px 10px rgba(0,0,0,.18);line-height:1.15;overflow-wrap:break-word;font-kerning:normal;transform-origin:0 0}
+  .docpage.dw .dp,.docpage.dw .dh{margin:0;white-space:pre-wrap;min-height:0}.docpage.dw .dh{font-size:inherit;color:inherit;font-weight:inherit;line-height:inherit}
+    .docpage.dw .dli{display:block}.docpage.dw .dnum{min-width:0;white-space:pre}
+  .docpage.dw .dtab{display:inline-block;width:2em;height:0;text-indent:0}.docpage.dw .dtend{display:inline-block;width:0;height:0}
+  .docpage.dw .dtbl{border-collapse:collapse;margin:0;width:auto}.docpage.dw .dtbl td{border:none;padding:0 5.4pt;vertical-align:top}.docpage.dw .dtbl td p{margin:0}.docpage.dw .dtbl td.dgap{border:none!important;padding:0}
+  .docpage.dw img{max-width:none;height:auto;display:inline-block;vertical-align:bottom}
+  .docpage.dw .danc{position:absolute;z-index:2;display:block;text-indent:0;white-space:normal}.docpage.dw .danc.dbehind{z-index:-1}
+  .docpage.dw .dflt{text-indent:0;white-space:normal}.docpage.dw .ddraw{text-indent:0;white-space:normal}
+  .docpage.dw .dtxbx{text-indent:0}.docpage.dw .dshp{text-indent:0}
+  .docpage.dw .dhdr{position:absolute;z-index:1}.docpage.dw .dftr{position:relative;margin-top:24pt}
+  .docpage.dw .dph{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border:1px dashed #b9b1a1;background:#f6f3ec;color:#7a705e;font:11px Arial,sans-serif;text-align:center;padding:2px;white-space:normal;text-indent:0}
+  .docpage.dw .dpage{display:block;border-top:1px dashed #bbb;margin:14px 0}
+  .docpage.dw.ddoc ul,.docpage.dw.ddoc ol{margin:0 0 0 18pt;padding:0 0 0 18pt}.docpage.dw.ddoc p{margin:0;white-space:pre-wrap}.docpage.dw .mimg{color:#8a8070;font-size:9pt;font-family:Arial,sans-serif}
+  .dzoom{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin:0 0 8px;font-size:13px;color:var(--muted)}.dzoom .btn{padding:3px 9px}.dzoom b{min-width:46px;text-align:center;color:var(--text)}
+  .mdocnote{background:#fff6dc;border:1px solid #e3c46b;color:#5a4400;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:14px}
   .dtbl{border-collapse:collapse;width:100%;margin:8px 0 12px}.dtbl td{border:1px solid #999;padding:4px 7px;vertical-align:top}.dtbl td p{margin:0 0 4px}
   .mdocmsg{text-align:center;padding:30px 10px;line-height:1.6}
   .memup{display:flex;gap:18px;align-items:flex-start;margin-top:14px}
@@ -772,7 +788,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.38';
+const APP_VERSION = '7.39';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -2328,6 +2344,12 @@ function GUIDE(){
   { k: 'memo', ic: '🗒️', n: 'Memos', d: 'Memos lesen, gelesen bestätigen, suchen, Archiv, „⭐ Meine Memos“', go: 'memo', s: [
     ['Ein Memo lesen', `Im Reiter ${gk('🗒️ Memos')} <b>einmal</b> auf ein Memo klicken – es öffnet sich direkt im Programm. ${gk('📄 In Word öffnen')} lädt die Original-Datei (in Edge oben rechts auf „Datei öffnen“ klicken).
       <br>„<b>Neu</b>“ und die Zahl am Reiter zeigen Memos, die an diesem PC noch nicht geöffnet wurden.`, 'memo lesen öffnen word neu'],
+    ['Das Memo sieht aus wie in Word – größer oder kleiner stellen', `Das Memo erscheint als <b>Seite wie in Word</b>: mit Kopf- und Fußzeile, Kästen und Textfeldern (z. B. der schwarze Apotheken-Kasten), Linien, Tabellen, Listen, Schriften, Farben und Markierungen.
+      <ol class="gsteps"><li>Über dem Memo steht <b>„Ansicht:“</b>. Mit ${gk('＋')} wird die Seite größer, mit ${gk('−')} kleiner.</li>
+      <li>${gk('↔ Ganze Breite')} passt die Seite wieder genau ins Fenster (so ist es ab Werk).</li></ol>
+      Die gewählte Größe merkt sich <b>dieser PC</b> für alle Memos. Sieht ein Memo einmal anders aus als in Word, hilft immer ${gk('📄 In Word öffnen')}.`, 'ansicht größer kleiner zoom vergrößern verkleinern ganze breite seite wie in word kopfzeile fußzeile textfeld kasten'],
+    ['Ältere Word-Dateien (.doc)', `Auch ältere Word-Dateien (Endung <b>.doc</b>, Word 97–2003) öffnet das Programm selbst – als <b>vereinfachte Ansicht</b>: Text, Schrift, Farben, Listen und Tabellen. Ein gelber Hinweis sagt das über dem Memo.
+      <br><b>Bilder und Textfelder</b> zeigt diese Ansicht nicht (statt eines Bildes steht „[Bild]“) – dafür ${gk('📄 In Word öffnen')}. Auch die Suche findet den Text in .doc-Dateien. Tipp für neue Memos: in Word als <b>.docx</b> speichern, dann sieht alles genau aus.`, 'doc ältere word datei alt 97 2003 vereinfachte ansicht bild fehlt'],
     ['Gelesen bestätigen', `Nach dem Lesen im geöffneten Memo oben auf das eigene <b>Kürzel</b> klicken – es wird grün (✓). Zurücknehmen: zweimal klicken. An der Karte steht dann z. B. „✓ 3 / 8 gelesen“, und es ist zu sehen, wer noch fehlt.`, 'gelesen bestätigen kürzel lesebestätigung'],
     ['Anmelden und „⭐ Meine Memos“', `Rechts steht die Leiste <b>„⭐ Meine Memos“</b>. Dort den eigenen <b>Namen</b> antippen (freiwillig).
       <ol class="gsteps"><li>Danach an einer Memo-Karte oben links auf <b>☆</b> klicken – oder im geöffneten Memo auf ${gk('☆ Für mich merken')}.</li>
@@ -5863,95 +5885,443 @@ async function docxRead(buf, opt){
     walk(body);
     return { text: out.join('').replace(/[ \t\u00a0]+/g, ' ').replace(/ *\n[\s]*/g, '\n').trim().slice(0, MEMO_TXT_MAX), title };
   }
-  // Aufzählungen
-  const num = {}, abs = {};
-  try { const nr = Object.values(rels).find(r => /\/numbering$/.test(r.type)), nt = nr ? await z.text(resolve(main, nr.t)) : null;
-    if (nt) { const nd = P(nt);
-      [...nd.documentElement.children].forEach(e => {
-        if (e.localName === 'abstractNum') { const l = {}; kids(e, 'lvl').forEach(v => l[at(v, 'ilvl')] = { fmt: at(kid(v, 'numFmt'), 'val') || 'bullet', txt: at(kid(v, 'lvlText'), 'val') || '', start: +at(kid(v, 'start'), 'val') || 1 }); abs[at(e, 'abstractNumId')] = l; }
-        if (e.localName === 'num') num[at(e, 'numId')] = at(kid(e, 'abstractNumId'), 'val'); }); } } catch(e){}
-  const cnt = {};
-  const roman = n => { let r = '', v = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']]; for (const [a, s] of v) while (n >= a) { r += s; n -= a; } return r; };
-  const fmtN = (f, n) => f === 'lowerLetter' ? String.fromCharCode(96 + ((n - 1) % 26) + 1) : f === 'upperLetter' ? String.fromCharCode(64 + ((n - 1) % 26) + 1) : f === 'lowerRoman' ? roman(n) : f === 'upperRoman' ? roman(n).toUpperCase() : String(n);
-  const listMark = (id, il) => {
-    const l = (abs[num[id]] || {})[il] || { fmt: 'bullet', txt: '', start: 1 };
-    const c = cnt[id] || (cnt[id] = []); c[il] = (c[il] || l.start - 1) + 1; c.length = il + 1;
-    if (l.fmt === 'bullet' || l.fmt === 'none') return l.fmt === 'none' ? '' : '•';
-    return (l.txt || '%' + (il + 1) + '.').replace(/%(\d)/g, (x, d) => { const lv = +d - 1, ll = (abs[num[id]] || {})[lv] || l; return fmtN(ll.fmt, c[lv] || ll.start || 1); });
-  };
-  const HL = { yellow: '#fff59d', green: '#b9f6ca', cyan: '#b2ebf2', magenta: '#f8bbd0', blue: '#bbdefb', red: '#ffcdd2', lightGray: '#e0e0e0', darkGray: '#bdbdbd', darkYellow: '#ffe082' };
-  const imgs = [];
-  const img = x => {
-    if (x.localName === 'AlternateContent') { const ch = kid(x, 'Choice') || x.children[0]; return ch ? [...ch.children].map(img).join('') : ''; }
-    let rid = null, cx = 0;
-    for (const e of x.getElementsByTagName('*')) { if (!rid && e.localName === 'blip') rid = at(e, 'embed'); if (!rid && e.localName === 'imagedata') rid = at(e, 'id'); if (!cx && e.localName === 'extent') cx = +at(e, 'cx') || 0; }
-    const r = rid && rels[rid]; if (!r || r.ext) return '';
-    imgs.push({ path: resolve(main, r.t), w: cx ? Math.round(cx / 9525) : 0 }); return '\u0001' + (imgs.length - 1) + '\u0002';
-  };
-  const run = r => {
-    const rp = kid(r, 'rPr'); let st = '', o = '', c = '';
-    if (rp) {
-      const on = n => { const e = kid(rp, n); return !!e && !['0', 'false', 'off', 'none'].includes(String(at(e, 'val') ?? 'true')); };
-      if (on('b')) { o += '<b>'; c = '</b>' + c; }
-      if (on('i')) { o += '<i>'; c = '</i>' + c; }
-      const u = kid(rp, 'u'); if (u && at(u, 'val') !== 'none') { o += '<u>'; c = '</u>' + c; }
-      if (on('strike') || on('dstrike')) { o += '<s>'; c = '</s>' + c; }
-      const va = at(kid(rp, 'vertAlign'), 'val'); if (va === 'superscript') { o += '<sup>'; c = '</sup>' + c; } else if (va === 'subscript') { o += '<sub>'; c = '</sub>' + c; }
-      const col = at(kid(rp, 'color'), 'val'); if (col && /^[0-9a-f]{6}$/i.test(col) && col !== '000000') st += 'color:#' + col + ';';
-      const sz = +at(kid(rp, 'sz'), 'val'); if (sz >= 8 && sz <= 144) st += 'font-size:' + (sz / 2) + 'pt;';
-      const hl = at(kid(rp, 'highlight'), 'val'); if (HL[hl]) st += 'background:' + HL[hl] + ';';
-      if (on('caps')) st += 'text-transform:uppercase;';
-      if (on('vanish')) return '';
+  /* ---------- ab 7.39: Anzeige wie in Word ----------
+     Formatvorlagen (styles.xml mit „basiert auf“), Design-Farben/-Schriften, Abstände, Zeilenabstand, Einzüge, Tabstopps, Rahmen,
+     Listen mit Einzug und Symbolen, Tabellen (Rahmen, Breiten, verbundene Zellen), Textfelder/Formen/Linien (frei platziert),
+     Bilder mit Größe, Kopf- und Fußzeile, Seitengröße und Ränder. Alles, was aus der Datei in HTML/CSS geht, ist geprüft:
+     Zahlen begrenzt, Farben nur 6 Hex-Ziffern, Schriftnamen nur Buchstaben/Ziffern/Leerzeichen, Text immer über esc(). */
+  const N = (v, lo, hi) => { const n = +v; return v === null || v === undefined || v === '' || !Number.isFinite(n) ? null : Math.max(lo, Math.min(hi, n)); };
+  const pt = v => Math.round(v * 100) / 100;
+  const isOff = v => ['0', 'false', 'off', 'none'].includes(String(v));
+  const HEX = /^[0-9a-f]{6}$/i, FN = /^[\p{L}\p{N} .\-_]{1,48}$/u;
+  const kidsF = (el, n, d = 0) => { const out = []; if (!el || d > 6) return out;   // Kinder, auch in Inhaltssteuerelementen (sdt) und customXml
+    for (const c of el.children) { if (c.localName === n) out.push(c); else if (['sdt', 'sdtContent', 'customXml', 'ins', 'moveTo'].includes(c.localName)) out.push(...kidsF(c, n, d + 1)); } return out; };
+  const partXml = async path => { try { const t = await z.text(path); return t ? P(t) : null; } catch(e){ return null; } };
+  const relOf = (rs, type) => Object.values(rs).find(r => !r.ext && r.type.endsWith('/' + type));
+  // Design (theme): Farben und Schriften
+  const TH = { c: Object.create(null), major: '', minor: '' };
+  try { const tr = relOf(rels, 'theme'), td = tr && await partXml(resolve(main, tr.t));
+    if (td) for (const e of td.getElementsByTagName('*')) {
+      const pn = e.parentElement && e.parentElement.localName;
+      if (pn === 'clrScheme') { const c = [...e.children].find(x => x.localName === 'srgbClr' || x.localName === 'sysClr'), v = c && (c.localName === 'sysClr' ? at(c, 'lastClr') : at(c, 'val')); if (v && HEX.test(v)) TH.c[e.localName] = v; }
+      if (e.localName === 'latin' && (pn === 'majorFont' || pn === 'minorFont') && !TH[pn === 'majorFont' ? 'major' : 'minor']) TH[pn === 'majorFont' ? 'major' : 'minor'] = at(e, 'typeface') || '';
+    } } catch(e){}
+  const thFont = v => /^major/.test(v || '') ? TH.major : /^minor/.test(v || '') ? TH.minor : '';
+  const hsl = h => { const r = parseInt(h.slice(0, 2), 16) / 255, g = parseInt(h.slice(2, 4), 16) / 255, b = parseInt(h.slice(4, 6), 16) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+    if (mx === mn) return [0, 0, l]; const d = mx - mn, s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn), hh = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [hh / 6, s, l]; };
+  const rgb = (h, s, l) => { const f = (p, q, t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+    const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q, c = s ? [f(p, q, h + 1 / 3), f(p, q, h), f(p, q, h - 1 / 3)] : [l, l, l];
+    return c.map(x => Math.round(Math.max(0, Math.min(1, x)) * 255).toString(16).padStart(2, '0')).join('').toUpperCase(); };
+  const PRST = { black: '000000', white: 'FFFFFF', red: 'FF0000', green: '008000', blue: '0000FF', yellow: 'FFFF00', gray: '808080', grey: '808080', lightGray: 'D3D3D3', darkGray: 'A9A9A9', orange: 'FFA500', navy: '000080', silver: 'C0C0C0', maroon: '800000', purple: '800080', teal: '008080', lime: '00FF00', aqua: '00FFFF', cyan: '00FFFF', fuchsia: 'FF00FF', magenta: 'FF00FF', olive: '808000' };
+  const dml = el => {   // Farbe aus solidFill/fillRef/lnRef/… (DrawingML)
+    const c = el && [...el.children].find(x => /^(srgbClr|schemeClr|sysClr|prstClr)$/.test(x.localName)); if (!c) return null;
+    const v = at(c, 'val'), SC = { tx1: 'dk1', bg1: 'lt1', tx2: 'dk2', bg2: 'lt2' };
+    let h = c.localName === 'srgbClr' ? v : c.localName === 'sysClr' ? at(c, 'lastClr') : c.localName === 'prstClr' ? PRST[v] : (TH.c[SC[v] || v] || { dk1: '000000', lt1: 'FFFFFF', tx1: '000000', bg1: 'FFFFFF' }[v]);
+    if (!h || !HEX.test(h)) return null;
+    let [hh, s, l] = hsl(h), lm = 1, lo = 0;
+    for (const m of c.children) { const a = N(at(m, 'val'), 0, 1e6); if (a === null) continue;
+      if (m.localName === 'lumMod') lm = a / 1e5; else if (m.localName === 'lumOff') lo = a / 1e5; else if (m.localName === 'shade') l *= a / 1e5; else if (m.localName === 'tint') l = l + (1 - l) * (1 - a / 1e5); }
+    l = l * lm + lo; return (lm !== 1 || lo || [...c.children].some(m => m.localName === 'shade' || m.localName === 'tint')) ? rgb(hh, s, Math.max(0, Math.min(1, l))) : h.toUpperCase(); };
+  // Einstellungen: Standard-Tabstopp
+  let defTab = 35.4, compat = 12;   // Kompatibilitätsmodus: 15 = Word 2013 und neuer; ältere zählen den Tabelleneinzug bis zum Zelltext
+  try { const sr = relOf(rels, 'settings'), sd = sr && await partXml(resolve(main, sr.t)), dt = sd && [...sd.documentElement.children].find(e => e.localName === 'defaultTabStop'); const v = dt && N(at(dt, 'val') / 20, 5, 300); if (v) defTab = v;
+    const cs = sd && [...sd.getElementsByTagName('*')].find(e => e.localName === 'compatSetting' && at(e, 'name') === 'compatibilityMode'); const cm = cs && N(at(cs, 'val'), 9, 99); if (cm) compat = cm; } catch(e){}
+  // Formatvorlagen
+  const ST = new Map(); let defP = null, defT = null, docR = null, docP = null, hasSt = false;
+  try { const sr = relOf(rels, 'styles'), sd = sr && await partXml(resolve(main, sr.t));
+    if (sd) { hasSt = true;
+      for (const e of sd.documentElement.children) {
+        if (e.localName === 'docDefaults') { docR = kid(kid(e, 'rPrDefault'), 'rPr'); docP = kid(kid(e, 'pPrDefault'), 'pPr'); }
+        if (e.localName !== 'style') continue;
+        const id = at(e, 'styleId'); if (!id || id.length > 200 || ST.size > 3000) continue;
+        const s = { id, type: at(e, 'type') || 'paragraph', base: at(kid(e, 'basedOn'), 'val'), name: (at(kid(e, 'name'), 'val') || '').toLowerCase(), pPr: kid(e, 'pPr'), rPr: kid(e, 'rPr'), tblPr: kid(e, 'tblPr'), tcPr: kid(e, 'tcPr'), cond: kids(e, 'tblStylePr') };
+        ST.set(id, s); if (!isOff(at(e, 'default') ?? '0')) { if (s.type === 'paragraph' && !defP) defP = id; if (s.type === 'table' && !defT) defT = id; }
+      } } } catch(e){}
+  const chainOf = id => { const out = [], seen = new Set(); for (let s = id; s && ST.has(s) && !seen.has(s) && out.length < 10; s = ST.get(s).base) { seen.add(s); out.unshift(ST.get(s)); } return out; };
+  // Rahmen
+  const bdr = e => { if (!e) return null; const v = at(e, 'val') || 'single'; if (v === 'nil' || v === 'none') return { n: 1 };
+    const w = N((+at(e, 'sz') || 4) / 8, 0.25, 6) || 0.5, c = at(e, 'color'), s = /double|triple|thinThick|thickThin/i.test(v) ? 'double' : /dash/i.test(v) ? 'dashed' : /dot/i.test(v) ? 'dotted' : 'solid';
+    return { w: s === 'double' ? Math.max(w * 3, 2.25) : v === 'thick' ? Math.max(w, 1.5) : w, s, c: c && HEX.test(c) ? c.toUpperCase() : '000000', sp: N(at(e, 'space'), 0, 31) || 0 }; };
+  const bcss = (side, b) => !b ? '' : b.n ? `border-${side}:none;` : `border-${side}:${pt(b.w)}pt ${b.s} #${b.c};`;
+  // Absatz- und Zeichen-Eigenschaften lesen und zusammenführen
+  const rdP = pp => { const o = {}; if (!pp) return o;
+    for (const c of pp.children) switch (c.localName) {
+      case 'pStyle': o.ps = at(c, 'val'); break;
+      case 'jc': o.jc = at(c, 'val'); break;
+      case 'ind': { const l = at(c, 'left') ?? at(c, 'start'), r = at(c, 'right') ?? at(c, 'end'), f = at(c, 'firstLine'), h = at(c, 'hanging');
+        if (N(l, -1e5, 1e5) !== null) o.il = N(l / 20, -300, 600); if (N(r, -1e5, 1e5) !== null) o.ir = N(r / 20, -300, 600);
+        if (N(h, 0, 1e5) !== null) o.fi = -N(h / 20, 0, 600); else if (N(f, 0, 1e5) !== null) o.fi = N(f / 20, 0, 600); break; }
+      case 'spacing': { const b = at(c, 'before'), a = at(c, 'after'), ln = at(c, 'line');
+        if (N(b, 0, 1e5) !== null) o.sb = N(b / 20, 0, 200); if (N(a, 0, 1e5) !== null) o.sa = N(a / 20, 0, 200);
+        if (!isOff(at(c, 'beforeAutospacing') ?? '0')) o.sb = 14; if (!isOff(at(c, 'afterAutospacing') ?? '0')) o.sa = 14;
+        if (N(ln, 1, 1e5) !== null) { o.ln = N(ln, 1, 20000); o.lr = at(c, 'lineRule') || 'auto'; } break; }
+      case 'contextualSpacing': o.cs = !isOff(at(c, 'val') ?? 'true'); break;
+      case 'numPr': { const id = at(kid(c, 'numId'), 'val'), il = N(at(kid(c, 'ilvl'), 'val'), 0, 8); if (id !== null) o.nid = String(id); if (il !== null) o.nil = il; break; }
+      case 'outlineLvl': { const v = N(at(c, 'val'), 0, 9); if (v !== null) o.ol = v; break; }
+      case 'shd': { const f = at(c, 'fill'); if (f && HEX.test(f)) o.bg = f.toUpperCase() === 'FFFFFF' ? '' : f.toUpperCase(); else if (f === 'auto') o.bg = ''; break; }
+      case 'pBdr': o.bd = {}; for (const s of c.children) o.bd[s.localName === 'start' ? 'left' : s.localName === 'end' ? 'right' : s.localName] = bdr(s); break;
+      case 'tabs': o.tabs = kids(c, 'tab').slice(0, 60).map(t => ({ p: N(at(t, 'pos') / 20, -300, 2000), v: at(t, 'val') || 'left', l: at(t, 'leader') || '' })).filter(t => t.p !== null); break;
+      case 'pageBreakBefore': o.pbb = !isOff(at(c, 'val') ?? 'true'); break;
+      case 'rPr': o.mark = c; break;
     }
-    let t = '';
+    return o; };
+  const mrgP = (a, b) => { const o = Object.assign({}, a);
+    for (const k in b) { if (b[k] === null || b[k] === undefined) continue;
+      if (k === 'bd') o.bd = Object.assign({}, a.bd, b.bd);
+      else if (k === 'tabs') { let t = (a.tabs || []).slice(); b.tabs.forEach(x => { t = t.filter(y => Math.abs(y.p - x.p) > 0.5); if (x.v !== 'clear') t.push(x); }); o.tabs = t.sort((x, y) => x.p - y.p); }
+      else o[k] = b[k]; }
+    return o; };
+  const rdR = rp => { const o = {}; if (!rp) return o;
+    for (const c of rp.children) { const v = at(c, 'val'), on = !isOff(v ?? 'true');
+      switch (c.localName) {
+        case 'b': o.b = on; break; case 'i': o.i = on; break; case 'strike': case 'dstrike': o.st = on; break;
+        case 'caps': o.caps = on; break; case 'smallCaps': o.sc = on; break; case 'vanish': o.hid = on; break;
+        case 'u': o.u = v && v !== 'none' ? v : ''; break;
+        case 'color': if (v && HEX.test(v)) o.col = v.toUpperCase(); else if (v === 'auto') o.col = ''; break;
+        case 'sz': { const n = N(v / 2, 1, 200); if (n !== null) o.sz = n; break; }
+        case 'highlight': o.hl = v === 'none' ? '' : v || ''; break;
+        case 'shd': { const f = at(c, 'fill'); if (f && HEX.test(f)) o.bg = f.toUpperCase(); else if (f === 'auto') o.bg = ''; break; }
+        case 'vertAlign': o.va = v === 'superscript' ? 'sup' : v === 'subscript' ? 'sub' : ''; break;
+        case 'rFonts': { const f = thFont(at(c, 'asciiTheme') || at(c, 'hAnsiTheme')) || at(c, 'ascii') || at(c, 'hAnsi'); if (f && FN.test(f)) o.f = f; break; }
+        case 'spacing': { const n = N(v / 20, -20, 50); if (n !== null) o.ls = n; break; }
+        case 'position': { const n = N(v / 2, -60, 60); if (n !== null) o.pos = n; break; }
+        case 'rStyle': o.rs = v; break;
+      } }
+    return o; };
+  const mrgR = (a, b) => { const o = Object.assign({}, a); for (const k in b) if (b[k] !== null && b[k] !== undefined && k !== 'rs') o[k] = b[k]; return o; };
+  const cP = new Map(), cR = new Map();
+  const stP = id => { if (!cP.has(id)) { let o = {}; for (const s of chainOf(id)) o = mrgP(o, rdP(s.pPr)); delete o.ps; cP.set(id, o); } return cP.get(id); };
+  const stR = id => { if (!cR.has(id)) { let o = {}; for (const s of chainOf(id)) o = mrgR(o, rdR(s.rPr)); cR.set(id, o); } return cR.get(id); };
+  const headLvl = sid => { if (!sid) return 0;
+    for (const s of chainOf(sid).reverse()) { const m = /^heading ([1-9])$/.exec(s.name); if (m) return +m[1]; if (s.name === 'title') return 1; }
+    const o = stP(sid); if (o.ol !== undefined && o.ol < 6) return o.ol + 1;
+    return /^(title|titel)$/i.test(sid) ? 1 : +((/^(?:heading|berschrift|überschrift|ueberschrift)\s*([1-6])$/i.exec(sid) || [])[1] || 0); };
+  // Grundschrift des Dokuments
+  const R0 = mrgR({ f: hasSt ? (TH.minor && FN.test(TH.minor) ? TH.minor : 'Times New Roman') : 'Calibri', sz: hasSt ? 10 : 11, col: '' }, rdR(docR));
+  const P0 = hasSt ? rdP(docP) : { sa: 8, ln: 259, lr: 'auto' };
+  // Seite (letzter Abschnitt)
+  const sect = kid(body, 'sectPr'), pgSz = kid(sect, 'pgSz'), pgMar = kid(sect, 'pgMar');
+  const tw = (el, n, d, lo, hi) => { const v = N(at(el, n), -1e5, 1e5); return v === null ? d : Math.max(lo, Math.min(hi, Math.abs(v) / 20)); };
+  const page = { w: tw(pgSz, 'w', 595.3, 150, 1700), h: tw(pgSz, 'h', 841.9, 150, 2400), mt: tw(pgMar, 'top', 72, 0, 300), mr: tw(pgMar, 'right', 72, 0, 300), mb: tw(pgMar, 'bottom', 72, 0, 300), ml: tw(pgMar, 'left', 72, 0, 300), hd: tw(pgMar, 'header', 35.4, 0, 250), ft: tw(pgMar, 'footer', 35.4, 0, 250) };
+  if (page.ml + page.mr > page.w - 60) { page.ml = page.mr = 36; }
+  const textW = page.w - page.ml - page.mr;
+  const FB = f => /calibri|carlito/i.test(f) ? 'Calibri,Carlito,Arial,sans-serif' : /cambria|caladea/i.test(f) ? 'Cambria,Caladea,Georgia,serif' : /times|georgia|garamond|book ?antiqua|palatino|serif|roman|century/i.test(f) ? "'Times New Roman',Times,serif" : /courier|consol|mono|lucida console/i.test(f) ? "'Courier New',Courier,monospace" : 'Arial,Helvetica,sans-serif';
+  const fontCss = f => FN.test(f) ? `font-family:'${f}',${FB(f)};` + (/\bblack\b/i.test(f) ? 'font-weight:900;' : '') : '';
+  const HLC = { yellow: 'FFFF00', green: '00FF00', cyan: '00FFFF', magenta: 'FF00FF', blue: '0000FF', red: 'FF0000', darkBlue: '000080', darkCyan: '008080', darkGreen: '008000', darkMagenta: '800080', darkRed: '800000', darkYellow: '808000', darkGray: '808080', lightGray: 'C0C0C0', black: '000000', white: 'FFFFFF' };
+  const colCss = c => 'color:' + (c && c !== '000000' ? '#' + c : '#000') + ';';
+  // vererbbare Schrift-Angaben als Unterschied zur Grundlage (Absatz bzw. Seite)
+  const baseCss = (o, b) => { let s = '';
+    if (o.f && o.f !== b.f) s += fontCss(o.f);
+    if (o.sz && o.sz !== b.sz) s += 'font-size:' + pt(o.sz) + 'pt;';
+    if ((o.col || '') !== (b.col || '')) s += colCss(o.col);
+    if (!!o.b !== !!b.b && !(o.b && /\bblack\b/i.test(o.f || ''))) s += 'font-weight:' + (o.b ? 700 : /\bblack\b/i.test(o.f || '') ? 900 : 400) + ';';
+    if (!!o.i !== !!b.i) s += 'font-style:' + (o.i ? 'italic' : 'normal') + ';';
+    if (!!o.caps !== !!b.caps) s += 'text-transform:' + (o.caps ? 'uppercase' : 'none') + ';';
+    if (!!o.sc !== !!b.sc) s += 'font-variant:' + (o.sc ? 'small-caps' : 'normal') + ';';
+    if ((o.ls || 0) !== (b.ls || 0)) s += 'letter-spacing:' + pt(o.ls || 0) + 'pt;';
+    return s; };
+  // nicht vererbte Angaben (immer am Textstück selbst)
+  const ownCss = o => { let s = '';
+    const U = { double: 'double', dotted: 'dotted', dottedHeavy: 'dotted', dash: 'dashed', dashLong: 'dashed', dashedHeavy: 'dashed', dotDash: 'dashed', dotDotDash: 'dashed', wave: 'wavy', wavyHeavy: 'wavy', wavyDouble: 'wavy' };
+    if (o.u && o.u !== 'single' && o.u !== 'words') s += 'text-decoration-line:underline' + (o.st ? ' line-through' : '') + ';text-decoration-style:' + (U[o.u] || 'solid') + ';' + (/heavy|thick/i.test(o.u) ? 'text-decoration-thickness:2px;' : '');
+    const bg = o.hl && HLC[o.hl] ? HLC[o.hl] : o.bg; if (bg && HEX.test(bg)) s += 'background:#' + bg + ';';
+    if (o.va) s += 'vertical-align:' + (o.va === 'sup' ? 'super' : 'sub') + ';font-size:' + pt((o.sz || 11) * 0.65) + 'pt;';
+    else if (o.pos) s += 'position:relative;top:' + pt(-o.pos) + 'pt;';
+    return s; };
+  // Aufzählungen und Nummerierung
+  const ABS = new Map(), NUM = new Map();
+  try { const nr = relOf(rels, 'numbering'), nd = nr && await partXml(resolve(main, nr.t));
+    const rdL = v => ({ fmt: at(kid(v, 'numFmt'), 'val') || 'decimal', txt: at(kid(v, 'lvlText'), 'val') ?? '', start: N(at(kid(v, 'start'), 'val'), 0, 1e5) ?? 1, p: rdP(kid(v, 'pPr')), r: rdR(kid(v, 'rPr')), suff: at(kid(v, 'suff'), 'val') || 'tab', lgl: !!kid(v, 'isLgl') });
+    if (nd) for (const e of nd.documentElement.children) {
+      if (e.localName === 'abstractNum') { const l = []; kids(e, 'lvl').forEach(v => { const i = N(at(v, 'ilvl'), 0, 8); if (i !== null) l[i] = rdL(v); }); ABS.set(at(e, 'abstractNumId'), l); }
+      if (e.localName === 'num') { const ov = []; kids(e, 'lvlOverride').forEach(o => { const i = N(at(o, 'ilvl'), 0, 8); if (i === null) return; ov[i] = { start: N(at(kid(o, 'startOverride'), 'val'), 0, 1e5), lvl: kid(o, 'lvl') ? rdL(kid(o, 'lvl')) : null }; });
+        NUM.set(String(at(e, 'numId')), { a: at(kid(e, 'abstractNumId'), 'val'), ov }); } } } catch(e){}
+  const lvlOf = (nid, il) => { const n = NUM.get(nid); if (!n) return null; const a = ABS.get(n.a) || [], o = n.ov[il];
+    if (o && o.lvl) return o.lvl; if (a[il]) return a[il];
+    const l0 = a[0] || { fmt: 'bullet', txt: '•', start: 1, r: {}, suff: 'tab' }; return Object.assign({}, l0, { txt: l0.fmt === 'bullet' ? l0.txt : '%' + (il + 1) + '.', p: { il: 36 * (il + 1), fi: -18 } }); };
+  const cnt = new Map(), numSeen = new Set();
+  const roman = n => { let r = ''; for (const [a, s] of [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']]) while (n >= a) { r += s; n -= a; } return r; };
+  const fmtN = (f, n) => { n = Math.max(0, Math.min(n, 99999)); return f === 'lowerLetter' ? String.fromCharCode(97 + ((n - 1) % 26 + 26) % 26).repeat(Math.floor((n - 1) / 26) + 1) : f === 'upperLetter' ? String.fromCharCode(65 + ((n - 1) % 26 + 26) % 26).repeat(Math.floor((n - 1) / 26) + 1)
+    : f === 'lowerRoman' ? roman(n) : f === 'upperRoman' ? roman(n).toUpperCase() : f === 'decimalZero' ? String(n).padStart(2, '0') : f === 'none' ? '' : String(n); };
+  const SYMW = { 0xA7: '▪', 0xA8: '◻', 0xD8: '➢', 0xFC: '✓', 0xFB: '✗', 0xFD: '☒', 0xFE: '☑', 0x76: '❖', 0x6E: '■', 0x6F: '□', 0x71: '❑', 0x77: '◆', 0x75: '◆', 0x9F: '•', 0xA1: '○', 0xE0: '➔', 0xE8: '➔', 0xF0: '⇨', 0xD7: '➤', 0x4A: '☺', 0x4C: '☹', 0x46: '☞', 0x3E: '✇', 0x22: '✂', 0x28: '☎' };
+  const SYMS = { 0xB7: '•', 0xD7: '×', 0xAE: '→', 0xDE: '⇒', 0xAC: '←', 0x2D: '−', 0xB0: '°', 0xA5: '∞', 0xB1: '±', 0xA3: '≤', 0xB3: '≥', 0xB9: '≠', 0xDA: '∧', 0xB4: '×' };
+  const symCh = (ch, font) => { const c = ch.charCodeAt(0), lo = c >= 0xF000 && c <= 0xF0FF ? c - 0xF000 : c;
+    if (/^symbol$/i.test(font || '')) return SYMS[lo] || (c >= 0xF000 ? '•' : ch);
+    if (/wingdings|webdings/i.test(font || '') || (c >= 0xF000 && c <= 0xF0FF)) return SYMW[lo] || '•';
+    return ch; };
+  const listMark = (nid, il, lv) => { const n = NUM.get(nid), key = n ? 'a' + n.a : 'n' + nid; let c = cnt.get(key); if (!c) cnt.set(key, c = []);
+    if (n && !numSeen.has(nid)) { numSeen.add(nid); n.ov.forEach((o, i) => { if (o && o.start !== null) { c[i] = o.start - 1; for (let k = i + 1; k < 9; k++) c[k] = undefined; } }); }
+    c[il] = (c[il] ?? lv.start - 1) + 1; for (let k = il + 1; k < 9; k++) c[k] = undefined;
+    if (lv.fmt === 'bullet') return [...(lv.txt || '•')].map(x => symCh(x, lv.r.f)).join('').slice(0, 4);
+    if (lv.fmt === 'none') return '';
+    return String(lv.txt || '%' + (il + 1) + '.').replace(/%([1-9])/g, (x, d) => { const lvn = +d - 1, ll = lvlOf(nid, lvn) || lv; return fmtN(lv.lgl ? 'decimal' : ll.fmt, c[lvn] ?? ll.start ?? 1); }).slice(0, 30); };
+  // Bilder (gesammelt, am Ende als Blob-Adressen eingesetzt)
+  const imgs = []; let R = rels, RP = main, cells = 0, nDraw = 0;
+  const picRef = (rid, w, h) => { const r = rid && R[rid]; if (!r || r.ext || imgs.length >= 300) return ''; imgs.push({ path: resolve(RP, r.t), w, h }); return '\u0001' + (imgs.length - 1) + '\u0002'; };
+  const emu = v => N(v / 12700, -5000, 5000);
+  const ph = (w, h, t) => `<span class="dph" style="width:${pt(Math.max(w, 30))}pt;height:${pt(Math.max(h, 16))}pt">${esc(t)}</span>`;
+  // Formen (DrawingML): Füllung, Linie, Textfeld
+  const shapeBox = (sp, stl, w, h, inner, bodyPr) => {
+    const g = at(kid(sp, 'prstGeom'), 'prst') || 'rect';
+    const fillEl = sp && [...sp.children].find(x => /^(solidFill|noFill|gradFill|pattFill)$/.test(x.localName));
+    let fill = null; if (fillEl) fill = fillEl.localName === 'solidFill' ? dml(fillEl) : fillEl.localName === 'gradFill' ? dml(kid(kid(fillEl, 'gsLst'), 'gs')) : null;
+    else { const fr = kid(stl, 'fillRef'); if (fr && +at(fr, 'idx') > 0) fill = dml(fr); }
+    const ln = kid(sp, 'ln'); let lw = 0, lc = null, ls = 'solid';
+    if (ln && kid(ln, 'noFill')) lw = 0;
+    else { const lr = kid(stl, 'lnRef'), li = lr ? N(at(lr, 'idx'), 0, 3) : 0; lc = (ln && dml(kid(ln, 'solidFill'))) || (li ? dml(lr) : null); lw = ln && at(ln, 'w') ? N(at(ln, 'w') / 12700, 0, 20) : li ? [0, 0.75, 1.5, 2.25][li] : 0; if (!lc) lw = 0;
+      const pd = at(kid(ln, 'prstDash'), 'val') || ''; ls = /dot/i.test(pd) ? 'dotted' : /dash/i.test(pd) ? 'dashed' : 'solid'; }
+    if (g === 'line' || /Connector/.test(g)) {   // Linie
+      const c = '#' + (lc || '000000'), lwp = pt(Math.max(lw, 0.75));
+      if (w < 2 || h < 2) return `<span class="dshp" style="display:block;width:${pt(Math.max(w, lwp))}pt;height:${pt(Math.max(h, lwp))}pt;${w >= h ? 'border-top' : 'border-left'}:${lwp}pt ${ls} ${c}"></span>`;
+      const xf = kid(sp, 'xfrm'), fl = (at(xf, 'flipV') === '1') !== (at(xf, 'flipH') === '1'), len = Math.hypot(w, h), ang = Math.atan2(h, w) * 180 / Math.PI * (fl ? -1 : 1);
+      return `<span class="dshp" style="display:block;position:relative;width:${pt(w)}pt;height:${pt(h)}pt"><span style="position:absolute;left:0;top:${fl ? pt(h) : 0}pt;width:${pt(len)}pt;border-top:${lwp}pt ${ls} ${c};transform-origin:0 0;transform:rotate(${pt(ang)}deg)"></span></span>`; }
+    const ins = n => { const v = at(bodyPr, n); return v !== null && N(v, 0, 1e7) !== null ? N(v / 12700, 0, 72) : { lIns: 7.2, rIns: 7.2, tIns: 3.6, bIns: 3.6 }[n]; };
+    const an = at(bodyPr, 'anchor'), jc = an === 'ctr' ? 'center' : an === 'b' ? 'flex-end' : 'flex-start';
+    const rad = g === 'ellipse' ? 'border-radius:50%;' : /roundRect/.test(g) ? 'border-radius:' + pt(Math.min(w, h) * 0.16) + 'pt;' : '';
+    return `<span class="dshp" style="display:flex;flex-direction:column;justify-content:${jc};box-sizing:border-box;width:${pt(w)}pt;min-height:${pt(h)}pt;${fill ? 'background:#' + fill + ';' : ''}${lw ? `border:${pt(lw)}pt ${ls} #${lc};` : ''}${rad}padding:${pt(ins('tIns'))}pt ${pt(ins('rIns'))}pt ${pt(ins('bIns'))}pt ${pt(ins('lIns'))}pt;overflow:visible">${inner}</span>`; };
+  const graphic = (gd, w, h, d) => { if (!gd || d > 8) return '';
+    for (const c of gd.children) {
+      if (c.localName === 'pic') { const bl = [...c.getElementsByTagName('*')].find(e => e.localName === 'blip'); return picRef(bl && at(bl, 'embed'), w, h) || ph(w, h, 'Bild – in Word ansehen'); }
+      if (c.localName === 'wsp') { const tx = [...c.getElementsByTagName('*')].find(e => e.localName === 'txbxContent');
+        return shapeBox(kid(c, 'spPr'), kid(c, 'style'), w, h, tx ? `<div class="dtxbx">${blocks([...tx.children], d + 1)}</div>` : '', kid(c, 'bodyPr')); }
+      if (c.localName === 'wgp' || c.localName === 'wpc') return group(c, w, h, d);
+    }
+    return ph(w, h, 'Grafik – in Word ansehen'); };
+  const group = (g, w, h, d) => {   // Gruppe: Kinder in Gruppen-Koordinaten
+    const gx = kid(kid(g, 'grpSpPr'), 'xfrm'), cO = kid(gx, 'chOff'), cE = kid(gx, 'chExt'), ox = +at(cO, 'x') || 0, oy = +at(cO, 'y') || 0, ew = +at(cE, 'cx') || 0, eh = +at(cE, 'cy') || 0;
+    const sx = ew ? w / (ew / 12700) : 1, sy = eh ? h / (eh / 12700) : 1; let out = '';
+    for (const c of g.children) { if (!['wsp', 'pic', 'grpSp', 'wgp'].includes(c.localName) || ++nDraw > 400) continue;
+      const pr = kid(c, 'spPr') || kid(c, 'grpSpPr'), xf = kid(pr, 'xfrm'), off = kid(xf, 'off'), ext = kid(xf, 'ext');
+      const x = (emu((+at(off, 'x') || 0) - ox) || 0) * sx, y = (emu((+at(off, 'y') || 0) - oy) || 0) * sy, cw = (emu(at(ext, 'cx')) || 0) * sx, chh = (emu(at(ext, 'cy')) || 0) * sy;
+      const fake = { children: [c] }, inner = c.localName === 'grpSp' || c.localName === 'wgp' ? group(c, cw, chh, d + 1) : graphic(fake, cw, chh, d + 1);
+      out += `<span style="position:absolute;left:${pt(x)}pt;top:${pt(y)}pt;width:${pt(cw)}pt">${inner}</span>`; }
+    return `<span class="dgrp" style="display:block;position:relative;width:${pt(w)}pt;height:${pt(h)}pt">${out}</span>`; };
+  // gezeichnete Objekte (Bild, Textfeld, Form): im Text oder frei auf der Seite
+  const drawing = (x, d) => { if (d > 8 || ++nDraw > 400) return '';
+    let out = '';
+    for (const n of x.children) {
+      if (n.localName !== 'inline' && n.localName !== 'anchor') continue;
+      const ext = kid(n, 'extent'), w = emu(at(ext, 'cx')) || 0, h = emu(at(ext, 'cy')) || 0, gd = [...n.getElementsByTagName('*')].find(e => e.localName === 'graphicData');
+      const inner = graphic(gd, w, h, d);
+      if (n.localName === 'inline') { out += `<span class="ddraw" style="display:inline-block;vertical-align:bottom;width:${pt(w)}pt">${inner}</span>`; continue; }
+      const pH = kid(n, 'positionH'), pV = kid(n, 'positionV'), oH = emu(kid(pH, 'posOffset')?.textContent) || 0, oV = emu(kid(pV, 'posOffset')?.textContent) || 0;
+      const aH = (kid(pH, 'align')?.textContent || '').trim(), aV = (kid(pV, 'align')?.textContent || '').trim(), rH = at(pH, 'relativeFrom') || 'column', rV = at(pV, 'relativeFrom') || 'paragraph';
+      const wr = [...n.children].find(e => /^wrap/.test(e.localName)), wk = wr ? wr.localName : 'wrapNone', behind = at(n, 'behindDoc') === '1';
+      const dL = emu(at(n, 'distL')) || 0, dR = emu(at(n, 'distR')) || 0, dT = emu(at(n, 'distT')) || 0, dB = emu(at(n, 'distB')) || 0;
+      const AL = /^(left|right|center|inside|outside|top|bottom)$/, safe = s => /^[a-zA-Z]{0,20}$/.test(s) ? s : '';
+      if (wk === 'wrapNone' || behind) {
+        out += `<span class="danc${behind ? ' dbehind' : ''}" data-rh="${safe(rH)}" data-oh="${pt(oH)}" data-ah="${AL.test(aH) ? aH : ''}" data-rv="${safe(rV)}" data-ov="${pt(oV)}" data-av="${AL.test(aV) ? aV : ''}" data-w="${pt(w)}" data-h="${pt(h)}" style="width:${pt(w)}pt">${inner}</span>`;
+      } else if (wk === 'wrapTopAndBottom') {
+        const ml = aH === 'center' ? (textW - w) / 2 : aH === 'right' ? textW - w : /^(column|margin|character)$/.test(rH) ? oH : oH - page.ml;
+        out += `<span class="dflt" style="display:block;clear:both;width:${pt(w)}pt;margin:${pt(Math.max(dT, rV === 'paragraph' || rV === 'line' ? Math.max(0, oV) : 0))}pt 0 ${pt(dB)}pt ${pt(Math.max(0, Math.min(textW - w, ml)))}pt">${inner}</span>`;
+      } else {
+        const x0 = /^(column|margin|character)$/.test(rH) ? oH : oH - page.ml, right = aH === 'right' || aH === 'outside' || (aH !== 'left' && aH !== 'inside' && x0 + w / 2 > textW / 2);
+        const side = right ? `float:right;margin:${pt(dT + (rV === 'paragraph' ? Math.max(0, oV) : 0))}pt ${pt(aH ? 0 : Math.max(0, Math.min(textW - w, textW - x0 - w)))}pt ${pt(dB)}pt ${pt(dL)}pt` : `float:left;margin:${pt(dT + (rV === 'paragraph' ? Math.max(0, oV) : 0))}pt ${pt(dR)}pt ${pt(dB)}pt ${pt(aH ? 0 : Math.max(0, Math.min(textW - w, x0)))}pt`;
+        out += `<span class="dflt" style="display:block;${side};width:${pt(w)}pt">${inner}</span>`;
+      } }
+    return out; };
+  // ältere Zeichnungen (VML, z. B. Word 2007 oder Fallback)
+  const vu = s => { const m = /^(-?[\d.]+)(pt|px|in|cm|mm|pc|emu)?$/.exec(String(s || '').trim()); if (!m) return null; const v = +m[1], u = m[2] || 'px';
+    return N(u === 'pt' ? v : u === 'px' ? v * 0.75 : u === 'in' ? v * 72 : u === 'cm' ? v * 28.3465 : u === 'mm' ? v * 2.83465 : u === 'pc' ? v * 12 : v / 12700, -5000, 5000); };
+  const vcol = s => { s = String(s || '').trim().split(/\s/)[0]; if (/^#[0-9a-f]{6}$/i.test(s)) return s.slice(1).toUpperCase(); if (/^#[0-9a-f]{3}$/i.test(s)) return s.slice(1).split('').map(c => c + c).join('').toUpperCase(); return PRST[s] || null; };
+  const vml = (x, d) => { if (d > 8) return ''; let out = '';
+    for (const s of x.getElementsByTagName('*')) {
+      if (!['shape', 'rect', 'roundrect', 'oval', 'line'].includes(s.localName) || s.closest && s.parentElement && ['shape', 'rect', 'roundrect', 'oval'].includes(s.parentElement.localName)) continue;
+      if (++nDraw > 400) break;
+      const st = {}; String(at(s, 'style') || '').split(';').forEach(p => { const i = p.indexOf(':'); if (i > 0) st[p.slice(0, i).trim().toLowerCase()] = p.slice(i + 1).trim(); });
+      let w = vu(st.width) || 0, h = vu(st.height) || 0;
+      const im = [...s.children].find(e => e.localName === 'imagedata'), tb = [...s.getElementsByTagName('*')].find(e => e.localName === 'txbxContent');
+      let inner = '';
+      if (s.localName === 'line') { const f = String(at(s, 'from') || '0,0').split(','), t = String(at(s, 'to') || '0,0').split(','); w = Math.abs((vu(t[0]) || 0) - (vu(f[0]) || 0)); h = Math.abs((vu(t[1]) || 0) - (vu(f[1]) || 0));
+        inner = `<span class="dshp" style="display:block;width:${pt(Math.max(w, 1))}pt;height:0;border-top:${pt(vu(at(s, 'strokeweight')) || 0.75)}pt solid #${vcol(at(s, 'strokecolor')) || '000000'}"></span>`; }
+      else if (im) inner = picRef(at(im, 'id'), w, h) || ph(w, h, 'Bild – in Word ansehen');
+      else { const fc = at(s, 'filled') === 'f' || at(s, 'filled') === 'false' ? null : vcol(at(s, 'fillcolor')) || (tb ? 'FFFFFF' : null), sk = at(s, 'stroked') === 'f' || at(s, 'stroked') === 'false' ? null : vcol(at(s, 'strokecolor')) || '000000';
+        inner = `<span class="dshp" style="display:block;box-sizing:border-box;width:${pt(w)}pt;min-height:${pt(h)}pt;${fc ? 'background:#' + fc + ';' : ''}${sk ? `border:${pt(vu(at(s, 'strokeweight')) || 0.75)}pt solid #${sk};` : ''}${s.localName === 'oval' ? 'border-radius:50%;' : s.localName === 'roundrect' ? 'border-radius:6pt;' : ''}padding:3.6pt 7.2pt">${tb ? `<div class="dtxbx">${blocks([...tb.children], d + 1)}</div>` : ''}</span>`; }
+      if (!inner) continue;
+      if (st.position === 'absolute') {
+        const rh = { text: 'column', margin: 'margin', page: 'page', char: 'character' }[st['mso-position-horizontal-relative'] || 'text'] || 'column', rv = { text: 'paragraph', margin: 'margin', page: 'page', line: 'line' }[st['mso-position-vertical-relative'] || 'text'] || 'paragraph';
+        const ah = /^(left|right|center)$/.test(st['mso-position-horizontal'] || '') ? st['mso-position-horizontal'] : '', av = /^(top|bottom|center)$/.test(st['mso-position-vertical'] || '') ? st['mso-position-vertical'] : '';
+        out += `<span class="danc${+st['z-index'] < 0 ? ' dbehind' : ''}" data-rh="${rh}" data-oh="${pt((vu(st['margin-left']) || 0) + (vu(st.left) || 0))}" data-ah="${ah}" data-rv="${rv}" data-ov="${pt((vu(st['margin-top']) || 0) + (vu(st.top) || 0))}" data-av="${av}" data-w="${pt(w)}" data-h="${pt(h)}" style="width:${pt(w)}pt">${inner}</span>`;
+      } else out += `<span class="ddraw" style="display:inline-block;vertical-align:bottom;width:${pt(w)}pt">${inner}</span>`;
+    }
+    return out; };
+  // Textstück (w:r)
+  const run = (r, rb, fld, d) => {
+    const dr = rdR(kid(r, 'rPr')), o = mrgR(mrgR(rb, dr.rs && ST.has(dr.rs) ? stR(dr.rs) : {}), dr);
+    if (o.hid) return { t: '', dw: '' };
+    let t = '', dw = '';
     for (const x of r.children) {
       const n = x.localName;
-      if (n === 't') t += esc(x.textContent);
+      if (n === 't') { if (!fld.instr) t += esc(x.textContent.replace(/[\r\n]+/g, ' ')); }
+      else if (n === 'instrText') { if (fld.instr && fld.stack.length) fld.stack[fld.stack.length - 1].code += x.textContent; }
+      else if (n === 'fldChar') { const ty = at(x, 'fldCharType');
+        if (ty === 'begin') { fld.stack.push({ code: '', link: '' }); fld.instr = true; }
+        else if (ty === 'separate') { fld.instr = false; const f = fld.stack[fld.stack.length - 1]; const m = f && /^\s*HYPERLINK\s+"([^"]{1,2000})"/i.exec(f.code); if (m && /^(https?:|mailto:)/i.test(m[1])) { f.link = m[1]; t += `<a href="${esc(m[1])}" target="_blank" rel="noopener noreferrer">`; } }
+        else if (ty === 'end') { const f = fld.stack.pop(); fld.instr = false; if (f && f.link) t += '</a>'; } }
+      else if (fld.instr) continue;
       else if (n === 'tab') t += '<span class="dtab"></span>';
+      else if (n === 'ptab') t += `<span class="dtab" data-pt="${at(x, 'alignment') === 'center' ? 'center' : at(x, 'alignment') === 'right' ? 'right' : 'left'}"></span>`;
       else if (n === 'br' || n === 'cr') t += at(x, 'type') === 'page' ? '<span class="dpage"></span>' : '<br>';
       else if (n === 'noBreakHyphen') t += '‑';
-      else if (n === 'sym') { const ch = at(x, 'char'); if (ch && /^[0-9a-f]{4}$/i.test(ch)) { const cp = parseInt(ch, 16); t += cp >= 0xF000 ? '•' : esc(String.fromCharCode(cp)); } }
-      else if (n === 'drawing' || n === 'pict' || n === 'object' || n === 'AlternateContent') t += img(x);
+      else if (n === 'softHyphen') t += '\u00ad';
+      else if (n === 'sym') { const ch = at(x, 'char'); if (ch && /^[0-9a-f]{4}$/i.test(ch)) t += esc(symCh(String.fromCharCode(parseInt(ch, 16)), at(x, 'font'))); }
+      else if (n === 'drawing') dw += drawing(x, d);
+      else if (n === 'pict' || n === 'object') dw += vml(x, d);
+      else if (n === 'AlternateContent') { const ok = c => String(at(c, 'Requires') || '').split(/\s+/).every(q => ['wps', 'wpg', 'wp14', 'w14', 'a14', 'w15', 'w16se', 'wpc', ''].includes(q));
+        const ch = kids(x, 'Choice').find(ok) || kid(x, 'Fallback'); if (ch) { const sub = run({ children: [...ch.children] }, rb, fld, d); t += sub.t; dw += sub.dw; } }
+      else if (n === 'footnoteReference' || n === 'endnoteReference') t += '<sup>*</sup>';
     }
-    return t ? (st ? `<span style="${st}">` : '') + o + t + c + (st ? '</span>' : '') : '';
-  };
-  const inl = el => { let h = '';
+    if (!t) return { t: '', dw };
+    let open = '', close = '';
+    if (o.b && !rb.b) { open += '<b>'; close = '</b>' + close; }
+    if (o.i && !rb.i) { open += '<i>'; close = '</i>' + close; }
+    if (o.u && (o.u === 'single' || o.u === 'words') && !o.st) { open += '<u>'; close = '</u>' + close; }
+    if (o.st && !(o.u && o.u !== 'single' && o.u !== 'words')) { if (o.u) { open += '<u>'; close = '</u>' + close; } open += '<s>'; close = '</s>' + close; }
+    const b2 = Object.assign({}, o, { b: o.b && !rb.b ? rb.b : o.b, i: o.i && !rb.i ? rb.i : o.i });   // fett/kursiv schon über <b>/<i>
+    const css = baseCss(b2, rb) + ownCss(o);
+    return { t: (css ? `<span style="${css}">` : '') + open + t + close + (css ? '</span>' : ''), dw }; };
+  const inl = (el, rb, fld, d) => { let h = '', dw = '';
     for (const c of el.children) { const n = c.localName;
-      if (n === 'r') h += run(c);
-      else if (n === 'hyperlink') { const r = rels[at(c, 'id')], href = r && r.ext && /^(https?:|mailto:)/i.test(r.t) ? r.t : '', inner = inl(c);
-        h += href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : inner; }
-      else if (['ins', 'smartTag', 'fldSimple', 'sdt', 'sdtContent', 'customXml', 'bdo', 'dir', 'moveTo'].includes(n)) h += inl(c);
+      if (n === 'r') { const x = run(c, rb, fld, d); h += x.t; dw += x.dw; }
+      else if (n === 'hyperlink') { const r = R[at(c, 'id')], href = r && r.ext && /^(https?:|mailto:)/i.test(r.t) ? r.t : '', x = inl(c, rb, fld, d);
+        h += href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${x.h}</a>` : x.h; dw += x.dw; }
+      else if (n === 'fldSimple') { const m = /^\s*HYPERLINK\s+"([^"]{1,2000})"/i.exec(at(c, 'instr') || ''), x = inl(c, rb, fld, d);
+        h += m && /^(https?:|mailto:)/i.test(m[1]) ? `<a href="${esc(m[1])}" target="_blank" rel="noopener noreferrer">${x.h}</a>` : x.h; dw += x.dw; }
+      else if (['ins', 'smartTag', 'sdt', 'sdtContent', 'customXml', 'bdo', 'dir', 'moveTo'].includes(n)) { const x = inl(c, rb, fld, d); h += x.h; dw += x.dw; }
     }
-    return h; };
-  const para = p => {
-    const pPr = kid(p, 'pPr'), hl = hLevel(p); let style = '', pre = '';
-    const jc = at(kid(pPr, 'jc'), 'val'), J = { center: 'center', right: 'right', end: 'right', both: 'justify', distribute: 'justify' };
-    if (J[jc]) style += 'text-align:' + J[jc] + ';';
-    const ind = kid(pPr, 'ind'), left = +(at(ind, 'left') ?? at(ind, 'start') ?? 0) || 0;
-    const np = kid(pPr, 'numPr'), nid = at(kid(np, 'numId'), 'val'), il = Math.max(0, Math.min(8, +(at(kid(np, 'ilvl'), 'val') || 0) || 0));
-    if (np && nid && nid !== '0') { pre = listMark(nid, il); style += 'padding-left:' + Math.min(300, Math.max((il + 1) * 24, left / 15)) + 'px;'; }
-    else if (left > 0) style += 'padding-left:' + Math.min(300, Math.round(left / 15)) + 'px;';
-    const inner = inl(p);
-    if (!inner.replace(/<span class="dtab"><\/span>/g, '').trim() && !pre) return '<p class="dempty"></p>';
-    const tag = hl ? 'h' + Math.min(hl + 1, 6) : 'p';
-    return `<${tag}${style ? ` style="${style}"` : ''}${pre ? ' class="dli"' : ''}>${pre ? `<span class="dnum">${esc(pre)}</span>` : ''}${inner}</${tag}>`;
-  };
-  const block = el => { const n = el.localName;
-    if (n === 'p') return para(el);
-    if (n === 'tbl') return '<table class="dtbl">' + kids(el, 'tr').map(tr => '<tr>' + kids(tr, 'tc').map(tc => {
-      const pr = kid(tc, 'tcPr'), span = Math.min(30, +at(kid(pr, 'gridSpan'), 'val') || 1), vm = kid(pr, 'vMerge');
-      const sh = at(kid(pr, 'shd'), 'fill'), bg = sh && /^[0-9a-f]{6}$/i.test(sh) && sh.toUpperCase() !== 'FFFFFF' ? ` style="background:#${sh}"` : '';
-      if (vm && at(vm, 'val') !== 'restart') return `<td class="dvm"${span > 1 ? ` colspan="${span}"` : ''}></td>`;
-      return `<td${span > 1 ? ` colspan="${span}"` : ''}${bg}>${[...tc.children].map(block).join('')}</td>`; }).join('') + '</tr>').join('') + '</table>';
-    if (n === 'sdt') { const c = kid(el, 'sdtContent'); return c ? [...c.children].map(block).join('') : ''; }
-    if (n === 'customXml' || n === 'ins') return [...el.children].map(block).join('');
-    return ''; };
-  let html = [...body.children].map(block).join('');
+    return { h, dw }; };
+  // Absatz → Objekt (Abstände werden in blocks() noch angepasst)
+  const para = (p, ctx, d) => {
+    const dp = rdP(kid(p, 'pPr')), sid = dp.ps && ST.has(dp.ps) && ST.get(dp.ps).type === 'paragraph' ? dp.ps : defP;
+    let o = mrgP(P0, ctx.ts ? stP(ctx.ts) : {}); o = mrgP(o, sid ? stP(sid) : {});
+    const nid = dp.nid ?? o.nid, nil = dp.nil ?? o.nil ?? 0, lv = nid && nid !== '0' ? lvlOf(nid, nil) : null;
+    if (lv) o = mrgP(o, lv.p); o = mrgP(o, dp);
+    const rb = mrgR(mrgR(mrgR(R0, ctx.ts ? stR(ctx.ts) : {}), sid ? stR(sid) : {}), ctx.cr || {});
+    const hl = sid ? headLvl(sid) : headLvl(dp.ps);
+    const fld = { stack: [], instr: false };
+    const x = inl(p, rb, fld, d); let inner = x.h; while (fld.stack.length) if (fld.stack.pop().link) inner += '</a>';
+    let pre = '', mk = null;
+    if (lv) { pre = listMark(nid, nil, lv); mk = mrgR(mrgR(rb, rdR(o.mark)), lv.r); }
+    const empty = !inner.replace(/<span class="dtab"[^>]*><\/span>/g, '').trim() && !pre;
+    const rbx = empty ? mrgR(rb, rdR(o.mark)) : rb;
+    return { p: 1, o, sid, hl, pre, mk, lv, rb: rbx, inner, dw: x.dw, empty, sb: o.sb || 0, sa: o.sa || 0 }; };
+  const paraHtml = (q, base) => { const o = q.o; let s = '';
+    const J = { center: 'center', right: 'right', end: 'right', both: 'justify', distribute: 'justify', lowKashida: 'justify', mediumKashida: 'justify', highKashida: 'justify', thaiDistribute: 'justify' };
+    if (J[o.jc]) s += 'text-align:' + J[o.jc] + ';';
+    const box = !!(o.bg || (o.bd && Object.values(o.bd).some(b => b && !b.n)));
+    if (o.il) s += (o.il < 0 && !box ? 'margin-left:' : 'padding-left:') + pt(o.il) + 'pt;'; if (o.ir) s += (o.ir < 0 ? 'margin-right:' : 'padding-right:') + pt(o.ir) + 'pt;';
+    if (o.fi) s += 'text-indent:' + pt(o.fi) + 'pt;';
+    if (q.sb) s += 'margin-top:' + pt(q.sb) + 'pt;'; if (q.sa) s += 'margin-bottom:' + pt(q.sa) + 'pt;';   // Word nimmt den größeren der beiden Abstände – wie CSS
+    if (o.ln) s += o.lr === 'exact' ? 'line-height:' + pt(o.ln / 20) + 'pt;' : o.lr === 'atLeast' ? 'line-height:max(1.15em,' + pt(o.ln / 20) + 'pt);' : 'line-height:' + pt(N(o.ln / 240, 0.4, 6) * 1.15) + ';';
+    if (o.bg) s += 'background:#' + o.bg + ';';
+    if (o.bd) { for (const k of ['top', 'right', 'bottom', 'left']) { const b = o.bd[k]; if (b && !b.n) s += bcss(k, b) + `padding-${k}:${pt(b.sp)}pt;`; } }
+    s += baseCss(q.rb, base);
+    const tabs = (o.tabs || []).filter(t => t.v !== 'clear' && t.v !== 'bar').map(t => `${pt(t.p)}:${/^(left|right|center|decimal|start|end|num)$/.test(t.v) ? t.v : 'left'}:${/^(dot|hyphen|underscore|middleDot|heavy)$/.test(t.l) ? t.l : ''}`).join(';');
+    const hasTab = q.inner.includes('class="dtab"') || (q.pre && q.lv && q.lv.suff === 'tab');
+    let num = '';
+    if (q.pre || (q.lv && q.lv.fmt === 'none')) {
+      const w = o.fi < 0 ? -o.fi : 0, st = (baseCss(q.mk, q.rb) + ownCss(Object.assign({}, q.mk, { hl: '', bg: '' }))).replace(/text-indent:[^;]*;/g, '');
+      num = q.lv.suff === 'nothing' ? `<span class="dnum" style="text-indent:0;${st}">${esc(q.pre)}</span>` : q.lv.suff === 'space' ? `<span class="dnum" style="text-indent:0;${st}">${esc(q.pre)}</span> `
+        : `<span class="dnum dnt" style="display:inline-block;text-indent:0;min-width:${pt(w)}pt;${st}">${esc(q.pre)}</span>`;
+    }
+    const tag = q.hl ? 'h' + Math.min(q.hl + 1, 6) : 'div';
+    const cls = (q.hl ? 'dh' : 'dp') + (q.empty ? ' dempty' : '') + (q.pre ? ' dli' : '');
+    const data = hasTab ? ` data-tabs="${esc(tabs)}" data-il="${pt(o.il || 0)}" data-fi="${pt(o.fi || 0)}"` : '';
+    return (o.pbb ? '<span class="dpage"></span>' : '') + `<${tag} class="${cls}"${s ? ` style="${s}"` : ''}${data}>${q.dw}${num}${q.empty ? '<br>' : q.inner}${hasTab ? '<span class="dtend"></span>' : ''}</${tag}>`; };
+  // Tabellen
+  const rdT = tp => { const o = {}; if (!tp) return o;
+    for (const c of tp.children) switch (c.localName) {
+      case 'tblStyle': o.ts = at(c, 'val'); break;
+      case 'tblW': { const t = at(c, 'type'), w = String(at(c, 'w') || ''); if (t === 'pct' || w.endsWith('%')) { const v = w.endsWith('%') ? parseFloat(w) : +w / 50; if (v > 0) o.wp = N(v, 1, 100); } else if (t === 'dxa' && +w > 0) o.w = N(+w / 20, 10, 2000); break; }
+      case 'jc': o.jc = at(c, 'val'); break;
+      case 'tblInd': { const t = at(c, 'type'); if (!t || t === 'dxa') { const v = N(at(c, 'w') / 20, -300, 600); if (v !== null) o.ind = v; } break; }
+      case 'tblBorders': o.bd = {}; for (const s of c.children) o.bd[s.localName === 'start' ? 'left' : s.localName === 'end' ? 'right' : s.localName] = bdr(s); break;
+      case 'tblCellMar': o.mar = {}; for (const s of c.children) { const v = N(at(s, 'w') / 20, 0, 100); if (v !== null) o.mar[s.localName === 'start' ? 'left' : s.localName === 'end' ? 'right' : s.localName] = v; } break;
+      case 'tblLayout': o.fixed = at(c, 'type') === 'fixed'; break;
+      case 'shd': { const f = at(c, 'fill'); if (f && HEX.test(f)) o.bg = f.toUpperCase(); break; }
+    } return o; };
+  const mrgT = (a, b) => { const o = Object.assign({}, a); for (const k in b) { if (b[k] === null || b[k] === undefined) continue; o[k] = k === 'bd' || k === 'mar' ? Object.assign({}, a[k], b[k]) : b[k]; } return o; };
+  const rdC = tp => { const o = {}; if (!tp) return o;
+    for (const c of tp.children) switch (c.localName) {
+      case 'tcBorders': o.bd = {}; for (const s of c.children) o.bd[s.localName === 'start' ? 'left' : s.localName === 'end' ? 'right' : s.localName] = bdr(s); break;
+      case 'shd': { const f = at(c, 'fill'); if (f && HEX.test(f)) o.bg = f.toUpperCase(); else if (f === 'auto') o.bg = ''; break; }
+      case 'vAlign': o.va = at(c, 'val'); break;
+      case 'tcMar': o.mar = {}; for (const s of c.children) { const v = N(at(s, 'w') / 20, 0, 100); if (v !== null) o.mar[s.localName === 'start' ? 'left' : s.localName === 'end' ? 'right' : s.localName] = v; } break;
+    } return o; };
+  const table = (t, ctx, d) => {
+    if (d > 12) return '';
+    const dt = rdT(kid(t, 'tblPr')), ts = dt.ts && ST.has(dt.ts) ? dt.ts : defT;
+    let tp = {}; const ch = ts ? chainOf(ts) : []; ch.forEach(s => { tp = mrgT(tp, rdT(s.tblPr)); }); tp = mrgT(tp, dt);
+    let tc0 = {}; ch.forEach(s => { tc0 = Object.assign(tc0, rdC(s.tcPr)); });
+    const cond = {}; ch.forEach(s => s.cond.forEach(c => { const ty = at(c, 'type'); if (ty) cond[ty] = { r: mrgR((cond[ty] || {}).r || {}, rdR(kid(c, 'rPr'))), c: Object.assign((cond[ty] || {}).c || {}, rdC(kid(c, 'tcPr'))) }; }));
+    const look = kid(kid(t, 'tblPr'), 'tblLook'), lk = n => { const v = at(look, n); if (v !== null) return !isOff(v); const hx = parseInt(at(look, 'val') || '0', 16) || 0; return !!(hx & { firstRow: 0x20, lastRow: 0x40, firstColumn: 0x80, lastColumn: 0x100, noHBand: 0x200, noVBand: 0x400 }[n]); };
+    const grid = kids(kid(t, 'tblGrid'), 'gridCol').slice(0, 63).map(g => N(at(g, 'w') / 20, 0, 1500) || 0);
+    const rows = kidsF(t, 'tr').slice(0, 500).map(tr => { const trp = kid(tr, 'trPr'), gb = Math.min(62, N(at(kid(trp, 'gridBefore'), 'val'), 0, 62) || 0), hh = kid(trp, 'trHeight');
+      const cs = []; let col = gb;
+      for (const tc of kidsF(tr, 'tc')) { if (++cells > 20000 || col > 62) break; const pr = kid(tc, 'tcPr'), span = Math.max(1, Math.min(63 - col, N(at(kid(pr, 'gridSpan'), 'val'), 1, 63) || 1)), vm = kid(pr, 'vMerge');
+        cs.push({ tc, pr, col, span, vm: vm ? (at(vm, 'val') === 'restart' ? 'r' : 'c') : '' }); col += span; }
+      return { cs, gb, end: col, h: hh ? N(at(hh, 'val') / 20, 0, 1500) || 0 : 0 }; });
+    const ncol = Math.max(grid.length, ...rows.map(r => r.end), 1), bd = tp.bd || {}, mar = Object.assign({ left: 5.4, right: 5.4, top: 0, bottom: 0 }, tp.mar || {});
+    const nr = rows.length;
+    rows.forEach((r, ri) => r.cs.forEach(c => { c.rs = 1; if (c.vm === 'r') for (let k = ri + 1; k < nr; k++) { const n = rows[k].cs.find(x => x.col === c.col); if (n && n.vm === 'c') c.rs++; else break; } }));
+    const tw = grid.reduce((a, b) => a + b, 0);
+    let ts2 = 'border-collapse:collapse;';
+    if (tp.wp) ts2 += 'width:' + pt(tp.wp) + '%;'; else if (tp.w) ts2 += 'width:' + pt(tp.w) + 'pt;'; else if (tw) ts2 += 'width:' + pt(tw) + 'pt;';
+    if (tw || tp.fixed) ts2 += 'table-layout:fixed;';
+    const ind = (tp.ind || 0) - (compat < 15 ? mar.left : 0);
+    if (tp.jc === 'center') ts2 += 'margin-left:auto;margin-right:auto;'; else if (tp.jc === 'right' || tp.jc === 'end') ts2 += 'margin-left:auto;'; else if (Math.abs(ind) > 0.05) ts2 += 'margin-left:' + pt(ind) + 'pt;';
+    let h = `<table class="dtbl" style="${ts2}">` + (tw ? '<colgroup>' + Array.from({ length: ncol }, (x, i) => `<col style="width:${pt(grid[i] || 0)}pt">`).join('') + '</colgroup>' : '');
+    let band = 0;
+    rows.forEach((r, ri) => {
+      const isFirst = ri === 0 && lk('firstRow') && cond.firstRow, isLast = ri === nr - 1 && nr > 1 && lk('lastRow') && cond.lastRow;
+      const bandC = !isFirst && !isLast && !lk('noHBand') ? cond[band++ % 2 ? 'band2Horz' : 'band1Horz'] : null;
+      h += `<tr${r.h ? ` style="height:${pt(r.h)}pt"` : ''}>` + (r.gb ? `<td colspan="${r.gb}" class="dgap"></td>` : '');
+      r.cs.forEach(c => { if (c.vm === 'c') return;
+        const isFC = c.col === 0 && lk('firstColumn') && cond.firstCol, isLC = c.col + c.span >= ncol && lk('lastColumn') && cond.lastCol;
+        const cd = [bandC, isFC, isLC, isFirst, isLast].filter(Boolean);   // spätere haben Vorrang
+        let cp = Object.assign({}, tc0); cd.forEach(x => { cp = Object.assign(cp, x.c); }); const own = rdC(c.pr); cp = Object.assign(cp, own, { bd: Object.assign({}, ...cd.map(x => x.c.bd || {}), own.bd || {}) });
+        const lastR = ri + c.rs - 1 >= nr - 1, edge = { top: ri === 0 ? bd.top : bd.insideH, bottom: lastR ? bd.bottom : bd.insideH, left: c.col === 0 ? bd.left : bd.insideV, right: c.col + c.span >= ncol ? bd.right : bd.insideV };
+        Object.assign(edge, cp.bd);
+        const m = Object.assign({}, mar, cp.mar || {});
+        let cs = `padding:${pt(m.top)}pt ${pt(m.right)}pt ${pt(m.bottom)}pt ${pt(m.left)}pt;` + ['top', 'right', 'bottom', 'left'].map(k => edge[k] ? bcss(k, edge[k]) : `border-${k}:none;`).join('');
+        const bg = cp.bg !== undefined ? cp.bg : tp.bg; if (bg && bg !== 'FFFFFF') cs += 'background:#' + bg + ';';
+        if (cp.va === 'center') cs += 'vertical-align:middle;'; else if (cp.va === 'bottom') cs += 'vertical-align:bottom;';
+        const cr = Object.assign({}, ...cd.map(x => x.r));
+        h += `<td${c.span > 1 ? ` colspan="${c.span}"` : ''}${c.rs > 1 ? ` rowspan="${c.rs}"` : ''} style="${cs}">${blocks([...c.tc.children], d + 1, { ts, cr })}</td>`; });
+      h += '</tr>'; });
+    return h + '</table>'; };
+  // Folge von Blöcken (Absätze, Tabellen …), mit „gleiche Formatvorlage → kein Abstand“
+  const blocks = (list, d, ctx) => { ctx = ctx || {}; if (d > 12) return '';
+    const items = [];
+    const walk = arr => { for (const el of arr) { const n = el.localName;
+      if (n === 'p') items.push(para(el, ctx, d));
+      else if (n === 'tbl') items.push({ h: table(el, ctx, d) });
+      else if (n === 'sdt') { const c = kid(el, 'sdtContent'); if (c) walk([...c.children]); }
+      else if (n === 'customXml' || n === 'ins' || n === 'moveTo') walk([...el.children]);
+      if (items.length > 20000) break; } };
+    walk(list);
+    for (let i = 1; i < items.length; i++) { const a = items[i - 1], b = items[i]; if (!a.p || !b.p || a.sid !== b.sid) continue; if (a.o.cs) a.sa = 0; if (b.o.cs) b.sb = 0; }
+    return items.map(q => q.p ? paraHtml(q, ctx.base || R0) : q.h).join(''); };
+  // Kopf- und Fußzeile
+  const hf = async kind => { const refs = kids(sect, kind + 'Reference'), first = !!kid(sect, 'titlePg') && !isOff(at(kid(sect, 'titlePg'), 'val') ?? 'true');
+    const ref = (first && refs.find(r => at(r, 'type') === 'first')) || refs.find(r => at(r, 'type') === 'default') || refs.find(r => !at(r, 'type')); if (!ref) return '';
+    const rr = rels[at(ref, 'id')]; if (!rr || rr.ext) return '';
+    const path = resolve(main, rr.t), x = await partXml(path); if (!x) return '';
+    const saveR = R, saveP = RP; R = await relsOf(path); RP = path;
+    try { return blocks([...x.documentElement.children], 1); } finally { R = saveR; RP = saveP; } };
+  const hdr = await hf('header'), ftr = await hf('footer');
+  let html = blocks([...body.children], 0);
+  if (hdr.replace(/<[^>]*>/g, '').trim() || /<img|dshp|danc/.test(hdr)) html = `<div class="dhdr" style="top:${pt(page.hd)}pt;left:${pt(page.ml)}pt;width:${pt(textW)}pt">${hdr}</div>` + html;
+  if (ftr.replace(/<[^>]*>/g, '').trim() || /<img|dshp|danc/.test(ftr)) html += `<div class="dftr" style="left:${pt(page.ml)}pt;width:${pt(textW)}pt">${ftr}</div>`;
   const IM = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp' };
-  const srcs = await Promise.all(imgs.map(async im => { const ext = (im.path.split('.').pop() || '').toLowerCase(); if (!IM[ext]) return '';
-    try { const b = await z.get(im.path); if (!b) return ''; const u = URL.createObjectURL(new Blob([b], { type: IM[ext] })); urls.push(u); return u; } catch(e){ return ''; } }));
-  html = html.replace(/\u0001(\d+)\u0002/g, (x, i) => srcs[i] ? `<img src="${srcs[i]}" alt="" style="${imgs[i].w ? 'width:' + Math.min(imgs[i].w, 1200) + 'px;' : ''}">` : '');
-  return { html, prev, title, created, urls };
+  const sniff = b => b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b[0] === 0x47 && b[1] === 0x49 ? 'image/gif' : b[0] === 0x42 && b[1] === 0x4d ? 'image/bmp' : b[0] === 0x52 && b[1] === 0x49 && b[8] === 0x57 ? 'image/webp' : '';
+  const srcs = await Promise.all(imgs.map(async im => { const ext = (im.path.split('.').pop() || '').toLowerCase();
+    try { const b = await z.get(im.path); if (!b) return ''; const ty = sniff(b); if (!ty) return /^(emf|wmf|tif|tiff|svg)$/.test(ext) ? '!' + ext : '';
+      const u = URL.createObjectURL(new Blob([b], { type: ty || IM[ext] })); urls.push(u); return u; } catch(e){ return ''; } }));
+  html = html.replace(/\u0001(\d+)\u0002/g, (x, i) => { const im = imgs[i], s = srcs[i], sz = (im.w ? 'width:' + pt(Math.min(im.w, 1500)) + 'pt;' : '') + (im.h ? 'height:' + pt(Math.min(im.h, 2000)) + 'pt;' : '');
+    return s && s[0] !== '!' ? `<img src="${s}" alt="" style="${sz}">` : s ? ph(im.w || 60, im.h || 40, 'Grafik (' + s.slice(1).toUpperCase() + ') – in Word ansehen') : ''; });
+  const pageCss = `width:${pt(page.w)}pt;min-height:${pt(page.h)}pt;padding:${pt(page.mt)}pt ${pt(page.mr)}pt ${pt(page.mb)}pt ${pt(page.ml)}pt;${fontCss(R0.f)}font-size:${pt(R0.sz)}pt;${colCss(R0.col)}`;
+  return { html, prev, title, created, urls, page: Object.assign(page, { css: pageCss, tab: defTab }) };
 }
 async function memoDir(){ if (demo || !dirHandle) throw new Error('Im Probemodus können keine Dateien gespeichert werden.'); return dirHandle.getDirectoryHandle(MEMO_DIR, { create: true }); }
 async function memoWrite(name, u8){ const dh = await memoDir(), w = await (await dh.getFileHandle(name, { create: true })).createWritable(); await w.write(u8); await w.close(); }
@@ -5965,13 +6335,83 @@ function memoFileName(date, title, id, ext){ return date + '_' + memoSlug(title)
 async function memoRender(m){
   const key = m.file + '|' + m.size, c = memoCache.get(key); if (c) return c;
   const u8 = await memoBytes(m);
-  if (memoKind(u8) !== 'docx') { const r = { doc: true }; return r; }
-  const r = await docxRead(u8.buffer.byteLength === u8.length ? u8.buffer : u8.slice().buffer);
+  const buf = u8.buffer.byteLength === u8.length ? u8.buffer : u8.slice().buffer;
+  const r = memoKind(u8) !== 'docx' ? memoDocRender(buf) : await docxRead(buf);
   const c2 = memoCache.get(key); if (c2) { (r.urls || []).forEach(u => URL.revokeObjectURL(u)); return c2; }   // doppelt geöffnet: nur einmal behalten
   memoCache.set(key, r);
   if (memoCache.size > 25) { const [k, v] = memoCache.entries().next().value; (v.urls || []).forEach(u => URL.revokeObjectURL(u)); memoCache.delete(k); }
   return r;
 }
+
+/* ---------- ab 7.39: Seite wie in Word – Kopf-/Fußzeile, frei platzierte Textfelder/Formen, Tabstopps, Anpassen an die Breite ----------
+   Gerechnet wird in CSS-Pixeln der Seite (1 pt = 4/3 px); eine Vergrößerung (Schriftgröße, Zoom) wird über k herausgerechnet. */
+const DPX = 4 / 3;
+function memoDocLayout(el, r){
+  if (!el || !r || !r.page) return;
+  const pg = r.page;
+  el.className = 'docpage dw' + (r.ddoc ? ' ddoc' : ''); el.style.cssText = pg.css;
+  const R0 = el.getBoundingClientRect(), k = (R0.width / el.offsetWidth) || 1;
+  const rel = e => { const b = e.getBoundingClientRect(); return { x: (b.left - R0.left) / k, y: (b.top - R0.top) / k, w: b.width / k, h: b.height / k }; };
+  const W = pg.w * DPX, H = pg.h * DPX, ML = pg.ml * DPX, MR = pg.mr * DPX, MT = pg.mt * DPX, MB = pg.mb * DPX;
+  const hd = el.querySelector(':scope > .dhdr');   // Text beginnt erst unter der Kopfzeile
+  if (hd) { const need = pg.hd * DPX + hd.offsetHeight + 4; if (need > MT) el.style.paddingTop = Math.min(need, H / 2) + 'px'; }
+  const ft = el.querySelector(':scope > .dftr');   // Fußzeile am unteren Seitenrand (bei kurzen Memos)
+  if (ft) { const y = rel(ft).y, want = H - pg.ft * DPX - ft.offsetHeight; if (want > y) ft.style.marginTop = (parseFloat(getComputedStyle(ft).marginTop) || 0) + (want - y) + 'px'; }
+  let maxB = 0, n = 0;
+  el.querySelectorAll('.danc').forEach(a => { if (++n > 400) return;
+    const s = rel(a), p = (a.parentElement && a.parentElement.closest('.dp,.dh')) || a.parentElement || el, pr = rel(p), td = a.parentElement && a.parentElement.closest('td');
+    const w = (+a.dataset.w || 0) * DPX, h = Math.max((+a.dataset.h || 0) * DPX, a.offsetHeight), oh = (+a.dataset.oh || 0) * DPX, ov = (+a.dataset.ov || 0) * DPX, rh = a.dataset.rh, rv = a.dataset.rv, ah = a.dataset.ah, av = a.dataset.av;
+    let fx = ML, fw = W - ML - MR;
+    if (td && /^(column|character|margin)$/.test(rh)) { const t = rel(td); fx = t.x + (parseFloat(getComputedStyle(td).paddingLeft) || 0); fw = t.w; }
+    else if (rh === 'page') { fx = 0; fw = W; } else if (rh === 'leftMargin' || rh === 'insideMargin') { fx = 0; fw = ML; } else if (rh === 'rightMargin' || rh === 'outsideMargin') { fx = W - MR; fw = MR; }
+    else if (rh === 'character') { fx = s.x; fw = Math.max(0, W - MR - s.x); }
+    const x = ah === 'left' || ah === 'inside' ? fx : ah === 'right' || ah === 'outside' ? fx + fw - w : ah === 'center' ? fx + (fw - w) / 2 : fx + oh;
+    let fy, fh = 0;
+    if (rv === 'page') { fy = 0; fh = H; } else if (rv === 'margin') { fy = MT; fh = H - MT - MB; } else if (rv === 'topMargin') { fy = 0; fh = MT; } else if (rv === 'bottomMargin') { fy = H - MB; fh = MB; }
+    else if (rv === 'line') fy = s.y; else fy = pr.y;
+    const y = av === 'top' ? fy : av === 'bottom' ? fy + fh - h : av === 'center' ? fy + (fh - h) / 2 : fy + ov;
+    const op = a.offsetParent, o = !op || op === el || !el.contains(op) ? { x: 0, y: 0 } : rel(op);
+    a.style.left = (x - o.x) + 'px'; a.style.top = (y - o.y) + 'px';
+    if (!a.parentElement.closest('.danc')) maxB = Math.max(maxB, y + h);
+  });
+  // Tabstopps: eigene, unter der hängenden Einrückung, sonst die Standard-Abstände
+  n = 0;
+  el.querySelectorAll('[data-tabs]').forEach(p => { if (++n > 3000) return;
+    const stops = String(p.dataset.tabs || '').split(';').filter(Boolean).map(x => { const [q, v, l] = x.split(':'); return { p: +q * DPX, v, l }; }).filter(t => Number.isFinite(t.p)).sort((a, b) => a.p - b.p);
+    const il = (+p.dataset.il || 0) * DPX, fi = (+p.dataset.fi || 0) * DPX, def = (pg.tab || 35.4) * DPX, pr = rel(p), end = p.querySelector('.dtend'), all = [...p.querySelectorAll('.dtab')];
+    all.slice(0, 200).forEach((t, i) => {
+      t.style.width = '0px'; t.style.borderBottom = '';
+      const x = rel(t).x - pr.x, pa = t.dataset.pt;
+      let st = pa ? { p: pa === 'center' ? pr.w / 2 : pa === 'right' ? pr.w : x, v: pa } : stops.find(z => z.p > x + 0.5) || null;
+      if (!pa && fi < 0 && x + 0.5 < il && (!st || il < st.p)) st = { p: il, v: 'left' };
+      if (!st) st = { p: (Math.floor((x + 0.5) / def) + 1) * def, v: 'left' };
+      let w = st.p - x;
+      if (/^(right|end|center|decimal)$/.test(st.v)) { const nx = all[i + 1] || end;
+        if (nx) { const a = rel(t), b = rel(nx); if (Math.abs(b.y - a.y) < 2) { const seg = Math.max(0, b.x - a.x); w = st.v === 'center' ? w - seg / 2 : w - seg; } } }   // Breite des Textes bis zum nächsten Tab, gemessen mit Tab-Breite 0
+      t.style.width = Math.max(0, Math.min(w, Math.max(0, pr.w - x)) - (/^(right|end|center|decimal)$/.test(st.v) ? 1.5 : 0)) + 'px';   // etwas Luft, sonst bricht die Zeile wegen Rundung um
+      if (st.l) t.style.borderBottom = (st.l === 'hyphen' ? '1px dashed' : st.l === 'underscore' || st.l === 'heavy' ? '1px solid' : '1.5px dotted') + ' currentColor';
+    }); });
+  el.style.minHeight = Math.max(H, maxB + MB) + 'px';
+  memoDocFit(el);
+}
+const MEMO_ZOOMS = [0.5, 0.6, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+function memoDocFit(el){
+  el = el || document.getElementById('memDoc'); if (!el || !el.classList.contains('dw') || !el.parentElement) return;
+  el.style.zoom = '';
+  const z = lsGet('memoZoom'), fit = Math.max(0.3, Math.min(1, (el.parentElement.clientWidth - 36) / (el.offsetWidth || 1)));
+  const f = z && z !== 'fit' && MEMO_ZOOMS.includes(+z) ? +z : fit;
+  el.style.zoom = f; el.dataset.zoom = f;
+  const v = document.getElementById('memZv'); if (v) v.textContent = Math.round(f * 100) + ' %';
+  const b = document.getElementById('memZfit'); if (b) b.classList.toggle('gold', !z || z === 'fit');
+}
+function memoZoom(d){
+  const el = document.getElementById('memDoc'); if (!el) return;
+  if (!d) lsSet('memoZoom', null);
+  else { const cur = +el.dataset.zoom || 1, nx = d > 0 ? MEMO_ZOOMS.find(x => x > cur + 0.01) : [...MEMO_ZOOMS].reverse().find(x => x < cur - 0.01); lsSet('memoZoom', String(nx || cur)); }
+  memoDocFit(el);
+}
+let memoFitT = 0;
+addEventListener('resize', () => { clearTimeout(memoFitT); memoFitT = setTimeout(() => memoDocFit(), 120); });
 
 /* ---------- Öffnen (ein Klick) ---------- */
 async function memoOpen(id, q){
@@ -5980,22 +6420,28 @@ async function memoOpen(id, q){
   const words = typeof q === 'string' ? memoWords(q) : [];
   dialog('🗒️ ' + m.title, `<div class="mview-top" id="memTop" data-id="${esc(m.id)}">${memoTopHtml(m)}</div>
     ${words.length ? '<div class="mhits" id="memHits">🔎 Suche wird markiert …</div>' : ''}
+    <div id="memNote"></div><div class="dzoom" id="memZoom" hidden>Ansicht: <button class="btn ghost small" onclick="memoZoom(-1)" title="Kleiner">−</button><b id="memZv">100 %</b><button class="btn ghost small" onclick="memoZoom(1)" title="Größer">＋</button><button class="btn ghost small" id="memZfit" onclick="memoZoom(0)" title="Die ganze Seitenbreite passt ins Fenster">↔ Ganze Breite</button></div>
     <div class="docview"><div class="docpage" id="memDoc" data-id="${esc(m.id)}"><div class="empty">⏳ Das Memo wird geöffnet …</div></div></div>`,
     [...(memoCanEdit() ? [['✏️ Bearbeiten', 'ghost', () => memoEdit(id)]] : []), ['📄 In Word öffnen', 'ghost', () => memoDownload(id)], ['Schließen', 'gold', closeDlg]], true);
   document.getElementById('dlg').classList.add('memo');
   if (view === 'memo') render();   // „Neu“ und Zahl am Reiter sofort weg
-  let html, docOk = false;
+  let html, docOk = false, rr = null;
   try {
-    const r = await memoRender(m);
-    docOk = !r.doc && !!r.html.trim();
-    html = r.doc ? `<div class="mdocmsg">📄 <b>Ältere Word-Datei (.doc)</b><br>Diese Dateiart kann das Programm nicht selbst anzeigen.<br>Klicken Sie unten auf <b>„📄 In Word öffnen“</b>.</div>`
-      : r.html.trim() ? r.html : '<div class="mdocmsg">Das Dokument ist leer.</div>';
+    const r = await memoRender(m); rr = r;
+    docOk = !r.docErr && !!(r.html || '').trim();
+    html = r.docErr ? `<div class="mdocmsg">📄 <b>Ältere Word-Datei (.doc)</b><br>Diese Datei kann das Programm nicht selbst anzeigen (${esc(r.docErr)}).<br>Klicken Sie unten auf <b>„📄 In Word öffnen“</b>.</div>`
+      : (r.html || '').trim() ? r.html : '<div class="mdocmsg">Das Dokument ist leer.</div>';
   } catch(e){
     console.error(e);
     html = `<div class="mdocmsg warn">Das Memo konnte nicht angezeigt werden.<br><small>${esc(e.message || e)}</small><br><br>${e && e.name === 'NotFoundError' ? 'Die Word-Datei fehlt im Ordner „Memos“ auf X:.' : 'Versuchen Sie <b>„📄 In Word öffnen“</b>.'}</div>`;
   }
   const el = document.getElementById('memDoc'); if (!el || el.dataset.id !== id) return;
   el.innerHTML = html;
+  if (docOk && rr && rr.page) {
+    memoDocLayout(el, rr); const zb = document.getElementById('memZoom'); if (zb) zb.hidden = false;
+    const nt = document.getElementById('memNote');
+    if (nt && rr.ddoc) nt.innerHTML = '<div class="mdocnote">📄 <b>Ältere Word-Datei (.doc)</b> – vereinfachte Ansicht: Text, Schrift, Farben, Listen und Tabellen. Bilder und Textfelder sieht man nur in Word (unten „📄 In Word öffnen“).</div>';
+  }
   const bar = document.getElementById('memHits'); if (!bar || !words.length) return;
   const ok = docOk, n = ok ? memoMarkDoc(el, words) : 0;
   el.dataset.hits = n; memoHitI = 0;
@@ -6053,6 +6499,421 @@ function memoHl(text, words){
   let h = '', p = 0; memoRanges(memoFold(text), words).forEach(([a, b]) => { h += esc(text.slice(p, a)) + '<mark>' + esc(text.slice(a, b)) + '</mark>'; p = b; });
   return h + esc(text.slice(p));
 }
+/* ---------- ab 7.39: ältere Word-Dateien (.doc, Word 97–2003, Text auch Word 6/95) selbst lesen ----------
+   Ohne Bibliothek: Container (CFB/OLE2), Stückliste, Zeichen-/Absatzformate, Formatvorlagen, Listen, Tabellen, Schriften.
+   Nicht gezeigt: Bilder ([Bild]), Textfelder, Kopf-/Fußzeilen. Fehler → { error } mit deutscher Meldung, nie eine Ausnahme. */
+const docRead = (() => {
+/* ---------- 1. CFB (Compound File Binary) container ---------- */
+function cfbOpen(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  const SIG = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
+  if (u8.length < 512 || SIG.some((b, i) => u8[i] !== b)) throw new Error('Keine ältere Word-Datei (OLE-Signatur fehlt).');
+  const shift = dv.getUint16(0x1e, true), mshift = dv.getUint16(0x20, true);
+  if (shift !== 9 && shift !== 12) throw new Error('Unbekannte Sektorgröße.');
+  const SS = 1 << shift, MS = 1 << mshift, cutoff = dv.getUint32(0x38, true) || 4096;
+  const nFat = dv.getUint32(0x2c, true), dir0 = dv.getUint32(0x30, true);
+  const mfat0 = dv.getUint32(0x3c, true), nMfat = dv.getUint32(0x40, true);
+  let difat = dv.getUint32(0x44, true), nDifat = dv.getUint32(0x48, true);
+  const ENDOFCHAIN = 0xfffffffe, FREESECT = 0xffffffff, nSect = Math.floor((u8.length - SS) / SS) + 1;
+  const off = s => (s + 1) * SS;
+  const u32s = (s, cb) => { const o = off(s); for (let i = 0; i < SS; i += 4) if (o + i + 4 <= u8.length) cb(dv.getUint32(o + i, true)); };
+  // FAT sector list: 109 in header, rest via DIFAT chain (last uint32 of each DIFAT sector = next)
+  const fatSects = [];
+  for (let i = 0; i < 109 && fatSects.length < nFat; i++) fatSects.push(dv.getUint32(0x4c + i * 4, true));
+  for (let guard = 0; difat < ENDOFCHAIN && nDifat-- > 0 && guard < nSect; guard++) {
+    const o = off(difat), per = SS / 4 - 1;
+    for (let i = 0; i < per && fatSects.length < nFat; i++) fatSects.push(dv.getUint32(o + i * 4, true));
+    difat = dv.getUint32(o + per * 4, true);
+  }
+  const fat = [];
+  for (const s of fatSects) { if (s >= nSect) throw new Error('Datei beschädigt (FAT).'); u32s(s, v => fat.push(v)); }
+  const chain = (start, tbl, max) => {   // with loop guard
+    const out = [], seen = new Set();
+    for (let s = start; s !== ENDOFCHAIN && s !== FREESECT; s = tbl[s]) {
+      if (s >= tbl.length || seen.has(s) || out.length > max) throw new Error('Datei beschädigt (Sektorkette).');
+      seen.add(s); out.push(s);
+    }
+    return out;
+  };
+  const readChain = (start, size) => {
+    const ss = chain(start, fat, nSect), out = new Uint8Array(Math.min(size, ss.length * SS));
+    let p = 0; for (const s of ss) { if (p >= out.length) break; const n = Math.min(SS, out.length - p); out.set(u8.subarray(off(s), off(s) + n), p); p += n; }
+    return out;
+  };
+  // directory: 128-byte entries
+  const dirRaw = readChain(dir0, 0x7fffffff), ddv = new DataView(dirRaw.buffer), ents = [];
+  for (let o = 0; o + 128 <= dirRaw.length; o += 128) {
+    const nl = Math.min(64, ddv.getUint16(o + 0x40, true));
+    let name = ''; for (let i = 0; i + 2 < nl; i += 2) name += String.fromCharCode(ddv.getUint16(o + i, true));
+    ents.push({ name, type: dirRaw[o + 0x42], L: ddv.getUint32(o + 0x44, true), R: ddv.getUint32(o + 0x48, true),
+      C: ddv.getUint32(o + 0x4c, true), start: ddv.getUint32(o + 0x74, true), size: ddv.getUint32(o + 0x78, true) });
+  }
+  const root = ents[0]; if (!root || root.type !== 5) throw new Error('Datei beschädigt (Verzeichnis).');
+  // mini stream (in root entry's chain) + mini FAT
+  let mini = null, mfat = null;
+  const miniGet = () => {
+    if (!mini) { mini = readChain(root.start, root.size); mfat = []; if (nMfat) for (const s of chain(mfat0, fat, nSect)) u32s(s, v => mfat.push(v)); }
+  };
+  // children of the root storage only (red-black tree walk), so streams inside ObjectPool are not mixed in
+  const kids = {}, stack = [root.C], seen = new Set();
+  while (stack.length) {
+    const i = stack.pop(); if (i >= ents.length || seen.has(i)) continue; seen.add(i);
+    const e = ents[i]; kids[e.name] = e; stack.push(e.L, e.R);
+  }
+  const stream = name => {
+    const e = kids[name]; if (!e || e.type !== 2) return null;
+    if (e.size < cutoff) {
+      miniGet(); const ss = chain(e.start, mfat, mfat.length), out = new Uint8Array(e.size); let p = 0;
+      for (const s of ss) { if (p >= out.length) break; const n = Math.min(MS, out.length - p); out.set(mini.subarray(s * MS, s * MS + n), p); p += n; }
+      return out;
+    }
+    return readChain(e.start, e.size);
+  };
+  return { names: Object.keys(kids), stream };
+}
+
+/* ---------- 2. sprm helpers ---------- */
+function sprmLen(sprm, g, i) {   // operand length from spra (bits 13-15)
+  switch (sprm >> 13) {
+    case 0: case 1: return 1;
+    case 2: case 4: case 5: return 2;
+    case 3: return 4;
+    case 7: return 3;
+    case 6:
+      if (sprm === 0xd608 || sprm === 0xd606) return 2 + (g[i] | (g[i + 1] << 8));   // sprmTDefTable(10): 2-byte cb
+      if (sprm === 0xc615) { const c = g[i]; return c === 255 ? 1 + (g[i + 1] * 4 + 1) + (g[i + 2 + g[i + 1] * 4] || 0) * 3 + 1 : 1 + c; }
+      return 1 + g[i];
+  }
+  return 0;
+}
+function eachSprm(g, from, to, cb) {
+  for (let i = from; i + 2 <= to;) {
+    const sprm = g[i] | (g[i + 1] << 8); i += 2;
+    const n = sprmLen(sprm, g, i); if (i + n > to) break;
+    cb(sprm, g, i, n); i += n;
+  }
+}
+
+/* ---------- 3. Word document ---------- */
+const docU16 = (b, o) => b[o] | (b[o + 1] << 8);
+const cvHex = (g, q) => '#' + [g[q], g[q + 1], g[q + 2]].map(x => x.toString(16).padStart(2, '0')).join('');
+const docU32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+// [MS-DOC] 2.2.5.4 Prm0 isprm -> sprm (subset that matters for reading: char + table flags)
+// [MS-DOC] 2.2.5.4 Prm0.isprm uses the old Word 6 sprm numbers -> Word 97 sprm (subset that matters for reading)
+const PRM_SPRM = { 0x05: 0x2403 /*PJc*/, 0x18: 0x2416 /*PFInTable*/, 0x19: 0x2417 /*PFTtp*/, 0x55: 0x0835 /*CFBold*/, 0x56: 0x0836,
+  0x57: 0x0837, 0x5c: 0x083c /*CFVanish*/, 0x5e: 0x2a3e /*CKul*/, 0x62: 0x2a42 /*CIco*/, 0x63: 0x4a43 /*CHps*/ };
+const DOC_HL = [null, '#000000', '#0000ff', '#00ffff', '#00ff00', '#ff00ff', '#ff0000', '#ffff00', '#ffffff', '#000080', '#008080', '#008000', '#800080', '#800000', '#808000', '#808080', '#c0c0c0'];   // Word-Markierfarben (ico)
+const DOC_ICO = [null, '#000000', '#0000ff', '#00ffff', '#00ff00', '#ff00ff', '#ff0000', '#ffff00', '#ffffff',
+  '#000080', '#008080', '#008000', '#800080', '#800000', '#808000', '#808080', '#c0c0c0'];
+
+function docRead(buf) {
+  try { return docReadInner(buf); } catch (e) { return { paras: [], error: e.message || String(e) }; }
+}
+function docReadInner(buf) {
+  const cfb = cfbOpen(buf), wd = cfb.stream('WordDocument');
+  if (!wd || wd.length < 0x200) throw new Error('In der Datei steht kein Word-Dokument (vielleicht Excel oder PowerPoint).');
+  if (docU16(wd, 0) !== 0xa5ec) throw new Error('Kein Word-Dokument (FIB-Kennung fehlt).');
+  const nFib = docU16(wd, 2), flags = docU16(wd, 0x0a);
+  const fComplex = !!(flags & 0x0004), fEncrypted = !!(flags & 0x0100), fWhich = !!(flags & 0x0200);
+  if (fEncrypted) throw new Error('Die Word-Datei ist mit einem Kennwort geschützt. Bitte in Word öffnen.');
+  const word6 = nFib < 0xc1;   // 101..105 = Word 6/95; Word 97+ writes 0xC1 in fib.base
+  if (nFib < 101) throw new Error('Sehr alte Word-Datei (Word 2 oder älter) – bitte in Word öffnen.');
+  const dec1252 = new TextDecoder('windows-1252');
+  let pair = () => [0, 0], tbl, ccpText, fcClx, lcbClx, fcChpx, lcbChpx, fcPapx, lcbPapx, fcStsh, lcbStsh, fcLst = 0, lcbLst = 0, fcLfo = 0, lcbLfo = 0;
+  if (word6) {   // Word 6/95: one stream, fixed FIB offsets, all text 8-bit
+    tbl = wd; ccpText = docU32(wd, 0x34);
+    fcStsh = docU32(wd, 0x60); lcbStsh = docU32(wd, 0x64);
+    fcChpx = docU32(wd, 0xb8); lcbChpx = docU32(wd, 0xbc); fcPapx = docU32(wd, 0xc0); lcbPapx = docU32(wd, 0xc4);
+    fcClx = docU32(wd, 0x1a2); lcbClx = docU32(wd, 0x1a6);
+  } else {
+    tbl = cfb.stream(fWhich ? '1Table' : '0Table');
+    if (!tbl) throw new Error('Datei beschädigt (Table-Stream fehlt).');
+    const csw = docU16(wd, 32), lwAt = 34 + csw * 2, cslw = docU16(wd, lwAt), fcAt = lwAt + 2 + cslw * 4 + 2;
+    ccpText = docU32(wd, lwAt + 2 + 3 * 4);   // fibRgLw.ccpText
+    pair = i => [docU32(wd, fcAt + i * 8), docU32(wd, fcAt + i * 8 + 4)];
+    [fcStsh, lcbStsh] = pair(1); [fcChpx, lcbChpx] = pair(12); [fcPapx, lcbPapx] = pair(13); [fcClx, lcbClx] = pair(33);
+    [fcLst, lcbLst] = pair(73); [fcLfo, lcbLfo] = pair(74);
+  }
+  // --- piece table: Clx = Prc* Pcdt ---
+  const pieces = [];
+  if (lcbClx && fcClx + lcbClx <= tbl.length) {
+    let i = fcClx; const end = fcClx + lcbClx;
+    const prcs = [];   // Prc: fast-save property modifiers, referenced from Pcd.prm
+    while (i < end && tbl[i] === 1) { const cb = docU16(tbl, i + 1); prcs.push([i + 3, i + 3 + cb]); i += 3 + cb; }
+    if (tbl[i] !== 2) throw new Error('Datei beschädigt (Stückliste).');
+    const lcb = docU32(tbl, i + 1), p0 = i + 5, n = Math.floor((lcb - 4) / 12);
+    if (p0 + lcb > tbl.length + 1) throw new Error('Datei beschädigt (Stückliste).');
+    for (let k = 0, last = 0; k < n; k++) {
+      const cp0 = docU32(tbl, p0 + k * 4), cp1 = docU32(tbl, p0 + (k + 1) * 4), pcd = p0 + (n + 1) * 4 + k * 8;
+      if (cp0 < last || cp1 < cp0) throw new Error('Datei beschädigt (Stückliste).');
+      last = cp1;
+      let fc = docU32(tbl, pcd + 2), comp = true;
+      if (!word6) { comp = !!(fc & 0x40000000); fc = comp ? (fc & 0x3fffffff) / 2 : fc; }
+      // Prm: bit0=fComplex -> igrpprl (bits 1-15) into prcs; else isprm(7 bits)+val(8 bits) single sprm (Word 97 table)
+      const prm = docU16(tbl, pcd + 6); let grp = null;
+      if (!word6 && prm) {
+        if (prm & 1) { const r = prcs[prm >> 1]; if (r) grp = { g: tbl, s: r[0], e: r[1] }; }
+        else { const sp = PRM_SPRM[(prm >> 1) & 0x7f]; if (sp) grp = { g: Uint8Array.of(sp & 0xff, sp >> 8, prm >> 8, 0), s: 0, e: 4 }; }
+      }
+      if (cp1 > cp0) pieces.push({ cp0, cp1, fc, comp, grp });
+    }
+  } else if (word6 && !fComplex) {
+    pieces.push({ cp0: 0, cp1: ccpText, fc: docU32(wd, 0x18), comp: true });
+  } else throw new Error('Datei beschädigt (keine Stückliste).');
+
+  // --- FKP runs (CHPX / PAPX) as sorted [fcStart, fcEnd, grpprl-start, grpprl-end] ---
+  const fkpRuns = (fc, lcb, papx) => {
+    const runs = []; if (!lcb || fc + lcb > tbl.length) return runs;
+    const n = Math.floor((lcb - 4) / 8);
+    for (let k = 0; k < n; k++) {
+      const pn = docU32(tbl, fc + (n + 1) * 4 + k * 4) & 0x3fffff, o = pn * 512;
+      if (o + 512 > wd.length) continue;
+      const crun = wd[o + 511];
+      for (let r = 0; r < crun; r++) {
+        const a = docU32(wd, o + r * 4), b = docU32(wd, o + (r + 1) * 4);
+        if (papx) {
+          const bx = wd[o + (crun + 1) * 4 + r * 13] * 2; if (!bx) { runs.push([a, b, 0, 0]); continue; }
+          let cb = wd[o + bx], s = o + bx + 1, len;
+          if (cb === 0) { cb = wd[s]; s++; len = cb * 2; } else len = cb * 2 - 1;
+          runs.push([a, b, s, Math.min(s + len, o + 511)]);   // grpprl starts with istd (2 bytes)
+        } else {
+          const bo = wd[o + (crun + 1) * 4 + r] * 2;
+          runs.push(bo ? [a, b, o + bo + 1, Math.min(o + bo + 1 + wd[o + bo], o + 511)] : [a, b, 0, 0]);
+        }
+      }
+    }
+    return runs.sort((x, y) => x[0] - y[0]);
+  };
+  const find = (runs, fc) => { let lo = 0, hi = runs.length - 1;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (runs[m][1] <= fc) lo = m + 1; else if (runs[m][0] > fc) hi = m - 1; else return runs[m]; }
+    return null; };
+  // Word 6/95 uses 1-byte sprm codes; formatting is not decoded there (text + tables via 0x07 heuristic only)
+  const chpx = word6 ? [] : fkpRuns(fcChpx, lcbChpx, false), papx = word6 ? [] : fkpRuns(fcPapx, lcbPapx, true);
+
+  // --- style sheet: istd -> { sti, base, pap:[s,e] } (headings 1..9, list/alignment inherited from paragraph styles) ---
+  const sty = [];
+  if (lcbStsh && fcStsh + lcbStsh <= tbl.length) {
+    const cbStshi = docU16(tbl, fcStsh), cstd = docU16(tbl, fcStsh + 2), cbBase = docU16(tbl, fcStsh + 4) || 10, endS = fcStsh + lcbStsh;
+    let p = fcStsh + 2 + cbStshi;
+    for (let k = 0; k < cstd && p + 2 <= endS; k++) {
+      const cb = docU16(tbl, p), q = p + 2, e = Math.min(q + cb, endS);
+      if (!cb || q + 10 > e) { sty.push(null); p += 2 + cb; continue; }
+      const st = { sti: docU16(tbl, q) & 0x0fff, stk: tbl[q + 2] & 15, base: docU16(tbl, q + 2) >> 4, pap: null };
+      if (!word6) {   // xstzName (Unicode, cch + chars + NUL), then UPX list, each 2-byte cb + data, padded to even
+        let u = q + cbBase; const cch = docU16(tbl, u); u += 2 + cch * 2 + 2;
+        if (st.stk === 1 && u + 2 <= e) { const cbU = docU16(tbl, u); if (cbU >= 2 && u + 2 + cbU <= e) st.pap = [u + 4, u + 2 + cbU];
+          const u2 = u + 2 + cbU + (cbU & 1); if (u2 + 2 <= e) { const cb2 = docU16(tbl, u2); if (cb2 && u2 + 2 + cb2 <= e) st.chp = [u2 + 2, u2 + 2 + cb2]; } }   // PAPX (ohne istd), dann CHPX
+        else if (st.stk === 2 && u + 2 <= e) { const cbU = docU16(tbl, u); if (cbU && u + 2 + cbU <= e) st.chp = [u + 2, u + 2 + cbU]; }
+      }
+      sty.push(st); p += 2 + cb;
+    }
+  }
+  const sti = sty.map(x => x ? x.sti : -1);
+  // --- lists: ilfo -> lsid -> numbered or bullet (nfc 23 = bullet) ---
+  const lfoNum = {};
+  if (lcbLst && lcbLfo && fcLst + lcbLst <= tbl.length && fcLfo + lcbLfo <= tbl.length) {
+    try {
+      const cLst = docU16(tbl, fcLst), lsts = {}; let v = fcLst + 2 + cLst * 28;   // LVLs follow the PlfLst
+      for (let k = 0; k < cLst; k++) {
+        const o = fcLst + 2 + k * 28, lsid = docU32(tbl, o), simple = tbl[o + 26] & 1, nl = simple ? 1 : 9, nfcs = [];
+        for (let l = 0; l < nl && v + 28 <= tbl.length; l++) {
+          nfcs.push(tbl[v + 4]); v += 28 + tbl[v + 24] + tbl[v + 25];   // LVLF + grpprlChpx + grpprlPapx
+          v += 2 + docU16(tbl, v) * 2;   // xst number text
+        }
+        lsts[lsid] = nfcs;
+      }
+      const nLfo = docU32(tbl, fcLfo);
+      for (let k = 0; k < nLfo && k < 2000; k++) { const ls = lsts[docU32(tbl, fcLfo + 4 + k * 16)]; if (ls) lfoNum[k + 1] = ls; }
+    } catch (e) { /* lists optional */ }
+  }
+  const styChain = istd => { const ch = []; for (let s = sty[istd], g = 0; s && g < 12; s = s.base < 0x0ffe ? sty[s.base] : null, g++) ch.unshift(s); return ch; };
+  const chp = (run, grp, istd) => {   // Zeichen: Formatvorlage des Absatzes, dann FKP CHPX, dann Prm (Schnellspeichern)
+    const o = {};
+    const f = (sp, g, i) => {
+      const t = v => v === 1 || v === 0x81;
+      switch (sp) {
+        case 0x0835: o.b = t(g[i]); break;
+        case 0x0836: o.i = t(g[i]); break;
+        case 0x0837: o.s = t(g[i]); break;
+        case 0x083c: o.hid = t(g[i]); break;
+        case 0x2a3e: o.u = g[i] !== 0; break;
+        case 0x4a43: o.sz = docU16(g, i) / 2; break;
+        case 0x2a42: o.col = DOC_ICO[g[i]] || null; break;
+        case 0x6870: if (!(g[i + 3] & 0xff)) o.col = '#' + [g[i], g[i + 1], g[i + 2]].map(x => x.toString(16).padStart(2, '0')).join(''); break;
+        case 0x0855: o.spec = t(g[i]); break;
+        case 0x2a0c: o.hl = g[i] ? DOC_HL[g[i]] || null : null; break;   // sprmCHighlight (ico)
+        case 0x2a48: o.va = g[i] === 1 ? 'sup' : g[i] === 2 ? 'sub' : null; break;   // sprmCIss
+        case 0x4a4f: case 0x4a5e: o.ftc = docU16(g, i); break;   // Schrift (ftcAscii)
+        case 0x4a30: { const cs = sty[docU16(g, i)]; if (cs && cs.chp) eachSprm(tbl, cs.chp[0], cs.chp[1], f); break; }   // Zeichenformatvorlage
+        case 0x0838: o.caps = t(g[i]); break;
+      }
+    };
+    if (istd !== undefined) for (const s of styChain(istd)) if (s.chp) eachSprm(tbl, s.chp[0], s.chp[1], f);
+    if (run && run[2]) eachSprm(wd, run[2], run[3], f);
+    if (grp) eachSprm(grp.g, grp.s, grp.e, f);
+    return o;
+  };
+  const pap = (run, grp) => {   // paragraph properties
+    const o = { istd: 0, inT: false, ttp: false, itap: 0, innerTtp: false, jc: 0, ilfo: 0, ilvl: 0 };
+    const f = (sp, g, i) => {
+      switch (sp) {
+        case 0x2416: o.inT = !!g[i]; break;
+        case 0x2417: o.ttp = !!g[i]; break;
+        case 0x6649: o.itap = docU32(g, i); break;
+        case 0x244c: o.innerTtp = !!g[i]; break;
+        case 0x2403: case 0x2461: o.jc = g[i]; break;
+        case 0x460b: o.ilfo = docU16(g, i); break;
+        case 0x260a: o.ilvl = g[i]; break;
+        case 0x840f: case 0x845e: o.il = (docU16(g, i) << 16 >> 16) / 20; break;
+        case 0x840e: case 0x845d: o.ir = (docU16(g, i) << 16 >> 16) / 20; break;
+        case 0x8411: case 0x8460: o.fi = (docU16(g, i) << 16 >> 16) / 20; break;
+        case 0xa413: o.sb = docU16(g, i) / 20; break;
+        case 0xa414: o.sa = docU16(g, i) / 20; break;
+        case 0x6412: { const l = docU16(g, i) << 16 >> 16, m = docU16(g, i + 2); o.ln = m ? { f: l / 240 } : { pt: Math.abs(l) / 20, ex: l < 0 }; break; }
+        case 0x6424: case 0x6425: case 0x6426: case 0x6427: { const t = g[i + 1]; (o.bd = o.bd || {})[['top', 'left', 'bottom', 'right'][sp - 0x6424]] = t && t !== 0xff ? { w: Math.max(0.25, g[i] / 8), c: DOC_ICO[g[i + 2]] || '#000000' } : null; break; }
+        case 0xd234: case 0xd235: case 0xd236: case 0xd237: { const t = g[i + 6]; (o.bd = o.bd || {})[['top', 'left', 'bottom', 'right'][sp - 0xd234]] = t && t !== 0xff ? { w: Math.max(0.25, g[i + 5] / 8), c: g[i + 4] === 0xff ? '#000000' : cvHex(g, i + 1) } : null; break; }
+        case 0xd612: { const cb = g[i]; o.shd = []; for (let k = 0; k + 10 <= cb && o.shd.length < 63; k += 10) { const q = i + 1 + k, ip = docU16(g, q + 8); o.shd.push(ip === 1 ? (g[q + 3] === 0xff ? '#000000' : cvHex(g, q)) : ip === 0 && g[q + 7] !== 0xff ? cvHex(g, q + 4) : null); } break; }
+        case 0xd608: { const cb = docU16(g, i), end = i + 1 + cb, n = Math.min(g[i + 2], 63), c0 = i + 3, t0 = c0 + 2 * (n + 1); if (t0 > end) break;
+          const ctr = []; for (let k = 0; k <= n; k++) ctr.push(docU16(g, c0 + 2 * k) << 16 >> 16);
+          o.tdef = { w: [], b: [] };
+          for (let k = 0; k < n; k++) { o.tdef.w.push(Math.max(0, (ctr[k + 1] - ctr[k]) / 20)); const q = t0 + 20 * k; if (q + 20 > end) { o.tdef.b.push(null); continue; }
+            o.tdef.b.push([0, 1, 2, 3].map(sd => { const t = g[q + 4 + 4 * sd + 1]; return t && t !== 0xff ? Math.max(0.25, g[q + 4 + 4 * sd] / 8) : 0; })); }
+          break; }
+        case 0xd609: { const cb = g[i]; o.shd = []; for (let k = 0; k + 2 <= cb && o.shd.length < 63; k += 2) { const v = docU16(g, i + 1 + k), ip = v >> 10; o.shd.push(ip === 1 ? (DOC_ICO[v & 31] || '#000000') : ip === 0 && (v >> 5 & 31) ? DOC_ICO[v >> 5 & 31] : null); } break; }
+      }
+    };
+    if (run && run[2]) o.istd = docU16(wd, run[2]);
+    for (const s of styChain(o.istd)) if (s.pap) eachSprm(tbl, s.pap[0], s.pap[1], f);
+    if (run && run[2]) eachSprm(wd, run[2] + 2, run[3], f);
+    if (grp) eachSprm(grp.g, grp.s, grp.e, f);
+    if (o.inT && !o.itap) o.itap = 1;
+    return o;
+  };
+
+  // --- walk the main text (CP 0..ccpText) ---
+  const paras = [], tables = [];
+  let cur = { text: '', runs: [] }, field = [], tblCur = null, rowCur = null, cellParas = [];
+  const add = (s, props) => {
+    if (field.length && field[field.length - 1] === 'instr') return;   // inside a field instruction
+    if (props.hid) return;
+    const last = cur.runs[cur.runs.length - 1];
+    if (last && last.b === props.b && last.i === props.i && last.u === props.u && last.s === props.s && last.sz === props.sz && last.col === props.col && last.hl === props.hl && last.va === props.va && last.ftc === props.ftc && last.caps === props.caps) last.t += s;
+    else cur.runs.push({ t: s, b: props.b, i: props.i, u: props.u, s: props.s, sz: props.sz, col: props.col, hl: props.hl, va: props.va, ftc: props.ftc, caps: props.caps });
+    cur.text += s;
+  };
+  const closeTable = () => { if (tblCur) { if (cellParas.length) (rowCur || (rowCur = [], tblCur.rows.push(rowCur), rowCur)).push(cellParas); tblCur = null; rowCur = null; cellParas = []; } };
+  const endPara = (fc, ch, grp) => {
+    const pr = find(papx, fc), p = pap(pr, grp), s = sti[p.istd];
+    const noPap = !papx.length || (!pr && ch === 7);   // text without PAPX (Word 6, or damaged/foreign fast-save piece)
+    cur.text = cur.text.replace(/\s+$/, m => m.replace(/[^\n]/g, ''));
+    cur.h = s >= 1 && s <= 9 ? s : 0;
+    cur.align = ['left', 'center', 'right', 'justify'][p.jc] || 'left';
+    cur.il = p.il; cur.ir = p.ir; cur.fi = p.fi; cur.sb = p.sb; cur.sa = p.sa; cur.ln = p.ln; cur.bd = p.bd;
+    if (p.ilfo) { const nf = lfoNum[p.ilfo], n = nf ? nf[Math.min(p.ilvl, nf.length - 1)] : 23; cur.list = { lvl: p.ilvl, ol: n !== 23 && n !== 255 }; }
+    // fallback without PAPX: a 0x07 right after a cell mark is the row end
+    const inT = !noPap ? p.itap >= 1 : ch === 7 || !!tblCur;
+    const ttp = !noPap ? p.ttp : (ch === 7 && cur.text === '' && cellParas.length === 0 && rowCur && rowCur.length > 0);
+    if (inT) {
+      if (!tblCur) { tblCur = { rows: [] }; tables.push(tblCur); rowCur = null; cellParas = []; }
+      if (ttp) { if (rowCur) { if (p.shd) rowCur.shd = p.shd; if (p.tdef) rowCur.tdef = p.tdef; rowCur = null; } }
+      else if (p.innerTtp) { /* nested table row end: ignore */ }
+      else {
+        if (!rowCur) { rowCur = []; tblCur.rows.push(rowCur); }
+        cur.cell = { t: tables.length - 1, r: tblCur.rows.length - 1, c: rowCur.length };
+        paras.push(cur); cellParas.push(cur);
+        if (ch === 7 && (p.itap <= 1 || noPap)) { rowCur.push(cellParas); cellParas = []; }
+      }
+    } else { closeTable(); paras.push(cur); }
+    cur = { text: '', runs: [] };
+  };
+  let total = 0;
+  for (const pc of pieces) {
+    if (pc.cp0 >= ccpText) break;
+    if ((total += pc.cp1 - pc.cp0) > 20e6) throw new Error('Datei zu groß oder beschädigt.');
+    const n = Math.min(pc.cp1, ccpText) - pc.cp0, bpc = pc.comp ? 1 : 2;
+    if (pc.fc + n * bpc > wd.length) throw new Error('Datei beschädigt (Text außerhalb).');
+    const str = pc.comp ? dec1252.decode(wd.subarray(pc.fc, pc.fc + n)) : new TextDecoder('utf-16le').decode(wd.subarray(pc.fc, pc.fc + n * 2));
+    let runEnd = -1, props = {};
+    for (let k = 0; k < n; k++) {
+      const fc = pc.fc + k * bpc, c = str.charCodeAt(k);
+      if (fc >= runEnd) { const r = find(chpx, fc), pr = find(papx, fc), istd = pr && pr[2] ? docU16(wd, pr[2]) : 0; props = chp(r, pc.grp, istd); runEnd = Math.min(r ? r[1] : fc + bpc, pr ? pr[1] : fc + bpc); }
+      switch (c) {
+        case 13: endPara(fc, 13, pc.grp); break;
+        case 7: endPara(fc, 7, pc.grp); break;
+        case 0x13: field.push('instr'); break;
+        case 0x14: if (field.length) field[field.length - 1] = 'res'; break;
+        case 0x15: field.pop(); break;
+        case 11: add('\n', props); break;
+        case 12: case 14: endPara(fc, 13, pc.grp); break;   // page / column break (also section break)
+        case 9: add('\t', props); break;
+        case 1: case 8: if (props.spec !== false) add('\ufffc', props); break;   // picture / drawing placeholder
+        case 2: case 3: case 4: case 5: case 6: break;   // footnote/annotation refs, separators
+        case 0x1e: add('-', props); break;
+        case 0x1f: break;   // soft hyphen
+        case 0xa0: add('\u00a0', props); break;
+        default: if (c >= 0x20) add(str[k], props);
+      }
+    }
+  }
+  if (cur.text) endPara(-1, 13);
+  closeTable();
+  // Schriftarten (SttbfFfn) und Standardschrift
+  const fonts = [];
+  try { if (!word6) { const [fcF, lcbF] = pair(15); if (lcbF && fcF + lcbF <= tbl.length) { let q = fcF; const ext = docU16(tbl, q) === 0xffff; let nF = ext ? docU16(tbl, q + 2) : docU16(tbl, q); q += ext ? 6 : 4;
+      for (let k = 0; k < nF && k < 500 && q < fcF + lcbF; k++) { const len = tbl[q], f0 = q + 1; let nm = ''; for (let j = f0 + 39; j + 1 < f0 + len && j + 1 < tbl.length; j += 2) { const c = docU16(tbl, j); if (!c) break; nm += String.fromCharCode(c); } fonts.push(nm); q += 1 + len; } } } } catch (e) { /* Schriften sind nicht nötig */ }
+  let ftc0 = 0; try { if (lcbStsh) ftc0 = docU16(tbl, fcStsh + 2 + 12); } catch (e) {}
+  return { paras, tables, fonts, ftc0, html: docHtml(paras, tables, fonts), meta: { nFib, word6, pieces: pieces.length, compressed: pieces.filter(p => p.comp).length, chpxRuns: chpx.length, papxRuns: papx.length, styles: sti.length, lists: Object.keys(lfoNum).length } };
+}
+
+/* ---------- 4. HTML (gleiche Klassen wie docxRead) ---------- */
+function docHtml(paras, tables, fonts) {
+  const FNx = /^[\p{L}\p{N} .\-_]{1,48}$/u, FBx = f => /times|roman|georgia|garamond|book|serif|century/i.test(f) ? "'Times New Roman',Times,serif" : /courier|mono/i.test(f) ? "'Courier New',monospace" : 'Arial,Helvetica,sans-serif';
+  const font = i => { const f = fonts && fonts[i]; return f && FNx.test(f) && !/symbol|wingdings/i.test(f) ? `font-family:'${f}',${FBx(f)}` : ''; };
+  const num = (v, lo, hi) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null;
+  const runs = p => p.runs.map(r => { let s = esc(r.t).replace(/\n/g, '<br>').replace(/\ufffc/g, '<span class="mimg">[Bild]</span>');
+    const st = []; if (r.sz) st.push(`font-size:${num(r.sz, 4, 96)}pt`); if (r.col && r.col !== '#000000') st.push(`color:${r.col}`); if (r.hl) st.push(`background:${r.hl}`);
+    const fc = r.ftc !== undefined ? font(r.ftc) : ''; if (fc) st.push(fc); if (r.caps) st.push('text-transform:uppercase');
+    if (r.va) s = `<${r.va}>${s}</${r.va}>`;
+    if (r.b) s = `<b>${s}</b>`; if (r.i) s = `<i>${s}</i>`; if (r.u) s = `<u>${s}</u>`; if (r.s) s = `<s>${s}</s>`;
+    return st.length ? `<span style="${st.join(';')}">${s}</span>` : s; }).join('');
+  const pst = (p, li) => { const s = []; if (p.align !== 'left') s.push(`text-align:${p.align}`);
+    const il = num(p.il, -300, 600), ir = num(p.ir, -300, 600), fi = num(p.fi, -300, 600), sb = num(p.sb, 0, 200), sa = num(p.sa, 0, 200);
+    if (!li && il) s.push(`padding-left:${il}pt`); if (ir) s.push(`padding-right:${ir}pt`); if (!li && fi) s.push(`text-indent:${fi}pt`);
+    if (sb) s.push(`margin-top:${sb}pt`); if (sa) s.push(`margin-bottom:${sa}pt`);
+    if (p.bd) for (const k of ['top', 'left', 'bottom', 'right']) { const b = p.bd[k]; if (b && /^#[0-9a-f]{6}$/i.test(b.c)) s.push(`border-${k}:${num(b.w, 0.25, 6)}pt solid ${b.c}`, `padding-${k}:1pt`); }
+    if (p.ln) { if (p.ln.f) s.push(`line-height:${num(p.ln.f, 0.5, 6) * 1.15}`); else if (p.ln.pt) s.push(p.ln.ex ? `line-height:${num(p.ln.pt, 1, 200)}pt` : `line-height:max(1.15em,${num(p.ln.pt, 1, 200)}pt)`); }
+    return s.length ? ` style="${s.join(';')}"` : ''; };
+  const one = p => { const tag = p.h ? 'h' + Math.min(p.h + 1, 6) : 'p';
+    return p.list ? `<li${pst(p, true)}${p.list.lvl ? ` data-l="${p.list.lvl}"` : ''}>${runs(p)}</li>` : `<${tag}${pst(p)}>${runs(p) || '<br>'}</${tag}>`; };
+  let h = '', lastT = -1, inList = '';
+  const close = () => { if (inList) { h += `</${inList}>`; inList = ''; } };
+  for (const p of paras) {
+    if (p.cell) { if (p.cell.t !== lastT) { close(); lastT = p.cell.t;
+        const rows = tables[p.cell.t].rows, mx = Math.max(...rows.map(r => r.length));   // kürzere Zeile = verbundene Zellen (ungefähr)
+        const td0 = rows.find(r => r.tdef), cw = td0 ? td0.tdef.w : null;
+        const bd = (r, j) => { const b = r.tdef && r.tdef.b[j]; return b ? ['top', 'left', 'bottom', 'right'].map((k, x) => b[x] ? `border-${k}:${num(b[x], 0.25, 6)}pt solid #000` : `border-${k}:none`).join(';') : 'border:0.5pt solid #000'; };
+        h += `<table class="dtbl" style="border-collapse:collapse${cw ? `;table-layout:fixed;width:${num(cw.reduce((a, b) => a + b, 0), 1, 2000)}pt` : ''}">` + (cw ? '<colgroup>' + cw.map(w => `<col style="width:${num(w, 0, 1500)}pt">`).join('') + '</colgroup>' : '') + rows.map(r => '<tr>' + r.map((c, j) => '<td style="' + bd(r, j) + ';padding:0 5.4pt' + (r.shd && /^#[0-9a-f]{6}$/i.test(r.shd[j] || '') && r.shd[j] !== '#ffffff' ? ';background:' + r.shd[j] : '') + '"' + (j === r.length - 1 && r.length < mx ? ` colspan="${mx - r.length + 1}"` : '') + '>' + (c.some(x => x.text) ? c.filter(x => x.text) : c.slice(0, 1)).map(one).join('') + '</td>').join('') + '</tr>').join('') + '</table>'; }
+      continue; }
+    const lt = p.list ? (p.list.ol ? 'ol' : 'ul') : '';
+    if (lt !== inList) { close(); if (lt) { h += `<${lt}>`; inList = lt; } }
+    h += one(p);
+  }
+  close();
+  return h;
+}
+  return docRead;
+})();
+function memoDocRender(buf){
+  const r = docRead(buf); if (r.error) return { docErr: r.error, html: '' };
+  const f = r.fonts && r.fonts[r.ftc0], FNx = /^[\p{L}\p{N} .\-_]{1,48}$/u, ff = f && FNx.test(f) && !/symbol|wingdings/i.test(f) ? `'${f}',${/times|roman|serif/i.test(f) ? "'Times New Roman',serif" : 'Arial,sans-serif'}` : "'Times New Roman',Times,serif";
+  const page = { w: 595.3, h: 841.9, mt: 70.85, mr: 56.7, mb: 56.7, ml: 70.85, hd: 35.4, ft: 35.4, tab: 35.4 };
+  page.css = `width:${page.w}pt;min-height:${page.h}pt;padding:${page.mt}pt ${page.mr}pt ${page.mb}pt ${page.ml}pt;font-family:${ff};font-size:10pt;color:#000;`;
+  const prev = []; let n = 0; for (const p of r.paras) { const t = p.text.replace(/\s+/g, ' ').trim(); if (!t) continue; prev.push({ h: p.h ? Math.min(p.h, 6) : 0, t: t.slice(0, 200) }); n += t.length; if (prev.length >= 24 || n > 2200) break; }
+  return { html: r.html, ddoc: true, page, urls: [], prev, text: r.paras.map(p => p.text).join('\n') };
+}
+function memoDocPrev(u8){   // Vorschau für .doc beim Hochladen; geht es nicht, bleibt das W-Symbol
+  try { const r = memoDocRender(u8.buffer.byteLength === u8.length ? u8.buffer : u8.slice().buffer); return r.docErr ? { prev: [], title: '' } : { prev: r.prev, title: '' }; } catch(e){ return { prev: [], title: '' }; }
+}
 /* Text aus einer älteren Word-Datei (.doc): lesbare Zeichenfolgen (ungefähr – reicht für die Suche) */
 function memoDocText(u8){
   const out = [], CP = { 0x80: '€', 0x84: '„', 0x85: '…', 0x91: '‘', 0x92: '’', 0x93: '“', 0x94: '”', 0x96: '–', 0x97: '—' };
@@ -6081,7 +6942,7 @@ function memoDocText(u8){
 async function memoExtract(u8){
   const k = memoKind(u8);
   if (k === 'docx') return (await docxRead(u8.buffer.byteLength === u8.length ? u8.buffer : u8.slice().buffer, { textOnly: true })).text;
-  if (k === 'doc') return memoDocText(u8);
+  if (k === 'doc') { const r = memoDocRender(u8.buffer.byteLength === u8.length ? u8.buffer : u8.slice().buffer); return !r.docErr && r.text.trim() ? r.text.replace(/[ \t\u00a0]+/g, ' ').replace(/ *\n\s*/g, '\n').trim().slice(0, MEMO_TXT_MAX) : memoDocText(u8); }
   return '';
 }
 function memoTxtLoad(){
@@ -6160,7 +7021,7 @@ function memoHitRow(h, words){
   return `<div class="mrow msrow" data-id="${esc(m.id)}" onclick="memoOpen(this.dataset.id, memoS)" title="Zum Öffnen klicken"><span class="mri">📄</span>
     <div class="mrb"><b>${m.imp ? '❗ ' : ''}${memoHl(m.title, words)}</b><span class="sd">${st} Erstellt: ${memoHl(fmtDate(m.date), words)}${arch ? ' · ' + esc(memoArchText(m)) : ''}</span>
       ${h.b ? `<span class="msnip">${memoSnip(memoTxt.get(memoKey(m)), memoTxtFold(memoKey(m)), words)}</span>` : ''}
-      <span class="mswhere">🔎 Gefunden ${where.join(' und ')}${h.b && m.ext === 'doc' ? ' – ältere Word-Datei: zum Lesen „📄 In Word öffnen“' : ''}</span></div></div>`;
+      <span class="mswhere">🔎 Gefunden ${where.join(' und ')}${h.b && m.ext === 'doc' && !(m.prev && m.prev.length) ? ' – ältere Word-Datei: zum Lesen „📄 In Word öffnen“' : ''}</span></div></div>`;
 }
 const MEMO_SCOPE = { all: 'aktuelle und archivierte Memos', cur: 'nur aktuelle Memos', arch: 'nur archivierte Memos' };
 function memoResHtml(){
@@ -6230,7 +7091,7 @@ function memoHitGo(d){
 
 /* ---------- Reiter „🗒️ Memos“ ---------- */
 function memoThumb(m){
-  if (m.ext === 'doc' || !m.prev.length) return `<div class="mpg wicon"><span>W</span><small>${m.ext === 'doc' ? 'Word-Datei (.doc)' : 'Word-Datei'}</small></div>`;
+  if (!m.prev || !m.prev.length) return `<div class="mpg wicon"><span>W</span><small>${m.ext === 'doc' ? 'Word-Datei (.doc)' : 'Word-Datei'}</small></div>`;
   return `<div class="mpg"><div class="mpi">${m.prev.slice(0, 22).map(x => `<div class="${x.h ? 'ph' : 'pp'}">${esc(String(x.t || '').slice(0, 200))}</div>`).join('')}</div></div>`;
 }
 function memoCard(m, ed, seen){
@@ -6293,7 +7154,7 @@ async function memoPick(f){
   try {
     const u8 = new Uint8Array(await f.arrayBuffer()), kind = memoKind(u8);
     if (!kind) throw new Error('Das ist keine Word-Datei. Bitte eine Datei mit der Endung .docx oder .doc wählen.');
-    const r = kind === 'docx' ? await docxRead(u8.buffer, { prevOnly: true }) : { prev: [], title: '' };
+    const r = kind === 'docx' ? await docxRead(u8.buffer, { prevOnly: true }) : memoDocPrev(u8);
     const base = String(f.name).replace(/\.(docx?)$/i, '').replace(/[_]+/g, ' ').trim();
     memoUp = { u8, name: String(f.name).slice(0, 150), size: u8.length, ext: kind, prev: r.prev };
     const m = memoNorm({ id: 'x', file: 'x', title: r.title || base, prev: r.prev, ext: kind });
@@ -6302,7 +7163,7 @@ async function memoPick(f){
       <div class="grid g2" style="margin-top:10px"><div><label>Erstellungsdatum</label><input id="memDate" type="date" value="${today()}" onchange="memoUpHint()" oninput="memoUpHint()"></div>
         <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding-bottom:6px"><label class="chk"><input id="memUpPerm" type="checkbox" onchange="memoUpHint()"> 📌 Dauerhaftes Memo</label><label class="chk"><input id="memUpImp" type="checkbox"> ❗ Wichtig</label></div></div>
       <div id="memUpHint" class="sd" style="margin-top:6px"></div>
-      ${kind === 'doc' ? '<div class="sd" style="margin-top:6px">Hinweis: Ältere Word-Dateien (.doc) zeigt das Programm nicht selbst an – sie öffnen sich mit „📄 In Word öffnen“. Besser: in Word als .docx speichern.</div>' : ''}</div></div>`;
+      ${kind === 'doc' ? '<div class="sd" style="margin-top:6px">Hinweis: Ältere Word-Datei (.doc) – das Programm zeigt Text, Schrift, Farben, Listen und Tabellen. Bilder und Textfelder sieht man nur mit „📄 In Word öffnen“.</div>' : ''}</div></div>`;
     memoUpHint();
     setTimeout(() => document.getElementById('memTitle')?.select(), 50);
   } catch(e){ console.error(e); box.innerHTML = `<div class="warn">${esc(e.message || e)}</div>`; }
@@ -6413,6 +7274,7 @@ async function memoImpRead(fl){
     const kind = memoKind(u8); if (!kind) { bad.push(label + ' (keine Word-Datei)'); return; }
     let r = { prev: [], title: '', created: '' };
     if (kind === 'docx') { try { r = await docxRead(u8.buffer.byteLength === u8.length ? u8.buffer : u8.slice().buffer, { prevOnly: true }); } catch(e){ bad.push(label + ' (beschädigt)'); return; } }
+    else r = memoDocPrev(u8);
     const base = String(name).replace(/\.(docx?)$/i, '').replace(/_+/g, ' ').trim();
     const d = apoIso(date) ? date : apoIso(r.created) && r.created > '1990' ? r.created : apoIso(fall) ? fall : '';
     rows.push({ u8, name: String(name).slice(0, 150), ext: kind, prev: r.prev, title: String(title || r.title || base || 'Memo').trim().slice(0, 120), date: d, perm: !!perm, imp: !!imp, sel: true });
