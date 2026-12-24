@@ -41,7 +41,11 @@ async def sync(*pgs):
         await pg.evaluate("reload(true)"); await pg.wait_for_timeout(450)
 
 async def fresh(pg):
-    await pg.evaluate("window.__plays=[]; window.__notifs=[]; notes=[]; saveNotes(); document.getElementById('toasts').innerHTML=''; 0")
+    # ab 7.41: Meldungen liegen je Arbeitsplatz gemeinsam in der Datei (data.inbox) → dort auch leeren
+    await pg.evaluate("""(async () => { window.__plays=[]; window.__notifs=[]; notes=[]; clearTimeout(inboxT); inboxT = null;
+      if (connected && !demo) { const dc = detectChanges, ts = takeSnapshot; detectChanges = () => {}; takeSnapshot = () => {};   // nur leeren – Änderungen anderer PCs erkennt erst der nächste Abgleich
+        try { await mutate(d => { if (d.inbox && typeof d.inbox === 'object') d.inbox[role] = []; }); } finally { detectChanges = dc; takeSnapshot = ts; } }
+      notes=[]; saveNotes(); document.getElementById('toasts').innerHTML=''; })()""")
 
 async def main():
     async with async_playwright() as p:

@@ -811,7 +811,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.40';
+const APP_VERSION = '7.41';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -916,6 +916,12 @@ function cleanData(d){
   if (isObj(d.apo) && d.apo.items != null) { d.apo.items = objList(d.apo.items); d.apo.items.forEach((x, i) => { idFix(x, i); if (x.dates != null) x.dates = Array.isArray(x.dates) ? x.dates.filter(y => typeof y === 'string' && ISO_OK.test(y)) : []; }); }
   if (isObj(d.memos) && d.memos.items != null) { d.memos.items = objList(d.memos.items); d.memos.items.forEach(idFix); }
   if (isObj(d.vac)) ['reqs', 'swaps', 'ferien', 'minSp'].forEach(k => { if (d.vac[k] != null) { d.vac[k] = objList(d.vac[k]); d.vac[k].forEach(idFix); } });
+  // ab 7.41: Meldungen, Chat-Lesestand und geöffnete Memos je Arbeitsplatz
+  if (d.inbox != null) { if (!isObj(d.inbox)) d.inbox = {}; Object.keys(d.inbox).forEach(r => { if (!ROLES[r] || !Array.isArray(d.inbox[r])) { delete d.inbox[r]; return; }
+    d.inbox[r] = d.inbox[r].filter(n => isObj(n) && typeof n.id === 'string' && ID_OK.test(n.id)).slice(-200).map(noteClean); }); }
+  if (d.settings.chatSeen != null) { const cs = d.settings.chatSeen; if (!isObj(cs)) d.settings.chatSeen = {}; else Object.keys(cs).forEach(r => { const o = cs[r];
+    if (!ROLES[r] || !isObj(o) || typeof o.t !== 'number' || !isFinite(o.t)) { delete cs[r]; return; } cs[r] = { t: o.t, ids: Array.isArray(o.ids) ? o.ids.filter(x => typeof x === 'string' && ID_OK.test(x)).slice(-500) : [] }; }); }
+  if (isObj(d.memos) && d.memos.seen != null) { const sv = d.memos.seen; if (!isObj(sv)) d.memos.seen = {}; else Object.keys(sv).forEach(r => { if (!ROLES[r] || !Array.isArray(sv[r])) delete sv[r]; else sv[r] = sv[r].filter(x => typeof x === 'string' && ID_OK.test(x)); }); }
   return d;
 }
 /* ---------- Datei lesen / schreiben ---------- */
@@ -968,7 +974,7 @@ function mutate(fn){
       for (let tries = 0; ; tries++) {
       fresh = await readDisk();
       const seenMod = lastMod, seenSize = lastSize;
-      detectChanges(fresh);            // Änderungen des anderen PCs zuerst melden
+      notesFromInbox(fresh); detectChanges(fresh);            // Änderungen des anderen PCs zuerst melden (ab 7.41 mit dem gemeinsamen Meldungs-Stand)
       const before = {}; [...fresh.tasks, ...fresh.events].forEach(x => before[x.id] = x.updatedAt || 0);
       fn(fresh); cleanData(fresh);   // ab 7.37: auch Importiertes/Neues sofort prüfen
       [...fresh.tasks, ...fresh.events].forEach(x => { if (!(x.id in before) || before[x.id] !== (x.updatedAt || 0)) { x.updatedByPc = PC; if (role) x.updatedByRole = role; } });
@@ -979,7 +985,7 @@ function mutate(fn){
       await sleepMs(80 + Math.random() * 200);   // ein anderer PC hat gleichzeitig geschrieben → noch einmal
       }
       pendingMut = Math.max(0, pendingMut - 1);
-      data = fresh; npPend.forEach(t => npApply(data, t.r, t.vals)); takeSnapshot(fresh); setStatus(true); lastSaveOk = true; render();
+      data = fresh; npPend.forEach(t => npApply(data, t.r, t.vals)); takeSnapshot(fresh); setStatus(true); lastSaveOk = true; notesFromInbox(); render(); chatSync();
       if (role) setTimeout(checkReminders, 50); // z. B. Termin in 1 Minute: Erinnerung sofort, nicht erst beim nächsten Takt
     } catch(e){ console.error(e); lastSaveOk = false; setStatus(false, e); pendingMut = Math.max(0, pendingMut - 1); alertBox('Speichern hat nicht geklappt', e && e.name === 'EmptyDataError' ? 'Die Datendatei auf X: ist <b>leer</b> (z. B. nach einem Netzwerkfehler). Damit nichts verloren geht, wurde <b>nicht</b> gespeichert. Bitte die neueste Sicherung aus dem Ordner „Sicherungen“ zurückkopieren lassen (siehe 📖 Anleitung → „Datendatei leer oder beschädigt“).' : 'Die Änderung konnte nicht gespeichert werden. Ist das Laufwerk X: erreichbar?<br><br><small>' + esc(e.message || e) + '</small>'); }
   });
@@ -1005,7 +1011,7 @@ function reload(force){
       if (f.lastModified === lastMod) { setStatus(true); return; }
     }
     if (pendingMut > 0) return;   // gleich wird ohnehin gespeichert (und dabei frisch gelesen) – sonst sähe man kurz den alten Stand
-    data = await readDisk(); setStatus(true); detectChanges(data); render(); checkReminders(); ensureSeries();
+    data = await readDisk(); setStatus(true); notesFromInbox(); detectChanges(data); render(); checkReminders(); ensureSeries(); chatSync();
   } catch(e){ console.error(e); setStatus(false, e); }
   });
   return queue;
@@ -1085,10 +1091,13 @@ function roleMenu(){
 }
 function switchRole(r){
   closeDlg(); if (!ROLES[r] || r === role) return;
+  inboxFlush();   // ab 7.41: Gelesenes des bisherigen Arbeitsplatzes noch speichern
   if (role === 'chef') ssSet('chefOk', '');
   role = r; lsSet('rolle', r);
   if (!['cal', 'areas', 'apo', 'memo', 'vac'].includes(view)) view = 'cal';
-  enterApp().then(() => { if (role === r && document.getElementById('hdr').style.display !== 'none') flash('✓ Arbeitsplatz: ' + ROLES[r]); });
+  notesInit();   // ab 7.41: Meldungen des neuen Arbeitsplatzes – und frisch einlesen, damit schon Gelesenes sich nicht noch einmal meldet
+  const pinWait = r === 'chef' && data.settings.pinHash && ssGet('chefOk') !== '1';   // erst nach der PIN etwas anzeigen
+  (connected && !pinWait ? reload(true) : Promise.resolve()).then(() => enterApp()).then(() => { if (role === r && document.getElementById('hdr').style.display !== 'none') flash('✓ Arbeitsplatz: ' + ROLES[r]); });
 }
 function changeRole(){ role = null; lsSet('rolle', null); ssSet('chefOk', ''); chooseRole(); }
 
@@ -1099,6 +1108,7 @@ async function enterApp(){
   if (!entered) { entered = true; view = ['areas', 'apo', 'memo', 'vac'].includes(pref('startView')) ? pref('startView') : 'cal'; /* „Aufgaben“ (bis 7.7) = Kalender */ calMode = pref('calStart') === 'list' ? 'list' : 'month';
     const u = ssGet('updState'); if (u) { ssSet('updState', ''); try { const o = JSON.parse(u); if (['cal', 'areas', 'apo', 'memo', 'vac'].includes(o.view)) view = o.view; if (['list', 'month'].includes(o.calMode)) calMode = o.calMode; if (o.vacUser) vacUser = o.vacUser; if (o.memoUser) memoUser = o.memoUser; } catch(e){} } }   // nach stillem Update: dieselbe Ansicht wie vorher
   applyZoom(); updatePauseUi(); lastAct = Date.now();
+  notesInit(); chatSeenInit(); memoSeenInit();   // ab 7.41: Meldungen, Chat und Memos je Arbeitsplatz
   setStatus(true); render();
   detectChanges(data); checkReminders(); updateBadges(); ensureSeries(); updateNotifHint();
   if (audio() && actx.state === 'suspended' && lsGet('sound') !== 'aus') document.getElementById('soundHint').style.display = 'block';
@@ -1164,7 +1174,7 @@ function askPin(){
 }
 async function checkPin(){
   const v = document.getElementById('pinIn').value;
-  if (await hash(v) === data.settings.pinHash) { ssSet('chefOk', '1'); enterApp(); }
+  if (await hash(v) === data.settings.pinHash) { ssSet('chefOk', '1'); notesInit(); (connected ? reload(true) : Promise.resolve()).then(() => enterApp()); }   // ab 7.41: frisch einlesen (Gelesenes anderer Chef-PCs)
   else document.getElementById('pinErr').innerHTML = '<div class="warn">PIN falsch.</div>';
 }
 /* ============================================================
@@ -2335,6 +2345,11 @@ function GUIDE(){
     ['Eine Nachricht schreiben', `Der Team-Chat steht im Reiter ${gk(GV.cal)} <b>unter dem Kalender</b> (oder oben über ${gk('💬 Chat')}).
       <ol class="gsteps"><li>Unten ins Feld schreiben.</li><li>Bei <b>„An“</b> wählen: alle oder ein bestimmter Arbeitsplatz.</li><li><b>Enter</b> oder ${gk('Senden ➤')} drücken. Neue Zeile: <b>Umschalt + Enter</b>.</li></ol>
       <ul class="glist"><li>😊 fügt Emojis ein.</li><li>❗ markiert die Nachricht als wichtig (kommt deutlicher an). Das Wort „wichtig“ macht das automatisch.</li><li>Eigene Nachrichten lassen sich löschen.</li></ul>`, 'chat nachricht schreiben senden emoji wichtig an arbeitsplatz'],
+    ['Ungelesene Nachrichten (rote Zahl am 💬)', `Die rote Zahl am ${gk('💬 Chat')} zählt Nachrichten von einem <b>anderen Arbeitsplatz</b> an alle oder an Ihren Arbeitsplatz, die noch niemand an Ihrem Arbeitsplatz gelesen hat.
+      <ul class="glist"><li>Sie gilt <b>je Arbeitsplatz</b>, nicht je PC: Liest die HV den Chat an einem PC, ist die Zahl an allen HV-PCs weg (beim nächsten Abgleich, nach spätestens etwa 10 Sekunden).</li>
+      <li>Schreibt das Chef-Büro an die HV und wechselt man danach am selben PC zur HV, ist die Nachricht dort neu.</li>
+      <li>Nachrichten des eigenen Arbeitsplatzes (auch von einem anderen PC) zählen nicht als neu.</li></ul>
+      Gelesen ist der Chat, sobald man hineinklickt oder ihn über ${gk('💬 Chat')} öffnet.`, 'ungelesen rote zahl chat gelesen arbeitsplatz pc alle pcs wechseln'],
     ['Ältere Nachrichten', `Angezeigt werden die letzten <b>48 Stunden</b>. ${gk('🕘 Ältere ▾')} zeigt ältere Nachrichten mit Suche. Nach 30 Tagen kommen Nachrichten ins Archiv auf X:.`, 'älter alte nachrichten archiv suchen'],
   ] },
   { k: 'areas', ic: '🧹', n: areasName(), d: 'Feste Aufgaben je Tag, Woche, Monat – abhaken mit Kürzel, Krank/Urlaub, Vertretung', go: 'areas', s: [
@@ -2366,7 +2381,7 @@ function GUIDE(){
   ] },
   { k: 'memo', ic: '🗒️', n: 'Memos', d: 'Memos lesen, gelesen bestätigen, suchen, Archiv, „⭐ Meine Memos“', go: 'memo', s: [
     ['Ein Memo lesen', `Im Reiter ${gk('🗒️ Memos')} <b>einmal</b> auf ein Memo klicken – es öffnet sich direkt im Programm. ${gk('📄 In Word öffnen')} lädt die Original-Datei (in Edge oben rechts auf „Datei öffnen“ klicken).
-      <br>„<b>Neu</b>“ und die Zahl am Reiter zeigen Memos, die an diesem PC noch nicht geöffnet wurden.`, 'memo lesen öffnen word neu'],
+      <br>„<b>Neu</b>“ und die Zahl am Reiter zeigen Memos, die an diesem <b>Arbeitsplatz</b> noch nicht geöffnet wurden – egal an welchem PC. Öffnet z. B. die HV ein Memo an einem PC, ist es an allen HV-PCs nicht mehr neu.`, 'memo lesen öffnen word neu'],
     ['Das Memo sieht aus wie in Word – größer oder kleiner stellen', `Das Memo erscheint als <b>Seite wie in Word</b>: mit Kopf- und Fußzeile, Kästen und Textfeldern (z. B. der schwarze Apotheken-Kasten), Linien, Tabellen, Listen, Schriften, Farben und Markierungen.
       <ol class="gsteps"><li>Über dem Memo steht <b>„Ansicht:“</b>. Mit ${gk('＋')} wird die Seite größer, mit ${gk('−')} kleiner.</li>
       <li>${gk('↔ Ganze Breite')} passt die Seite wieder genau ins Fenster (so ist es ab Werk).</li></ol>
@@ -2452,6 +2467,11 @@ function GUIDE(){
       <li><b>✓ Bereits gelesen</b> (darunter): blass und mit „✓ gelesen“ gekennzeichnet.</li></ul>
       Eine Meldung gilt als gelesen, wenn man sie anklickt (öffnet die passende Stelle), rechts auf das kleine <b>✓</b> klickt oder oben auf ${gk('✓ Alle gelesen')}.
       <div class="gtip">💡 Meldungen zu offenen Aufgaben bleiben unter „Neu“, bis die Aufgabe erledigt ist – damit nichts vergessen wird.</div>`, 'neu gelesen ungelesen glocke liste markieren alle gelesen rot'],
+    ['Meldungen gelten je Arbeitsplatz', `Die Meldungen unter ${gk('🔔 Meldungen')}, die rote Zahl und die Zahlen an 💬 Chat und 🗒️ Memos gehören dem <b>Arbeitsplatz</b> (Chef-Büro, Warenwirtschaft, HV, Backoffice) – nicht dem einzelnen PC.
+      <ul class="glist"><li>Liest oder bestätigt man eine Meldung an <b>einem</b> PC (Klick, ✓, ${gk('OK')}, ${gk('Später')} oder ${gk('✓ Alle gelesen')}), ist sie <b>an allen PCs</b> dieses Arbeitsplatzes gelesen. Hinweisfenster und Windows-Meldungen dort verschwinden beim nächsten Abgleich (nach spätestens etwa 10 Sekunden).</li>
+      <li>Eine schon bestätigte Erinnerung meldet sich an einem anderen PC desselben Arbeitsplatzes nicht noch einmal.</li>
+      <li>Wechselt man oben den Arbeitsplatz (z. B. vom Chef-Büro zur HV), zeigt die Glocke sofort die Meldungen der HV.</li>
+      <li>Ton, Hinweisfenster und Windows-Meldung kommen weiter an jedem PC, der gerade läuft – nur das „Gelesen“ gilt für alle.</li></ul>`, 'arbeitsplatz pc alle pcs gelesen bestätigt verschwinden wechseln je arbeitsplatz zahl rot glocke chat memo'],
     ['Töne und Meldungen einstellen', `Unter ⚙️ → 🔔 Benachrichtigungen lässt sich <b>je Bereich</b> (Aufgaben, Kalender, ${AR}, Chat, Apothekenaufgaben, Memos, Urlaub) genau einstellen: welche Meldungen, Lautstärke, Ton, Hinweisfenster, Windows-Meldung und mehr. Hinter jedem <b>?</b> steht eine Erklärung. ${gs('notif', 'Benachrichtigungen')} ${gs('tone', 'Töne & Lautstärke')}`, 'einstellen ton ändern lauter leiser lautstärke welche meldungen'],
     ['⚡ Schnell einstellen: Laut, Normal, Leise, Aus', `Am einfachsten geht es mit den <b>vier großen Knöpfen</b> oben auf jeder Bereichs-Seite (⚙️ → 🔔 Benachrichtigungen → Bereich anklicken, z. B. 💬 Team-Chat):
       <ul class="glist"><li><b>🔊 Laut</b> – sehr laut, Hinweisfenster und Windows-Meldung bleiben stehen, bis jemand klickt; Erinnerungen klingeln bis zu 10 Minuten nach.</li>
@@ -3404,7 +3424,7 @@ function chipHtml(e, iso){
 /* Termin (an einem bestimmten Tag) als erledigt abhaken – keine weitere Erinnerung */
 function toggleEvDone(id, iso, on){
   const who = lsGet('name') || myName(), now = Date.now();
-  notes.forEach(n => { if (n.ref && n.ref.type === 'ev' && n.ref.id === id && n.ref.day === iso && on) { n.read = true; document.querySelector(`.toast[data-id="${n.id}"]`)?.remove(); } });
+  notes.forEach(n => { if (n.ref && n.ref.type === 'ev' && n.ref.id === id && n.ref.day === iso && on) { n.read = true; toastOff(n); } });
   saveNotes();
   mutate(d => {
     const x = d.events.find(x => x.id === id); if (!x) return;
@@ -4480,21 +4500,46 @@ let chatOlder = false, chatArc = null, chatArcMonthsCache = null, chatEmo = fals
 function chatList(){ return Array.isArray(data.chat) ? data.chat.filter(m => m && m.id && m.text) : []; }
 function chatSet(k){ try { return new Set(JSON.parse(lsGet(k) || '[]')); } catch(e){ return new Set(); } }
 function chatSave(k, set, keep){ lsSet(k, JSON.stringify([...set].filter(id => !keep || keep.has(id)))); }
-function chatForMe(m){ return !m.to || m.to === role || m.pc === PC; }
+function chatForMe(m){ return !m.to || m.to === role || m.role === role || m.pc === PC; }
+/* ab 7.41: ungelesen je ARBEITSPLATZ – Nachrichten von einem anderen Arbeitsplatz an alle oder an diesen (auch vom selben PC geschrieben).
+   Gelesen-Stand gemeinsam: data.settings.chatSeen[Arbeitsplatz] = { t: neueste gelesene Nachricht, ids: gelesene der letzten CHAT_SKEW vor t }
+   (ids fangen PCs mit falsch gehender Uhr ab). Fehlt der Stand noch: bis zum ersten Lesen wie bisher je PC (chatUnread). */
+const CHAT_SKEW = 3600000;
+function chatForRole(m, r){ r = r || role; return !!r && m.role !== r && (!m.to || m.to === r); }
+function chatSeenOf(r, d){ d = d || data; const cs = d && isObj(d.settings) && isObj(d.settings.chatSeen) ? d.settings.chatSeen[r || role] : null; return isObj(cs) && typeof cs.t === 'number' ? cs : null; }
+function chatUnreadIds(){
+  const s = chatSeenOf(), list = chatList().filter(m => chatForRole(m));
+  if (!s) { const loc = chatSet('chatUnread'), since = +lsGet('chatSince') || Infinity; return new Set(list.filter(m => loc.has(m.id) || (m.at || 0) > since).map(m => m.id)); }   // noch kein gemeinsamer Stand: bisher Ungelesenes dieses PCs + alles seit dem Update
+  const ids = new Set(s.ids || []);
+  return new Set(list.filter(m => (m.at || 0) > s.t || ((m.at || 0) > s.t - CHAT_SKEW && !ids.has(m.id))).map(m => m.id));
+}
+function chatSeenApply(d, r, seen){   // seen = Nachrichten, die man gerade gesehen hat
+  const st = isObj(d.settings) ? d.settings : (d.settings = {}), cs = isObj(st.chatSeen) ? st.chatSeen : (st.chatSeen = {}), o = isObj(cs[r]) ? cs[r] : null;
+  const t = Math.max(o && typeof o.t === 'number' ? o.t : 0, ...seen.map(m => m.at || 0)), ids = new Set([...(o && Array.isArray(o.ids) ? o.ids : []), ...seen.map(m => m.id)]);
+  const keep = new Set((Array.isArray(d.chat) ? d.chat : []).filter(m => m && (m.at || 0) > t - CHAT_SKEW).map(m => m.id));
+  cs[r] = { t, ids: [...ids].filter(id => keep.has(id)) };
+}
+function chatSeenInit(){ if (!lsGet('chatSince')) lsSet('chatSince', String(Date.now())); }   // ab hier zählt der Arbeitsplatz (bis zum ersten gemeinsamen Gelesen-Stand)
+let chatUnSeen = -1;
+function chatSync(){   // nach dem Einlesen: an einem anderen PC gelesen → Zahl und Hinweisfenster weg
+  const n = chatUnread(); updateChatBtn();
+  if (!n) document.querySelectorAll('#toasts .toast.chat').forEach(e => e.remove());
+  if (n !== chatUnSeen) { chatUnSeen = n; const c = document.querySelector('#chatCard .cnew'); if (c && !n) c.remove(); }
+}
 function chatIsImp(m){ return !!m.imp || saysWichtig(m.text); }
 function chatAuthor(m){ return (ROLES[m.role] || 'Arbeitsplatz') + (m.name && m.name !== ROLES[m.role] ? ' (' + m.name + ')' : ''); }
-function chatUnread(){ const ids = new Set(chatList().map(m => m.id)); return [...chatSet('chatUnread')].filter(id => ids.has(id)).length; }
+function chatUnread(){ return chatUnreadIds().size; }
 
 /* Neue Nachrichten der anderen PCs erkennen (läuft bei jedem Einlesen der Datendatei) */
 function chatDetect(d){
   if (!role) return;
   const list = (Array.isArray(d.chat) ? d.chat : []).filter(m => m && m.id), ids = new Set(list.map(m => m.id));
   if (lsGet('chatKnown') == null) { chatSave('chatKnown', ids); return; } // erster Start: Altes nicht melden
-  const known = chatSet('chatKnown'), fresh = list.filter(m => !known.has(m.id) && m.pc !== PC);
+  const known = chatSet('chatKnown'), fresh = list.filter(m => !known.has(m.id) && m.pc !== PC && (!chatSeenOf(role, d) || chatForRole(m)));
   if (!fresh.length && known.size === ids.size && [...known].every(id => ids.has(id))) return;
   chatSave('chatKnown', ids);
   const mine = fresh.filter(chatForMe);
-  if (mine.length) { const un = chatSet('chatUnread'); mine.forEach(m => un.add(m.id)); chatSave('chatUnread', un, ids); }
+  if (mine.length && !chatSeenOf(role, d)) { const un = chatSet('chatUnread'); mine.forEach(m => un.add(m.id)); chatSave('chatUnread', un, ids); }   // nur bis zum ersten gemeinsamen Stand
   chatAlert(mine.filter(m => Date.now() - m.at < 12 * 3600000).sort((a, b) => a.at - b.at));
   updateChatBtn();
 }
@@ -4509,7 +4554,7 @@ function chatAlert(list){
 }
 /* Melden – so, wie es unter ⚙️ → 💬 Team-Chat eingestellt ist. loud = wichtige Nachricht: immer deutlich */
 function chatShowAlert(title, text, loud, store, chef){
-  if (store && isOn('chatBell')) { notes.push({ id: uid(), ts: Date.now(), title, text, kind: 'chat', cat: 'chat', target: { view: 'cal', chat: true }, read: false, chef: chef || undefined }); saveNotes(); }
+  if (store && isOn('chatBell')) { addNote({ id: uid(), ts: Date.now(), title, text, kind: 'chat', cat: 'chat', target: { view: 'cal', chat: true }, read: false, chef: chef || undefined }); saveNotes(); }
   if (paused()) return;
   if (isOn('chPopup') && (isOn('chatPopup') || loud)) chatToast(title, text, loud, chef);
   playSound('chat', loud ? toneFor('tonWichtig') : toneFor('tonChat'), false, loud ? '' : pref('chatVol'));
@@ -4533,8 +4578,10 @@ function chatToast(title, text, loud, chef){
 function chatTest(){ catTest('chat'); }
 /* Gelesen: sobald man im Chat klickt oder ihn über 💬 öffnet */
 function chatMarkRead(){
-  if (!chatSet('chatUnread').size && !notes.some(n => n.kind === 'chat' && !n.read)) return;
+  const un = chatUnreadIds();
+  if (!un.size && !chatSet('chatUnread').size && !notes.some(n => n.kind === 'chat' && !n.read)) return;
   lsSet('chatUnread', '[]');
+  if (un.size && role) { const r = role, seen = chatList().filter(m => chatForRole(m, r)); chatSeenApply(data, r, seen); if (connected) mutate(d => chatSeenApply(d, r, seen)); }   // ab 7.41: für alle PCs dieses Arbeitsplatzes
   let ch = false; notes.forEach(n => { if (n.kind === 'chat' && !n.read) { n.read = true; ch = true; } }); if (ch) saveNotes();
   document.querySelectorAll('.toast.chat').forEach(e => e.remove());
   updateChatBtn(); updateBadges();
@@ -4556,7 +4603,7 @@ function openChat(){
 /* ---------- Anzeige ---------- */
 function chatDayLabel(iso){ const n = dnum(today()) - dnum(iso); return n === 0 ? 'Heute' : n === 1 ? 'Gestern' : WL[wdIdx(iso)] + ', ' + fmtDate(iso); }
 function chatMsgHtml(m, un, arc){
-  const own = m.pc === PC, d = new Date(m.at), imp = chatIsImp(m), canDel = !arc && (own || role === 'chef');
+  const own = m.role ? m.role === role : m.pc === PC, d = new Date(m.at), imp = chatIsImp(m), canDel = !arc && (m.pc === PC || role === 'chef');   // ab 7.41: „eigene“ = von diesem Arbeitsplatz
   return `<div class="cm ${own ? 'own' : ''} ${imp ? 'imp' : ''} ${!own && m.role === 'chef' && chefOpt('chat') !== 'aus' ? 'chefm' : ''} ${chatForMe(m) ? '' : 'notme'} ${un.has(m.id) ? 'unread' : ''}" data-id="${esc(m.id)}">
     <div class="cmh"><span class="rtag" style="background:${ROLE_CLR[m.role] || '#667085'}">${esc(ROLES[m.role] || 'Arbeitsplatz')}</span>${m.name && m.name !== ROLES[m.role] ? `<span class="cn">${esc(m.name)}</span>` : ''}${m.to ? `<span class="cto" title="Nur an diesen Arbeitsplatz">→ ${esc(ROLES[m.to] || m.to)}</span>` : ''}
       <span class="ct" title="${fmtDT(m.at)}">${pad(d.getHours())}:${pad(d.getMinutes())}</span>${canDel ? `<button class="cdel" title="Nachricht löschen" onclick="chatDel(${jsq(m.id)})">✕</button>` : ''}</div>
@@ -4569,7 +4616,7 @@ function chatGroup(list, un, arc){
 }
 function chatMatch(m){ if (!chatQ.trim()) return true; const q = chatQ.trim().toLowerCase(); return (m.text + ' ' + chatAuthor(m)).toLowerCase().includes(q); }
 function renderChat(){
-  const all = chatList().slice().sort((a, b) => a.at - b.at), cut = Date.now() - CHAT_RECENT, un = chatSet('chatUnread'), n = chatUnread();
+  const all = chatList().slice().sort((a, b) => a.at - b.at), cut = Date.now() - CHAT_RECENT, un = chatUnreadIds(), n = un.size;
   const recent = all.filter(m => m.at >= cut), older = all.filter(m => m.at < cut).filter(chatMatch);
   const months = chatArcMonthsCache || [], arcList = chatArc && chatArc.list ? chatArc.list.filter(chatMatch) : [];
   return `<div class="card chatcard" id="chatCard" onmousedown="chatTouch()">
@@ -4681,7 +4728,94 @@ setInterval(() => chatArchive(), 30 * 60000);
 /* ---------- Einstellungen → 💬 Team-Chat ---------- */
 /* ---------- Benachrichtigungen ---------- */
 const PC = lsGet('pc') || (() => { const v = uid(); lsSet('pc', v); return v; })();
-let notes = []; try { notes = JSON.parse(lsGet('notes') || '[]'); } catch(e){ notes = []; }
+/* ab 7.41: Meldungen gehören dem ARBEITSPLATZ, nicht dem PC (Wunsch des Nutzers).
+   data.inbox[Arbeitsplatz] = [{ id, k, ts, title, text, kind, cat, target, ref, read, snoozed, snd, vol, imp, loud, chef, nobell }] (je höchstens NOTE_KEEP, NOTE_DAYS Tage)
+   – `notes` ist die Arbeitskopie für den gerade eingestellten Arbeitsplatz. Jeder PC erkennt Änderungen weiter selbst; dieselbe Meldung
+     zweier PCs wird über den Schlüssel `k` zusammengelegt (noteSame: gleicher Schlüssel und höchstens NOTE_WIN auseinander; Schlüssel mit „#“ immer).
+   – Gelesen/„Später“ an einem PC → beim nächsten Abgleich an allen PCs dieses Arbeitsplatzes gelesen, Hinweisfenster und Windows-Meldung verschwinden.
+   – Nur am PC: `rings` (Nachklingeln), `_new`/`_synced` (noch nicht gespeichert). Zwischenspeicher je PC: localStorage notes:<Arbeitsplatz>. */
+let notes = [];
+const NOTE_KEEP = 80, NOTE_DAYS = 30, NOTE_WIN = 600000, noteAlias = {}, winN = {};
+function noteKey(n){ return n.k || (n.k = 'h' + strHash([n.cat || '', n.kind || '', n.title || '', n.text || ''].join('|'))); }
+function noteSame(a, b){ if (a.id === b.id) return true; const ka = noteKey(a), kb = noteKey(b); return ka === kb && (ka[0] === '#' || Math.abs((a.ts || 0) - (b.ts || 0)) < NOTE_WIN); }
+function inboxOf(d, r){ const ib = d && isObj(d.inbox) ? d.inbox : null; return ib && Array.isArray(ib[r || role]) ? ib[r || role] : []; }
+function noteById(id){ return notes.find(x => x.id === id) || (noteAlias[id] ? notes.find(x => x.id === noteAlias[id]) : null) || null; }
+function toastOff(n){   // Hinweisfenster und Windows-Meldung dieser Meldung schließen (auch unter einer früheren Kennung)
+  if (!n) return; const ids = new Set([n.id]); Object.keys(noteAlias).forEach(a => { if (noteAlias[a] === n.id) ids.add(a); });
+  document.querySelectorAll('#toasts .toast[data-id]').forEach(t => { if (ids.has(t.dataset.id)) t.remove(); });
+  ids.forEach(i => { if (winN[i]) { try { winN[i].close(); } catch(e){} delete winN[i]; } });
+}
+function addNote(n){   // neue Meldung – oder die schon vorhandene gleiche (z. B. von einem anderen PC desselben Arbeitsplatzes)
+  noteKey(n); const ex = notes.find(x => noteSame(x, n));
+  if (ex) { if (ex.id !== n.id) noteAlias[n.id] = ex.id; if (n.read && !ex.read && !(n.ref && n.ref.clear)) ex.read = true; return ex; }
+  n._new = 1; notes.push(n); return n;
+}
+const NOTE_F = ['id', 'k', 'ts', 'title', 'text', 'kind', 'cat', 'target', 'ref', 'read', 'snoozed', 'snd', 'vol', 'imp', 'loud', 'chef', 'nobell'];
+function noteStore(n){ const o = {}; NOTE_F.forEach(f => { if (n[f] !== undefined && n[f] !== null && n[f] !== false) o[f] = n[f]; }); if (!o.read) o.read = false; return JSON.parse(JSON.stringify(o)); }
+function noteClean(n){   // aus der Datei: nur bekannte Felder mit passendem Typ
+  const o = {}, S = (v, m) => typeof v === 'string' ? v.slice(0, m) : undefined, flat = v => { if (!isObj(v)) return undefined; const r = {};
+    Object.keys(v).slice(0, 12).forEach(k => { if (badKey(k)) return; const x = v[k]; if (typeof x === 'string') r[k] = x.slice(0, 300); else if (typeof x === 'number' && isFinite(x) || typeof x === 'boolean') r[k] = x; }); return r; };
+  o.id = n.id; o.k = S(n.k, 120); o.ts = typeof n.ts === 'number' && isFinite(n.ts) ? n.ts : 0; o.title = S(n.title, 2000) || ''; o.text = S(n.text, 4000) || '';
+  ['kind', 'cat', 'snd', 'vol'].forEach(f => { const v = S(n[f], 30); if (v && /^[\w-]+$/.test(v)) o[f] = v; });
+  o.target = flat(n.target) || null; const rf = flat(n.ref); if (rf) o.ref = rf;
+  o.read = !!n.read; if (typeof n.snoozed === 'number' && isFinite(n.snoozed)) o.snoozed = n.snoozed;
+  ['imp', 'loud', 'chef', 'nobell'].forEach(f => { if (n[f]) o[f] = true; });
+  if (!o.k) delete o.k; return o;
+}
+function notesPrune(list){ const cut = Date.now() - NOTE_DAYS * 864e5; return list.filter(n => (n.ts || 0) >= cut).sort((a, b) => (a.ts || 0) - (b.ts || 0)).slice(-NOTE_KEEP); }
+/* Unterscheidet sich die Arbeitskopie von der gespeicherten Fassung? (neu, gelesen, „Später“) */
+function notesDirty(r, list, d){
+  const sm = new Map(inboxOf(d || data, r || role).map(x => [x.id, x]));
+  return (list || notes).some(n => { const x = sm.get(n.id) || sm.get(noteAlias[n.id]); return x ? (n.read && !x.read) || (n.snoozed || 0) > (x.snoozed || 0) : !!n._new && !n._synced; });
+}
+function inboxMerge(d, r, list){
+  const ib = isObj(d.inbox) ? d.inbox : (d.inbox = {}), arr = Array.isArray(ib[r]) ? ib[r] : [];
+  list.forEach(n => {
+    let x = arr.find(y => y.id === n.id) || (noteAlias[n.id] ? arr.find(y => y.id === noteAlias[n.id]) : null);
+    if (!x && n._new && !n._synced) { x = arr.find(y => noteSame(y, n)); if (x) noteAlias[n.id] = x.id; else { arr.push(noteStore(n)); n._synced = Date.now(); return; } }
+    if (!x) return;
+    if (n.read) x.read = true; if ((n.snoozed || 0) > (x.snoozed || 0)) x.snoozed = n.snoozed;
+    n._synced = n._synced || Date.now();
+  });
+  ib[r] = notesPrune(arr);
+}
+let inboxT = null;
+function inboxLater(){ clearTimeout(inboxT); inboxT = setTimeout(inboxFlush, 300); }
+function inboxFlush(){   // gemeinsamen Stand speichern (nur wenn sich etwas geändert hat)
+  clearTimeout(inboxT); inboxT = null;
+  if (!connected || !role || !notesDirty()) return Promise.resolve();
+  const r = role, list = notes;
+  return mutate(d => inboxMerge(d, r, role === r ? notes : list));
+}
+/* Gespeicherten Stand übernehmen (nach jedem Einlesen der Datei und beim Arbeitsplatzwechsel) */
+function notesFromInbox(d){
+  d = d || data; if (!role) return;
+  const out = inboxOf(d).map(x => Object.assign({}, x));
+  notes.forEach(n => {
+    let c = out.find(x => x.id === n.id) || (noteAlias[n.id] ? out.find(x => x.id === noteAlias[n.id]) : null);
+    if (!c && n._new && !n._synced) { c = out.find(x => noteSame(x, n)); if (c) noteAlias[n.id] = c.id; else { out.push(n); return; } }
+    if (!c) return;   // an einem anderen PC aufgeräumt
+    if (n.rings) c.rings = n.rings; if (n._here) c._here = 1;
+    if (n.read && !c.read) c.read = true;   // eigenes „gelesen“, das gleich gespeichert wird
+    if ((n.snoozed || 0) > (c.snoozed || 0)) c.snoozed = n.snoozed;
+  });
+  notes = out.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  notes.forEach(n => { if (n.read) toastOff(n); });
+  lsSet('notes:' + role, JSON.stringify(notes));
+  updateBadges(); if (document.getElementById('npanel')?.style.display === '') renderNotes();
+  if (notesDirty()) inboxLater();
+}
+function notesInit(){   // beim Betreten des Arbeitsplatzes
+  let c = []; try { c = JSON.parse(lsGet('notes:' + role) || '[]'); } catch(e){}
+  notes = Array.isArray(c) ? c.filter(n => isObj(n) && n.id) : [];
+  if (lsGet('notesMig') !== '1') {   // bis 7.40 lagen die Meldungen je PC (localStorage „notes“) → einmalig zum Arbeitsplatz dieses PCs
+    lsSet('notesMig', '1');
+    let old = []; try { old = JSON.parse(lsGet('notes') || '[]'); } catch(e){}
+    if (Array.isArray(old)) old.filter(n => isObj(n) && n.id && (n.ts || 0) > Date.now() - NOTE_DAYS * 864e5).forEach(n => { delete n._synced; addNote(n); });
+  }
+  document.querySelectorAll('#toasts .toast').forEach(t => t.remove());   // Hinweisfenster des vorigen Arbeitsplatzes
+  notesFromInbox();
+}
 let actx = null;
 
 function audio(){ if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} } return actx; }
@@ -4763,7 +4897,7 @@ function updateNotifHint(){
   el.innerHTML = html; el.style.display = html ? 'block' : 'none';
 }
 const NOTIF_HELP = 'Klicken Sie in Edge links neben der Adresse auf das kleine Symbol (Schloss bzw. „i“ oder Datei-Symbol) → <b>Berechtigungen für diese Website</b> → bei <b>Benachrichtigungen</b> „<b>Zulassen</b>“ wählen. Danach das Programm einmal schließen und wieder öffnen.<br><br>Erscheinen trotzdem keine Meldungen unten rechts am Bildschirm: Windows-<b>Start</b> → <b>Einstellungen</b> → <b>System</b> → <b>Benachrichtigungen</b> → Benachrichtigungen und <b>Microsoft Edge</b> einschalten, „Nicht stören“ aus.';
-function saveNotes(){ notes = notes.slice(-80); lsSet('notes', JSON.stringify(notes)); updateBadges(); }
+function saveNotes(){ notes = notesPrune(notes); if (role) lsSet('notes:' + role, JSON.stringify(notes)); updateBadges(); if (role && notesDirty()) inboxLater(); }
 function unreadCount(){ return notes.filter(n => !n.read && !n.nobell).length; }
 
 /* Rote Zahl: Glocke, Browser-Tab (Titel + Symbol) und – falls als App installiert – Taskleiste */
@@ -4818,11 +4952,18 @@ function notify(title, text, kind, target, silentStore, extra){
   const loud = isC && ((imp && cOn(cat, 'ImpLoud')) || co === 'laut');
   const snd = extra.snd || (isC ? toneFor(loud ? 'tonWichtig' : ncat(cat).tone) : toneFor(kind === 'chg' ? 'tonHinweis' : 'tonTermin'));
   const vol = isC && !loud ? cp(cat, 'Vol') : '';
-  const n = { id: uid(), ts: Date.now(), title, text, kind, target, read: false, snd, ref: extra.ref, cat };
+  let n = { id: uid(), ts: Date.now(), title, text, kind, target, read: false, snd, ref: extra.ref, cat };
   if (vol) n.vol = vol; if (imp) n.imp = true; if (loud) n.loud = true; if (chefM) n.chef = true;
   if (isC && !cOn(cat, 'Bell')) n.nobell = true;
-  if (!silentStore) { notes.push(n); saveNotes(); }
-  const quiet = paused();
+  if (extra.key) n.k = '#' + extra.key;   // feste Kennung (z. B. Erinnerung) – gleich an allen PCs
+  if (!silentStore) {
+    const ex = notes.find(x => noteSame(x, n));   // ab 7.41: dieselbe Meldung gibt es schon für diesen Arbeitsplatz
+    if (ex) { noteAlias[n.id] = ex.id; if (ex.read || (ex.snoozed && ex.ref && ex.ref.type === 'apo')) return null;   // schon gelesen (z. B. an einem anderen PC) → nicht noch einmal melden
+      if (document.querySelector(`#toasts .toast[data-id="${ex.id}"]`)) return ex; n = ex; }
+    else { n._new = 1; notes.push(n); }
+    saveNotes();
+  }
+  const quiet = paused(); n._here = 1;   // an diesem PC gemeldet
   if ((!quiet && isOn('chPopup') && (!isC || cOn(cat, 'Popup') || loud)) || extra.force) showToast(n);
   if (quiet) return n;
   playSound(isC || (kind === 'chg' && extra.snd) ? 'rem' : kind, snd, false, vol);
@@ -4831,7 +4972,7 @@ function notify(title, text, kind, target, silentStore, extra){
       const taskish = worker() && ((target && target.view === 'tasks') || (n.ref && n.ref.type === 'task'));
       const sticky = loud || (isC ? cOn(cat, 'WinStay') && (kind === 'rem' || taskish || (cat !== 'tasks' && cat !== 'cal')) : isOn('winStay') && kind === 'rem');
       const w = new Notification((chefM ? '👔 Chef-Büro: ' : '') + title, { body: text, tag: n.id, requireInteraction: sticky, icon: document.querySelector('link[rel=icon]')?.href, silent: false });
-      w.onclick = () => { window.focus(); openNote(n.id); w.close(); };
+      w.onclick = () => { window.focus(); openNote(n.id); w.close(); }; winN[n.id] = w; w.onclose = () => { if (winN[n.id] === w) delete winN[n.id]; };
     }
   } catch(e){}
   return n;
@@ -4867,13 +5008,13 @@ function syncNotes(){
     if (n.ref.type === 'task') { const t = data.tasks.find(x => x.id === n.ref.id); gone = !t || t.status === 'erledigt'; }
     if (n.ref.type === 'ev') { const e = data.events.find(x => x.id === n.ref.id); gone = !e || !!evDone(e, n.ref.day); }
     if (n.ref.type === 'apo') { const o = apoOccByKey(n.ref.key); gone = !o || ['done', 'old'].includes(apoState(o).st); }
-    if (gone) { n.read = true; ch = true; document.querySelector(`.toast[data-id="${n.id}"]`)?.remove(); }
+    if (gone) { n.read = true; ch = true; toastOff(n); }
   });
   if (ch) saveNotes();
 }
-function markRead(id){ const n = notes.find(x => x.id === id); if (n) { if (stickyOpen(n)) n.snoozed = Date.now(); else n.read = true; } saveNotes(); document.querySelector(`.toast[data-id="${id}"]`)?.remove(); if (document.getElementById('npanel').style.display !== 'none') renderNotes(); }
+function markRead(id){ const n = noteById(id); if (n) { if (stickyOpen(n)) n.snoozed = Date.now(); else n.read = true; } saveNotes(); toastOff(n || { id }); document.querySelectorAll('#toasts .toast[data-id]').forEach(t => { if (t.dataset.id === id) t.remove(); }); if (document.getElementById('npanel').style.display !== 'none') renderNotes(); }
 function openNote(id){
-  const n = notes.find(x => x.id === id); markRead(id);
+  const n = noteById(id); markRead(id);
   document.getElementById('npanel').style.display = 'none';
   if (!n || !n.target) return;
   if (n.target.chat) return openChat();
@@ -4885,6 +5026,7 @@ function openNote(id){
   if (n.target.swap) setTimeout(() => swGoto(n.target.swap), 30);   // ab 7.28: Schichttausch
   if (n.target.memo) setTimeout(() => memoOpen(n.target.memo), 30);   // „Neues Memo“ → gleich öffnen
 }
+function notesAllRead(){ notes.forEach(n => { if (!stickyOpen(n)) { n.read = true; toastOff(n); } }); saveNotes(); document.querySelectorAll('#toasts .toast:not(.chat)').forEach(t => { const n = noteById(t.dataset.id); if (!n || n.read) t.remove(); }); renderNotes(); }
 function toggleNotes(){ const p = document.getElementById('npanel'); if (p.style.display === 'none') { p.style.display = ''; renderNotes(); } else p.style.display = 'none'; }
 /* ab 7.27: Neue (ungelesene) Meldungen stehen oben unter „Neu“ – deutlich markiert –, darunter blass „Bereits gelesen“ */
 function renderNotes(){
@@ -4896,7 +5038,7 @@ function renderNotes(){
         ${isNew && !st ? `<button class="nok" onclick="event.stopPropagation();markRead(${jsq(n.id)})" title="Als gelesen markieren (ohne zu öffnen)">✓</button>` : ''}</div>
       <div class="ntx">${esc(n.text)}</div><div class="ts">${fmtDT(n.ts)}${st ? ' · <b>bleibt hier, bis die Aufgabe erledigt ist</b>' : ''}</div></div>`; };
   document.getElementById('npanel').innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:8px"><b style="color:var(--navy)">Benachrichtigungen${nu.length ? ` <span class="ncount">${nu.length} neu</span>` : ''}</b>
-    <span>${nu.length ? `<button class="btn ghost small" id="nAllRead" onclick="notes.forEach(n=>{ if(!stickyOpen(n)) n.read=true });saveNotes();document.getElementById('toasts').innerHTML='';renderNotes()" title="Alle neuen Meldungen als gelesen markieren">✓ Alle gelesen</button>` : ''}
+    <span>${nu.length ? `<button class="btn ghost small" id="nAllRead" onclick="notesAllRead()" title="Alle neuen Meldungen als gelesen markieren">✓ Alle gelesen</button>` : ''}
     <button class="btn ghost small" onclick="toggleNotes()">✕</button></span></div>
     ${!list.length ? '<div class="empty">Keine Benachrichtigungen.</div>' : `
     <div class="nsec nsnew">🔴 Neu <span>(${nu.length})</span></div>${nu.length ? nu.map(n => item(n, true)).join('') : '<div class="nnone">✓ Keine neuen Benachrichtigungen – alles gelesen.</div>'}
@@ -4955,11 +5097,11 @@ function detectChanges(d){
   takeSnapshot(d);
   const all = out.filter(x => wants(x[4]) && catLevelOk(x[3].cat, x[3].imp, x[3].chef));   // was dieser Arbeitsplatz gemeldet haben möchte
   // ab 7.31: noch nicht fällige Aufgaben melden sich nicht laut – sie stehen nur still (als gelesen) unter der Glocke
-  all.filter(x => x[3].quiet).forEach(x => { if (cOn(x[3].cat, 'Bell')) notes.push({ id: uid(), ts: Date.now(), title: x[0], text: x[1], kind: 'chg', target: x[2], read: true, ref: x[3].ref, cat: x[3].cat }); });
+  all.filter(x => x[3].quiet).forEach(x => { if (cOn(x[3].cat, 'Bell')) addNote({ id: uid(), ts: Date.now(), title: x[0], text: x[1], kind: 'chg', target: x[2], read: true, ref: x[3].ref, cat: x[3].cat }); });
   if (all.some(x => x[3].quiet)) saveNotes();
   const show = all.filter(x => !x[3].quiet);
   if (show.length > 6) { notify(show.length + ' Änderungen', 'Seit dem letzten Öffnen gab es ' + show.length + ' Änderungen. Details unter der Glocke 🔔.', 'chg', null);
-    show.forEach(x => notes.push({ id: uid(), ts: Date.now(), title: x[0], text: x[1], kind: 'chg', target: x[2], read: !x[3].ref, ref: x[3].ref, cat: x[3].cat, imp: x[3].imp || undefined, chef: x[3].chef && chefOpt(x[3].cat) !== 'aus' || undefined, nobell: cOn(x[3].cat, 'Bell') ? undefined : true })); saveNotes(); }
+    show.forEach(x => addNote({ id: uid(), ts: Date.now(), title: x[0], text: x[1], kind: 'chg', target: x[2], read: !x[3].ref, ref: x[3].ref, cat: x[3].cat, imp: x[3].imp || undefined, chef: x[3].chef && chefOpt(x[3].cat) !== 'aus' || undefined, nobell: cOn(x[3].cat, 'Bell') ? undefined : true })); saveNotes(); }
   else show.forEach(x => notify(x[0], x[1], 'chg', x[2], false, x[3]));
 }
 
@@ -4983,7 +5125,7 @@ function checkReminders(){
       const rel = i === 0 ? (e.allDay ? 'Heute (ganztägig)' : mins > 0 ? (mins < 60 ? `In ${mins} Min.` : 'Heute') + ', ' + e.start + ' Uhr' : 'Heute, ' + e.start + ' Uhr (hat begonnen)')
         : (i === 1 ? 'Morgen' : WD[wdIdx(iso)] + ', ' + fmtDate(iso)) + (e.allDay ? ' (ganztägig)' : ', ' + e.start + ' Uhr');
       notify((isHigh(e) ? '❗ ' : '') + e.title, rel + (e.note ? '\n' + e.note : ''), 'rem', { view: 'cal', day: iso }, false,
-        { cat: 'cal', imp: isHigh(e), chef: e.createdByRole === 'chef', ref: { type: 'ev', id: e.id, day: iso, clear: true } });
+        { cat: 'cal', imp: isHigh(e), chef: e.createdByRole === 'chef', ref: { type: 'ev', id: e.id, day: iso, clear: true }, key: 'e|' + key });
     }
   }
   // Aufgaben: Erinnerung (Voreinstellung: nur an der Warenwirtschaft), überfällige jeden Morgen erneut
@@ -4994,24 +5136,24 @@ function checkReminders(){
     const title = (isHigh(t) ? '❗ ' : '') + 'Aufgabe: ' + t.title;
     if (t.due >= today()) {
       const start = new Date(t.due + 'T' + (t.dueTime || '08:00')).getTime();
-      let ring = false;   // sind mehrere gleichzeitig fällig (PC war aus), kommt nur EINE Meldung
+      let ring = false, rk = '';   // sind mehrere gleichzeitig fällig (PC war aus), kommt nur EINE Meldung
       for (const rem of rems) {
         const at = start - rem * 60000, key = 't|' + t.id + '|' + t.due + '|' + (t.dueTime || '') + '|' + rem;
         if (fired[key] || now < at || now > start + 16 * 3600000) continue;
         fired[key] = now; changed = true;
         if ((t.createdAt || 0) > at) continue; // erst nach dem Erinnerungszeitpunkt angelegt – dafür gab es schon „Neue Aufgabe“
-        ring = true;
+        ring = true; rk = key;
       }
       if (!ring) continue;
       const mins = Math.round((start - now) / 60000), tomorrow = isoFromDnum(dnum(today()) + 1);
       const rel = t.due === today() ? (t.dueTime ? (mins > 0 ? (mins < 60 ? `In ${mins} Min.` : 'Heute') + ', ' + t.dueTime + ' Uhr' : 'Fällig seit ' + t.dueTime + ' Uhr') : 'Heute fällig')
         : t.due === tomorrow ? 'Morgen fällig (' + WD[wdIdx(t.due)] + ', ' + dueText(t) + ')' : 'Fällig: ' + WD[wdIdx(t.due)] + ', ' + dueText(t);
-      notify(title, rel + (t.desc ? '\n' + t.desc : ''), 'rem', { view: 'tasks' }, false, ex);
+      notify(title, rel + (t.desc ? '\n' + t.desc : ''), 'rem', { view: 'tasks' }, false, Object.assign({ key: rk }, ex));
     } else {
       const key = 'tu|' + t.id + '|' + today();
       if (fired[key] || now < new Date(today() + 'T08:00').getTime()) continue;
       fired[key] = now; changed = true;
-      notify(title, 'Überfällig seit ' + dueText(t) + (t.desc ? '\n' + t.desc : ''), 'rem', { view: 'tasks' }, false, ex);
+      notify(title, 'Überfällig seit ' + dueText(t) + (t.desc ? '\n' + t.desc : ''), 'rem', { view: 'tasks' }, false, Object.assign({ key }, ex));
     }
   }
   // Arbeitsbereiche: Meldung, wenn neue Aufgaben „dran“ sind (z. B. Montag 8 Uhr die Wochenaufgaben); bei „nur wichtige“ nur die wichtigen
@@ -5024,7 +5166,7 @@ function checkReminders(){
         if (!wants(typ)) return;
         const l = A().items.filter(it => !it.off && it.freq !== 'need').filter(pick).filter(it => catLevelOk('areas', arImp(it)));
         l.sort((x, y) => (arSecKey(x) === 'daily') - (arSecKey(y) === 'daily') || byNum(x, y));
-        if (l.length) notify(title(l), l.slice(0, 6).map(line).join('\n') + (l.length > 6 ? '\n… und ' + (l.length - 6) + ' weitere' : ''), 'chg', { view: 'areas' }, false, { cat: 'areas', imp: l.some(arImp) });
+        if (l.length) notify(title(l), l.slice(0, 6).map(line).join('\n') + (l.length > 6 ? '\n… und ' + (l.length - 6) + ' weitere' : ''), 'chg', { view: 'areas' }, false, { cat: 'areas', imp: l.some(arImp), key: key + '|' + typ });
       };
       list(it => { const x = arState(it, ref); return x.st === 'now' && arWin(it, x.p)[0] === ref; }, l => '🧹 ' + areasName() + ': ' + l.length + (l.length === 1 ? ' Aufgabe steht an' : ' Aufgaben stehen an'), 'areas');
       // Deadline heute bei Aufgaben, die schon früher erschienen sind
@@ -5386,7 +5528,7 @@ function apoKz(v){
   apoSetDone(key, true, by, note);
 }
 function apoSetDone(key, on, by, note){
-  if (on) { notes.forEach(n => { if (n.ref && n.ref.type === 'apo' && n.ref.key === key) { n.read = true; document.querySelector(`.toast[data-id="${n.id}"]`)?.remove(); } }); saveNotes(); }
+  if (on) { notes.forEach(n => { if (n.ref && n.ref.type === 'apo' && n.ref.key === key) { n.read = true; toastOff(n); } }); saveNotes(); }
   const now = Date.now();
   return apoMut(a => { if (on) a.done[key] = { by: by || '', at: now, pc: myName(), pcid: PC, ...(note ? { note } : {}) }; else delete a.done[key]; })
     .then(() => { if (lastSaveOk) flash(on ? '✓ Abgehakt' + (by ? ' – ' + by : '') : '↩ Wieder offen'); });
@@ -5651,13 +5793,13 @@ function apoReminders(now, fired){
       fired[key] = now; ch = true;
       const mins = Math.round((start - now) / 60000);
       const rel = o.due === t ? (o.time ? (mins > 0 ? (mins < 60 ? `In ${mins} Min.` : 'Heute') + ', ' + o.time + ' Uhr' : 'Fällig seit ' + o.time + ' Uhr') : 'Heute fällig') : 'Fällig: ' + apoWhenText(o);
-      notify(title, txt(rel), 'rem', { view: 'apo' }, false, ex);
+      notify(title, txt(rel), 'rem', { view: 'apo' }, false, Object.assign({ key }, ex));
     } else {
       const key = 'apou|' + o.key + '|' + t;
       if (fired[key] || now < new Date(t + 'T08:00').getTime()) continue;
       fired[key] = now; ch = true;
-      notes.forEach(n => { if (!n.read && n.ref && n.ref.type === 'apo' && n.ref.key === o.key) { n.read = true; document.querySelector(`.toast[data-id="${n.id}"]`)?.remove(); } });   // nur EINE Meldung je Aufgabe
-      notify(title, txt('⚠️ Noch nicht abgehakt – fällig war ' + apoWhenText(o)), 'rem', { view: 'apo' }, false, ex);
+      notes.forEach(n => { if (!n.read && n.ref && n.ref.type === 'apo' && n.ref.key === o.key) { n.read = true; toastOff(n); } });   // nur EINE Meldung je Aufgabe
+      notify(title, txt('⚠️ Noch nicht abgehakt – fällig war ' + apoWhenText(o)), 'rem', { view: 'apo' }, false, Object.assign({ key }, ex));
     }
   }
   return ch;
@@ -5723,15 +5865,26 @@ function memoSetArchM(v){ if (!memoCanEdit()) return; const n = +v; if (!MEMO_AR
 function memoArchived(m){ return !!m.arch || (!m.perm && memoArchDay(m) <= today()); }
 function memoArchText(m){ return m.arch ? (m.arch.imp ? 'als archiviert übernommen' : 'archiviert am ' + fmtDate(isoDate(new Date(m.arch.at || Date.now())))) + (m.arch.by && !m.arch.imp ? ' von ' + m.arch.by : '') : 'automatisch archiviert am ' + fmtDate(memoArchDay(m)); }
 function memoByDate(a, b){ return a.date < b.date ? 1 : a.date > b.date ? -1 : (b.createdAt || 0) - (a.createdAt || 0); }
-/* Geöffnet an diesem PC (für „Neu“ und die Zahl am Reiter) */
-function memoOpenedSet(){
+/* Geöffnet an diesem ARBEITSPLATZ (für „Neu“ und die Zahl am Reiter) – ab 7.41 gemeinsam in data.memos.seen[Arbeitsplatz];
+   bis 7.40 je PC in localStorage memoOpened (wird beim ersten Start einmal übernommen) */
+function memoSeenArr(d, r){ const m = d && isObj(d.memos) ? d.memos : null, a = m && isObj(m.seen) ? m.seen[r || role] : null; return Array.isArray(a) ? a.filter(x => typeof x === 'string') : null; }
+function memoOpenedLocal(){
   let a = null; try { a = JSON.parse(lsGet('memoOpened') || 'null'); } catch(e){}
   if (!Array.isArray(a)) { a = MM().items.map(m => m.id); lsSet('memoOpened', JSON.stringify(a)); }   // erster Start: Vorhandenes gilt als bekannt
-  return new Set(a);
+  return a;
 }
+function memoOpenedSet(){ const a = memoSeenArr(data); return new Set(a || memoOpenedLocal()); }
+function memoSeenPut(d, r, add, base){
+  const m = isObj(d.memos) ? d.memos : (d.memos = {}), sv = isObj(m.seen) ? m.seen : (m.seen = {});
+  const have = new Set((Array.isArray(m.items) ? m.items : []).filter(x => x && x.id).map(x => x.id));
+  const cur = Array.isArray(sv[r]) ? sv[r] : base;
+  sv[r] = [...new Set([...cur, ...add])].filter(x => have.has(x) || add.includes(x));
+}
+function memoSeenInit(){ if (role && !memoSeenArr(data)) memoOpenedLocal(); }   // gemeinsamer Stand entsteht beim ersten Öffnen eines Memos
 function memoMarkOpened(id){
-  const s = memoOpenedSet(); if (s.has(id)) return; s.add(id);
-  const ids = new Set(MM().items.map(m => m.id)); lsSet('memoOpened', JSON.stringify([...s].filter(x => ids.has(x) || x === id)));
+  const s = memoOpenedSet(); if (s.has(id) || !role) return;
+  const r = role, base = [...s]; memoSeenPut(data, r, [id], base); if (connected) mutate(d => memoSeenPut(d, r, [id], base));
+  lsSet('memoOpened', JSON.stringify([...s, id]));
 }
 function memoNewCount(){ const s = memoOpenedSet(); return MM().items.filter(m => !memoArchived(m) && !s.has(m.id)).length; }
 
@@ -9151,7 +9304,7 @@ function ringAgain(){
   notes.forEach(n => {
     if (n.read || n.kind !== 'rem' || (n.snoozed && n.ref && n.ref.type === 'apo')) return;   // Apothekenaufgabe mit „Später“: erst die nächste Erinnerung (morgen 8 Uhr) meldet sich wieder
     const c = catOf(n), cc = ncat(c), v = cc && cc.rep ? +cp(c, 'Rep') : repeatMax(), max = isNaN(v) ? 5 : v;
-    if (!max || (n.rings || 0) >= max) return;
+    if (!max || (n.rings || 0) >= max || (!n._here && now - (n.ts || 0) > (max + 2) * 60000)) return;   // ab 7.41: Meldungen anderer PCs klingeln hier nur in den Minuten danach nach
     if (now - n.ts >= ((n.rings || 0) + 1) * 60000) { n.rings = (n.rings || 0) + 1; if (!any) any = n;
       if (isOn('chPopup') && (!cc || cOn(c, 'Popup') || n.loud) && !document.querySelector(`.toast[data-id="${n.id}"]`)) showToast(n); }
   });
