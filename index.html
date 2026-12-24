@@ -495,6 +495,29 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .docpage.dw.ddoc ul,.docpage.dw.ddoc ol{margin:0 0 0 18pt;padding:0 0 0 18pt}.docpage.dw.ddoc p{margin:0;white-space:pre-wrap}.docpage.dw .mimg{color:#8a8070;font-size:9pt;font-family:Arial,sans-serif}
   .dzoom{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin:0 0 8px;font-size:13px;color:var(--muted)}.dzoom .btn{padding:3px 9px}.dzoom b{min-width:46px;text-align:center;color:var(--text)}
   .mdocnote{background:#fff6dc;border:1px solid #e3c46b;color:#5a4400;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:14px}
+  /* ab 7.40: Memo-Editor */
+  dialog.medit{max-width:min(1060px,calc(100vw - 24px));width:1060px}
+  .medtop{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  .medchk{display:flex;flex-direction:column;gap:4px;padding-bottom:4px}
+  .medtpl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 4px}
+  .medbar{position:sticky;top:-1px;z-index:3;display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:#f4f1ea;border:1px solid var(--line,#ddd);border-radius:10px;padding:6px;margin-top:8px}
+  .medbar select{width:auto;flex:none;max-width:170px;padding:4px 6px;font-size:13px;min-height:0}
+  .medb{border:1px solid transparent;background:#fff;border-radius:6px;padding:4px 8px;font-size:13px;cursor:pointer;min-width:30px;line-height:1.3}
+  .medb:hover{border-color:#b8975a}.medb.on{background:#1f2a44;color:#fff}
+  .medsep{width:1px;align-self:stretch;background:#d6d0c2;margin:0 3px}
+  .medtblmenu{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;padding-top:4px}
+  .medwrap{background:#e9e6df;border-radius:10px;padding:14px;margin-top:8px;overflow:auto;max-height:58vh}
+  .medpage{box-sizing:border-box;width:595.3pt;max-width:100%;min-height:420px;margin:0 auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.18);padding:56.7pt;
+    font:11pt/1.32 Arial,Helvetica,sans-serif;color:#000;outline:none;overflow-wrap:break-word}
+  .medpage:focus{box-shadow:0 0 0 2px #b8975a,0 1px 6px rgba(0,0,0,.18)}
+  .medpage p,.medpage div{margin:0 0 6pt}
+  .medpage h1{font-size:18pt;color:#1f3864;margin:12pt 0 4pt}.medpage h2{font-size:15pt;color:#1f3864;margin:12pt 0 4pt}.medpage h3{font-size:13pt;color:#1f3864;margin:12pt 0 4pt}
+  .medpage ul,.medpage ol{margin:0 0 6pt;padding-left:36px}
+  .medpage table{border-collapse:collapse;width:100%;table-layout:fixed;margin:0 0 6pt}.medpage td,.medpage th{border:0.5pt solid #808080;padding:2pt 5pt;vertical-align:top}
+  .medpage td p,.medpage td div{margin:0}
+  .medpage hr{border:0;border-top:1px solid #000;margin:6pt 0}
+  .medpage img{max-width:100%;height:auto}
+  .medpage blockquote{margin:0 0 6pt 36px}
   .dtbl{border-collapse:collapse;width:100%;margin:8px 0 12px}.dtbl td{border:1px solid #999;padding:4px 7px;vertical-align:top}.dtbl td p{margin:0 0 4px}
   .mdocmsg{text-align:center;padding:30px 10px;line-height:1.6}
   .memup{display:flex;gap:18px;align-items:flex-start;margin-top:14px}
@@ -788,7 +811,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.39';
+const APP_VERSION = '7.40';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -2357,6 +2380,13 @@ function GUIDE(){
       Jeder sieht nur seine eigene Liste – an jedem PC. Beim Verlassen des Reiters wird man automatisch abgemeldet. ${gk('Wechseln')} wählt einen anderen Namen. Der Pfeil ${gk('›')} klappt die Leiste ein.`, 'meine memos merken stern favorit anmelden name speichern liste'],
     ['Memos suchen', `Oben im Suchfeld ein Wort eingeben – gesucht wird in Überschrift <b>und Text</b> aller Memos, auch im Archiv. Groß/klein und Umlaute sind egal. Ein Klick auf ein Ergebnis öffnet das Memo, die Fundstellen sind <b>gelb</b> markiert (mit ▲/▼ springen).`, 'suchen suche finden wort text'],
     ['Dauerhafte Memos und Archiv', `<ul class="glist"><li><b>📌 Dauerhafte Memos</b> bleiben immer oben und kommen nie ins Archiv.</li><li>Alle anderen kommen nach dem Erstellungsdatum automatisch ins <b>🗄️ Archiv</b> (ganz unten, zum Aufklappen) – ab Werk nach <b>2 Monaten</b>. Das Chef-Büro kann unter ⚙️ → 🗒️ Memos „Automatisch archivieren nach“ <b>1, 2, 3, 6 oder 12 Monaten</b> oder <b>nie</b> einstellen; das gilt sofort für alle Memos.</li></ul>`, 'dauerhaft archiv alt 2 monate archivieren zeit einstellen nie 6 monate'],
+    ['Ein Memo im Programm schreiben ' + GCHEF, `Statt eine Word-Datei hochzuladen, können Sie ein Memo <b>direkt im Programm schreiben</b> – daraus wird automatisch eine echte <b>Word-Datei</b> im Ordner „Memos“.
+      <ol class="gsteps"><li>Im Reiter ${gk('🗒️ Memos')} oben auf ${gk('✍️ Memo schreiben')} klicken.</li>
+      <li>Eine <b>Vorlage</b> wählen (oder gleich losschreiben): ${gk('📋 Dienstanweisung')}, ${gk('📢 Info an alle')} oder ${gk('🆕 Neue Regelung ab …')} (fragt das Datum). Die Vorlagen haben schon den Apotheken-Kopf und das heutige Datum.</li>
+      <li>Schreiben wie in Word. Die Leiste über der Seite: Überschrift 1–3, Schriftgröße, <b>F</b> fett, <i>K</i> kursiv, <u>U</u> unterstrichen, 🎨 Farbe, 🖍️ Markieren, Ausrichtung, • Liste, 1. Liste, ⇥/⇤ einrücken, ▦ Tabelle (mit ＋/− Zeile und Spalte), 🖼️ Bild, ― Linie, ↶ ↷ rückgängig/wiederholen, ⌫ Format entfernen. Text aus Word oder E-Mails einfach mit <b>Strg+V</b> hineinkopieren.</li>
+      <li>Überschrift prüfen, bei Bedarf 📌 Dauerhaft oder ❗ Wichtig anhaken, dann ${gk('✓ Memo speichern')}.</li></ol>
+      Geht das Fenster versehentlich zu, ist nichts verloren: Beim nächsten ${gk('✍️ Memo schreiben')} steht oben ${gk('✍️ Weiterschreiben')}.
+      <br><b>Später ändern:</b> das Memo öffnen und unten auf ${gk('✍️ Inhalt bearbeiten')} klicken (nur bei Memos, die hier geschrieben wurden; hochgeladene Word-Dateien ändern Sie in Word und laden sie neu hoch). Wer schreiben darf, ist wie beim Hochladen eingestellt (⚙️ → 🗒️).`, 'memo schreiben editor neu erstellen vorlage dienstanweisung info an alle neue regelung word datei bild tabelle farbe fett inhalt bearbeiten ändern entwurf', true],
     ['Memos hochladen und verwalten ' + GCHEF, `${gk('➕ Memo hochladen (Word-Datei)')} – Word-Datei wählen, Überschrift und Datum prüfen, speichern. ✏️ ändert, 🗄️ archiviert, 🗑 löscht. Unter ⚙️ → 🗒️ lassen sich auch alte Memos übernehmen. ${gs('memo', 'Memo-Einstellungen')}`, 'hochladen neues memo word verwalten archivieren löschen chef', true],
   ] },
   { k: 'vac', ic: '🏖️', n: 'Urlaubsplanung', d: 'Urlaub oder Fortbildung beantragen, Besetzung sehen, Entscheidungen, Schichttausch', go: 'vac', s: [
@@ -6422,7 +6452,7 @@ async function memoOpen(id, q){
     ${words.length ? '<div class="mhits" id="memHits">🔎 Suche wird markiert …</div>' : ''}
     <div id="memNote"></div><div class="dzoom" id="memZoom" hidden>Ansicht: <button class="btn ghost small" onclick="memoZoom(-1)" title="Kleiner">−</button><b id="memZv">100 %</b><button class="btn ghost small" onclick="memoZoom(1)" title="Größer">＋</button><button class="btn ghost small" id="memZfit" onclick="memoZoom(0)" title="Die ganze Seitenbreite passt ins Fenster">↔ Ganze Breite</button></div>
     <div class="docview"><div class="docpage" id="memDoc" data-id="${esc(m.id)}"><div class="empty">⏳ Das Memo wird geöffnet …</div></div></div>`,
-    [...(memoCanEdit() ? [['✏️ Bearbeiten', 'ghost', () => memoEdit(id)]] : []), ['📄 In Word öffnen', 'ghost', () => memoDownload(id)], ['Schließen', 'gold', closeDlg]], true);
+    [...(memoCanEdit() && m.made === 'editor' && m.ext === 'docx' ? [['✍️ Inhalt bearbeiten', 'ghost', () => { closeDlg(); memoWriteOpen(id); }]] : []), ...(memoCanEdit() ? [['✏️ Bearbeiten', 'ghost', () => memoEdit(id)]] : []), ['📄 In Word öffnen', 'ghost', () => memoDownload(id)], ['Schließen', 'gold', closeDlg]], true);
   document.getElementById('dlg').classList.add('memo');
   if (view === 'memo') render();   // „Neu“ und Zahl am Reiter sofort weg
   let html, docOk = false, rr = null;
@@ -7120,7 +7150,7 @@ function renderMemo(){
   const grid = l => `<div class="mgrid">${l.map(m => memoCard(m, ed, seen)).join('')}</div>`;
   const me = memoMe();
   app().innerHTML = `<div class="memo-page"><div class="mlay ${memoSideClosed() ? 'msclosed' : ''}"><div class="mmain">
-    <div class="card mhead"><div class="mhrow"><h2>🗒️ Memos</h2>${me ? `<span class="vwho" id="memWho">${personImgHtml(me, 26)} <b>${esc(me.name)}</b> <button class="btn ghost small" onclick="memoLogout()">Wechseln</button></span>` : `<button class="btn ghost" id="memLoginBtn" onclick="lsSet('memoSideClosed', null); render()" title="Mit Ihrem Namen anmelden, um sich Memos zu merken">👤 Anmelden · ⭐ Meine Memos</button>`}${ed ? '<button class="btn gold" id="memUpBtn" onclick="memoNew()">➕ Memo hochladen (Word-Datei)</button>' : ''}</div>
+    <div class="card mhead"><div class="mhrow"><h2>🗒️ Memos</h2>${me ? `<span class="vwho" id="memWho">${personImgHtml(me, 26)} <b>${esc(me.name)}</b> <button class="btn ghost small" onclick="memoLogout()">Wechseln</button></span>` : `<button class="btn ghost" id="memLoginBtn" onclick="lsSet('memoSideClosed', null); render()" title="Mit Ihrem Namen anmelden, um sich Memos zu merken">👤 Anmelden · ⭐ Meine Memos</button>`}${ed ? '<button class="btn gold" id="memWriteBtn" onclick="memoWriteOpen()" title="Ein neues Memo direkt hier schreiben – es entsteht eine Word-Datei">✍️ Memo schreiben</button><button class="btn gold" id="memUpBtn" onclick="memoNew()">➕ Memo hochladen (Word-Datei)</button>' : ''}</div>
       <p class="sd" style="margin:6px 0 0">Einmal auf ein Memo klicken = öffnen. Nach dem Lesen bitte mit Ihrem <b>Kürzel</b> bestätigen. ${memoMonths() ? 'Memos kommen ' + memoMonthsTxt() + ' nach dem Erstellungsdatum automatisch ins Archiv (ganz unten)' : 'Memos kommen nur von Hand ins Archiv (ganz unten)'} – <b>dauerhafte Memos nie</b>.${ed ? '' : ' Hochladen und Archivieren macht das Chef-Büro.'}</p>
       ${memoSearchBar()}</div>
     <div id="memSRes">${memoResHtml()}</div>
@@ -7192,6 +7222,534 @@ async function memoSaveNew(){
   memoBusy = false;
   if (!lastSaveOk) { try { await (await memoDir()).removeEntry(file); } catch(e){} return; }   // Angaben nicht gespeichert → Datei nicht verwaist liegen lassen
   if (lastSaveOk) { memoTxtPut(file + '|' + u.size, u.u8); memoMarkOpened(id); if (view !== 'memo') setView('memo'); else render(); flash('✓ Memo „' + title + '“ hochgeladen'); }
+}
+
+/* ---------- ab 7.40: Memo im Programm schreiben – es entsteht eine echte Word-Datei (.docx) ----------
+   memoW: ZIP + WordprocessingML ohne Bibliothek (htmlToDocx), dazu der Quelltext des Editors als eigener Teil kalender/memo-source.json,
+   damit das Memo später verlustfrei wieder im Programm bearbeitet werden kann (nur, solange document.xml unverändert ist: docCrc).
+   memoSanitize: Positivliste für alles, was in den Editor kommt (Einfügen aus Word/Webseiten, gespeicherter Quelltext). */
+const memoW = (() => {
+/* ---------- ZIP (method 0 = STORE) ---------- */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+function zipStore(files) {   // files: [[name, Uint8Array|string], ...]
+  const te = new TextEncoder(), parts = [], cen = [];
+  let off = 0;
+  const d = new Date(), dosT = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
+    dosD = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const [name, data0] of files) {
+    const data = typeof data0 === 'string' ? te.encode(data0) : data0, nm = te.encode(name), crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, dosT, true); lh.setUint16(12, dosD, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nm.length, true); lh.setUint16(28, 0, true);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true); ch.setUint16(12, dosT, true); ch.setUint16(14, dosD, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+    parts.push(new Uint8Array(lh.buffer), nm, data); cen.push(new Uint8Array(ch.buffer), nm);
+    off += 30 + nm.length + data.length;
+  }
+  const cenLen = cen.reduce((a, b) => a + b.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, cenLen, true); e.setUint32(16, off, true);
+  const all = [...parts, ...cen, new Uint8Array(e.buffer)], out = new Uint8Array(all.reduce((a, b) => a + b.length, 0));
+  let p = 0; for (const a of all) { out.set(a, p); p += a.length; }
+  return out;
+}
+
+/* ---------- HTML -> WordprocessingML ---------- */
+const xe = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const hex6 = v => {   // css colour -> RRGGBB or ''
+  if (!v) return ''; v = v.trim().toLowerCase();
+  const NAMED = { black: '000000', white: 'FFFFFF', red: 'FF0000', green: '008000', blue: '0000FF', yellow: 'FFFF00', orange: 'FFA500', gray: '808080', grey: '808080',
+    navy: '000080', maroon: '800000', purple: '800080', teal: '008080', olive: '808000', silver: 'C0C0C0', lime: '00FF00', aqua: '00FFFF', fuchsia: 'FF00FF' };
+  if (NAMED[v]) return NAMED[v];
+  let m = /^#([0-9a-f]{6})$/.exec(v); if (m) return m[1].toUpperCase();
+  m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/.exec(v); if (m) return (m[1] + m[1] + m[2] + m[2] + m[3] + m[3]).toUpperCase();
+  m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(v); if (m) return [m[1], m[2], m[3]].map(x => Math.min(255, +x).toString(16).padStart(2, '0')).join('').toUpperCase();
+  return '';
+};
+// highlight: Word's 16 named colours (+ the app viewer's pastel display colours) -> w:highlight, anything else -> w:shd
+const HL_NAME = { FFFF00: 'yellow', '00FF00': 'green', '00FFFF': 'cyan', FF00FF: 'magenta', '0000FF': 'blue', FF0000: 'red', C0C0C0: 'lightGray', '808080': 'darkGray', '808000': 'darkYellow',
+  FFF59D: 'yellow', B9F6CA: 'green', B2EBF2: 'cyan', F8BBD0: 'magenta', BBDEFB: 'blue', FFCDD2: 'red', E0E0E0: 'lightGray', BDBDBD: 'darkGray', FFE082: 'darkYellow' };
+const ptOf = v => { const m = /^([\d.]+)(pt|px)$/.exec(v || ''); if (!m) return 0; const pt = m[2] === 'px' ? +m[1] * 0.75 : +m[1]; return Math.max(6, Math.min(72, pt)); };
+
+function htmlToDocx(root, opt = {}) {
+  const media = [];   // [{name, bytes, rid, w, h}]
+  let relN = 10, picN = 1; const nums = [];   // one w:num per list so every numbered list restarts at 1
+  const rPr = f => {
+    let s = '';
+    if (f.b) s += '<w:b/><w:bCs/>'; if (f.i) s += '<w:i/><w:iCs/>'; if (f.u) s += '<w:u w:val="single"/>'; if (f.s) s += '<w:strike/>';
+    if (f.col) s += `<w:color w:val="${f.col}"/>`;
+    if (f.sz) s += `<w:sz w:val="${Math.round(f.sz * 2)}"/><w:szCs w:val="${Math.round(f.sz * 2)}"/>`;
+    if (f.bg) s += HL_NAME[f.bg] ? `<w:highlight w:val="${HL_NAME[f.bg]}"/>` : `<w:shd w:val="clear" w:color="auto" w:fill="${f.bg}"/>`;
+    if (f.sup) s += '<w:vertAlign w:val="superscript"/>'; if (f.sub) s += '<w:vertAlign w:val="subscript"/>';
+    return s ? `<w:rPr>${s}</w:rPr>` : '';
+  };
+  const fmtOf = (el, f) => {
+    const n = { ...f }, t = el.nodeName.toLowerCase(), st = el.style || {};
+    if (t === 'b' || t === 'strong') n.b = true; if (t === 'i' || t === 'em') n.i = true; if (t === 'u') n.u = true;
+    if (t === 's' || t === 'strike' || t === 'del') n.s = true; if (t === 'sup') n.sup = true; if (t === 'sub') n.sub = true;
+    if (st.fontWeight === 'bold' || +st.fontWeight >= 600) n.b = true; if (st.fontStyle === 'italic') n.i = true;
+    if (/underline/.test(st.textDecoration || '')) n.u = true;
+    const c = hex6(st.color); if (c) n.col = c; const bg = hex6(st.backgroundColor); if (bg) n.bg = bg;
+    const sz = ptOf(st.fontSize); if (sz) n.sz = sz;
+    return n;
+  };
+  const imgRun = el => {   // only data: URLs (png/jpeg/gif) – the editor embeds pasted/inserted images that way
+    const m = /^data:image\/(png|jpeg|gif);base64,([A-Za-z0-9+/=]+)$/.exec(el.getAttribute('src') || ''); if (!m) return '';
+    const bin = atob(m[2]), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const w0 = +el.getAttribute('width') || el.naturalWidth || 300, h0 = +el.getAttribute('height') || el.naturalHeight || Math.round(w0 * 0.75);
+    const k = Math.min(1, 640 / w0, 900 / h0), w = Math.max(1, Math.round(w0 * k)), h = Math.max(1, Math.round(h0 * k));   // fit A4 text area (~17 cm)
+    const rid = 'rId' + (relN++), name = `image${media.length + 1}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`, id = picN++;
+    media.push({ name, bytes, rid });
+    const cx = Math.round(w * 9525), cy = Math.round(h * 9525);
+    return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Bild ${id}"/>` +
+      `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
+      `<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="${name}"/><pic:cNvPicPr/></pic:nvPicPr>` +
+      `<pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
+      `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+  };
+  const inline = (node, f) => {   // -> runs xml
+    let x = '';
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) { const t = c.nodeValue.replace(/[\r\n]+/g, ' '); if (t) x += `<w:r>${rPr(f)}` + t.split('\t').map(q => q ? `<w:t xml:space="preserve">${xe(q)}</w:t>` : '').join('<w:tab/>') + '</w:r>'; }
+      else if (c.nodeType === 1) {
+        const t = c.nodeName.toLowerCase();
+        if (t === 'br') x += '<w:r><w:br/></w:r>';
+        else if (t === 'img') x += imgRun(c);
+        else if (!BLOCK.has(t)) x += inline(c, fmtOf(c, f));
+        else if (/^(p|div|h[1-4]|blockquote)$/.test(t)) { if (x) x += '<w:r><w:br/></w:r>'; x += inline(c, fmtOf(c, f)); }   // block inside li: keep text, line break
+      }
+    }
+    return x;
+  };
+  const BLOCK = new Set(['p', 'div', 'h1', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'table', 'tbody', 'thead', 'tr', 'td', 'th', 'blockquote', 'hr']);
+  const JC = { center: 'center', right: 'right', justify: 'both', left: 'left' };
+  const para = (el, extra = '', f = {}) => {
+    const t = el.nodeName.toLowerCase(), m = /^h([1-4])$/.exec(t), al = JC[(el.style && el.style.textAlign) || ''];
+    let pPr = (m ? `<w:pStyle w:val="Heading${m[1]}"/>` : '') + extra + (al && al !== 'left' ? `<w:jc w:val="${al}"/>` : '');
+    return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ''}${inline(el, fmtOf(el, f))}</w:p>`;
+  };
+  const blocks = (node, lvl = -1, numId = 0) => {   // -> body xml
+    let x = '', loose = null;
+    const flush = () => { if (loose) { if (loose.textContent.trim() || loose.querySelector('img,br')) x += para(loose); loose = null; } };
+    for (const c of [...node.childNodes]) {
+      const t = c.nodeType === 1 ? c.nodeName.toLowerCase() : '#text';
+      if (t === '#text' || (c.nodeType === 1 && !BLOCK.has(t))) {   // inline content directly in a block container: wrap into a paragraph
+        if (!loose) loose = node.ownerDocument.createElement('p');
+        loose.appendChild(c.cloneNode(true)); continue;
+      }
+      flush();
+      if (t === 'ul' || t === 'ol') {
+        let id = numId;
+        if (lvl < 0 || !numId || nums[numId - 1] !== (t === 'ol' ? 1 : 0)) { nums.push(t === 'ol' ? 1 : 0); id = nums.length; }   // new list (or other type): own w:num; nested same-type lists share it
+        x += blocks(c, Math.min(lvl + 1, 8), id);
+      }
+      else if (t === 'li') {
+        const sub = [...c.childNodes].filter(k => k.nodeType === 1 && /^(ul|ol)$/i.test(k.nodeName));
+        const own = c.cloneNode(true); [...own.childNodes].forEach(k => { if (k.nodeType === 1 && /^(ul|ol)$/i.test(k.nodeName)) own.removeChild(k); });
+        if (!numId) { nums.push(0); numId = nums.length; }   // stray li without ul
+        x += para(own, `<w:numPr><w:ilvl w:val="${Math.max(0, lvl)}"/><w:numId w:val="${numId}"/></w:numPr>`);
+        sub.forEach(s => { x += blocks(s.ownerDocument.createElement('div').appendChild(s.cloneNode(true)).parentNode, lvl, numId); });
+      }
+      else if (t === 'table') x += table(c);
+      else if (t === 'hr') x += '<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="auto"/></w:pBdr></w:pPr></w:p>';
+      else if (t === 'div' || t === 'blockquote' || t === 'tbody' || t === 'thead') {
+        const hasBlock = [...c.childNodes].some(k => k.nodeType === 1 && BLOCK.has(k.nodeName.toLowerCase()));
+        x += hasBlock ? blocks(c, lvl, numId) : para(c);
+      }
+      else x += para(c);
+    }
+    flush();
+    return x;
+  };
+  const table = tb => {
+    const rows = [...tb.querySelectorAll(':scope > tr, :scope > tbody > tr, :scope > thead > tr')];
+    const ncol = Math.max(1, ...rows.map(r => [...r.children].reduce((a, c) => a + (+c.getAttribute('colspan') || 1), 0)));
+    const W = 9000, cw = Math.floor(W / ncol);
+    let x = `<w:tbl><w:tblPr><w:tblW w:w="${W}" w:type="dxa"/><w:tblBorders>` +
+      ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(s => `<w:${s} w:val="single" w:sz="4" w:space="0" w:color="808080"/>`).join('') +
+      `</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${`<w:gridCol w:w="${cw}"/>`.repeat(ncol)}</w:tblGrid>`;
+    for (const r of rows) {
+      const hdr = r.parentNode.nodeName === 'THEAD' || (r.children.length && [...r.children].every(c => c.nodeName === 'TH'));
+      x += '<w:tr>' + (hdr ? '<w:trPr><w:tblHeader/></w:trPr>' : '');
+      for (const c of r.children) {
+        const span = Math.max(1, Math.min(ncol, +c.getAttribute('colspan') || 1)), bg = hex6(c.style && c.style.backgroundColor);
+        let inner = blocks(c); if (!inner.endsWith('</w:p>') && !inner.endsWith('<w:p/>')) inner += '<w:p/>';   // a cell must end with a paragraph
+        x += `<w:tc><w:tcPr><w:tcW w:w="${cw * span}" w:type="dxa"/>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ''}${bg ? `<w:shd w:val="clear" w:color="auto" w:fill="${bg}"/>` : ''}</w:tcPr>${inner}</w:tc>`;
+      }
+      x += '</w:tr>';
+    }
+    return x + '</w:tbl><w:p/>';
+  };
+
+  const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
+  const body = blocks(root) || '<w:p/>';
+  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document ${NS}><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const H = (n, sz, col) => `<w:style w:type="paragraph" w:styleId="Heading${n}"><w:name w:val="heading ${n}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/><w:outlineLvl w:val="${n - 1}"/></w:pPr><w:rPr><w:b/><w:color w:val="${col}"/><w:sz w:val="${sz}"/></w:rPr></w:style>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/><w:sz w:val="22"/><w:lang w:val="de-DE"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>` +
+    `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${H(1, 36, '1F3864')}${H(2, 30, '1F3864')}${H(3, 26, '1F3864')}${H(4, 24, '1F3864')}</w:styles>`;
+  const lvls = (bul) => Array.from({ length: 9 }, (_, i) => `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="${bul ? 'bullet' : ['decimal', 'lowerLetter', 'lowerRoman'][i % 3]}"/><w:lvlText w:val="${bul ? ['•', '◦', '▪'][i % 3] : '%' + (i + 1) + '.'}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 + i * 360}" w:hanging="360"/></w:pPr></w:lvl>`).join('');
+  const numbering = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/>${lvls(true)}</w:abstractNum><w:abstractNum w:abstractNumId="1"><w:multiLevelType w:val="hybridMultilevel"/>${lvls(false)}</w:abstractNum>${nums.map((a, i) => `<w:num w:numId="${i + 1}"><w:abstractNumId w:val="${a}"/>${a ? '<w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride>' : ''}</w:num>`).join('')}</w:numbering>`;
+  const settings = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:defaultTabStop w:val="709"/><w:characterSpacingControl w:val="doNotCompress"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>`;
+  // editor source (sanitized HTML) so the in-app editor can reopen the memo losslessly; docCrc detects later edits in Word
+  const docBytes = new TextEncoder().encode(doc);
+  const src = opt.source != null ? JSON.stringify({ v: 1, app: 'kalender-memo', docCrc: crc32(docBytes), tpl: opt.template || '', html: String(opt.source) }) : null;
+  const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  const core = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xe(opt.title || '')}</dc:title><dc:creator>${xe(opt.author || '')}</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${now}</dcterms:modified></cp:coreProperties>`;
+  const ext = [...new Set(media.map(m => m.name.split('.').pop()))];
+  const ctypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${src ? '<Default Extension="json" ContentType="application/json"/>' : ''}` +
+    ext.map(e => `<Default Extension="${e}" ContentType="image/${e === 'jpg' ? 'jpeg' : e}"/>`).join('') +
+    `<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
+  const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>${src ? '<Relationship Id="rId3" Type="urn:kalender:memo-source" Target="kalender/memo-source.json"/>' : ''}</Relationships>`;
+  const docRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rId2" Type="${R}/numbering" Target="numbering.xml"/><Relationship Id="rId3" Type="${R}/settings" Target="settings.xml"/>${media.map(m => `<Relationship Id="${m.rid}" Type="${R}/image" Target="media/${m.name}"/>`).join('')}</Relationships>`;
+  return zipStore([['[Content_Types].xml', ctypes], ['_rels/.rels', rootRels], ['word/document.xml', docBytes], ['word/_rels/document.xml.rels', docRels],
+    ['word/styles.xml', styles], ['word/numbering.xml', numbering], ['word/settings.xml', settings], ['docProps/core.xml', core], ...(src ? [['kalender/memo-source.json', src]] : []), ...media.map(m => ['word/media/' + m.name, m.bytes])]);
+}
+
+/* Reopen in the editor: returns the stored editor HTML only if document.xml is unchanged since the app wrote it
+   (a memo edited/saved in Word drops or invalidates the part -> caller falls back to docxRead(...).html). */
+async function memoSourceRead(zip) {   // zip = zipOpen(...) result from index.html
+  try {
+    const j = JSON.parse(await zip.text('kalender/memo-source.json') || 'null'); if (!j || j.app !== 'kalender-memo' || typeof j.html !== 'string') return null;
+    const d = await zip.get('word/document.xml'); if (!d || crc32(d) !== j.docCrc) return null;
+    return { html: j.html, tpl: j.tpl || '' };   // caller must run memoSanitize(j.html) again before putting it into the editor
+  } catch (e) { return null; }
+}
+
+  return { zipStore, crc32, htmlToDocx, memoSourceRead };
+})();
+const SAN_TAGS = { P: 1, DIV: 1, BR: 1, H1: 1, H2: 1, H3: 1, H4: 1, B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, SUB: 1, SUP: 1, SPAN: 1,
+  UL: 1, OL: 1, LI: 1, TABLE: 1, TBODY: 1, THEAD: 1, TR: 1, TD: 1, TH: 1, HR: 1, IMG: 1, BLOCKQUOTE: 1 };
+const SAN_DROP = { SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, TEMPLATE: 1, SVG: 1, MATH: 1, HEAD: 1, TITLE: 1, META: 1, LINK: 1, XML: 1, NOSCRIPT: 1, FORM: 1, INPUT: 1, BUTTON: 1, SELECT: 1, TEXTAREA: 1 };
+const SAN_CSS = { color: /^(#[0-9a-f]{3,6}|rgb\(\s*\d{1,3},\s*\d{1,3},\s*\d{1,3}\s*\)|[a-z]{3,20})$/i, 'background-color': /^(#[0-9a-f]{3,6}|rgb\(\s*\d{1,3},\s*\d{1,3},\s*\d{1,3}\s*\))$/i,
+  'font-size': /^\d{1,2}(\.\d)?(pt|px)$/, 'font-weight': /^(bold|[6-9]00)$/, 'font-style': /^italic$/, 'text-decoration': /^(underline|line-through)$/,
+  'text-align': /^(left|center|right|justify)$/ };
+const SAN_IMG_MAX = 2 * 1048576;   // per image (base64 length)
+const SAN_HTML_MAX = 15 * 1048576, SAN_DEPTH = 60;   // whole memo; nesting
+// execCommand('fontSize') / <font size> use keyword sizes 1..7 -> pt
+const SAN_KW = { 'xx-small': 7, 'x-small': 8, small: 10, medium: 12, large: 14, 'x-large': 18, 'xx-large': 24, 'xxx-large': 36 }, SAN_FS = [0, 8, 10, 12, 14, 18, 24, 36];
+function memoSanitize(html, doc = document) {
+  html = String(html); if (html.length > SAN_HTML_MAX) throw new Error('Memo zu groß (max. 15 MB).');
+  const tpl = doc.createElement('template'); tpl.innerHTML = html;   // template: scripts/img onerror are inert while parsing
+  sanWordLists(tpl.content, doc);
+  const out = doc.createElement('div');
+  const copy = (src, dst, depth = 0) => {
+    for (const n of src.childNodes) {
+      if (n.nodeType === 3) { dst.appendChild(doc.createTextNode(n.nodeValue)); continue; }
+      if (n.nodeType !== 1) continue;                     // comments (Word: <!--[if gte mso]-->), PIs
+      const t = n.nodeName.toUpperCase().replace(/^[A-Z]+:/, 'X:');   // o:p, w:… (Word namespaces)
+      if (SAN_DROP[t] || t.startsWith('X:') && !n.textContent.trim()) continue;
+      if (t === 'SPAN' && /mso-list:\s*ignore/i.test(n.getAttribute('style') || '')) continue;   // Word's typed bullet "·  "
+      if (t === 'FONT') {   // legacy <font color size> (execCommand without styleWithCSS) -> span
+        const sp = doc.createElement('span'), c = (n.getAttribute('color') || '').trim(), z = +n.getAttribute('size');
+        if (SAN_CSS.color.test(c)) sp.style.color = c; if (z >= 1 && z <= 7) sp.style.fontSize = SAN_FS[z] + 'pt';
+        copy(n, sp.style.cssText ? (dst.appendChild(sp), sp) : dst, depth + 1); continue;
+      }
+      if (!SAN_TAGS[t] || depth > SAN_DEPTH) { copy(n, dst, depth + 1); continue; }   // unknown wrapper (a, section, o:p …) or too deep: keep children only
+      const e = doc.createElement(t === 'STRONG' ? 'B' : t === 'EM' ? 'I' : t);
+      if (t === 'IMG') {
+        const src = n.getAttribute('src') || '';
+        if (!/^data:image\/(png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/.test(src) || src.length > SAN_IMG_MAX) continue;   // no file:/http: images (offline, privacy)
+        e.setAttribute('src', src);
+        for (const a of ['width', 'height']) { const v = parseInt(n.getAttribute(a), 10); if (v > 0 && v <= 2000) e.setAttribute(a, String(v)); }
+      }
+      if ((t === 'TD' || t === 'TH')) { const cs = parseInt(n.getAttribute('colspan'), 10); if (cs > 1 && cs <= 20) e.setAttribute('colspan', String(cs)); }
+      const st = n.getAttribute('style') || '', keep = [];
+      st.split(';').forEach(d => { const i = d.indexOf(':'); if (i < 0) return; const k = d.slice(0, i).trim().toLowerCase(), v = d.slice(i + 1).trim().replace(/\s*!important$/, '');
+        if (k === 'font-size' && SAN_KW[v]) keep.push('font-size:' + SAN_KW[v] + 'pt');
+        else if (SAN_CSS[k] && SAN_CSS[k].test(v)) keep.push(k + ':' + v); });
+      const al = (n.getAttribute('align') || '').toLowerCase(); if (/^(left|center|right|justify)$/.test(al) && !keep.some(k => k.startsWith('text-align'))) keep.push('text-align:' + al);
+      if (keep.length) e.setAttribute('style', keep.join(';'));
+      copy(n, e, depth + 1); dst.appendChild(e);
+    }
+  };
+  copy(tpl.content, out);
+  return out.innerHTML;
+}
+/* Paste from Word: <p class=MsoListParagraph… style="mso-list:l0 level2 lfo1"> runs -> real <ul>/<ol><li> (nested by level) */
+function sanWordLists(root, doc) {
+  const all = [...root.querySelectorAll('p')].filter(p => /mso-list:\s*l\d+\s+level\d/i.test(p.getAttribute('style') || ''));
+  for (const p of all) {
+    if (!p.parentNode) continue;
+    const lvl = Math.min(8, +/level(\d+)/i.exec(p.getAttribute('style'))[1] - 1), ig = p.querySelector('span[style*="mso-list"]');
+    const mark = ig ? ig.textContent.replace(/\s+/g, '') : '', ol = /^([0-9]+|[a-z]|[ivx]+)[.)]$/i.test(mark);
+    let prev = p.previousSibling; while (prev && prev.nodeType === 3 && !prev.nodeValue.trim()) prev = prev.previousSibling;
+    let list = prev && prev.nodeType === 1 && prev.dataset && prev.dataset.wl ? prev : null;
+    if (!list) { list = doc.createElement(ol ? 'ol' : 'ul'); list.dataset.wl = '0'; p.parentNode.insertBefore(list, p); }
+    let host = list;   // descend to the right level, creating nested lists
+    for (let l = 0; l < lvl; l++) { let li = host.lastElementChild; if (!li) { li = doc.createElement('li'); host.appendChild(li); }
+      let sub = [...li.children].find(c => /^(UL|OL)$/.test(c.nodeName)); if (!sub) { sub = doc.createElement(ol ? 'ol' : 'ul'); li.appendChild(sub); } host = sub; }
+    const li = doc.createElement('li'); while (p.firstChild) li.appendChild(p.firstChild); host.appendChild(li); p.remove();
+  }
+}
+/* ---------- Editor-Fenster ---------- */
+const MEMO_TPLS = [['leer', '📄 Leeres Blatt'], ['anw', '📋 Dienstanweisung'], ['info', '📢 Info an alle'], ['neu', '🆕 Neue Regelung ab …']];
+const MED_COLS = [['', 'Automatisch (Schwarz)'], ['#c00000', 'Dunkelrot'], ['#ff0000', 'Rot'], ['#e36c09', 'Orange'], ['#00b050', 'Grün'], ['#0070c0', 'Blau'], ['#1f2a44', 'Navy'], ['#7f7f7f', 'Grau']];
+const MED_HLS = [['', 'Keine Markierung'], ['#ffff00', 'Gelb'], ['#00ff00', 'Grün'], ['#00ffff', 'Türkis'], ['#ff00ff', 'Pink'], ['#c0c0c0', 'Grau']];
+const MED_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36];
+let medSt = null, medRange = null, medDraftT = 0;
+function memoTplHtml(k, from){
+  const d = fmtDate(today()), who = esc(myName()), f = apoIso(from) ? fmtDate(from) : '__.__.____';
+  const head = `<p style="text-align:right"><span style="color:#1f2a44;font-size:14pt"><b>Luisen-Apotheke Aachen</b></span></p><hr>`;
+  const meta = (art) => `<p><b>Art:</b> ${art}</p><p><b>Von:</b> ${who}</p><p><b>Datum:</b> ${d}</p>`;
+  if (k === 'anw') return head + `<h1>Dienstanweisung</h1>` + meta('Dienstanweisung – gilt für alle Mitarbeiter') + `<p><b>Betreff:</b> </p><hr>
+    <h2>Was ist zu tun?</h2><ol><li>…</li><li>…</li></ol><h2>Ab wann?</h2><p>Ab sofort.</p><h2>Warum?</h2><p>…</p><hr>
+    <p><b>Bitte lesen und im Programm mit dem eigenen Kürzel als „gelesen“ bestätigen.</b></p>`;
+  if (k === 'info') return head + `<h1>Info an alle</h1>` + meta('Information') + `<p><b>Betreff:</b> </p><hr><p>Liebes Team,</p><p>…</p><ul><li>…</li><li>…</li></ul><p>Vielen Dank!</p>`;
+  if (k === 'neu') return head + `<h1>Neue Regelung ab ${f}</h1>` + meta('Neue Regelung') + `<p><b>Betreff:</b> </p><hr>
+    <h2>Was ändert sich ab dem ${f}?</h2><ul><li>…</li></ul><h2>Was bleibt gleich?</h2><ul><li>…</li></ul>
+    <h2>Was sagen wir den Kunden?</h2><ul><li>„…“</li></ul>`;
+  return '<p><br></p>';
+}
+function memoWriteOpen(id){
+  if (!memoCanEdit()) return alertBox('Nur im Chef-Büro', 'Memos schreibt das <b>Chef-Büro</b> (oder alle, wenn das unter ⚙️ → 🗒️ so eingestellt ist).');
+  if (demo) return alertBox('Probemodus', 'Im Probemodus können keine Dateien gespeichert werden.');
+  const m = id ? memoGet(id) : null; if (id && !m) return;
+  medSt = { id: id || '', tpl: '', srcOk: true };
+  const dr = !id && memoDraftGet();
+  dialog(id ? '✍️ Memo bearbeiten' : '✍️ Memo schreiben', `
+    ${dr ? `<div class="mdocnote" id="medDraft">📝 Hier ist noch ein <b>nicht gespeichertes Memo</b> vom ${esc(fmtDT(dr.at))}${dr.title ? ` („${esc(dr.title)}“)` : ''}.
+      <button class="btn small gold" id="medDraftGo" onclick="memoDraftUse()">✍️ Weiterschreiben</button> <button class="btn small ghost" onclick="memoDraftDrop()">Verwerfen</button></div>` : ''}
+    <div class="medtop"><div style="flex:2;min-width:220px"><label>Überschrift * (so steht das Memo in der Übersicht)</label><input id="medTitle" maxlength="120" value="${esc(m ? m.title : '')}" oninput="memoDraftLater()"></div>
+      <div><label>Erstellungsdatum</label><input id="medDate" type="date" value="${esc(m ? m.date : today())}"></div>
+      <div class="medchk"><label class="chk"><input id="medPerm" type="checkbox" ${m && m.perm ? 'checked' : ''}> 📌 Dauerhaft</label><label class="chk"><input id="medImp" type="checkbox" ${m && m.imp ? 'checked' : ''}> ❗ Wichtig</label></div></div>
+    ${id ? '' : `<div class="medtpl" id="medTpl"><b>Vorlage:</b> ${MEMO_TPLS.map(([k, n]) => `<button class="btn small ghost" data-tpl="${k}" onclick="memoTplUse('${k}')">${n}</button>`).join('')}
+      <span id="medFromBox" hidden> ab <input type="date" id="medFrom" onchange="memoTplUse('neu', true)"></span></div>`}
+    <div class="medbar" id="medBar" onmousedown="if (event.target.closest('button')) event.preventDefault()">
+      <select id="medBlock" title="Absatz: normaler Text oder Überschrift" onchange="medCmd('block', this.value)"><option value="p">Normaler Text</option><option value="h1">Überschrift 1</option><option value="h2">Überschrift 2</option><option value="h3">Überschrift 3</option></select>
+      <select id="medSize" title="Schriftgröße" onchange="medCmd('size', this.value)"><option value="">Größe</option>${MED_SIZES.map(s => `<option value="${s}">${s} pt</option>`).join('')}</select>
+      <span class="medsep"></span>
+      <button class="medb" data-c="bold" title="Fett (Strg+B)" onclick="medCmd('bold')"><b>F</b></button><button class="medb" data-c="italic" title="Kursiv (Strg+I)" onclick="medCmd('italic')"><i>K</i></button><button class="medb" data-c="underline" title="Unterstrichen (Strg+U)" onclick="medCmd('underline')"><u>U</u></button><button class="medb" data-c="strikeThrough" title="Durchgestrichen" onclick="medCmd('strikeThrough')"><s>D</s></button>
+      <select id="medCol" title="Schriftfarbe" onchange="medCmd('color', this.value)"><option value="-">🎨 Farbe</option>${MED_COLS.map(([v, n]) => `<option value="${v}" style="color:${v || '#000'}">■ ${n}</option>`).join('')}</select>
+      <select id="medHl" title="Text markieren (wie ein Textmarker)" onchange="medCmd('hl', this.value)"><option value="-">🖍️ Markieren</option>${MED_HLS.map(([v, n]) => `<option value="${v}" style="background:${v || '#fff'}">${n}</option>`).join('')}</select>
+      <span class="medsep"></span>
+      <button class="medb" data-c="justifyLeft" title="Linksbündig" onclick="medCmd('justifyLeft')">⯇≡</button><button class="medb" data-c="justifyCenter" title="Zentriert" onclick="medCmd('justifyCenter')">≡</button><button class="medb" data-c="justifyRight" title="Rechtsbündig" onclick="medCmd('justifyRight')">≡⯈</button><button class="medb" data-c="justifyFull" title="Blocksatz" onclick="medCmd('justifyFull')">☰</button>
+      <span class="medsep"></span>
+      <button class="medb" data-c="insertUnorderedList" title="Aufzählung mit Punkten" onclick="medCmd('insertUnorderedList')">• Liste</button><button class="medb" data-c="insertOrderedList" title="Nummerierte Liste" onclick="medCmd('insertOrderedList')">1. Liste</button>
+      <button class="medb" title="Weiter einrücken (Unterpunkt)" onclick="medCmd('indent')">⇥</button><button class="medb" title="Weniger einrücken" onclick="medCmd('outdent')">⇤</button>
+      <span class="medsep"></span>
+      <button class="medb" id="medTblBtn" title="Tabelle einfügen" onclick="medTblMenu()">▦ Tabelle</button><button class="medb" title="Bild einfügen (Foto, Grafik)" onclick="document.getElementById('medImg').click()">🖼️ Bild</button><button class="medb" title="Waagerechte Linie" onclick="medCmd('hr')">― Linie</button>
+      <span class="medsep"></span>
+      <button class="medb" title="Rückgängig (Strg+Z)" onclick="medCmd('undo')">↶</button><button class="medb" title="Wiederholen (Strg+Y)" onclick="medCmd('redo')">↷</button><button class="medb" title="Formatierung der Auswahl entfernen" onclick="medCmd('removeFormat')">⌫ Format</button>
+      <input type="file" id="medImg" accept="image/png,image/jpeg,image/gif" hidden onchange="medImgPick(this.files[0]); this.value=''">
+      <div class="medtblmenu" id="medTblMenu" hidden><span>Zeilen</span><select id="medTr">${[1, 2, 3, 4, 5, 6, 8, 10, 12, 15].map(n => `<option${n === 3 ? ' selected' : ''}>${n}</option>`).join('')}</select><span>Spalten</span><select id="medTc">${[1, 2, 3, 4, 5, 6, 8].map(n => `<option${n === 3 ? ' selected' : ''}>${n}</option>`).join('')}</select>
+        <button class="btn small gold" onclick="medTblIns()">Einfügen</button>
+        <span id="medTblIn" hidden>· In der Tabelle: <button class="btn small ghost" onclick="medTbl('row')">＋ Zeile</button><button class="btn small ghost" onclick="medTbl('col')">＋ Spalte</button><button class="btn small ghost" onclick="medTbl('-row')">− Zeile</button><button class="btn small ghost" onclick="medTbl('-col')">− Spalte</button></span></div>
+    </div>
+    <div class="medwrap"><div id="medEd" class="medpage" contenteditable="true" spellcheck="true" lang="de"><div class="empty">⏳ …</div></div></div>
+    <div class="sd" style="margin-top:6px">Es entsteht eine echte <b>Word-Datei</b> im Ordner „Memos“ auf X: – sie lässt sich auch mit „📄 In Word öffnen“ ansehen und drucken. Text aus Word oder E-Mails können Sie einfach hineinkopieren (Strg+V). <b>Keine Patientennamen oder Gesundheitsdaten.</b></div>`,
+    [['Abbrechen', 'ghost', closeDlg], [id ? '✓ Änderungen speichern' : '✓ Memo speichern', 'gold', memoWriteSave]], true);
+  document.getElementById('dlg').classList.add('medit');
+  const ed = document.getElementById('medEd');
+  ed.addEventListener('paste', medPaste); ed.addEventListener('drop', medDrop);
+  ed.addEventListener('input', () => { if (ed.querySelector('p > ul, p > ol, p > p, p > table, h1 > ul, h2 > ul, h3 > ul, p > h1, p > h2, p > h3')) medKeepCaret(ed, () => {}); memoDraftLater(); medState(); });
+  const keep = () => { const s = getSelection(); if (s.rangeCount && ed.contains(s.anchorNode)) medRange = s.getRangeAt(0).cloneRange(); };
+  ed.addEventListener('keyup', () => { keep(); medState(); }); ed.addEventListener('mouseup', () => { keep(); medState(); }); ed.addEventListener('input', keep);
+  try { document.execCommand('styleWithCSS', false, true); document.execCommand('defaultParagraphSeparator', false, 'p'); } catch(e){}
+  if (!id) { ed.innerHTML = memoTplHtml('leer'); setTimeout(() => document.getElementById('medTitle')?.focus(), 50); return; }
+  memoWriteLoad(m, ed);
+}
+async function memoWriteLoad(m, ed){
+  try {
+    const u8 = await memoBytes(m), z = await zipOpen(u8.buffer.byteLength === u8.length ? u8.buffer : u8.slice().buffer), s = await memoW.memoSourceRead(z);
+    if (!medSt || document.getElementById('medEd') !== ed) return;
+    if (s) { ed.innerHTML = memoSanitize(s.html); medSt.tpl = s.tpl; }
+    else { const r = await docxRead(u8.buffer.byteLength === u8.length ? u8.buffer : u8.slice().buffer); (r.urls || []).forEach(u => URL.revokeObjectURL(u)); ed.innerHTML = memoSanitize(r.html) || '<p><br></p>'; medSt.srcOk = false;
+      ed.insertAdjacentHTML('beforebegin', '<div class="mdocnote" id="medConv">⚠️ Diese Word-Datei wurde nicht (oder nicht zuletzt) hier im Programm geschrieben. Text, Überschriften, Listen und Tabellen sind übernommen – <b>besondere Gestaltung aus Word</b> (Textfelder, Kopfzeilen, Schriftarten) <b>geht beim Speichern verloren</b>. Im Zweifel lieber in Word ändern und neu hochladen.</div>'); }
+  } catch(e){ console.error(e); if (document.getElementById('medEd') === ed) ed.innerHTML = '<p><br></p>', alertBox('Memo nicht lesbar', 'Die Word-Datei konnte nicht gelesen werden.<br><small>' + esc(e.message || e) + '</small>'); }
+}
+function memoTplUse(k, keep){
+  const ed = document.getElementById('medEd'); if (!ed || !medSt) return;
+  const fb = document.getElementById('medFromBox'); if (fb) fb.hidden = k !== 'neu';
+  const from = document.getElementById('medFrom')?.value || '';
+  const has = ed.textContent.replace(/\s+/g, '').length > 0 && medSt.tpl !== k && !keep;
+  const go = () => {
+    ed.innerHTML = memoTplHtml(k, from); medSt.tpl = k;
+    document.querySelectorAll('#medTpl [data-tpl]').forEach(b => b.classList.toggle('gold', b.dataset.tpl === k));
+    const t = document.getElementById('medTitle'), base = { anw: 'Dienstanweisung', info: 'Info an alle', neu: 'Neue Regelung ab ' + (apoIso(from) ? fmtDate(from) : '…') }[k];
+    if (t && base && (!t.value.trim() || /^(Dienstanweisung|Info an alle|Neue Regelung ab .*)$/.test(t.value.trim()))) t.value = base;
+    memoDraftLater();
+    if (k === 'neu' && !apoIso(from)) setTimeout(() => document.getElementById('medFrom')?.focus(), 30);
+  };
+  if (!has || (medSt.tpl && ed.innerHTML === memoTplHtml(medSt.tpl, from))) return go();
+  if (confirm('Die Vorlage ersetzt den bisherigen Text im Memo. Fortfahren?')) go();
+}
+/* Auswahl im Editor merken – Auswahllisten in der Leiste nehmen sonst den Cursor weg */
+document.addEventListener('selectionchange', () => { const ed = document.getElementById('medEd'), s = getSelection(); if (ed && s.rangeCount && ed.contains(s.anchorNode)) medRange = s.getRangeAt(0).cloneRange(); });
+function medFocus(){
+  const ed = document.getElementById('medEd'); if (!ed) return null;
+  const s = getSelection(), inEd = document.activeElement === ed && s.rangeCount && ed.contains(s.anchorNode);
+  if (inEd) { medRange = s.getRangeAt(0).cloneRange(); return ed; }   // Cursor ist noch im Editor (Knöpfe nehmen ihn nicht weg)
+  ed.focus();
+  if (medRange && ed.contains(medRange.startContainer)) { s.removeAllRanges(); s.addRange(medRange); }   // nach Auswahllisten: gemerkte Stelle
+  return ed;
+}
+/* Edge/Chromium setzt den Cursor nach Listen/Überschriften/Ausrichtung oft an den Zeilenanfang und legt Listen in <p> –
+   deshalb: Cursor-Stelle als Zeichen-Nummer im Absatz merken, danach wieder setzen; <p><ul>…</ul></p> auflösen */
+const MED_BLK = 'li,p,h1,h2,h3,td,th,div,blockquote';
+function medKeepCaret(ed, fn){
+  const s = getSelection();
+  if (!s.rangeCount || !s.isCollapsed) { fn(); medFixLists(ed); return; }
+  const r = s.getRangeAt(0), n0 = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement, blk = n0 && n0.closest(MED_BLK);
+  if (!blk || blk === ed || !ed.contains(blk)) { fn(); medFixLists(ed); return; }
+  const pre = document.createRange(); pre.selectNodeContents(blk); pre.setEnd(r.startContainer, r.startOffset);
+  const off = pre.toString().length, txt = blk.textContent;
+  fn(); medFixLists(ed);
+  const s2 = getSelection(), cur = s2.rangeCount ? (s2.anchorNode.nodeType === 1 ? s2.anchorNode : s2.anchorNode.parentElement) : null;
+  const c = [...ed.querySelectorAll(MED_BLK)].filter(e => e.textContent === txt && ![...e.querySelectorAll(MED_BLK)].some(k => k.textContent === txt));   // innerster Absatz mit diesem Text
+  const tgt = c.find(e => cur && e.contains(cur)) || c[0]; if (!tgt) return;
+  const w = document.createTreeWalker(tgt, NodeFilter.SHOW_TEXT); let t, left = off, nr = document.createRange(), done = false;
+  while ((t = w.nextNode())) { if (left <= t.nodeValue.length) { nr.setStart(t, left); done = true; break; } left -= t.nodeValue.length; }
+  if (!done) { nr.selectNodeContents(tgt); nr.collapse(false); }
+  nr.collapse(true); s2.removeAllRanges(); s2.addRange(nr); medRange = nr.cloneRange();
+}
+function medFixLists(ed){   // Absätze/Überschriften mit Listen, Tabellen oder Absätzen darin auftrennen (ungültig in HTML und in Word)
+  const BL = /^(UL|OL|TABLE|P|H1|H2|H3|DIV|BLOCKQUOTE|HR)$/;
+  for (let g = 0; g < 20; g++) {
+    const bad = [...ed.querySelectorAll('p, h1, h2, h3')].find(x => [...x.children].some(k => BL.test(k.nodeName))); if (!bad) return;
+    const frag = document.createDocumentFragment(); let run = null;
+    for (const n of [...bad.childNodes]) {
+      if (n.nodeType === 1 && BL.test(n.nodeName)) { run = null; frag.appendChild(n); continue; }
+      if (!run) { run = bad.cloneNode(false); frag.appendChild(run); } run.appendChild(n);
+    }
+    [...frag.childNodes].forEach(x => { if (x.nodeType === 1 && x.nodeName === bad.nodeName && !x.textContent.trim() && !x.querySelector('img') && x.childNodes.length && [...x.childNodes].every(k => k.nodeName === 'BR' || (k.nodeType === 3 && !k.nodeValue.trim()))) { if (x.previousSibling || x.nextSibling) x.remove(); } });
+    bad.replaceWith(frag);
+  }
+}
+function medTopBlock(ed){   // oberster Absatz an der Cursor-Stelle (direkt unter der Seite)
+  const s = getSelection(); let n = s.rangeCount && ed.contains(s.anchorNode) ? s.anchorNode : null;
+  while (n && n.parentNode !== ed) n = n.parentNode;
+  return n && n.parentNode === ed ? n : null;
+}
+function medInsBlock(ed, el){   // Tabelle/Linie hinter dem aktuellen Absatz einfügen (ein leerer Absatz wird ersetzt), danach ein leerer Absatz
+  const top = medTopBlock(ed), np = document.createElement('p'); np.innerHTML = '<br>';
+  const empty = top && top.nodeType === 1 && /^(P|DIV)$/.test(top.nodeName) && !top.textContent.trim() && !top.querySelector('img,table');
+  if (!top) ed.append(el, np); else if (empty) top.replaceWith(el, np); else top.after(el, np);
+  const r = document.createRange(), c = el.querySelector('td') || np; r.selectNodeContents(c); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); medRange = r.cloneRange();
+}
+function medCmd(c, v){
+  const ed = medFocus(); if (!ed) return;
+  const ex0 = (k, val) => { try { document.execCommand(k, false, val); } catch(e){} };
+  const ex = (k, val) => /^(insert(Un)?orderedList|formatBlock|justify\w+|indent|outdent)$/.test(k) ? medKeepCaret(ed, () => ex0(k, val)) : ex0(k, val);
+  if (c === 'block') { ex('formatBlock', '<' + (/^h[1-3]$/.test(v) ? v : 'p') + '>'); }
+  else if (c === 'size') { if (!v) return; ex('fontSize', '7'); ed.querySelectorAll('font[size="7"]').forEach(f => { const s = document.createElement('span'); s.style.fontSize = v + 'pt'; while (f.firstChild) s.appendChild(f.firstChild); f.replaceWith(s); });
+    ed.querySelectorAll('span').forEach(s => { if (s.style.fontSize === 'xxx-large' || s.style.fontSize === '-webkit-xxx-large') s.style.fontSize = v + 'pt'; }); }
+  else if (c === 'color') { if (v === '-') return; ex('foreColor', v || '#000000'); }
+  else if (c === 'hl') { if (v === '-') return; ex('hiliteColor', v || 'transparent'); if (!v) ed.querySelectorAll('span').forEach(s => { if (/transparent|rgba\(0, 0, 0, 0\)/.test(s.style.backgroundColor)) s.style.backgroundColor = ''; }); }
+  else if (c === 'hr') medInsBlock(ed, document.createElement('hr'));
+  else ex(c);
+  ['medSize', 'medCol', 'medHl'].forEach(i => { const e = document.getElementById(i); if (e) e.value = e.options[0].value; });
+  memoDraftLater(); medState();
+}
+function medState(){   // Knöpfe zeigen, was an der Cursor-Stelle gilt
+  const ed = document.getElementById('medEd'); if (!ed) return;
+  document.querySelectorAll('#medBar .medb[data-c]').forEach(b => { let on = false; try { on = document.queryCommandState(b.dataset.c); } catch(e){} b.classList.toggle('on', !!on); });
+  const s = getSelection(), n = s.rangeCount && ed.contains(s.anchorNode) ? (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement) : null;
+  const blk = n && n.closest('h1,h2,h3,p,li,td,div'), bs = document.getElementById('medBlock'); if (bs && blk && ed.contains(blk)) bs.value = /^H[1-3]$/.test(blk.nodeName) ? blk.nodeName.toLowerCase() : 'p';
+  const ti = document.getElementById('medTblIn'); if (ti) ti.hidden = !(n && n.closest('td,th') && ed.contains(n));
+}
+function medTblMenu(){ const m = document.getElementById('medTblMenu'); if (m) { m.hidden = !m.hidden; medState(); } }
+function medTblIns(){
+  const r = Math.max(1, Math.min(15, +document.getElementById('medTr').value || 3)), c = Math.max(1, Math.min(8, +document.getElementById('medTc').value || 3));
+  const ed = medFocus(); if (!ed) return; medFixLists(ed);
+  const t = document.createElement('table'); t.innerHTML = '<tbody>' + ('<tr>' + '<td><br></td>'.repeat(c) + '</tr>').repeat(r) + '</tbody>'; medInsBlock(ed, t);
+  document.getElementById('medTblMenu').hidden = true; memoDraftLater();
+}
+function medTbl(op){
+  const ed = medFocus(), s = getSelection(); if (!ed || !s.rangeCount) return;
+  const n = s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement, td = n && n.closest('td,th'), tr = td && td.parentElement, tb = tr && tr.closest('table'); if (!td || !ed.contains(td)) return;
+  const ci = [...tr.children].indexOf(td), rows = [...tb.rows];
+  if (op === 'row') { const nr = tr.cloneNode(true); [...nr.children].forEach(c => { c.innerHTML = '<br>'; }); tr.after(nr); }
+  else if (op === 'col') rows.forEach(r => { const c = r.children[Math.min(ci, r.children.length - 1)]; if (c) { const x = document.createElement(c.nodeName); x.innerHTML = '<br>'; c.after(x); } });
+  else if (op === '-row') { if (rows.length > 1) tr.remove(); else tb.remove(); }
+  else if (op === '-col') { if (tr.children.length > 1) rows.forEach(r => { const c = r.children[Math.min(ci, r.children.length - 1)]; if (c) c.remove(); }); else tb.remove(); }
+  memoDraftLater(); medState();
+}
+const MED_IMG_MAX = 1400;   // Bilder werden auf höchstens 1400 Pixel verkleinert (Datei bleibt klein)
+async function medImgData(file){
+  if (!file || !/^image\/(png|jpeg|gif)$/.test(file.type)) throw new Error('Bitte ein Bild im Format JPG, PNG oder GIF wählen.');
+  if (file.size > 25 * 1048576) throw new Error('Das Bild ist zu groß (höchstens 25 MB).');
+  const url = URL.createObjectURL(file);
+  try {
+    const im = new Image(); await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('Das Bild konnte nicht gelesen werden.')); im.src = url; });
+    const k = Math.min(1, MED_IMG_MAX / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');
+    const png = file.type !== 'image/jpeg'; if (!png) { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); } g.drawImage(im, 0, 0, w, h);
+    let d = cv.toDataURL(png ? 'image/png' : 'image/jpeg', 0.85); if (d.length > SAN_IMG_MAX) d = cv.toDataURL('image/jpeg', 0.75);
+    if (d.length > SAN_IMG_MAX) throw new Error('Das Bild ist auch verkleinert noch zu groß.');
+    const dw = Math.min(w, 600); return { d, w: dw, h: Math.round(h * dw / w) };
+  } finally { URL.revokeObjectURL(url); }
+}
+async function medImgPick(file, at){
+  try { const r = await medImgData(file); if (!at) medFocus(); document.execCommand('insertHTML', false, `<img src="${r.d}" width="${r.w}" height="${r.h}">`); memoDraftLater(); }
+  catch(e){ flash('🖼️ ' + (e.message || e)); }
+}
+function medPaste(e){
+  const cd = e.clipboardData; if (!cd) return;
+  e.preventDefault();
+  const img = [...(cd.files || [])].find(f => /^image\//.test(f.type)); if (img && !cd.getData('text/html')) return medImgPick(img, true);
+  const h = cd.getData('text/html'), t = cd.getData('text/plain');
+  let html = '';
+  try { html = h ? memoSanitize(h) : esc(t).split(/\r?\n\r?\n/).map(p => '<p>' + p.replace(/\r?\n/g, '<br>') + '</p>').join(''); } catch(err){ return flash(err.message || err); }
+  document.execCommand('insertHTML', false, html || esc(t)); memoDraftLater();
+}
+function medDrop(e){
+  const f = [...((e.dataTransfer && e.dataTransfer.files) || [])].find(x => /^image\//.test(x.type));
+  if (f) { e.preventDefault(); medImgPick(f, true); return; }
+  const h = e.dataTransfer && e.dataTransfer.getData('text/html'); if (h) { e.preventDefault(); try { document.execCommand('insertHTML', false, memoSanitize(h)); } catch(_){} }
+}
+/* Entwurf je PC (localStorage memoDraft) – geht ein Fenster versehentlich zu, ist nichts verloren */
+function memoDraftGet(){ try { const d = JSON.parse(lsGet('memoDraft') || 'null'); return d && typeof d.html === 'string' && Date.now() - d.at < 14 * 864e5 && d.html.replace(/<[^>]*>|&nbsp;|\s/g, '') ? d : null; } catch(e){ return null; } }
+function memoDraftLater(){ clearTimeout(medDraftT); medDraftT = setTimeout(memoDraftSave, 600); }
+function memoDraftSave(){
+  const ed = document.getElementById('medEd'); if (!ed || !medSt || medSt.id) return;   // Bearbeiten eines gespeicherten Memos: kein Entwurf nötig
+  const html = ed.innerHTML; if (!html.replace(/<[^>]*>|&nbsp;|\s/g, '') || (medSt.tpl && html === memoTplHtml(medSt.tpl, document.getElementById('medFrom')?.value || ''))) return;
+  try { lsSet('memoDraft', JSON.stringify({ at: Date.now(), title: (document.getElementById('medTitle')?.value || '').slice(0, 120), html: html.length < 4e6 ? html : '', tpl: medSt.tpl })); } catch(e){ /* Speicher voll: kein Entwurf */ }
+}
+function memoDraftUse(){
+  const d = memoDraftGet(), ed = document.getElementById('medEd'); if (!d || !ed) return;
+  ed.innerHTML = memoSanitize(d.html); medSt.tpl = d.tpl || ''; const t = document.getElementById('medTitle'); if (t && d.title) t.value = d.title;
+  document.getElementById('medDraft')?.remove();
+}
+function memoDraftDrop(){ lsSet('memoDraft', null); document.getElementById('medDraft')?.remove(); }
+async function memoWriteSave(){
+  if (memoBusy || !medSt) return;
+  const ed = document.getElementById('medEd'), t = document.getElementById('medTitle'), title = (t?.value || '').trim().slice(0, 120);
+  if (!title) { t?.focus(); return flash('Bitte eine Überschrift eingeben'); }
+  medFixLists(ed); let clean; try { clean = memoSanitize(ed.innerHTML); } catch(e){ return alertBox('Memo zu groß', esc(e.message || e)); }
+  const host = document.createElement('div'); host.innerHTML = clean;
+  if (!host.textContent.trim() && !host.querySelector('img')) { ed.focus(); return flash('Das Memo ist noch leer'); }
+  const dv = document.getElementById('medDate')?.value, date = apoIso(dv) ? dv : today(), perm = !!document.getElementById('medPerm')?.checked, imp = !!document.getElementById('medImp')?.checked;
+  let u8, prev = [];
+  try { u8 = memoW.htmlToDocx(host, { title, author: myName(), source: clean, template: medSt.tpl }); const r = await docxRead(u8.slice().buffer, { prevOnly: true }); prev = r.prev; }
+  catch(e){ console.error(e); return alertBox('Word-Datei nicht erstellt', esc(e.message || e)); }
+  if (u8.length > MEMO_MAX) return alertBox('Memo zu groß', `Die Word-Datei wäre ${(u8.length / 1048576).toFixed(1)} MB groß (höchstens ${MEMO_MAX / 1048576} MB). Bitte weniger oder kleinere Bilder verwenden.`);
+  const now = Date.now(), old = medSt.id ? memoGet(medSt.id) : null;
+  if (medSt.id && !old) return alertBox('Memo nicht mehr da', 'Dieses Memo wurde inzwischen gelöscht.');
+  const id = old ? old.id : 'm' + uid(), file = old && old.ext === 'docx' ? old.file : memoFileName(date, title, id, 'docx');
+  memoBusy = true; flash('⏳ Memo wird gespeichert …');
+  try { await memoWrite(file, u8); }
+  catch(e){ memoBusy = false; console.error(e); return alertBox('Speichern hat nicht geklappt', 'Die Word-Datei konnte nicht im Ordner „Memos“ gespeichert werden. Ist das Laufwerk X: erreichbar?<br><br><small>' + esc(e.message || e) + '</small>'); }
+  const was = medSt; medSt = null; closeDlg();
+  if (old) {
+    const ok = old.file + '|' + old.size, cv = memoCache.get(ok); if (cv) (cv.urls || []).forEach(u => URL.revokeObjectURL(u)); memoCache.delete(ok);
+    if (memoTxt.has(ok)) { memoTxtSet(ok, null); memoTxtSave(); }
+    await memoMut(mm => { const x = memoRaw(mm, id); if (x) Object.assign(x, { title, date, perm, imp, file, ext: 'docx', size: u8.length, prev, made: 'editor', name: memoSlug(title) + '.docx',
+      updatedAt: now, updatedByPc: PC, lastEditBy: myName(), contentAt: now }); });
+  } else {
+    await memoMut(mm => { mm.items.push({ id, title, file, name: memoSlug(title) + '.docx', size: u8.length, ext: 'docx', date, perm, imp, arch: null, reads: {}, prev, made: 'editor', tpl: was.tpl || '',
+      createdAt: now, createdBy: myName(), createdByRole: role, updatedAt: now, updatedByPc: PC }); });
+  }
+  memoBusy = false;
+  if (!lastSaveOk) { if (!old) try { await (await memoDir()).removeEntry(file); } catch(e){} return; }
+  if (!old) lsSet('memoDraft', null);
+  memoTxtPut(file + '|' + u8.length, u8); memoMarkOpened(id);
+  if (view !== 'memo') setView('memo'); else render();
+  flash(old ? '✓ Änderungen gespeichert: ' + title : '✓ Memo „' + title + '“ gespeichert');
 }
 
 /* ---------- Bearbeiten, archivieren, zurückholen, löschen ---------- */
@@ -8539,7 +9097,7 @@ function welcome77(){
 let dlgActions = [];
 function dialog(title, body, buttons, wide){
   const dl = document.getElementById('dlg');
-  dl.classList.toggle('wide', !!wide); dl.classList.remove('memo');
+  dl.classList.toggle('wide', !!wide); dl.classList.remove('memo', 'medit');
   document.getElementById('dlgH').innerHTML = `<span class="dlgt">${esc(title)}</span><button type="button" class="dlgx" id="dlgX" title="Fenster schließen (Esc)" aria-label="Fenster schließen" onclick="closeDlg()"></button>`;
   document.getElementById('dlgH').title = 'Zum Verschieben hier anklicken, Maustaste gedrückt halten und ziehen';
   document.getElementById('dlgB').innerHTML = body;

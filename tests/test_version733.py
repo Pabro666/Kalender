@@ -9,7 +9,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.39', "Version 7.37 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.40', "Version 7.37 in index.html und version.json")
         # Grundwerte: Winter 5/5, Sommer 4/4 (Mo–Sa); Sommer April–September; eigene Ferien
         await chef.evaluate("""vacMut(v => { v.sumFrom = 4; v.sumTo = 9; v.min = { winter: {}, sommer: {} }; for (let d = 0; d < 6; d++) { v.min.winter[d] = [5, 5]; v.min.sommer[d] = [4, 4]; }
           v.ferien = [{ id: 'fx1', name: 'Sommerferien 2030', from: '2030-07-15', to: '2030-08-27' }, { id: 'fx2', name: 'Herbstferien', from: '2030-10-14', to: '2030-10-26' }]; })"""); await chef.wait_for_timeout(400)

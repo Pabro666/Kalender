@@ -80,6 +80,8 @@ async def main():
         check(await chef.locator("#medEd table tr").count() == 3, "＋ Zeile in der Tabelle")
         await chef.click("#medTblIn >> text=− Zeile"); await chef.wait_for_timeout(100)
         check(await chef.locator("#medEd table tr").count() == 2, "− Zeile")
+        await chef.click("#medEd table td >> nth=0"); await chef.keyboard.type("Zelle A"); await chef.wait_for_timeout(100)
+        check('Zelle A' in await chef.inner_text("#medEd table"), "Text in der Tabellenzelle")
         # Bild
         await chef.evaluate("(() => { const ed = document.getElementById('medEd'), p = document.createElement('p'); p.textContent = 'Bildzeile '; ed.appendChild(p); const r = document.createRange(); r.selectNodeContents(p); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); ed.focus(); })()")
         await chef.set_input_files("#medImg", files=[{'name': 'rot.png', 'mimeType': 'image/png', 'buffer': png()}]); await chef.wait_for_timeout(600)
@@ -130,9 +132,9 @@ async def main():
         import shutil, subprocess, tempfile
         if shutil.which('soffice'):
             tmp = tempfile.mkdtemp(); src = os.path.join(tmp, 'm.docx'); open(src, 'wb').write(raw)
-            subprocess.run(['soffice', '--headless', '--convert-to', 'txt:Text', '--outdir', tmp, src], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180)
+            pr = subprocess.run(['soffice', '--headless', '--convert-to', 'txt:Text', '--outdir', tmp, src], capture_output=True, text=True, timeout=180)
             txt = open(os.path.join(tmp, 'm.txt'), encoding='utf-8', errors='replace').read() if os.path.exists(os.path.join(tmp, 'm.txt')) else ''
-            check('Hauptueberschrift' in txt and 'Schritt zwei' in txt and 'Zelle A' in txt, "Word-Programm (LibreOffice) öffnet die Datei und liest den Text")
+            check('Hauptueberschrift' in txt and 'Schritt zwei' in txt and 'Zelle A' in txt, "Word-Programm (LibreOffice) öffnet die Datei und liest den Text" + ('' if txt else ' ' + (pr.stdout + pr.stderr)[-300:]) + (' ' + txt[:300] if txt and 'Zelle A' not in txt else ''))
             shutil.rmtree(tmp, ignore_errors=True)
 
         # Anzeigen wie jedes Memo, am anderen PC
