@@ -9,7 +9,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=700)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.36', "Version 7.30")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.37', "Version 7.30")
         # ================= 1. Einstellungs-Liste =================
         await chef.set_viewport_size({'width': 1418, 'height': 700})
         NAV = "(() => { const n = document.querySelector('.set-nav'), bs = [...n.querySelectorAll('button[data-sec]')], l = bs[bs.length - 1]; return [Math.round(n.getBoundingClientRect().bottom), Math.round(l.getBoundingClientRect().bottom), innerHeight, l.dataset.sec, scrollY]; })()"

@@ -13,7 +13,7 @@ async def main():
         png = os.path.join(HERE, 'bild_test.png'); open(png, 'wb').write(PNG)
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs, h=1000)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.36', "Version 7.30")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.37', "Version 7.30")
         await chef.evaluate("mutate(d=>{d.areas=d.areas||{};d.areas.people=[{name:'Anna Beispiel',short:'AB',grp:'apo'},{name:'Bert Muster',short:'BM',grp:'pta'},{name:'Cleo Probe',short:'CP',grp:'pka'},{name:'Dora Test',short:'DT'}]})"); await chef.wait_for_timeout(500)
         # ---- Einstellungen nur Chef: Bilder
         await chef.evaluate("openSettings('team')"); await chef.wait_for_timeout(300)

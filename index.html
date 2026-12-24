@@ -664,6 +664,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .ckbtn.on{background:var(--green);color:#fff}
   .ckbtn.need{border-color:var(--navy);color:var(--navy)}
   .ai .more{white-space:pre-wrap;background:#f8f6f1;border-left:4px solid var(--gold);border-radius:6px;padding:10px 12px;margin-top:8px;font-size:14px;line-height:1.55}
+  input.bad{border-color:#c0392b !important;box-shadow:0 0 0 3px #f6d1cc}
   .linkbtn{background:none;border:0;color:var(--navy);text-decoration:underline;cursor:pointer;padding:0;font-size:13px;font-family:inherit}
   .ai .lk{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
   .kz{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
@@ -760,7 +761,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.36';
+const APP_VERSION = '7.37';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -810,26 +811,91 @@ function idb(){ return new Promise((res, rej) => { const r = indexedDB.open('lui
 async function idbGet(k){ try { const db = await idb(); return await new Promise(res => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }); } catch(e){ return null; } }
 async function idbSet(k, v){ try { const db = await idb(); await new Promise(res => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = res; }); } catch(e){} }
 
-/* ---------- Datei lesen / schreiben ---------- */
-async function readDisk(){
-  if (demo) { const t = lsGet('demo'); return t ? JSON.parse(t) : emptyData(); }
-  const fh = await dirHandle.getFileHandle(DATA_FILE, { create: true });
-  const f = await fh.getFile();
-  lastMod = f.lastModified;
-  const text = await f.text();
-  if (!text.trim()) return emptyData();
-  const d = JSON.parse(text); // Fehler hier -> wird NICHT überschrieben
-  d.tasks ||= []; d.events ||= []; d.taskSeries ||= []; d.settings ||= {};
+/* ---------- ab 7.37: Schutz vor kaputten oder manipulierten Daten (Sicherheitsprüfung) ----------
+   Kennungen (id) landen in onclick-Attributen. Eine Kennung mit Anführungszeichen, <, >, & oder \ könnte dort Programmcode einschleusen –
+   solche Kennungen werden beim Lesen durch eine feste Ersatz-Kennung ersetzt (gleich auf allen PCs, Hash). Normale Kennungen bleiben unverändert. */
+const ID_OK = /^[^"'<>&\\`\u0000-\u001f\u2028\u2029]{1,120}$/, ISO_OK = /^\d{4}-\d{2}-\d{2}$/;
+function badKey(k){ return Object.prototype.hasOwnProperty.call(Object.prototype, String(k)); }   // __proto__, constructor, toString …
+function own(o, k){ return o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined; }
+function strHash(s){ let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+function jsq(v){ return esc(JSON.stringify(String(v == null ? '' : v))); }   // sicherer Wert für onclick="f(${jsq(x)})"
+function idFix(o, i){
+  if (typeof o.id === 'number' && isFinite(o.id)) o.id = String(o.id);
+  if (typeof o.id !== 'string' || !ID_OK.test(o.id)) o.id = 'x' + strHash(String(o.id) + '|' + i);
+}
+function objList(a){ return (Array.isArray(a) ? a : []).filter(x => x && typeof x === 'object' && !Array.isArray(x)); }
+function isObj(o){ return !!o && typeof o === 'object' && !Array.isArray(o); }
+function txtFix(o, keys){ keys.forEach(k => { if (o[k] != null && typeof o[k] !== 'string') o[k] = String(o[k]); }); }
+function recFix(o){
+  if (o.rec == null) return;
+  if (!isObj(o.rec)) { delete o.rec; return; }
+  const r = o.rec;
+  if (r.count != null) r.count = Math.max(0, Math.min(5000, Math.round(+r.count) || 0));   // höchstens 5000 Wiederholungen
+  if (r.interval != null) r.interval = Math.max(1, Math.min(999, Math.round(+r.interval) || 1));
+  if (r.until != null && (typeof r.until !== 'string' || (r.until && !ISO_OK.test(r.until)))) r.until = '';
+  if (r.days != null && !Array.isArray(r.days)) delete r.days;
+}
+function cleanData(d){
+  if (!isObj(d)) throw new SyntaxError('Die Datendatei hat ein falsches Format.');
+  d.tasks = objList(d.tasks); d.events = objList(d.events); d.taskSeries = objList(d.taskSeries);
+  if (!isObj(d.settings)) d.settings = {};
+  d.tasks.forEach((t, i) => {
+    idFix(t, i); txtFix(t, ['title', 'desc', 'doneNote', 'status', 'prio']);
+    if (t.due != null && (typeof t.due !== 'string' || (t.due && !ISO_OK.test(t.due)))) delete t.due;
+    if (t.dueTime != null && typeof t.dueTime !== 'string') delete t.dueTime;
+    if (t.seriesId != null && (typeof t.seriesId !== 'string' || !ID_OK.test(t.seriesId))) delete t.seriesId;
+    if (t.for != null && !Array.isArray(t.for)) delete t.for;
+  });
+  d.events = d.events.filter(e => typeof e.date === 'string' && ISO_OK.test(e.date));   // Termin ohne gültiges Datum kann nicht angezeigt werden
+  d.events.forEach((e, i) => {
+    idFix(e, i); txtFix(e, ['title', 'note', 'link', 'start', 'end']); recFix(e);
+    if (e.exdates != null) e.exdates = Array.isArray(e.exdates) ? e.exdates.filter(x => typeof x === 'string' && ISO_OK.test(x)) : [];
+    if (e.done != null && !isObj(e.done)) e.done = {};
+    if (e.for != null && !Array.isArray(e.for)) delete e.for;
+  });
+  d.taskSeries = d.taskSeries.filter(x => typeof x.date === 'string' && ISO_OK.test(x.date));
+  d.taskSeries.forEach((x, i) => { idFix(x, i); txtFix(x, ['title', 'desc']); recFix(x); if (x.for != null && !Array.isArray(x.for)) delete x.for; });
+  if (d.chat != null) { d.chat = objList(d.chat); d.chat.forEach((m, i) => { idFix(m, i); txtFix(m, ['text', 'name']); }); }
+  if (isObj(d.areas)) {
+    const a = d.areas;
+    if (a.items != null) { a.items = objList(a.items); a.items.forEach((x, i) => { idFix(x, i); txtFix(x, ['title', 'short', 'desc']); }); }
+    if (a.absent != null) { a.absent = objList(a.absent); a.absent.forEach(idFix); }
+    if (a.people != null) { a.people = objList(a.people).filter(p => typeof p.name === 'string' && p.name.trim()); a.people.forEach(p => { if (badKey(p.name)) p.name += '_'; }); }
+    if (a.done != null && !isObj(a.done)) a.done = {};
+  } else if (d.areas != null) delete d.areas;
+  if (isObj(d.apo) && d.apo.items != null) { d.apo.items = objList(d.apo.items); d.apo.items.forEach((x, i) => { idFix(x, i); if (x.dates != null) x.dates = Array.isArray(x.dates) ? x.dates.filter(y => typeof y === 'string' && ISO_OK.test(y)) : []; }); }
+  if (isObj(d.memos) && d.memos.items != null) { d.memos.items = objList(d.memos.items); d.memos.items.forEach(idFix); }
+  if (isObj(d.vac)) ['reqs', 'swaps', 'ferien', 'minSp'].forEach(k => { if (d.vac[k] != null) { d.vac[k] = objList(d.vac[k]); d.vac[k].forEach(idFix); } });
   return d;
 }
+/* ---------- Datei lesen / schreiben ---------- */
+async function readDisk(){
+  if (demo) { const t = lsGet('demo'); return cleanData(t ? JSON.parse(t) : emptyData()); }
+  const fh = await dirHandle.getFileHandle(DATA_FILE, { create: true });
+  const f = await fh.getFile();
+  lastMod = f.lastModified; lastSize = f.size;
+  const text = await f.text();
+  if (!text.trim()) {
+    /* ab 7.37: Eine leere Datei ist nur beim allerersten Start normal. Gibt es schon Sicherungen, ist die Datei kaputtgegangen
+       (z. B. Netzwerkfehler) – dann NICHT mit leeren Daten überschreiben. */
+    if (await hasBackups()) { const e = new Error('Die Datendatei ist leer.'); e.name = 'EmptyDataError'; throw e; }
+    return emptyData();
+  }
+  return cleanData(JSON.parse(text)); // Fehler hier -> wird NICHT überschrieben
+}
+async function hasBackups(){
+  try { const bd = await dirHandle.getDirectoryHandle(BACKUP_DIR); for await (const [k] of bd.entries()) if (/^sicherung-.*\.json$/.test(k)) return true; } catch(e){}
+  return false;
+}
 async function writeDisk(d){
-  d.savedAt = Date.now();
+  d.savedAt = Date.now(); d.saveId = PC + '.' + uid();   // ab 7.37: Kennung dieses Speicherns – damit lässt sich prüfen, ob ein anderer PC dazwischen gespeichert hat
+  d.saveIds = [d.saveId, ...(Array.isArray(d.saveIds) ? d.saveIds.filter(x => typeof x === 'string') : [])].slice(0, 40);   // die letzten Speicherungen: wer danach auf dieser Grundlage speichert, behält sie
   const json = JSON.stringify(d, null, 1);
   if (demo) { lsSet('demo', json); return; }
   const fh = await dirHandle.getFileHandle(DATA_FILE, { create: true });
   const w = await fh.createWritable();
   await w.write(json); await w.close();
-  lastMod = (await fh.getFile()).lastModified;
+  { const f = await fh.getFile(); lastMod = f.lastModified; lastSize = f.size ?? -1; }
   // Tägliche Sicherungskopie
   try {
     const bd = await dirHandle.getDirectoryHandle(BACKUP_DIR, { create: true });
@@ -841,39 +907,65 @@ async function writeDisk(d){
 }
 /* Jede Änderung: frisch von der Platte lesen, ändern, sofort speichern.
    So überschreibt kein PC die Änderungen des anderen. */
+let pendingMut = 0;   // ab 7.37: noch nicht gespeicherte eigene Änderungen
 function mutate(fn){
+  pendingMut++;
   queue = queue.then(async () => {
     try {
-      const fresh = await readDisk();
+      /* ab 7.37: Speichern zwei PCs im selben Augenblick, ging früher eine Änderung verloren. Jetzt: direkt vor dem Schreiben prüfen, ob die Datei
+         inzwischen geändert wurde (dann frisch lesen und die Änderung erneut anwenden), und danach prüfen, ob die eigene Fassung in der Datei steht. */
+      let fresh;
+      for (let tries = 0; ; tries++) {
+      fresh = await readDisk();
+      const seenMod = lastMod, seenSize = lastSize;
       detectChanges(fresh);            // Änderungen des anderen PCs zuerst melden
       const before = {}; [...fresh.tasks, ...fresh.events].forEach(x => before[x.id] = x.updatedAt || 0);
-      fn(fresh);
+      fn(fresh); cleanData(fresh);   // ab 7.37: auch Importiertes/Neues sofort prüfen
       [...fresh.tasks, ...fresh.events].forEach(x => { if (!(x.id in before) || before[x.id] !== (x.updatedAt || 0)) { x.updatedByPc = PC; if (role) x.updatedByRole = role; } });
       if (role) { const st = fresh.settings && typeof fresh.settings === 'object' ? fresh.settings : (fresh.settings = {}); const pr = st.pcRole && typeof st.pcRole === 'object' ? st.pcRole : (st.pcRole = {}); if (pr[PC] !== role) pr[PC] = role; }   // ab 7.32: welcher PC welcher Arbeitsplatz ist
+      if (!demo && tries < 4 && await diskChanged(seenMod, seenSize)) { await sleepMs(60 + Math.random() * 140); continue; }
       await writeDisk(fresh);
-      data = fresh; takeSnapshot(fresh); setStatus(true); lastSaveOk = true; render();
+      if (demo || tries >= 4 || await diskHas(fresh.saveId)) break;
+      await sleepMs(80 + Math.random() * 200);   // ein anderer PC hat gleichzeitig geschrieben → noch einmal
+      }
+      pendingMut = Math.max(0, pendingMut - 1);
+      data = fresh; npPend.forEach(t => npApply(data, t.r, { [t.k]: t.v })); takeSnapshot(fresh); setStatus(true); lastSaveOk = true; render();
       if (role) setTimeout(checkReminders, 50); // z. B. Termin in 1 Minute: Erinnerung sofort, nicht erst beim nächsten Takt
-    } catch(e){ console.error(e); lastSaveOk = false; setStatus(false, e); alertBox('Speichern hat nicht geklappt', 'Die Änderung konnte nicht gespeichert werden. Ist das Laufwerk X: erreichbar?<br><br><small>' + esc(e.message || e) + '</small>'); }
+    } catch(e){ console.error(e); lastSaveOk = false; setStatus(false, e); pendingMut = Math.max(0, pendingMut - 1); alertBox('Speichern hat nicht geklappt', e && e.name === 'EmptyDataError' ? 'Die Datendatei auf X: ist <b>leer</b> (z. B. nach einem Netzwerkfehler). Damit nichts verloren geht, wurde <b>nicht</b> gespeichert. Bitte die neueste Sicherung aus dem Ordner „Sicherungen“ zurückkopieren lassen (siehe 📖 Anleitung → „Datendatei leer oder beschädigt“).' : 'Die Änderung konnte nicht gespeichert werden. Ist das Laufwerk X: erreichbar?<br><br><small>' + esc(e.message || e) + '</small>'); }
   });
   return queue;
 }
-async function reload(force){
-  if (!connected) return;
+let lastSize = -1;
+function sleepMs(ms){ return new Promise(r => setTimeout(r, ms)); }
+async function diskChanged(mod, size){ try { const f = await (await dirHandle.getFileHandle(DATA_FILE)).getFile(); return f.lastModified !== mod || f.size !== size; } catch(e){ return false; } }
+async function diskHas(saveId){   // steht dieses Speichern noch in der Datei (selbst oder als Grundlage eines späteren Speicherns)?
+  try { await sleepMs(30 + Math.random() * 60); const t = await (await (await dirHandle.getFileHandle(DATA_FILE)).getFile()).text();
+    return t.includes(JSON.stringify(saveId)); }   // die Kennung ist zufällig und steht nur in saveId/saveIds
+  catch(e){ return true; }   // nicht prüfbar → wie bisher
+}
+function reload(force){
+  if (!connected) return Promise.resolve();
+  /* ab 7.37: in derselben Warteschlange wie das Speichern – sonst konnte ein gleichzeitiges Nachladen eine ältere Fassung lesen
+     und sie nach dem Speichern anzeigen (die eben gemachte Einstellung schien dann verschwunden). */
+  queue = queue.then(async () => {
   try {
     if (!demo && !force) {
       const fh = await dirHandle.getFileHandle(DATA_FILE, { create: true });
       const f = await fh.getFile();
       if (f.lastModified === lastMod) { setStatus(true); return; }
     }
+    if (pendingMut > 0) return;   // gleich wird ohnehin gespeichert (und dabei frisch gelesen) – sonst sähe man kurz den alten Stand
     data = await readDisk(); setStatus(true); detectChanges(data); render(); checkReminders(); ensureSeries();
   } catch(e){ console.error(e); setStatus(false, e); }
+  });
+  return queue;
 }
 function setStatus(ok, err){
   const dot = document.getElementById('dot'), t = document.getElementById('statusTxt');
   if (!dot) return;
   dot.className = 'dot ' + (ok ? 'ok' : 'err');
   const n = new Date();
-  t.textContent = ok ? (demo ? 'Probemodus' : pad(n.getHours()) + ':' + pad(n.getMinutes())) : (err && err.name === 'SyntaxError' ? 'Datendatei beschädigt' : 'Keine Verbindung zum Ordner');
+  t.textContent = ok ? (demo ? 'Probemodus' : pad(n.getHours()) + ':' + pad(n.getMinutes())) : (err && err.name === 'SyntaxError' ? 'Datendatei beschädigt' : err && err.name === 'EmptyDataError' ? 'Datendatei leer – nichts gespeichert' : 'Keine Verbindung zum Ordner');
   const kl = document.getElementById('kwLbl'); if (kl) kl.textContent = 'KW ' + isoWeek(today());
   t.parentElement.title = ok ? 'Verbunden mit dem Datenordner – zuletzt geprüft um ' + t.textContent + ' Uhr' : t.textContent;
 }
@@ -919,7 +1011,7 @@ async function afterConnect(){
   catch(e){
     console.error(e);
     app().innerHTML = `<div class="center card"><h2>Die Daten konnten nicht gelesen werden</h2>
-      <div class="warn">${e.name === 'SyntaxError' ? 'Die Datei „' + DATA_FILE + '“ ist beschädigt. Sie wurde <b>nicht</b> verändert. Im Unterordner „Sicherungen“ liegt eine Kopie von jedem Tag.' : 'Der Ordner ist gerade nicht erreichbar (ist X: verbunden?).'}</div>
+      <div class="warn">${e.name === 'EmptyDataError' ? 'Die Datei „' + DATA_FILE + '“ ist <b>leer</b> (z. B. nach einem Netzwerkfehler). Sie wurde <b>nicht</b> überschrieben. Im Unterordner „Sicherungen“ liegt eine Kopie von jedem Tag: die neueste „sicherung-JJJJ-MM-TT.json“ kopieren, als „' + DATA_FILE + '“ einfügen (die leere Datei ersetzen) und dann „Erneut versuchen“ klicken – oder den Chef bzw. IT-Betreuer fragen.' : e.name === 'SyntaxError' ? 'Die Datei „' + DATA_FILE + '“ ist beschädigt. Sie wurde <b>nicht</b> verändert. Im Unterordner „Sicherungen“ liegt eine Kopie von jedem Tag.' : 'Der Ordner ist gerade nicht erreichbar (ist X: verbunden?).'}</div>
       <p><button class="btn" onclick="afterConnect()">Erneut versuchen</button> <button class="btn ghost" onclick="pickFolder()">Anderen Ordner wählen</button></p></div>`;
     return;
   }
@@ -1180,8 +1272,10 @@ function setNp(r, k, v){
   if (r === role) lsSet(k, null);
   prefSide(k, v);
   flash('✓ Gespeichert – gilt für ' + ROLES[r] + (r === role ? '' : ' (anderer Arbeitsplatz)'));
-  mutate(d => npApply(d, r, { [k]: v }));
+  const tok = { r, k, v }; npPend.push(tok);   // ab 7.37: gilt sofort, auch wenn ein früheres Speichern vorher fertig wird
+  mutate(d => npApply(d, r, { [k]: v })).then(() => { npPend = npPend.filter(x => x !== tok); });
 }
+let npPend = [];
 /* Einmalig beim Umstieg auf 7.4: bisherige Einstellungen dieses PCs werden zu Einstellungen seines Arbeitsplatzes */
 function npMigrate(){
   if (lsGet('npMig') || !role || !connected) return;
@@ -2080,12 +2174,12 @@ function GUIDE(){
     ['Erinnerung, Wichtig, Farbe, Link', `<ul class="glist"><li><b>⏰ Erinnerung</b>: wann das Programm vorher Bescheid gibt (z. B. 15 Minuten, 1 Tag vorher oder „genau zum Terminzeitpunkt“). Die Erinnerung kommt mit Ton, Hinweisfenster und – wenn erlaubt – als Windows-Meldung.</li>
       <li><b>❗ Wichtig</b>: Der Termin wird rot hervorgehoben und meldet sich mit dem Ton für Wichtiges. Steht das Wort „wichtig“ im Titel oder in der Notiz, wird das automatisch angekreuzt.</li>
       <li><b>Farbe</b>: 8 Farben zur Übersicht, z. B. eine Farbe für Lieferungen.</li>
-      <li><b>Link</b>: eine Webseite, E-Mail-Adresse oder ein Datei-Pfad. Im Termin erscheint dann ${gk('🔗 Öffnen')}.</li></ul>`, 'erinnerung erinnern vorher wichtig farbe link webseite datei öffnen ausrufezeichen'],
+      <li><b>Link</b>: eine Webseite (z. B. www.beispiel.de), E-Mail-Adresse oder ein Datei-/Ordner-Pfad (z. B. X:\\Rechnungen). Im Termin erscheint dann ${gk('🔗 Öffnen')}. Etwas anderes nimmt das Programm zur Sicherheit nicht an – das Feld wird dann rot markiert.</li></ul>`, 'erinnerung erinnern vorher wichtig farbe link webseite datei öffnen ausrufezeichen'],
     ['🔒 Termine nur für den Chef ' + GCHEF, `Im Chef-Büro gibt es im Termin-Fenster das Kästchen <b>„🔒 Nur für Chef sichtbar“</b>.
       <ol class="gsteps"><li>Termin wie gewohnt eintragen.</li><li>Das Kästchen <b>„🔒 Nur für Chef sichtbar“</b> ankreuzen – die Auswahl der Arbeitsplätze verschwindet dann.</li><li><b>Speichern</b>.</li></ol>
       Der Termin steht nur im Chef-Büro (mit 🔒). Alle anderen Arbeitsplätze sehen ihn nicht und bekommen keine Meldung und keine Erinnerung. Zum Aufheben: ${gk('Bearbeiten')} und das Häkchen entfernen.
       <div class="gtip">💡 Der Termin liegt wie alle Daten in der gemeinsamen Datei auf X:. Er ist im Programm verborgen, aber nicht verschlüsselt – bitte keine Patientendaten eintragen.</div>`, 'privat nur chef geheim verborgen versteckt persönlich schloss sichtbar', true],
-    ['Wiederkehrende Termine', `Bei <b>Wiederholung</b> wählen: täglich, wöchentlich (mit Wochentagen), monatlich (z. B. „jeden 2. Dienstag“ oder „am letzten Tag“) oder jährlich – und wie lange: ohne Ende, bis zu einem Datum oder eine bestimmte Anzahl.
+    ['Wiederkehrende Termine', `Bei <b>Wiederholung</b> wählen: täglich, wöchentlich (mit Wochentagen), monatlich (z. B. „jeden 2. Dienstag“ oder „am letzten Tag“) oder jährlich – und wie lange: ohne Ende, bis zu einem Datum oder eine bestimmte Anzahl (höchstens 1000 Mal).
       <br>Wiederholte Termine zeigen im Kalender 🔁.
       <ul class="glist"><li><b>Bearbeiten</b> ändert immer die <b>ganze Serie</b>.</li>
       <li><b>Löschen</b> fragt: ${gk('Nur am …')} (nur dieser eine Tag) oder ${gk('Ganze Serie')}.</li></ul>`, 'wiederholen wiederholung serie jede woche monatlich jährlich täglich löschen einzeln'],
@@ -2249,6 +2343,10 @@ function GUIDE(){
     ['Eine Erinnerung ist nicht gekommen', `<ul class="glist"><li>War das Programm geöffnet? (Minimiert reicht.)</li><li>Ist der Termin bzw. die Aufgabe für <b>diesen Arbeitsplatz</b>? Sonst erinnert er hier nicht.</li><li>Ist stumm geschaltet (roter Knopf oben)?</li><li>Unter ⚙️ → 🔔 prüfen, ob diese Meldungs-Art eingeschaltet ist.</li></ul>`, 'erinnerung nicht gekommen kein ton keine meldung warum'],
     ['Updates', `Neue Versionen kommen <b>automatisch und still</b>: Das Programm lädt in einem ruhigen Moment kurz neu – ohne Hinweis. Sie müssen nichts tun.`, 'update neue version aktualisierung'],
     ['Wo sind die Daten? Datenschutz', `Alle Daten liegen <b>nur</b> im Ordner <b>X:\\Kalender Büro Wawi</b> auf dem Server der Apotheke, mit täglicher Sicherungskopie. Bitte <b>keine Patientennamen oder Gesundheitsdaten</b> eintragen.`, 'daten wo gespeichert datenschutz sicherung patient server'],
+    ['Datendatei leer oder beschädigt', `Damit nie etwas verloren geht, prüft das Programm die Datendatei bei jedem Lesen:
+      <ul class="glist"><li>Ist die Datei <b>leer</b> (z. B. nach einem Netzwerkfehler), wird <b>nichts gespeichert</b> und oben steht „Datendatei leer – nichts gespeichert“. Dann im Ordner <b>X:\\Kalender Büro Wawi\\Sicherungen</b> die neueste Datei „sicherung-JJJJ-MM-TT.json“ kopieren, im Ordner darüber als „aufgaben-kalender-daten.json“ einfügen (die leere Datei ersetzen) und im Programm „Erneut versuchen“ bzw. 🔄 Aktualisieren klicken. Im Zweifel den Chef oder IT-Betreuer fragen.</li>
+      <li>Ist ein <b>einzelner Eintrag</b> beschädigt, repariert bzw. überspringt das Programm ihn. Kann eine Seite trotzdem nicht angezeigt werden, erscheint „⚠️ Diese Seite kann gerade nicht angezeigt werden“ mit den Knöpfen ${gk('Zum Kalender')} und ${gk('Neu laden')}.</li>
+      <li>Speichern zwei PCs im <b>selben Augenblick</b>, merkt das Programm das und speichert die eigene Änderung noch einmal obendrauf – es geht nichts verloren.</li></ul>`, 'datendatei leer beschädigt kaputt fehler absturz seite wird nicht angezeigt sicherung zurückkopieren gleichzeitig speichern verloren'],
     ['Etwas wurde versehentlich gelöscht', `Das Chef-Büro kann unter ⚙️ → 💾 Speichern & Sicherung eine Sicherungskopie wiederherstellen (täglich angelegt). ${GCHEF}`, 'gelöscht versehentlich wiederherstellen sicherung zurück', true],
   ] },
   ];
@@ -2359,7 +2457,19 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.
 function setView(v){ if (v === 'tasks') v = 'cal';   // Aufgaben stehen seit 7.8 im Kalender
   if (v === 'cal' && view !== 'cal') chefFilter = 'offen';   // beim Wechsel in den Reiter immer zuerst die offenen Aufgaben
   if (v !== 'settings') { setUnlocked = false; npEdit = ''; } view = v; render(); window.scrollTo(0, 0); }
+/* ab 7.37: Fehler beim Zeichnen (z. B. durch beschädigte Daten) legen nicht mehr das ganze Programm lahm – es erscheint ein Hinweis mit Ausweg */
 function render(){
+  try { renderMain(); }
+  catch(e){
+    console.error(e);
+    const el = app(); if (!el) return;
+    el.innerHTML = `<div class="center card" id="renderErr"><h2>⚠️ Diese Seite kann gerade nicht angezeigt werden</h2>
+      <p>Wahrscheinlich ist ein Eintrag in der Datendatei beschädigt. <b>Es wurde nichts verändert.</b> Die anderen Reiter funktionieren meist weiter.</p>
+      <p><button class="btn gold" onclick="setView('cal')">Zum Kalender</button> <button class="btn ghost" onclick="reload(true)">Neu laden</button> <button class="btn ghost" onclick="openGuide('help')">📖 Hilfe</button></p>
+      <p class="sd">Hilft das nicht: Im Chef-Büro unter ⚙️ → 💾 Speichern &amp; Sicherung eine Sicherung von gestern wiederherstellen.<br><small>Technischer Hinweis: ${esc(String(e && e.message || e).slice(0, 200))}</small></p></div>`;
+  }
+}
+function renderMain(){
   if (!connected || !role) return;
   if (role === 'chef' && data.settings.pinHash && ssGet('chefOk') !== '1') return;
   if (view === 'tasks') view = 'cal';   // alter Reiter „Aufgaben“ → Kalender & Aufgaben
@@ -3067,16 +3177,24 @@ function matchesPattern(e, iso){
   if (r.freq === 'year') return (y - sy) % iv === 0 && m === sm && d === sd;
   return false;
 }
+/* ab 7.37: letzter Tag einer Serie „endet nach N Mal“ – einmal ausgerechnet und gemerkt (vorher wurde für jeden Kalendertag ab dem Start gezählt;
+   ein Serientermin mit sehr frühem Start und riesiger Anzahl konnte so alle PCs einfrieren). Höchstens 5000 Mal und 60 Jahre. */
+const recLastC = new Map();
+function recLastDay(e){
+  const r = e.rec, n = Math.min(5000, Math.max(1, Math.round(+r.count) || 1)), key = [e.id, e.date, n, JSON.stringify(r), (e.exdates || []).length].join('|');
+  if (recLastC.has(key)) return recLastC.get(key);
+  const ds = dnum(e.date); let c = 0, last = '';
+  for (let x = ds; x <= ds + 21915; x++) { const d = isoFromDnum(x); if (matchesPattern(e, d)) { last = d; if (++c >= n) break; } }
+  if (recLastC.size > 3000) recLastC.clear();
+  recLastC.set(key, last); return last;
+}
 function occursOn(e, iso){
   if (e.exdates && e.exdates.includes(iso)) return false;
   if (!matchesPattern(e, iso)) return false;
   if (hasRec(e)) {
     const r = e.rec;
     if (r.endType === 'until' && r.until && iso > r.until) return false;
-    if (r.endType === 'count' && r.count > 0) {
-      const ds = dnum(e.date), dd = dnum(iso); let c = 0;
-      for (let x = ds; x <= dd; x++) if (matchesPattern(e, isoFromDnum(x)) && ++c > r.count) return false;
-    }
+    if (r.endType === 'count' && r.count > 0) { const last = recLastDay(e); if (last && iso > last) return false; }
   }
   return true;
 }
@@ -3281,7 +3399,7 @@ function recBoxHtml(e, countWord){
       <div id="rDays" class="wdays">${WD.map((w, i) => `<label><input type="checkbox" value="${i}" ${days.includes(i) ? 'checked' : ''}> ${w}</label>`).join('')}</div>
       <div id="rMonth"><select id="rMonthMode" style="width:auto"></select></div>
       <div class="row">Endet: <select id="rEnd" onchange="recVis()" style="width:auto"><option value="never">nie</option><option value="until">am Datum</option><option value="count">nach Anzahl</option></select>
-        <input id="rUntil" type="date" value="${esc(r.until || '')}" style="width:auto"><span id="rCountW"><input id="rCount" type="number" min="1" value="${r.count || 10}" style="width:80px"> ${countWord}</span></div>
+        <input id="rUntil" type="date" value="${esc(r.until || '')}" style="width:auto"><span id="rCountW"><input id="rCount" type="number" min="1" max="1000" value="${r.count || 10}" style="width:80px"> ${countWord}</span></div>
     </div>`;
 }
 function readRec(date){
@@ -3291,7 +3409,7 @@ function readRec(date){
   let days = [...document.querySelectorAll('#rDays input:checked')].map(c => +c.value);
   if (!days.length) days = [wdIdx(date)];
   return { freq, interval: Math.max(1, +$('rInt').value || 1), days: freq === 'week' ? days : [], monthMode: freq === 'month' ? $('rMonthMode').value : '',
-    endType: $('rEnd').value, until: $('rEnd').value === 'until' ? $('rUntil').value : '', count: $('rEnd').value === 'count' ? Math.max(1, +$('rCount').value || 1) : 0 };
+    endType: $('rEnd').value, until: $('rEnd').value === 'until' ? $('rUntil').value : '', count: $('rEnd').value === 'count' ? Math.max(1, Math.min(1000, Math.round(+$('rCount').value) || 1)) : 0 };
 }
 function eventForm(e){
   const remDefault = e.remind != null ? +e.remind : 15;
@@ -3357,6 +3475,8 @@ function readEventForm(){
   const $ = id => document.getElementById(id), priv = role === 'chef' && !!$('evPriv')?.checked;
   const title = $('evTitle').value.trim(); if (!title) { $('evTitle').focus(); return null; }
   const allDay = $('evAll').checked, date = $('evDate').value || selDay;
+  const lk = $('evLink').value.trim();
+  if (lk && linkNorm(lk) == null) { $('evLink').focus(); $('evLink').classList.add('bad'); flash('⚠️ Link prüfen: nur Webseite (www… / https://…), E-Mail-Adresse oder Datei/Ordner (z. B. X:\\Rechnungen)'); return null; }
   const rec = readRec(date);
   return { title, date, allDay, start: allDay ? '' : $('evStart').value, end: allDay ? '' : $('evEnd').value,
     prio: $('evPrio').checked || saysWichtig(title, $('evNote').value) ? 'hoch' : 'normal', color: document.querySelector('.sw.on')?.dataset.c || 'blau',
@@ -3411,7 +3531,17 @@ function openLink(id){
   else if (u.startsWith('\\\\')) u = 'file:' + u.replace(/\\/g, '/');
   else if (/^www\./i.test(u)) u = 'https://' + u;
   else if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(u)) u = 'mailto:' + u;
-  window.open(encodeURI(decodeURI(u)), '_blank');
+  if (!linkOk(u)) return alertBox('Link wird nicht geöffnet', 'Dieser Link ist keine Webseite, E-Mail-Adresse oder Datei. Zur Sicherheit öffnet das Programm ihn nicht. Bitte den Termin bearbeiten und den Link prüfen.');
+  let url; try { url = encodeURI(decodeURI(u)); } catch(_) { url = encodeURI(u); }
+  window.open(url, '_blank', 'noopener');
+}
+/* ab 7.37: nur Webseiten, E-Mail und Dateien – kein „javascript:“ o. Ä. (Sicherheitsprüfung) */
+function linkOk(u){ return /^(https?:\/\/|mailto:|file:)/i.test(String(u || '').trim()); }
+function linkNorm(u){
+  u = String(u || '').trim();
+  if (/^[a-zA-Z]:[\\/]/.test(u) || u.startsWith('\\\\')) return u;
+  if (/^www\./i.test(u) || /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(u)) return u;
+  return linkOk(u) ? u : null;
 }
 
 /* ============================================================
@@ -3749,7 +3879,7 @@ function arAbsBar(){
     return (kw1 === kw2 ? 'KW ' + kw1 : 'KW ' + kw1 + '–' + kw2) + ' · ' + WD[wdIdx(x.from)] + ' ' + dm(x.from) + ' – ' + WD[wdIdx(x.to)] + ' ' + dm(x.to); };
   return `<div class="ar-abs"><span class="lbl">Abwesend:</span>${list.map(x => { const w = AR_WHY[x.why] || AR_WHY.sonst, now = x.from <= t;
     return `<span class="abs-chip ${now ? 'now' : ''}" title="Eingetragen von ${esc(x.by || '?')}, ${fmtDT(x.at)}">${w[0]} <b>${esc(x.name)}</b> ${w[1]} · ${span(x)}${now ? '' : ' <i>(kommt noch)</i>'}
-      <button title="Eintrag löschen" onclick="arAbsDel('${esc(x.id)}')">✕</button></span>`; }).join('')}
+      <button title="Eintrag löschen" onclick="arAbsDel(${jsq(x.id)})">✕</button></span>`; }).join('')}
     <span class="sd" style="margin:0">Ihre Aufgaben übernimmt in dieser Zeit automatisch die Vertretung (🔄).</span></div>`;
 }
 function arAbsPick(sel){ const v = sel.value; sel.value = ''; if (v) arAbsDlg(v === '*' ? '' : v); }
@@ -4004,6 +4134,7 @@ function arRename(a, from, to, d){
 function arPerson(i, k, v){
   v = String(v || '').trim().slice(0, k === 'name' ? 25 : 6);
   if (k === 'name' && !v) return render();
+  if (k === 'name' && badKey(v)) { render(); return alertBox('Name nicht möglich', 'Diesen Namen kann das Programm aus technischen Gründen nicht verwenden. Bitte z. B. einen Nachnamen anhängen.'); }
   if (k === 'name' && A().people.some((x, j) => j !== i && x && x.name.toLowerCase() === v.toLowerCase())) { render(); return alertBox('Schon vorhanden', '„' + esc(v) + '“ steht schon in der Liste.'); }
   arMut((a, d) => { a.people ||= []; const p = a.people[i]; if (!p) return; if (k === 'name') { if (!v || a.people.some((x, j) => j !== i && x && x.name.toLowerCase() === v.toLowerCase())) return; arRename(a, p.name, v, d); } p[k] = v; if (k === 'short' && d.vac && Array.isArray(d.vac.reqs)) d.vac.reqs.forEach(r => { if (r && r.who === p.name) r.short = v; }); }).then(() => flash('✓ Gespeichert'));
 }
@@ -4012,11 +4143,12 @@ function arPersonMail(i, val){
   val = String(val || '').trim().slice(0, 120);
   if (val && !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(val)) { render(); return flash('Das ist keine gültige E-Mail-Adresse (Beispiel: name@beispiel.de)'); }
   arMut((a, d) => { const p = (a.people || [])[i]; if (!p) return; if (val) p.mail = val; else delete p.mail;
-    if (d.vac && typeof d.vac === 'object') { d.vac.people ||= {}; const q = d.vac.people[p.name] ||= {}; q.mail = val; } }).then(() => flash(val ? '✓ E-Mail gespeichert' : '✓ E-Mail entfernt'));
+    if (d.vac && typeof d.vac === 'object') { const q = vacPerson(d.vac, p.name); q.mail = val; } }).then(() => flash(val ? '✓ E-Mail gespeichert' : '✓ E-Mail entfernt'));
 }
 function arPersonAdd(){
   const n = document.getElementById('arNewName').value.trim().slice(0, 25), k = document.getElementById('arNewShort').value.trim().slice(0, 6);
   if (!n) return document.getElementById('arNewName').focus();
+  if (badKey(n)) return alertBox('Name nicht möglich', 'Diesen Namen kann das Programm aus technischen Gründen nicht verwenden. Bitte z. B. einen Nachnamen anhängen.');
   if (A().people.some(p => p.name.toLowerCase() === n.toLowerCase())) return alertBox('Schon vorhanden', '„' + esc(n) + '“ steht schon in der Liste.');
   document.getElementById('arNewName').value = ''; document.getElementById('arNewShort').value = '';
   const g = document.getElementById('arNewGrp')?.value; document.getElementById('arNewGrp') && (document.getElementById('arNewGrp').value = 'sonst');
@@ -4274,7 +4406,7 @@ function chatMsgHtml(m, un, arc){
   const own = m.pc === PC, d = new Date(m.at), imp = chatIsImp(m), canDel = !arc && (own || role === 'chef');
   return `<div class="cm ${own ? 'own' : ''} ${imp ? 'imp' : ''} ${!own && m.role === 'chef' && chefOpt('chat') !== 'aus' ? 'chefm' : ''} ${chatForMe(m) ? '' : 'notme'} ${un.has(m.id) ? 'unread' : ''}" data-id="${esc(m.id)}">
     <div class="cmh"><span class="rtag" style="background:${ROLE_CLR[m.role] || '#667085'}">${esc(ROLES[m.role] || 'Arbeitsplatz')}</span>${m.name && m.name !== ROLES[m.role] ? `<span class="cn">${esc(m.name)}</span>` : ''}${m.to ? `<span class="cto" title="Nur an diesen Arbeitsplatz">→ ${esc(ROLES[m.to] || m.to)}</span>` : ''}
-      <span class="ct" title="${fmtDT(m.at)}">${pad(d.getHours())}:${pad(d.getMinutes())}</span>${canDel ? `<button class="cdel" title="Nachricht löschen" onclick="chatDel('${esc(m.id)}')">✕</button>` : ''}</div>
+      <span class="ct" title="${fmtDT(m.at)}">${pad(d.getHours())}:${pad(d.getMinutes())}</span>${canDel ? `<button class="cdel" title="Nachricht löschen" onclick="chatDel(${jsq(m.id)})">✕</button>` : ''}</div>
     <div class="cmt">${imp ? '<b class="cimp">❗</b> ' : ''}${esc(m.text)}</div></div>`;
 }
 function chatGroup(list, un, arc){
@@ -4556,12 +4688,12 @@ function showToast(n){
   while (box.children.length >= 4) box.firstChild.remove();
   const el = document.createElement('div'); el.className = 'toast' + (n.kind === 'rem' || n.loud ? ' rem ring' : '') + (n.loud ? ' imp' : '') + (n.chef ? ' chefm' : ''); el.dataset.id = n.id;
   let btns = '';
-  if (stickyOpen(n) && n.ref.type === 'apo') btns = `<button class="btn green small" data-k="${esc(n.ref.key)}" onclick="apoCheck(this.dataset.k)">✓ Abhaken</button><button class="btn small" onclick="openNote('${n.id}')">Ansehen</button><button class="btn ghost small" onclick="markRead('${n.id}')">Später</button>`;
-  else if (stickyOpen(n)) btns = `<button class="btn green small" onclick="markDone('${n.ref.id}')">✓ Erledigt</button><button class="btn small" onclick="openNote('${n.id}')">Zur Aufgabe</button><button class="btn ghost small" onclick="markRead('${n.id}')">Später</button>`;
+  if (stickyOpen(n) && n.ref.type === 'apo') btns = `<button class="btn green small" data-k="${esc(n.ref.key)}" onclick="apoCheck(this.dataset.k)">✓ Abhaken</button><button class="btn small" onclick="openNote(${jsq(n.id)})">Ansehen</button><button class="btn ghost small" onclick="markRead(${jsq(n.id)})">Später</button>`;
+  else if (stickyOpen(n)) btns = `<button class="btn green small" onclick="markDone(${jsq(n.ref.id)})">✓ Erledigt</button><button class="btn small" onclick="openNote(${jsq(n.id)})">Zur Aufgabe</button><button class="btn ghost small" onclick="markRead(${jsq(n.id)})">Später</button>`;
   else {
-    if (n.ref && n.ref.type === 'ev' && n.ref.clear) btns += `<button class="btn green small" onclick="toggleEvDone('${n.ref.id}','${n.ref.day}',true)">✓ Abhaken</button>`;
-    if (n.target) btns += `<button class="btn small" onclick="openNote('${n.id}')">Ansehen</button>`;
-    btns += `<button class="btn ghost small" onclick="markRead('${n.id}')">OK</button>`;
+    if (n.ref && n.ref.type === 'ev' && n.ref.clear) btns += `<button class="btn green small" onclick="toggleEvDone(${jsq(n.ref.id)},${jsq(n.ref.day)},true)">✓ Abhaken</button>`;
+    if (n.target) btns += `<button class="btn small" onclick="openNote(${jsq(n.id)})">Ansehen</button>`;
+    btns += `<button class="btn ghost small" onclick="markRead(${jsq(n.id)})">OK</button>`;
   }
   el.innerHTML = `${n.chef ? '<div class="chefpill">👔 vom Chef-Büro</div>' : ''}<h4>${n.kind === 'rem' ? '⏰ ' : '🔔 '}${esc(n.title)}</h4><p>${esc(n.text)}</p><div class="row">${btns}</div>`;
   box.appendChild(el);
@@ -4606,9 +4738,9 @@ function renderNotes(){
   const list = notes.filter(n => !n.nobell).reverse(), nu = list.filter(n => !n.read), old = list.filter(n => n.read);
   const ic = n => n.kind === 'rem' ? '⏰' : n.kind === 'chat' ? '💬' : '🔔';
   const item = (n, isNew) => { const st = isNew && stickyOpen(n);
-    return `<div class="nitem ${isNew ? 'unread' : 'read'} ${n.chef ? 'chefm' : ''}" data-id="${n.id}" onclick="openNote('${n.id}')" title="${isNew ? 'Neu – zum Öffnen klicken' : 'Schon gelesen – zum Öffnen klicken'}">
+    return `<div class="nitem ${isNew ? 'unread' : 'read'} ${n.chef ? 'chefm' : ''}" data-id="${n.id}" onclick="openNote(${jsq(n.id)})" title="${isNew ? 'Neu – zum Öffnen klicken' : 'Schon gelesen – zum Öffnen klicken'}">
       <div class="nihd">${isNew ? '<span class="npill">NEU</span>' : '<span class="nread">✓ gelesen</span>'}<span class="nit">${n.chef ? '<span class="chefpill">👔 Chef-Büro</span> ' : ''}${ic(n)} <b>${esc(n.title)}</b></span>
-        ${isNew && !st ? `<button class="nok" onclick="event.stopPropagation();markRead('${n.id}')" title="Als gelesen markieren (ohne zu öffnen)">✓</button>` : ''}</div>
+        ${isNew && !st ? `<button class="nok" onclick="event.stopPropagation();markRead(${jsq(n.id)})" title="Als gelesen markieren (ohne zu öffnen)">✓</button>` : ''}</div>
       <div class="ntx">${esc(n.text)}</div><div class="ts">${fmtDT(n.ts)}${st ? ' · <b>bleibt hier, bis die Aufgabe erledigt ist</b>' : ''}</div></div>`; };
   document.getElementById('npanel').innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:8px"><b style="color:var(--navy)">Benachrichtigungen${nu.length ? ` <span class="ncount">${nu.length} neu</span>` : ''}</b>
     <span>${nu.length ? `<button class="btn ghost small" id="nAllRead" onclick="notes.forEach(n=>{ if(!stickyOpen(n)) n.read=true });saveNotes();document.getElementById('toasts').innerHTML='';renderNotes()" title="Alle neuen Meldungen als gelesen markieren">✓ Alle gelesen</button>` : ''}
@@ -5479,7 +5611,7 @@ const memoSideClosed = () => lsGet('memoSideClosed') === '1';
 function toggleMemoSide(){ lsSet('memoSideClosed', memoSideClosed() ? null : '1'); render(); }
 function memoMe(){ return memoUser ? memoPeople().find(p => p.name === memoUser) || { k: memoUser, name: memoUser, img: '' } : null; }
 function memoFavOf(name){
-  const m = data.memos && typeof data.memos === 'object' && !Array.isArray(data.memos) ? data.memos : {}, f = m.fav && typeof m.fav === 'object' && !Array.isArray(m.fav) ? m.fav[name] : null;
+  const m = data.memos && typeof data.memos === 'object' && !Array.isArray(data.memos) ? data.memos : {}, f = m.fav && typeof m.fav === 'object' && !Array.isArray(m.fav) ? own(m.fav, name) : null;
   return f && typeof f === 'object' && !Array.isArray(f) ? f : {};
 }
 function memoIsFav(id){ return !!memoUser && !!memoFavOf(memoUser)[id]; }
@@ -5498,7 +5630,7 @@ function memoFavToggle(id){
   }
   const who = memoUser, on = !memoIsFav(id);
   return memoMut(mm => { if (!mm.fav || typeof mm.fav !== 'object' || Array.isArray(mm.fav)) mm.fav = {};
-    const f = mm.fav[who] && typeof mm.fav[who] === 'object' && !Array.isArray(mm.fav[who]) ? mm.fav[who] : (mm.fav[who] = {});
+    const f = isObj(own(mm.fav, who)) ? mm.fav[who] : (mm.fav[who] = {});
     if (on) f[id] = Date.now(); else delete f[id];
     if (!Object.keys(f).length) delete mm.fav[who]; })
     .then(() => { memoRefreshTop(id); if (lastSaveOk) flash(on ? '⭐ Gemerkt – steht jetzt unter „Meine Memos“' : '☆ Aus „Meine Memos“ entfernt'); });
@@ -5529,6 +5661,7 @@ function memoSideHtml(){
 }
 
 /* ---------- Word-Datei (.docx) lesen: ZIP entpacken (ohne Bibliothek) und als Seite darstellen ---------- */
+const ZIP_MAX = 40 * 1024 * 1024, ZIP_BIG = 'Diese Word-Datei ist entpackt zu groß (über 40 MB) und wird zur Sicherheit nicht geöffnet.';
 async function zipOpen(buf){
   const u8 = new Uint8Array(buf), dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
   let e = -1;
@@ -5536,10 +5669,11 @@ async function zipOpen(buf){
   if (e < 0) throw new Error('Das ist keine gültige Word-Datei (.docx).');
   const n = dv.getUint16(e + 10, true), files = {}, td = new TextDecoder();
   let p = dv.getUint32(e + 16, true);
+  if (n > 5000) throw new Error('Diese Word-Datei ist ungewöhnlich aufgebaut (zu viele Teile) und wird zur Sicherheit nicht geöffnet.');   // ab 7.37
   for (let k = 0; k < n && p + 46 <= u8.length; k++) {
     if (dv.getUint32(p, true) !== 0x02014b50) break;
     const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
-    files[td.decode(u8.subarray(p + 46, p + 46 + nl))] = { method: dv.getUint16(p + 10, true), csize: dv.getUint32(p + 20, true), lo: dv.getUint32(p + 42, true) };
+    files[td.decode(u8.subarray(p + 46, p + 46 + nl))] = { method: dv.getUint16(p + 10, true), csize: dv.getUint32(p + 20, true), usize: dv.getUint32(p + 24, true), lo: dv.getUint32(p + 42, true) };
     p += 46 + nl + xl + cl;
   }
   const get = async name => {
@@ -5547,7 +5681,11 @@ async function zipOpen(buf){
     const st = f.lo + 30 + dv.getUint16(f.lo + 26, true) + dv.getUint16(f.lo + 28, true), raw = u8.subarray(st, st + f.csize);
     if (f.method === 0) return raw.slice();
     if (f.method !== 8) return null;
-    return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    /* ab 7.37: Schutz vor „Zip-Bomben“ (winzige Datei, die beim Entpacken riesig wird): höchstens ZIP_MAX je Teil, beim Entpacken mitgezählt */
+    if (f.usize > ZIP_MAX) throw new Error(ZIP_BIG);
+    const rd = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts = []; let tot = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; tot += value.length; if (tot > ZIP_MAX) { try { await rd.cancel(); } catch(_){} throw new Error(ZIP_BIG); } parts.push(value); }
+    const out = new Uint8Array(tot); let o = 0; for (const x of parts) { out.set(x, o); o += x.length; } return out;
   };
   return { files, get, text: async name => { const b = await get(name); return b ? new TextDecoder().decode(b) : null; } };
 }
@@ -7260,7 +7398,7 @@ function vacSpHtml(v){
     <div class="row" style="margin-top:8px"><button class="btn gold" id="vspAddR" onclick="vacSpAdd('range')">＋ Zeitraum hinzufügen</button><button class="btn gold" id="vspAddF" onclick="vacSpAdd('ferien')">＋ Ferien hinzufügen</button></div>`;
 }
 function vacSetSeason(k, val){ vacSetRaw(v => { v[k] = Math.max(1, Math.min(12, +val || 1)); }); }
-function vacPerson(v, n){ v.people ||= {}; return v.people[n] ||= {}; }
+function vacPerson(v, n){ if (!isObj(v.people)) v.people = {}; const o = own(v.people, n); return isObj(o) ? o : (v.people[n] = {}); }   // ab 7.37: own() – kein __proto__/constructor
 function vacSetDays(n, val){ const x = Math.max(0, Math.min(366, Math.round(+val) || 0)); vacSetRaw(v => { vacPerson(v, n).days = x; }); }
 function vacSetMail(n, val){ val = String(val || '').trim().slice(0, 120); if (val && !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(val)) return flash('Das ist keine gültige E-Mail-Adresse'); vacSetRaw(v => { vacPerson(v, n).mail = val; }); }
 function vacRhyFix(p){   // alte Regel (ganze Woche, 7.22) in Tagesregeln übernehmen
