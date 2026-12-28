@@ -664,21 +664,53 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .cm:hover .cdel{visibility:visible} .cdel:hover{color:var(--red)}
   .cmt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;line-height:1.4;color:var(--text)}
   .cimp{color:var(--red)}
-  .creact{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-  .crx{font-size:11.5px;color:var(--muted);background:#f1ede4;border-radius:10px;padding:0 7px;line-height:1.7;white-space:nowrap}
-  .crx.me{background:#efe2c4;color:#6b521f;font-weight:600}
-  .cra{display:flex;gap:2px;margin-top:3px;opacity:.55}
-  .cm:hover .cra,.cra:focus-within{opacity:1}
-  .crb{border:1px solid transparent;background:none;border-radius:8px;cursor:pointer;font-size:13px;line-height:1.4;padding:0 5px;color:var(--muted)}
-  .crb:hover{background:#f1ede4;border-color:var(--line)}
-  .crb.on{background:#efe2c4;border-color:#d8c08b}
-  .crb.open{background:#e9edf5;border-color:#b7c2d8}
-  .crpop{margin-top:4px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 4px 14px rgba(31,42,68,.14);padding:6px}
-  .crph{display:flex;align-items:center;font-size:11.5px;color:var(--muted);margin-bottom:3px}.crph span{flex:1}
-  .crx0{border:0;background:none;cursor:pointer;color:var(--muted);font-size:13px}
-  .crpop .emo{max-height:150px;overflow:auto;border:0;padding:0;margin:0;box-shadow:none}
-  .crpop .emo button.on{background:#efe2c4;border-radius:6px}
-  .crdel{margin-top:5px}
+  /* ab 7.50: Reaktionen – Leiste erscheint beim Darüberfahren an der unteren Kante, Reaktionen als kleine Schildchen */
+  .cm{position:relative;max-width:calc(94% - 104px)}
+  .creact{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .crx{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 5px;border-radius:999px;border:1px solid #e4ddcf;background:#fff;
+    font-family:inherit;font-size:11.5px;font-weight:500;line-height:1;color:#5b6474;white-space:nowrap;max-width:100%;box-shadow:0 1px 0 rgba(31,42,68,.04)}
+  button.crx{cursor:pointer;transition:background .12s,border-color .12s}
+  button.crx:hover{border-color:#cdbf9f;background:#fcfaf5}
+  .crx .cre{font-size:13.5px;line-height:1}
+  .crx .crn{overflow:hidden;text-overflow:ellipsis}
+  .crx.me{background:#fbf3e1;border-color:#d9bf86;color:#6b521f;font-weight:600}
+  button.crx.me:hover{background:#f7ebd0}
+  /* Leiste neben der Sprechblase (bei eigenen links, sonst rechts), unten bündig; verschwindet erst kurz nach dem Verlassen */
+  .cra{position:absolute;bottom:0;left:calc(100% + 6px);z-index:3;display:flex;align-items:center;gap:1px;padding:2px;background:#fff;border:1px solid var(--line);
+    border-radius:9px;box-shadow:0 2px 8px rgba(31,42,68,.13);opacity:0;visibility:hidden;transform:translateX(-4px);
+    transition:opacity .14s ease,transform .14s ease,visibility 0s linear .3s}
+  .cra::before{content:'';position:absolute;top:0;bottom:0;right:100%;width:8px}
+  .cm.own .cra{left:auto;right:calc(100% + 6px);transform:translateX(4px)}
+  .cm.own .cra::before{right:auto;left:100%}
+  .cm:hover .cra,.cra:focus-within,.cm.ropen .cra{opacity:1;visibility:visible;transform:none;transition:opacity .14s ease,transform .14s ease,visibility 0s}
+  @media (hover:none){.cra{opacity:1;visibility:visible;transform:none}}
+  .crb{display:inline-flex;align-items:center;justify-content:center;width:28px;height:24px;border:0;background:none;border-radius:6px;cursor:pointer;
+    font-size:15px;line-height:1;padding:0;color:#667085;transition:background .12s,transform .12s}
+  .crb:hover{background:#f3efe6}
+  .crb:hover:not(.crmore){transform:scale(1.12)}
+  .crb:focus-visible,.crx:focus-visible,.crgrid button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+  .crb svg{fill:currentColor}
+  .crb.on{background:#fbf3e1;box-shadow:inset 0 0 0 1px #d9bf86}
+  .crb.crmore.open{background:var(--navy);color:#fff;box-shadow:none}
+  .crsep{width:1px;height:16px;background:var(--line);margin:0 2px}
+  .crpop{position:fixed;z-index:900;width:288px;max-width:calc(100vw - 16px);background:#fff;border:1px solid var(--line);border-radius:12px;
+    box-shadow:0 12px 32px rgba(31,42,68,.18),0 2px 6px rgba(31,42,68,.08);padding:8px 8px 6px}
+  .crpop.anim{animation:crpop .14s ease-out}
+  .crpop.anim.up{animation-name:crpopup}
+  @keyframes crpop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+  @keyframes crpopup{from{opacity:0;transform:translateY(4px) scale(.98)}to{opacity:1;transform:none}}
+  .crph{display:flex;align-items:center;padding:0 2px 6px 4px;margin-bottom:4px;border-bottom:1px solid #efe9dd}
+  .crph span{flex:1;font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .crx0{width:24px;height:24px;border:0;background:none;border-radius:6px;cursor:pointer;color:var(--muted);font-size:13px}
+  .crx0:hover{background:#f3efe6;color:var(--text)}
+  .crgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-height:min(242px,calc(100vh - 120px));overflow-y:auto;padding:2px}
+  .crgrid button{height:32px;border:0;background:none;border-radius:8px;cursor:pointer;font-size:20px;line-height:1;padding:0;transition:background .1s,transform .1s}
+  .crgrid button:hover{background:#f3efe6;transform:scale(1.15)}
+  .crgrid button.on{background:#fbf3e1;box-shadow:inset 0 0 0 1.5px #d9bf86}
+  .crpf{display:flex;align-items:center;gap:8px;margin-top:6px;padding:6px 4px 0;border-top:1px solid #efe9dd;font-size:12.5px;color:var(--muted)}
+  .crpf span{flex:1}.crpf b{font-size:15px;font-weight:400}
+  .crdel{border:0;background:none;color:#b42318;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;padding:3px 6px;border-radius:6px}
+  .crdel:hover{background:#fdecea}
   .cday{text-align:center;font-size:11.5px;color:var(--muted);margin:2px 0}
   .cday span{background:#ece6da;border-radius:10px;padding:1px 10px}
   .chatin{margin-top:8px}
@@ -902,7 +934,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.50';
+const APP_VERSION = '7.51';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -2596,13 +2628,14 @@ function GUIDE(){
       <li>Schreibt das Chef-Büro an die HV und wechselt man danach am selben PC zur HV, ist die Nachricht dort neu.</li>
       <li>Nachrichten des eigenen Arbeitsplatzes (auch von einem anderen PC) zählen nicht als neu.</li></ul>
       Gelesen ist der Chat, sobald man hineinklickt oder ihn über ${gk('💬 Chat')} öffnet.`, 'ungelesen rote zahl chat gelesen arbeitsplatz pc alle pcs wechseln'],
-    ['👍 Auf eine Nachricht reagieren', `Unter jeder Nachricht stehen drei kleine Knöpfe: ${gk('👍')} (Daumen hoch), ${gk('👎')} (Daumen runter) und ${gk('⋯')}.
-      <ol class="gsteps"><li>Auf 👍 oder 👎 klicken – <b>oder</b> auf ⋯: Es öffnet sich ein kleines Fenster mit allen Emojis, dort eines anklicken.</li>
-      <li>Ihre Reaktion steht danach klein unter der Nachricht, z. B. <b>„Warenwirtschaft 👍“</b> – an allen PCs.</li></ol>
-      <ul class="glist"><li>Jeder <b>Arbeitsplatz</b> hat eine Reaktion je Nachricht. Ein anderes Emoji ersetzt die alte Reaktion.</li>
-      <li><b>Zurücknehmen:</b> dasselbe Emoji noch einmal anklicken (oder bei ⋯ „Meine Reaktion entfernen“).</li>
+    ['👍 Auf eine Nachricht reagieren', `Fahren Sie mit der Maus auf eine Nachricht: Daneben erscheint eine kleine Leiste mit ${gk('👍')} (Daumen hoch), ${gk('👎')} (Daumen runter) und ${gk('⋯')}.
+      <ol class="gsteps"><li>Mit der Maus auf die Nachricht fahren.</li><li>Auf 👍 oder 👎 klicken – <b>oder</b> auf ⋯: Es öffnet sich ein kleines Fenster mit allen Emojis, dort eines anklicken.</li>
+      <li>Ihre Reaktion steht danach als kleines Schildchen unter der Nachricht, z. B. <b>„👍 Warenwirtschaft“</b> – an allen PCs. Reagieren mehrere Arbeitsplätze gleich, stehen sie zusammen: „👍 HV, Warenwirtschaft“.</li></ol>
+      <ul class="glist"><li>Jeder <b>Arbeitsplatz</b> hat eine Reaktion je Nachricht. Ein anderes Emoji ersetzt die alte Reaktion. Ihre eigene Reaktion ist gold hervorgehoben.</li>
+      <li><b>Schnell mitmachen:</b> Ein Klick auf ein Schildchen reagiert mit demselben Emoji.</li>
+      <li><b>Zurücknehmen:</b> dasselbe Emoji (oder das eigene Schildchen) noch einmal anklicken – oder bei ⋯ „Entfernen“.</li>
       <li>Reaktionen erzeugen <b>keine Meldung</b>, keinen Ton und keine rote Zahl – man sieht sie nur im Chat.</li>
-      <li>Fährt man mit der Maus auf eine Reaktion, steht dort, wann sie kam. Im Archiv (älter als 30 Tage) kann man nicht mehr reagieren.</li></ul>`, 'reagieren reaktion daumen hoch runter like gefällt emoji punkte antwort bestätigen gesehen ok'],
+      <li>Fährt man mit der Maus auf ein Schildchen, steht dort, wer wann reagiert hat. Im Archiv (älter als 30 Tage) kann man nicht mehr reagieren.</li></ul>`, 'reagieren reaktion daumen hoch runter like gefällt emoji punkte antwort bestätigen gesehen ok schildchen maus leiste'],
     ['Ältere Nachrichten', `Angezeigt werden die letzten <b>48 Stunden</b>. ${gk('🕘 Ältere ▾')} zeigt ältere Nachrichten mit Suche. Nach 30 Tagen kommen Nachrichten ins Archiv auf X:.`, 'älter alte nachrichten archiv suchen'],
   ] },
   { k: 'areas', ic: '🧹', n: areasName(), d: 'Feste Aufgaben je Tag, Woche, Monat – abhaken mit Kürzel, Krank/Urlaub, Vertretung', go: 'areas', s: [
@@ -3444,7 +3477,7 @@ function renderMain(){
   Object.entries(keep).forEach(([id, v]) => { const el = document.getElementById(id); if (el && app().contains(el)) el.value = v; });
   opened.forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
   Object.entries(picks).forEach(([id, st]) => { const b = document.getElementById(id); if (b && app().contains(b)) b.querySelectorAll('input').forEach((c, i) => { if (i < st.length) c.checked = st[i]; }); });
-  refreshAutoDue(); chatScrollRestore(chatPos); fitSetNav();
+  refreshAutoDue(); chatScrollRestore(chatPos); chatReactPlace(); fitSetNav();
   if (act) document.getElementById(act)?.focus({ preventScroll: true });
   if (dlgIsOpen() && (!document.activeElement || document.activeElement === document.body)) document.getElementById('dlg').focus({ preventScroll: true });   // 7.38: neu gezeichneter Knopf (z. B. ‹ ›) → Tastatur bleibt im Fenster
 }
@@ -5421,16 +5454,50 @@ function chatReactClean(m){
   if (Object.keys(out).length) m.react = out; else delete m.react;
 }
 function chatReacts(m){ const r = isObj(m.react) ? m.react : {}; return Object.keys(ROLES).map(k => [k, own(r, k)]).filter(([, x]) => isObj(x) && chatReactOk(x.e)).sort((a, b) => (+a[1].at || 0) - (+b[1].at || 0)); }
-let chatReactOpen = '';
+let chatReactOpen = '', chatReactAnim = false;
+const CR_DOTS = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="4.5" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="15.5" cy="10" r="1.7"/></svg>';
 function chatReactHtml(m, arc){
   const list = chatReacts(m), mine = (list.find(([k]) => k === role) || [])[1], me = mine ? mine.e : '', id = jsq(m.id);
-  const shown = list.length ? `<div class="creact">${list.map(([k, x]) => `<span class="crx ${k === role ? 'me' : ''}" data-r="${esc(k)}" title="${esc(ROLES[k])}${x.name && x.name !== ROLES[k] ? ' (' + esc(x.name) + ')' : ''} · ${x.at ? fmtDT(x.at) : ''}">${esc(ROLES[k])} ${x.e}</span>`).join('')}</div>` : '';
+  /* gleiche Emojis zusammen: „👍 HV, Warenwirtschaft“ – Reihenfolge nach der ersten Reaktion */
+  const grp = [];
+  list.forEach(([k, x]) => { let g = grp.find(y => y.e === x.e); if (!g) grp.push(g = { e: x.e, who: [] }); g.who.push([k, x]); });
+  const pill = g => {
+    const mineG = g.who.some(([k]) => k === role), canTap = !arc && role;
+    const tip = g.who.map(([k, x]) => `${ROLES[k]}${x.name && x.name !== ROLES[k] ? ' (' + x.name + ')' : ''}${x.at ? ' · ' + fmtDT(x.at) : ''}`).join('\n') + (canTap ? (mineG ? '\n\nKlicken = Ihre Reaktion zurücknehmen' : '\n\nKlicken = ebenfalls so reagieren') : '');
+    const tag = canTap ? 'button' : 'span', act = canTap ? ` type="button" onmousedown="event.preventDefault()" onclick="chatReact(${id}, '${g.e}')"` : '';
+    return `<${tag} class="crx ${mineG ? 'me' : ''}"${act} data-r="${esc(g.who.map(([k]) => k).join(' '))}" title="${esc(tip)}"><span class="cre">${g.e}</span><span class="crn">${g.who.map(([k]) => esc(ROLES[k])).join(', ')}</span></${tag}>`;
+  };
+  const shown = grp.length ? `<div class="creact">${grp.map(pill).join('')}</div>` : '';
   if (arc || !role) return shown;
-  const b = (e, t) => `<button type="button" class="crb ${me === e ? 'on' : ''}" title="${t}" onmousedown="event.preventDefault()" onclick="chatReact(${id}, '${e}')">${e}</button>`;
-  return shown + `<div class="cra">${b('👍', me === '👍' ? 'Daumen hoch zurücknehmen' : 'Daumen hoch')}${b('👎', me === '👎' ? 'Daumen runter zurücknehmen' : 'Daumen runter')}<button type="button" class="crb crmore ${me && me !== '👍' && me !== '👎' ? 'on' : ''} ${chatReactOpen === m.id ? 'open' : ''}" title="Anderes Emoji wählen" onmousedown="event.preventDefault()" onclick="chatReactPop(${id})">⋯</button></div>`
-    + (chatReactOpen === m.id ? `<div class="crpop" id="crPop"><div class="crph"><span>Reagieren mit …</span><button type="button" class="crx0" title="Schließen" onclick="chatReactPop('')">✕</button></div><div class="emo">${['👍', '👎'].concat(EMOJIS.filter(e => e !== '👍')).map(e => `<button type="button" class="${me === e ? 'on' : ''}" onmousedown="event.preventDefault()" onclick="chatReact(${id}, '${e}')">${e}</button>`).join('')}</div>${me ? `<button type="button" class="btn ghost small crdel" onclick="chatReact(${id}, ${jsq(me)})">Meine Reaktion entfernen</button>` : ''}</div>` : '');
+  const b = (e, t) => `<button type="button" class="crb ${me === e ? 'on' : ''}" title="${t}" aria-label="${t}" onmousedown="event.preventDefault()" onclick="chatReact(${id}, '${e}')">${e}</button>`;
+  return shown + `<div class="cra" role="toolbar" aria-label="Reagieren">${b('👍', me === '👍' ? 'Daumen hoch zurücknehmen' : 'Daumen hoch')}${b('👎', me === '👎' ? 'Daumen runter zurücknehmen' : 'Daumen runter')}<span class="crsep"></span><button type="button" class="crb crmore ${me && me !== '👍' && me !== '👎' ? 'on' : ''} ${chatReactOpen === m.id ? 'open' : ''}" title="Anderes Emoji wählen" aria-label="Anderes Emoji wählen" onmousedown="event.preventDefault()" onclick="chatReactPop(${id})">${CR_DOTS}</button></div>`;
 }
-function chatReactPop(id){ chatReactOpen = chatReactOpen === id ? '' : id; render(); }
+/* Das kleine Fenster liegt über allem (position: fixed) und wird nach dem Zeichnen am ⋯-Knopf ausgerichtet (chatReactPlace) */
+function chatReactPopHtml(){
+  if (!chatReactOpen || !role) return '';
+  const m = chatList().find(x => x.id === chatReactOpen); if (!m) { chatReactOpen = ''; return ''; }
+  const mine = own(isObj(m.react) ? m.react : {}, role), me = isObj(mine) ? mine.e : '', id = jsq(m.id);
+  const anim = chatReactAnim; chatReactAnim = false;
+  return `<div class="crpop ${anim ? 'anim' : ''}" id="crPop" role="dialog" aria-label="Reaktion wählen" style="visibility:hidden">
+    <div class="crph"><span>Reaktion wählen</span><button type="button" class="crx0" title="Schließen (Esc)" aria-label="Schließen" onclick="chatReactPop('')">✕</button></div>
+    <div class="crgrid">${['👍', '👎'].concat(EMOJIS.filter(e => e !== '👍')).map(e => `<button type="button" class="${me === e ? 'on' : ''}" title="${me === e ? 'Zurücknehmen' : 'Mit ' + e + ' reagieren'}" onmousedown="event.preventDefault()" onclick="chatReact(${id}, '${e}')">${e}</button>`).join('')}</div>
+    ${me ? `<div class="crpf"><span>Ihre Reaktion: <b>${me}</b></span><button type="button" class="crdel" onclick="chatReact(${id}, ${jsq(me)})">Entfernen</button></div>` : ''}
+  </div>`;
+}
+function chatReactPlace(){
+  const pop = document.getElementById('crPop'); if (!pop) return;
+  const btn = document.querySelector(`.cm[data-id="${CSS.escape(chatReactOpen)}"] .crmore`);
+  if (!btn) { pop.style.visibility = 'hidden'; return; }
+  const r = btn.getBoundingClientRect(), pr = pop.getBoundingClientRect(), k = pr.width ? pop.offsetWidth / pr.width : 1;   // Schriftgröße (zoom) herausrechnen
+  const W = innerWidth, H = innerHeight, gap = 6;
+  let left = r.right - pr.width; left = Math.max(8, Math.min(left, W - pr.width - 8));
+  let top = r.bottom + gap, up = false;
+  if (top + pr.height > H - 8 && r.top - gap - pr.height >= 8) { top = r.top - gap - pr.height; up = true; }
+  top = Math.max(8, Math.min(top, H - pr.height - 8));
+  pop.style.left = left * k + 'px'; pop.style.top = top * k + 'px'; pop.classList.toggle('up', up); pop.style.visibility = '';
+  document.querySelectorAll('.cm.ropen').forEach(x => x.classList.remove('ropen')); btn.closest('.cm')?.classList.add('ropen');
+}
+function chatReactPop(id){ chatReactOpen = chatReactOpen === id ? '' : id; chatReactAnim = !!chatReactOpen; render(); }
 function chatReact(id, e){
   if (!role || !chatReactOk(e)) return;
   const m = chatList().find(x => x.id === id); if (!m) return;
@@ -5443,6 +5510,8 @@ function chatReact(id, e){
 }
 document.addEventListener('mousedown', ev => { if (chatReactOpen && !ev.target.closest('#crPop, .cra')) { chatReactOpen = ''; render(); } });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && chatReactOpen && !dlgIsOpen()) { chatReactOpen = ''; render(); } });
+document.addEventListener('scroll', () => { if (chatReactOpen) chatReactPlace(); }, true);
+addEventListener('resize', () => { if (chatReactOpen) chatReactPlace(); });
 function chatGroup(list, un, arc){
   let out = '', last = '';
   list.forEach(m => { const iso = isoDate(new Date(m.at)); if (iso !== last) { out += `<div class="cday"><span>${chatDayLabel(iso)}</span></div>`; last = iso; } out += chatMsgHtml(m, un, arc); });
@@ -5477,7 +5546,7 @@ function renderChat(){
         <button type="button" class="btn gold small" onclick="chatSend()">Senden ➤</button>
       </div>
       <div class="chatnote">Keine Patientennamen oder Gesundheitsdaten · Shift + Enter = neue Zeile</div>
-    </div></div>`;
+    </div>${chatReactPopHtml()}</div>`;
 }
 /* Scroll-Position beim Neuzeichnen: unten bleiben, wenn man unten war */
 function chatScrollState(){ const l = document.getElementById('chatList'); return l ? { top: l.scrollTop, bottom: l.scrollHeight - l.scrollTop - l.clientHeight < 40 } : null; }
