@@ -1,4 +1,6 @@
 // Mitarbeiter (#/personal): Personalliste + Detail-Formular (Stammdaten, Wochenplan, Urlaub, Apotheken) + Rollen.
+import * as SH from '../core/shared.js';
+import { sharedNote } from './shared-setup.js';
 import { h, clear, modal, confirmDialog, toast, field, num, popover, closePopover } from '../ui/dom.js';
 import { codeChip, emptyHint } from '../ui/common.js';
 import * as E from '../core/engine.js';
@@ -153,7 +155,8 @@ function renderList(root, ctx) {
         [['aktiv', 'Aktive'], ['alle', 'Alle'], ['ehemalig', 'Ehemalige']].map(([k, l]) =>
           h('button.btn.btn-small', { type: 'button', 'aria-pressed': String(filter === k), onclick: () => ctx.setParams({ f: k === 'aktiv' ? '' : k }) }, l))),
       h('button.btn', { type: 'button', onclick: () => rolesDialog(ctx) }, '🏷️ Rollen verwalten'),
-      h('button.btn.btn-primary', { type: 'button', onclick: () => openNew(ctx) }, '＋ Neuer Mitarbeiter'))));
+      SH.on(state) ? h('button.btn.btn-primary.shared-open', { type: 'button', title: 'Mitarbeiter stehen in den gemeinsamen Einstellungen (Kalender Apotheke → ⚙️ → 👥)', onclick: () => SH.open('team') }, '＋ Neuer Mitarbeiter (gemeinsame Liste)')
+        : h('button.btn.btn-primary', { type: 'button', onclick: () => openNew(ctx) }, '＋ Neuer Mitarbeiter'))));
 
   if (draft?.dirty) {
     root.append(h('div.staff-draft-banner',
@@ -459,7 +462,9 @@ function masterTab(ctx, d, rerender) {
   });
   if (d.isNew) setTimeout(() => { if (!document.querySelector('.modal-backdrop') && document.activeElement?.tagName !== 'INPUT') nameInput.focus(); }, 30);
 
-  const roleSel = h('select.input', { 'data-fk': 'role', onchange: (e) => { st.roleId = e.target.value; markDirty(); rerender(); } },
+  const linked = !!(st.shared && SH.on(state));   // ab 7.44: Name, Kürzel, Berufsgruppe aus den gemeinsamen Einstellungen
+  if (linked) { nameInput.disabled = true; shortInput.disabled = true; nameInput.title = shortInput.title = 'Ändern unter 🤝 Gemeinsame Einstellungen → 👥 Mitarbeiter'; }
+  const roleSel = h('select.input', { 'data-fk': 'role', disabled: linked && ['apo', 'pta', 'pka'].includes(st.roleId), onchange: (e) => { st.roleId = e.target.value; markDirty(); rerender(); } },
     state.roles.map((r) => h('option', { value: r.id, selected: r.id === st.roleId }, r.name)),
     !state.roles.some((r) => r.id === st.roleId) ? h('option', { value: st.roleId || '', selected: true }, '(keine Rolle)') : null);
   const role = roleOf(state, st);
@@ -507,6 +512,11 @@ function masterTab(ctx, d, rerender) {
 function planTab(ctx, d, rerender) {
   const { state } = ctx;
   const st = d.data;
+  if (st.shared && SH.on(state)) {   // ab 7.44: Arbeitszeiten stehen in den gemeinsamen Einstellungen
+    const sc = E.scheduleFor(st, D.today());
+    return h('div.staff-tab-body', sharedNote(ctx, 'Die Arbeitszeit (Wochenplan mit Rhythmus) von „' + st.shared + '“'),
+      h('p.muted', 'Zurzeit: ' + (sc ? ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'].map((w, i) => (sc.week[i] && sc.week[i].code ? w + ' ' + sc.week[i].code.toUpperCase() + (sc.week[i].every > 1 ? ' (jede ' + sc.week[i].every + '. Woche)' : '') : null)).filter(Boolean).join(' · ') || 'kein Wochenplan' : 'kein Wochenplan')));
+  }
   if (!st.schedules?.length) st.schedules = [{ id: uid('sc'), validFrom: '', week: emptyWeek(), note: '' }];
   const versions = sortedVersions(st);
   const today = D.today();

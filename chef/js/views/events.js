@@ -1,5 +1,8 @@
 // Termine & Geburtstage: Termine (mit Wiederholung), Geburtstage/Jahrestage, Infos & Notizen, Schulferien.
 // Ersetzt die Excel-Bereiche „Wichtige Termine“ (B26:E…), Geburtstage, „Wichtige Informationen“ und Schulferien (B114:D127).
+import * as SH from '../core/shared.js';
+import { sharedNote } from './shared-setup.js';
+import { shareBox } from '../ui/share.js';
 import { h, modal, confirmDialog, toast, field, input, select, checkbox } from '../ui/dom.js';
 import { emptyHint } from '../ui/common.js';
 import * as D from '../core/dates.js';
@@ -264,6 +267,7 @@ function eventRow(ctx, ev, at, t, isPast = false) {
       h('div.ev-title-line',
         h('strong.ev-title', ev.title || '(ohne Titel)'),
         isPrivate ? h('span.ev-flag', { title: 'Privat' }, '🔒') : null,
+        ev.toMain && !isPrivate ? h('span.ev-shared', { title: 'Wird auch im Personalkalender angezeigt' }, '📅 Personalkalender') : null,
         ev.repeat && ev.repeat !== 'none' ? h('span.ev-flag', { title: 'Wiederholt sich ' + REPEAT_SHORT[ev.repeat] + (ev.repeatUntil ? ' bis ' + D.fmt(ev.repeatUntil) : '') }, '🔁') : null),
       h('div.ev-meta',
         h('span.ev-cat-tag', c.icon + ' ' + c.label),
@@ -298,6 +302,7 @@ function editEvent(ctx, ev) {
     note: h('textarea.input', { rows: 3, placeholder: 'Notiz (optional)' }, v.note || ''),
     private: checkbox('Privat (nur für mich – lässt sich in Listen ausblenden)', v.private),
   };
+  f.share = shareBox(v, f.private.input);   // ab 7.44
   const untilField = field('Wiederholen bis (optional)', f.repeatUntil, 'Leer = ohne Ende');
   const syncRepeat = () => untilField.classList.toggle('hidden', f.repeat.value === 'none');
   f.repeat.addEventListener('change', syncRepeat);
@@ -319,6 +324,7 @@ function editEvent(ctx, ev) {
       state.pharmacies.length > 1 ? field('Apotheke', f.pharmacyId) : null),
     field('Notiz', f.note),
     f.private.el,
+    f.share.el,
     err);
 
   modal({
@@ -333,6 +339,8 @@ function editEvent(ctx, ev) {
           category: f.category.value, repeat: f.repeat.value, repeatUntil: f.repeat.value === 'none' ? '' : f.repeatUntil.value,
           staffId: f.staffId.value, pharmacyId: f.pharmacyId.value, note: f.note.value.trim(), private: f.private.input.checked,
         };
+        Object.assign(out, f.share.read());
+        if (f.share.valid && !f.share.valid()) { err.textContent = 'Bitte mindestens einen Arbeitsplatz wählen (oder „Auch im Personalkalender anzeigen“ ausschalten).'; return false; }
         if (!out.title) { err.textContent = 'Bitte einen Titel eingeben.'; f.title.focus(); return false; }
         if (!out.date) { err.textContent = 'Bitte ein Datum wählen.'; f.date.focus(); return false; }
         if (out.endDate && out.endDate < out.date) { err.textContent = '„bis“ liegt vor dem Datum.'; f.endDate.focus(); return false; }
@@ -678,6 +686,12 @@ const SCHOOL_NAMES = ['Osterferien', 'Pfingstferien', 'Sommerferien', 'Herbstfer
 
 function renderSchool(root, ctx) {
   const { state } = ctx;
+  if (SH.on(state)) {   // ab 7.44: Ferien kommen aus den gemeinsamen Einstellungen
+    root.append(sharedNote(ctx, 'Die Schulferien (eingebaute Ferienordnung NRW und eigene Einträge)'));
+    const t0 = today();
+    root.append(h('div.card', h('h3', 'Kommende Ferien'), h('ul', (state.schoolHolidays || []).filter((f) => f.end >= t0).slice(0, 12).map((f) => h('li', f.name + ': ' + D.fmt(f.start) + ' – ' + D.fmt(f.end))))));
+    return;
+  }
   const t = today();
   const list = [...(state.schoolHolidays || [])].sort((a, b) => (a.start || '').localeCompare(b.start || ''));
   root.append(h('div.ev-toolbar',

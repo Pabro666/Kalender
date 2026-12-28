@@ -1,7 +1,9 @@
 // Speicher des Chefkalenders – eingebaut in „Kalender Apotheke“ (ab Version 7.42 des Hauptprogramms).
 //
-// – Die Daten liegen IMMER verschlüsselt auf dem gemeinsamen Laufwerk (X:), im Ordner „Chef-Kalender“ neben der
-//   Datendatei des Hauptprogramms: Chef-Kalender/chef-kalender-daten.json (Tresor-Format aus crypto.js).
+// – Ab 7.44 (Wunsch des Nutzers): Die Datei ist NICHT mehr verschlüsselt – nur der Kalender selbst ist mit dem Passwort
+//   geschützt. Datei Chef-Kalender/chef-kalender-daten.json im Ordner „Chef-Kalender“ neben der Datendatei des
+//   Hauptprogramms: { app, plain: 1, kdf, iterations, wraps (Passwort-Prüfung wie bisher), saveId, savedAt, state }.
+//   Eine alte, verschlüsselte Datei (7.42/7.43, Tresor-Format aus crypto.js) wird beim ersten Entsperren umgewandelt.
 //   Den Ordner kennt das Hauptprogramm (window.parent.KCHEF.dir()) – hier wird kein Ordner gewählt.
 // – Ohne Passwort wird nichts gespeichert: Bei der Ersteinrichtung liegen die Daten nur im Arbeitsspeicher,
 //   bis ein Passwort festgelegt ist (security.enable).
@@ -14,6 +16,8 @@
 // Die Schnittstelle (get, update, undo, security, …) ist dieselbe wie im eigenständigen Chef-Kalender.
 import { migrate, emptyState } from './model.js';
 import * as C from './crypto.js';
+import * as SH from './shared.js';
+import { invalidate } from './engine.js';
 
 export const STORAGE_PREFIX = 'kalchef_';   // bewusst anders als der eigenständige Chef-Kalender („chefkalender_“)
 export const DATA_FILE_NAME = 'chef-kalender-daten.json';
@@ -34,7 +38,8 @@ let state = null;
 const listeners = new Set();
 const undoStack = [];
 const redoStack = [];
-let sec = { vault: null, dek: null, role: null, via: null, failures: 0, day: null };
+let sec = { vault: null, legacy: null, ok: false, dek: null, role: null, via: null, failures: 0, day: null };   // vault = Passwort-Hüllen (Prüfung), legacy = alte verschlüsselte Datei
+let fileState = null;   // Daten aus der (unverschlüsselten) Datei, werden erst nach dem Passwort benutzt
 let base = { saveId: null, mod: 0, size: -1 };   // Stand der Datei, auf dem `state` beruht
 let pending = [];                                  // noch nicht gespeicherte Änderungen (zum erneuten Anwenden)
 let queue = Promise.resolve();
@@ -47,8 +52,26 @@ let backupCache = [];
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const isDemo = () => !!(host && host.demo && host.demo());
+/* ab 7.44: Datei lesen → {kind:'plain', obj} | {kind:'enc', vault} | null (kaputt) */
+function parseFile(text) {
+  let o; try { o = JSON.parse(text); } catch { return null; }
+  if (o && o.app === 'chef-kalender' && o.plain === 1 && Array.isArray(o.wraps) && o.state && typeof o.state === 'object') return { kind: 'plain', obj: o };
+  return C.isVault(o) ? { kind: 'enc', vault: o } : null;
+}
+/* Passwort-Hüllen in der Form, die crypto.js zum Prüfen erwartet (die Daten selbst sind nicht mehr verschlüsselt) */
+const lockOf = (o) => ({ app: 'chef-kalender', vault: C.VAULT_VERSION, kdf: o.kdf || 'PBKDF2-SHA-256', iterations: o.iterations, wraps: o.wraps, iv: '-', data: '', saveId: o.saveId || null });
+const newSaveId = () => C.toB64(C.randomBytes(9)).replace(/[^A-Za-z0-9]/g, 'x');
+const plainText = (lock, st, saveId) => JSON.stringify({ app: 'chef-kalender', plain: 1, kdf: lock.kdf || 'PBKDF2-SHA-256', iterations: lock.iterations, wraps: lock.wraps, saveId, savedAt: new Date().toISOString(), state: st });
 
-export function get() { return state; }
+export function get() { if (state && SH.apply(state)) invalidate(state); return state; }   // ab 7.44: gemeinsame Einstellungen darüberlegen
+/* Haben sich die gemeinsamen Einstellungen im Hauptprogramm geändert? → neu zeichnen (nicht beim Tippen oder bei offenem Fenster) */
+let lastRev = null;
+if (typeof window !== 'undefined' && SH.available()) setInterval(() => {
+  if (!state || !SH.on(state)) return;
+  const r = SH.rev(); if (r === lastRev) return;
+  if (document.querySelector('.modal-backdrop') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return;
+  lastRev = r; emit({ label: 'Gemeinsame Einstellungen', silent: true, shared: true });
+}, 2000);
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 function emit(meta) { for (const fn of listeners) { try { fn(state, meta); } catch (e) { console.error(e); } } }
 
@@ -94,7 +117,7 @@ async function idbSet(k, v) { const db = await idb(); return new Promise((res, r
 async function keepDayKey() {
   try {
     const tok = C.toB64(C.randomBytes(16));
-    await idbSet('day', { dek: sec.dek, role: sec.role, via: sec.via, day: today(), tok });
+    await idbSet('day', { dek: sec.legacy ? sec.dek : null, role: sec.role, via: sec.via, day: today(), tok });
     sessionStorage.setItem(SESS_KEY, tok);
   } catch (e) { console.warn('Schlüssel für heute nicht gemerkt', e); }
 }
@@ -102,10 +125,11 @@ async function dropDayKey() { try { sessionStorage.removeItem(SESS_KEY); } catch
 async function tryDayKey() {
   try {
     const o = await idbGet('day'), tok = sessionStorage.getItem(SESS_KEY);
-    if (!o || !o.dek || o.day !== today() || !tok || o.tok !== tok) return false;
-    const text = await C.openVault(sec.vault, o.dek);
-    state = migrate(JSON.parse(text));
-    sec = { ...sec, dek: o.dek, role: o.role, via: o.via, day: o.day };
+    if (!o || o.day !== today() || !tok || o.tok !== tok) return false;
+    if (sec.legacy) { if (!o.dek) return false; state = migrate(JSON.parse(await C.openVault(sec.legacy, o.dek))); sec = { ...sec, dek: o.dek }; }
+    else state = migrate(structuredClone(fileState));
+    sec = { ...sec, ok: true, role: o.role, via: o.via, day: o.day };
+    if (sec.legacy) convertLater();
     return true;
   } catch { return false; }
 }
@@ -113,14 +137,17 @@ async function tryDayKey() {
 /* ---------- Laden ---------- */
 /** Liest die Datei von X:. Ist der Chefkalender heute an diesem PC schon entsperrt worden, sind die Daten gleich da. */
 export async function load() {
-  loadError = null; state = null; sec = { vault: null, dek: null, role: null, via: null, failures: 0, day: null };
+  loadError = null; state = null; fileState = null; sec = { vault: null, legacy: null, ok: false, dek: null, role: null, via: null, failures: 0, day: null };
   undoStack.length = 0; redoStack.length = 0; pending = [];
   let f = null;
   try { f = await readFile(); } catch (e) { loadError = e; console.warn('Chefkalender-Datei', e); }
   if (f) {
-    const v = C.parseVaultText(f.text);
-    if (!v) loadError = new Error('Die Datei des Chefkalenders auf X: ist beschädigt oder unvollständig. Sie wird nicht überschrieben.');
-    else { sec.vault = v; base = { saveId: v.saveId || null, mod: f.mod, size: f.size }; await tryDayKey(); }
+    const pf = parseFile(f.text);
+    if (!pf) loadError = new Error('Die Datei des Chefkalenders auf X: ist beschädigt oder unvollständig. Sie wird nicht überschrieben.');
+    else {
+      if (pf.kind === 'plain') { sec.vault = lockOf(pf.obj); fileState = pf.obj.state; } else { sec.vault = pf.vault; sec.legacy = pf.vault; }
+      base = { saveId: (pf.obj || pf.vault).saveId || null, mod: f.mod, size: f.size }; await tryDayKey();
+    }
   } else base = { saveId: null, mod: 0, size: -1 };
   if (state) refreshBackups();
   return state;
@@ -131,10 +158,12 @@ export function problem() { return loadError ? (loadError.message || String(load
 /** true nur, wenn auf X: noch NICHTS liegt → Ersteinrichtung */
 export function isEmpty() { return !state && !sec.vault && !loadError; }
 /** Daten sind verschlüsselt vorhanden, aber noch nicht entsperrt */
-export function needsUnlock() { return !!sec.vault && !sec.dek; }
+export function needsUnlock() { return !!sec.vault && !sec.ok; }
 /** Ersteinrichtung: Daten gewählt, aber noch kein Passwort (es wird noch nichts gespeichert) */
 export function needsPassword() { return !!state && !sec.vault; }
-function isReadOnly() { return !!sec.dek && sec.role === 'viewer'; }
+function isReadOnly() { return sec.ok && sec.role === 'viewer'; }
+/* alte verschlüsselte Datei → beim nächsten Speichern unverschlüsselt schreiben */
+function convertLater() { if (sec.role === 'admin') { pending.push((x) => x); scheduleSave(); } }
 
 function blocked() {
   if (needsUnlock()) throw new Error('Der Chefkalender ist gesperrt.');
@@ -196,33 +225,35 @@ export function redo() {
 function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTimer = null; enqueueSave(); }, 300); }
 function enqueueSave() { queue = queue.then(doSave).catch((e) => { console.error(e); }); return queue; }
 async function doSave() {
-  if (!pending.length || !sec.dek || sec.role !== 'admin' || !sec.vault) return;
+  if (!pending.length || !sec.ok || sec.role !== 'admin' || !sec.vault) return;
   saving = true;
   try {
     for (let tries = 0; ; tries++) {
       const ops = pending.slice(), f = await readFile();
-      let cur = state, merged = false, fileVault = null;
+      let cur = state, merged = false, lock = sec.vault;
       if (f) {
-        fileVault = C.parseVaultText(f.text);
-        if (!fileVault) throw new Error('Die Datei des Chefkalenders auf X: ist beschädigt – sie wird nicht überschrieben.');
-        if ((fileVault.saveId || null) !== base.saveId) {   // ein anderer Chef-PC hat inzwischen gespeichert
-          let x = migrate(JSON.parse(await C.openVault(fileVault, sec.dek)));
+        const pf = parseFile(f.text);
+        if (!pf) throw new Error('Die Datei des Chefkalenders auf X: ist beschädigt – sie wird nicht überschrieben.');
+        const fileId = (pf.obj || pf.vault).saveId || null;
+        lock = pf.kind === 'plain' ? lockOf(pf.obj) : pf.vault;
+        if (fileId !== base.saveId) {   // ein anderer Chef-PC hat inzwischen gespeichert
+          let x;
+          if (pf.kind === 'plain') x = migrate(structuredClone(pf.obj.state));
+          else if (sec.dek) x = migrate(JSON.parse(await C.openVault(pf.vault, sec.dek)));
+          else throw new Error('Ein anderer Chef-PC hat mit einem älteren Programmstand gespeichert. Bitte dort kurz warten (er aktualisiert sich von selbst) und hier neu laden.');
           for (const op of ops) { try { x = applyOp(x, op); } catch (e) { console.warn('Änderung nicht übertragbar', e); } }
           cur = x; merged = true;
         }
       }
-      const wraps = (fileVault || sec.vault).wraps, iterations = (fileVault || sec.vault).iterations;
-      const sealed = await C.encryptText(sec.dek, JSON.stringify(cur));
-      const saveId = C.toB64(C.randomBytes(9)).replace(/[^A-Za-z0-9]/g, 'x');
-      const next = { ...sec.vault, wraps, iterations, iv: sealed.iv, data: sealed.data, z: sealed.z, saveId, savedAt: new Date().toISOString() };
+      const saveId = newSaveId();
       const g = await statFile();
       if (tries < 4 && ((f && (!g || g.mod !== f.mod || g.size !== f.size)) || (!f && g))) { await sleep(60 + Math.random() * 160); continue; }   // gerade geändert → noch einmal
-      const text = JSON.stringify(next);
+      const text = plainText(lock, cur, saveId), next = { ...lockOf({ ...lock, saveId }) };
       await writeText(text);
       await sleep(30 + Math.random() * 60);
       const chk = await readFile();
       if (tries < 4 && (!chk || !chk.text.includes(saveId))) { await sleep(80 + Math.random() * 200); continue; }   // ein anderer PC hat im selben Moment geschrieben
-      sec.vault = next; base = { saveId, mod: chk ? chk.mod : 0, size: chk ? chk.size : text.length };
+      sec.vault = next; sec.legacy = null; base = { saveId, mod: chk ? chk.mod : 0, size: chk ? chk.size : text.length };
       pending.splice(0, ops.length);
       if (merged) {   // Stand des anderen PCs + eigene Änderungen anzeigen (auch die, die während des Speicherns dazukamen)
         let x = cur; for (const op of pending) { try { x = applyOp(x, op); } catch { /* s. o. */ } }
@@ -247,17 +278,19 @@ export function hasPendingWrites() { return pending.length > 0 || saving; }
 
 /** Neuer Stand eines anderen Chef-PCs? (läuft alle 10 Sekunden, nur wenn nichts zu speichern ist) */
 export async function poll() {
-  if (!sec.dek || !sec.vault || pending.length || saving || saveTimer) return false;
+  if (!sec.ok || !sec.vault || pending.length || saving || saveTimer) return false;
   try {
     const g = await statFile();
     if (!g || (g.mod === base.mod && g.size === base.size)) return false;
     const f = await readFile(); if (!f) return false;
-    const v = C.parseVaultText(f.text); if (!v) return false;
+    const pf = parseFile(f.text); if (!pf) return false;
+    const v = pf.obj || pf.vault;
     if ((v.saveId || null) === base.saveId) { base = { ...base, mod: f.mod, size: f.size }; return false; }
     if (pending.length || saving) return false;
-    let text;
-    try { text = await C.openVault(v, sec.dek); } catch { await security.lock(); return true; }   // Schlüssel passt nicht mehr → neu entsperren
-    state = migrate(JSON.parse(text)); sec.vault = v; base = { saveId: v.saveId || null, mod: f.mod, size: f.size };
+    let next;
+    if (pf.kind === 'plain') next = migrate(structuredClone(pf.obj.state));
+    else { if (!sec.dek) return false; try { next = migrate(JSON.parse(await C.openVault(pf.vault, sec.dek))); } catch { await security.lock(); return true; } }
+    state = next; sec.vault = pf.kind === 'plain' ? lockOf(pf.obj) : pf.vault; sec.legacy = pf.kind === 'plain' ? null : pf.vault; base = { saveId: v.saveId || null, mod: f.mod, size: f.size };
     undoStack.length = 0; redoStack.length = 0;
     emit({ label: 'Neuer Stand von einem anderen Chef-PC', replace: true, silent: true, remote: true });
     return true;
@@ -269,7 +302,7 @@ if (typeof window !== 'undefined' && host) {
 }
 
 export function saveInfo() {
-  return { ...lastSaveInfo, file: true, fileName: DATA_FILE_NAME, folderName: DATA_DIR, encrypted: !!sec.vault, pending: pending.length > 0, needsPassword: needsPassword() };
+  return { ...lastSaveInfo, file: true, fileName: DATA_FILE_NAME, folderName: DATA_DIR, encrypted: false, passwordProtected: !!sec.vault, pending: pending.length > 0, needsPassword: needsPassword() };
 }
 
 /* ---------- Sicherungen auf X: ---------- */
@@ -281,7 +314,7 @@ async function refreshBackups() {
     for await (const [name, fh] of bd.entries()) {
       const m = /^chef-sicherung-(\d{4}-\d{2}-\d{2})\.json$/.exec(name); if (!m) continue;
       let size = 0; try { size = (await fh.getFile()).size; } catch { /* egal */ }
-      list.push({ day: m[1], at: m[1] + 'T00:00:00', size, encrypted: true });
+      list.push({ day: m[1], at: m[1] + 'T00:00:00', size, encrypted: false });
     }
     list.sort((a, b) => (a.day < b.day ? 1 : -1));
     const old = list.slice(MAX_BACKUPS);
@@ -299,20 +332,17 @@ export async function restoreBackup(day) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error('Sicherung nicht gefunden');
   const bd = await (await folder(false)).getDirectoryHandle(BACKUP_DIR, { create: false });
   const t = await (await (await bd.getFileHandle('chef-sicherung-' + day + '.json')).getFile()).text();
-  const v = C.parseVaultText(t); if (!v) throw new Error('Die Sicherung ist beschädigt.');
-  let text; try { text = await C.openVault(v, sec.dek); } catch { throw new Error('Diese Sicherung gehört zu einem anderen Schlüssel und kann hier nicht geöffnet werden.'); }
-  replace(JSON.parse(text), 'Sicherung vom ' + day + ' wiederhergestellt');
+  const pf = parseFile(t); if (!pf) throw new Error('Die Sicherung ist beschädigt.');
+  let st;
+  if (pf.kind === 'plain') st = pf.obj.state;
+  else if (sec.dek) { try { st = JSON.parse(await C.openVault(pf.vault, sec.dek)); } catch { st = null; } }
+  if (!st && pf.kind === 'enc') st = await parseImportAsync(t);   // ältere verschlüsselte Sicherung: Passwort von damals abfragen
+  replace(st, 'Sicherung vom ' + day + ' wiederhergestellt');
   return true;
 }
 
 /* ---------- Export / Import ---------- */
-export function exportJSON({ encrypted } = {}) {
-  const enc = encrypted ?? true;
-  if (enc) {
-    if (!sec.vault) throw new Error('Verschlüsselt herunterladen geht erst, wenn ein Passwort festgelegt ist.');
-    const { saveId, savedAt, ...v } = sec.vault; void saveId; void savedAt;
-    return JSON.stringify({ ...v, exportedAt: new Date().toISOString() });
-  }
+export function exportJSON() {   // ab 7.44 immer unverschlüsselt (wie die Datei auf X:)
   if (!state) throw new Error('Der Chefkalender ist gesperrt.');
   return JSON.stringify({ app: 'chef-kalender', exportedAt: new Date().toISOString(), state }, null, 1);
 }
@@ -320,6 +350,7 @@ export async function exportJSONAsync(opts = {}) { await flushPending(); return 
 export function isEncryptedBackup(text) { return !!C.parseVaultText(text); }
 export function parseImport(text) {
   const obj = JSON.parse(text);
+  if (obj && obj.app === 'chef-kalender' && obj.plain === 1 && obj.state) return migrate(obj.state);   // Datei/Tagessicherung ab 7.44
   if (C.isVault(obj)) { const e = new Error('Diese Sicherung ist mit einem Passwort verschlüsselt.'); e.code = 'ENCRYPTED'; throw e; }
   if (obj && obj.app === 'chef-kalender' && obj.state) return migrate(obj.state);
   if (obj && obj.settings && obj.staff) return migrate(obj);
@@ -382,21 +413,22 @@ async function adminDekRaw(secret) {
 async function saveWraps(role, secret, dekRaw) {
   await flushPending();
   queue = queue.then(async () => {
-    const f = await readFile(), v = (f && C.parseVaultText(f.text)) || sec.vault;
-    const nv = await C.replaceWrap(v, role, secret, dekRaw);
-    const saveId = C.toB64(C.randomBytes(9)).replace(/[^A-Za-z0-9]/g, 'x');
-    const next = { ...nv, saveId, savedAt: new Date().toISOString() };
-    await writeText(JSON.stringify(next));
+    const f = await readFile(), pf = f && parseFile(f.text);
+    if (f && !pf) throw new Error('Die Datei des Chefkalenders auf X: ist beschädigt – sie wird nicht überschrieben.');
+    if (pf && pf.kind === 'enc') throw new Error('Die Datei ist noch im alten Format. Bitte einen Moment warten und noch einmal versuchen.');
+    const lock = pf ? lockOf(pf.obj) : sec.vault, st = pf ? pf.obj.state : state;
+    const nv = await C.replaceWrap(lock, role, secret, dekRaw);
+    const saveId = newSaveId();
+    await writeText(plainText(nv, st, saveId));
     const chk = await statFile();
-    if (v.saveId !== base.saveId && f) { state = migrate(JSON.parse(await C.openVault(v, sec.dek))); emit({ label: 'Neuer Stand', replace: true, silent: true }); }
-    sec.vault = next; base = { saveId, mod: chk ? chk.mod : 0, size: chk ? chk.size : 0 };
+    if (pf && (pf.obj.saveId || null) !== base.saveId) { state = migrate(structuredClone(st)); emit({ label: 'Neuer Stand', replace: true, silent: true }); }
+    sec.vault = lockOf({ ...nv, saveId }); base = { saveId, mod: chk ? chk.mod : 0, size: chk ? chk.size : 0 };
   });
   await queue;
 }
-async function verifyVaultText(text, secret, expected) {
-  const v = C.parseVaultText(text); if (!v) return false;
-  const r = await C.decryptVaultWithSecret(v, secret);
-  return !!r && r.text === expected;
+async function verifyLock(lock, secret) {
+  const r = await C.unlockVault(lock, secret); if (!r) return false;
+  C.wipeBytes(r.dekRaw); return true;
 }
 
 export const security = {
@@ -404,12 +436,12 @@ export const security = {
   embedded: true,
   isEnabled() { return !!sec.vault; },
   isLocked() { return needsUnlock(); },
-  role() { return sec.dek ? sec.role : null; },
+  role() { return sec.ok ? sec.role : null; },
   isReadOnly() { return isReadOnly(); },
-  unlockedWith() { return sec.dek ? sec.via : null; },
+  unlockedWith() { return sec.ok ? sec.via : null; },
   info() {
     const v = sec.vault;
-    return { enabled: !!v, locked: needsUnlock(), role: sec.dek ? sec.role : null, unlockedWith: sec.dek ? sec.via : null,
+    return { enabled: !!v, locked: needsUnlock(), role: sec.ok ? sec.role : null, unlockedWith: sec.ok ? sec.via : null,
       hasViewer: !!v?.wraps.some((w) => w.role === 'viewer'), hasRecovery: !!v?.wraps.some((w) => w.role === 'recovery'),
       iterations: v?.iterations || null, supported: C.isSupported(), embedded: true };
   },
@@ -419,16 +451,18 @@ export const security = {
   async unlock(pw) {
     if (!sec.vault) return 'admin';
     if (sec.failures > 0) await sleep(Math.min(8000, 400 * 2 ** (sec.failures - 1)));
-    try { const f = await readFile(); const v = f && C.parseVaultText(f.text); if (v) { sec.vault = v; base = { saveId: v.saveId || null, mod: f.mod, size: f.size }; } } catch { /* mit dem bekannten Stand weiter */ }
+    try { const f = await readFile(); const pf = f && parseFile(f.text);
+      if (pf) { if (pf.kind === 'plain') { sec.vault = lockOf(pf.obj); sec.legacy = null; fileState = pf.obj.state; } else { sec.vault = pf.vault; sec.legacy = pf.vault; }
+        base = { saveId: (pf.obj || pf.vault).saveId || null, mod: f.mod, size: f.size }; } } catch { /* mit dem bekannten Stand weiter */ }
     const r = await C.unlockVault(sec.vault, pw);
     if (!r) { sec.failures++; return null; }
-    let dek;
-    try { dek = await C.importDek(r.dekRaw, { readOnly: r.role === 'viewer' }); } finally { C.wipeBytes(r.dekRaw); }
-    const text = await C.openVault(sec.vault, dek);
-    state = migrate(JSON.parse(text));
-    sec = { ...sec, dek, role: r.role, via: r.via, failures: 0, day: today() };
+    let dek = null;
+    try { if (sec.legacy) dek = await C.importDek(r.dekRaw, { readOnly: r.role === 'viewer' }); } finally { C.wipeBytes(r.dekRaw); }
+    state = sec.legacy ? migrate(JSON.parse(await C.openVault(sec.legacy, dek))) : migrate(structuredClone(fileState));
+    sec = { ...sec, ok: true, dek, role: r.role, via: r.via, failures: 0, day: today() };
     undoStack.length = 0; redoStack.length = 0; pending = [];
     await keepDayKey();
+    if (sec.legacy) convertLater();   // alte verschlüsselte Datei → jetzt unverschlüsselt speichern
     refreshBackups();
     emit({ label: 'Entsperrt', unlocked: true, replace: true, silent: true });
     return r.role;
@@ -439,33 +473,31 @@ export const security = {
     if (!sec.vault) return;
     try { if (pending.length) await flushPending(); } catch { /* Fehler wurde gemeldet */ }
     state = null; undoStack.length = 0; redoStack.length = 0; pending = [];
-    sec.dek = null; sec.role = null; sec.via = null; sec.day = null;
+    sec.ok = false; sec.dek = null; sec.role = null; sec.via = null; sec.day = null;
     await dropDayKey();
     emit({ label: 'Gesperrt', locked: true, silent: true });
   },
   /** Am Tageswechsel sperren (das Passwort gilt je PC für einen Tag) */
-  dayExpired() { return !!sec.dek && !!sec.day && sec.day !== today(); },
+  dayExpired() { return sec.ok && !!sec.day && sec.day !== today(); },
 
-  /** Passwort festlegen (Ersteinrichtung) → Daten werden ab jetzt verschlüsselt auf X: gespeichert. */
+  /** Passwort festlegen (Ersteinrichtung) → ab jetzt wird auf X: gespeichert (unverschlüsselt, der Kalender braucht das Passwort). */
   async enable(adminPw, { viewerPw = null, iterations = C.DEFAULT_ITERATIONS } = {}) {
-    if (!C.isSupported()) throw new Error('Dieser Browser kann nicht verschlüsseln.');
+    if (!C.isSupported()) throw new Error('Dieser Browser kann kein Passwort prüfen (WebCrypto fehlt).');
     if (sec.vault) throw new Error('Es ist schon ein Passwort festgelegt.');
     if (!state) throw new Error('Es sind noch keine Daten vorhanden.');
     checkNewPassword(adminPw, 'Das Passwort');
     if (viewerPw) { checkNewPassword(viewerPw, 'Das Ansichts-Passwort'); if (viewerPw === adminPw) throw new Error('Ansichts-Passwort und Passwort müssen verschieden sein.'); }
     if (await readFile()) throw new Error('Auf einem anderen Chef-PC wurde der Chefkalender inzwischen eingerichtet. Bitte die Seite neu laden und mit dem dortigen Passwort entsperren.');
     iterations = Math.max(C.MIN_ITERATIONS, iterations);
-    const text = JSON.stringify(state);
-    const { vault, dekRaw, recoveryCode } = await C.createVault(text, { adminPw, viewerPw, iterations });
-    let dek; try { dek = await C.importDek(dekRaw); } finally { C.wipeBytes(dekRaw); }
-    const saveId = C.toB64(C.randomBytes(9)).replace(/[^A-Za-z0-9]/g, 'x');
-    const full = { ...vault, saveId, savedAt: new Date().toISOString() }, vaultText = JSON.stringify(full);
-    if (!(await verifyVaultText(vaultText, adminPw, text))) throw new Error('Prüfung der Verschlüsselung fehlgeschlagen – es wurde nichts gespeichert.');
-    if (!(await verifyVaultText(vaultText, recoveryCode, text))) throw new Error('Prüfung des Wiederherstellungscodes fehlgeschlagen – es wurde nichts gespeichert.');
-    await writeText(vaultText);
+    const { vault, dekRaw, recoveryCode } = await C.createVault('{}', { adminPw, viewerPw, iterations });   // nur für die Passwort-Hüllen
+    C.wipeBytes(dekRaw);
+    const saveId = newSaveId(), lock = lockOf({ ...vault, saveId });
+    if (!(await verifyLock(lock, adminPw))) throw new Error('Prüfung des Passworts fehlgeschlagen – es wurde nichts gespeichert.');
+    if (!(await verifyLock(lock, recoveryCode))) throw new Error('Prüfung des Wiederherstellungscodes fehlgeschlagen – es wurde nichts gespeichert.');
+    await writeText(plainText(lock, state, saveId));
     const chk = await readFile();
     if (!chk || !chk.text.includes(saveId)) throw new Error('Die Datei konnte auf X: nicht gespeichert werden.');
-    sec = { vault: full, dek, role: 'admin', via: 'password', failures: 0, day: today() };
+    sec = { vault: lock, legacy: null, ok: true, dek: null, role: 'admin', via: 'password', failures: 0, day: today() };
     base = { saveId, mod: chk.mod, size: chk.size }; pending = [];
     lastSaveInfo = { at: new Date().toISOString(), ok: true, error: null };
     await keepDayKey();
@@ -503,7 +535,7 @@ export const security = {
     return code;
   },
   /** Ausschalten gibt es hier nicht: Die Datei liegt auf X:, das alle PCs lesen können. */
-  async disable() { throw new Error('Der Chefkalender bleibt immer verschlüsselt, weil seine Datei auf X: liegt, das alle PCs lesen können.'); },
+  async disable() { throw new Error('Der Chefkalender bleibt immer mit dem Passwort geschützt.'); },
   async verify(pw) {
     if (!sec.vault) return null;
     const r = await C.unlockVault(sec.vault, pw); if (!r) return null;

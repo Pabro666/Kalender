@@ -1,5 +1,7 @@
 // Besetzung (#/besetzung): Jahres-Ampel (Vormittag/Nachmittag), Problemliste mit „Wer könnte einspringen?“,
 // Soll-Besetzung + Tages-Ausnahmen + Regeln, Vergleich mehrerer Apotheken, „Was wäre wenn“-Vorschau für Urlaub.
+import * as SH from '../core/shared.js';
+import { sharedNote } from './shared-setup.js';
 import { h, clear, modal, toast, field, num, closePopover } from '../ui/dom.js';
 import { dayDetails, codeChip, statNumber, emptyHint } from '../ui/common.js';
 import * as E from '../core/engine.js';
@@ -380,6 +382,18 @@ function renderTargets(root, ctx) {
   const { state } = ctx;
   const pharmacies = state.pharmacies;
   const tp = pharmacies.some((p) => p.id === ctx.params.tp) ? ctx.params.tp : (ctx.pharmacyId !== 'all' ? ctx.pharmacyId : pharmacies[0].id);
+  // ab 7.44: Soll-Besetzung der Hauptapotheke steht in den gemeinsamen Einstellungen (Kalender Apotheke → ⚙️ → 🏖️)
+  const shNote = sharedNote(ctx, 'Die Mindestbesetzung (gesamt, davon PTA/PKA, davon Apotheker – Sommer/Winter, besondere Zeiträume und Ferien)');
+  if (SH.on(state) && tp === SH.mainPharmacy(state)) {
+    root.append(h('section.card.sf-target-card',
+      h('div.card-head', h('h2', 'Soll-Besetzung'),
+        pharmacies.length > 1 ? h('label.row', h('span.field-label', 'Apotheke'), h('select.input.input-compact', { onchange: (e) => { targetDraft = null; ctx.setParams({ tp: e.target.value }); } },
+          pharmacies.map((p) => h('option', { value: p.id, selected: p.id === tp }, p.name)))) : null),
+      shNote));
+    root.append(rulesCard(ctx));
+    return;
+  }
+  if (shNote && tp === SH.mainPharmacy(state)) root.append(shNote);
   const stored = state.targets?.[tp] || structuredClone(DEFAULT_TARGETS);
   const storedJSON = JSON.stringify(stored);
   if (!targetDraft || targetDraft.pid !== tp || (!targetDraft.dirty && targetDraft.baseJSON !== storedJSON)) {
@@ -629,7 +643,7 @@ function rulesCard(ctx) {
     h('h2', 'Regeln für die Berechnung'),
     h('div.sf-rule-list',
       sw('holidaysClosed', 'An Feiertagen geschlossen', 'Gesetzliche Feiertage haben kein Soll – sie erscheinen grau.'),
-      sw('schoolHolidayRelaxVm', 'In Schulferien Unterschreitung vormittags ok', 'Wie in der Excel (F18): fehlt vormittags in den Ferien jemand, wird das orange statt rot angezeigt.'),
+      SH.on(ctx.state) ? null : sw('schoolHolidayRelaxVm', 'In Schulferien Unterschreitung vormittags ok', 'Wie in der Excel (F18): fehlt vormittags in den Ferien jemand, wird das orange statt rot angezeigt.'),
       sw('partialAbsenceKeepsRest', 'Halbtags-Abwesenheit: Rest des Tages bleibt besetzt', 'Beispiel: „uv“ an einem ganzen Tag – nachmittags ist die Person trotzdem da.'),
       sw('requestCountsAsAbsent', 'Urlaubsanfragen schon als abwesend zählen', 'Vorsichtige Planung: Anfragen (?) verringern die Besetzung schon vor der Genehmigung.')));
 }

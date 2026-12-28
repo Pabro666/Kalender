@@ -1,4 +1,4 @@
-"""Version 7.42 – 👔 Chefkalender im Kalender Apotheke (nur Chef-Büro), Daten verschlüsselt auf X:.
+"""Version 7.42 – 👔 Chefkalender im Kalender Apotheke (nur Chef-Büro), Daten auf X: (ab 7.44 unverschlüsselt, Kalender mit Passwort).
 Zwei Chef-PCs (localhost, 127.0.0.1) und eine HV (pc3.localhost). Nur erfundene Namen."""
 import asyncio, json, os, re, sys, tempfile, time, urllib.request
 from playwright.async_api import async_playwright
@@ -89,7 +89,7 @@ async def main():
         check(await f.locator('.topbar .back-personal').count() == 1, "Chefkalender offen, oben „← Personalkalender“")
         await chef.wait_for_timeout(400); await chef.screenshot(path=os.path.join(HERE, 'screenshot_v742_chefkalender.png'))
         raw = fs_get(DATA) or ''
-        check('"vault":1' in raw.replace(' ', '') and 'Erika' not in raw and 'Steuerberater' not in raw, "Datei auf X: ist verschlüsselt (keine Namen, keine Termine lesbar)")
+        check('"plain":1' in raw.replace(' ', '') and '"wraps"' in raw and 'Erika' in raw and '"vault"' not in raw, "Datei auf X: ab 7.44 unverschlüsselt (nur das Programm hat ein Passwort)")
         check(any(n.startswith('chef-sicherung-') for n in fs_list('Chef-Kalender__Sicherungen__')), "Tagessicherung in Chef-Kalender/Sicherungen angelegt")
         n = await f.evaluate(f"(async () => {STORE}.get().staff.map(s => s.name))()")
         check(n == ['Erika Testfrau', 'Bodo Beispiel'], f"Mitarbeiter aus der alten Sicherung übernommen {n}")
@@ -105,10 +105,10 @@ async def main():
         f = cframe(chef)
         check(await f.locator('.topbar').count() == 1 and await f.locator('.lock-card').count() == 0, "Wieder hinein: ohne Passwort")
 
-        # ================= 4. Ändern → verschlüsselt gespeichert =================
+        # ================= 4. Ändern → gespeichert =================
         await f.evaluate(f"(async () => {{ const s = {STORE}; s.update(x => {{ x.events.push({{ id: 'ev_t1', date: '2026-05-05', title: 'Bankgespräch Geheimtermin', category: 'apotheke', repeat: 'none' }}); }}, 'Test'); await s.flushPending(); }})()")
         raw = fs_get(DATA) or ''
-        check('Geheimtermin' not in raw and '"saveId"' in raw, "Neuer Termin gespeichert – nur verschlüsselt")
+        check('Geheimtermin' in raw and '"saveId"' in raw, "Neuer Termin gespeichert (ab 7.44 unverschlüsselt)")
 
         # ================= 5. Neustart in derselben Sitzung (z. B. stilles Update) → kein Passwort =================
         await chef.reload(); await chef.wait_for_timeout(400)

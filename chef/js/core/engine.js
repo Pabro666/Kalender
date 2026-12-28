@@ -4,6 +4,7 @@
 import * as D from './dates.js';
 import { specialDays } from './holidays.js';
 import { METRICS } from './model.js';
+import * as SH from './shared.js';
 
 const caches = new WeakMap();
 function cache(state) {
@@ -141,6 +142,7 @@ export function schoolHolidayOn(state, iso) {
 
 // ---------- Besetzung ----------
 function targetFor(state, pharmacyId, metric, iso) {
+  if (SH.on(state) && pharmacyId === SH.mainPharmacy(state)) return SH.target(iso, metric);   // ab 7.44: gemeinsame Mindestbesetzung
   const ov = state.targetOverrides?.[iso]?.[pharmacyId];
   if (ov && metric in ov) return ov[metric];
   const t = state.targets?.[pharmacyId]?.[metric];
@@ -206,7 +208,7 @@ export function staffingDay(state, iso, pharmacyId = 'all') {
     else if (soll === null) status = 'none';
     else {
       const diff = ist[m.id] - soll;
-      if (diff < 0) status = school && state.settings.schoolHolidayRelaxVm && m.half === 'vm' ? 'relaxed' : 'under';
+      if (diff < 0) status = school && state.settings.schoolHolidayRelaxVm && !SH.on(state) && m.half === 'vm' ? 'relaxed' : 'under';
       else status = diff === 0 ? 'ok' : 'over';
       if (istIfApproved[m.id] < soll && diff >= 0) riskIfApproved = true;
     }

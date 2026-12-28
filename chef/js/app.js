@@ -111,7 +111,7 @@ function renderHeader() {
     h('div.topbar-right',
       h('button.icon-btn', { title: store.canUndo() ? 'Rückgängig: ' + store.undoLabel() + ' (Strg+Z)' : 'Nichts rückgängig zu machen', disabled: !store.canUndo(), onclick: () => store.undo() }, '↶'),
       h('button.icon-btn', { title: store.canRedo() ? 'Wiederholen: ' + store.redoLabel() + ' (Strg+Y)' : 'Nichts zu wiederholen', disabled: !store.canRedo(), onclick: () => store.redo() }, '↷'),
-      h('span.save-state' + (saveInfo.ok ? '' : '.save-error'), { title: saveInfo.ok ? 'Automatisch und verschlüsselt auf X: gespeichert' : 'Speichern fehlgeschlagen: ' + saveInfo.error + ' – die Änderung wird gleich noch einmal versucht.' },
+      h('span.save-state' + (saveInfo.ok ? '' : '.save-error'), { title: saveInfo.ok ? 'Automatisch auf X: gespeichert' : 'Speichern fehlgeschlagen: ' + saveInfo.error + ' – die Änderung wird gleich noch einmal versucht.' },
         saveInfo.ok ? (saveInfo.pending ? '… speichert' : '✓ gespeichert') : '⚠ Fehler'),
       h('button.icon-btn', { title: 'Hilfe & Tastenkürzel (?)', onclick: showHelp }, '?'),
       store.security.isEnabled() ? h('button.icon-btn.lock-now', { title: 'Jetzt sperren – danach ist das Passwort wieder nötig', 'aria-label': 'Chefkalender jetzt sperren', onclick: () => lockNow() }, '🔒') : null));
@@ -251,7 +251,7 @@ function renderProblem() {
     h('p.lock-sub', 'Es wurde nichts verändert. Bitte prüfen Sie, ob Laufwerk X: erreichbar ist, und versuchen Sie es noch einmal. Ist die Datei beschädigt: Im Ordner X:\\Kalender Büro Wawi\\Chef-Kalender\\Sicherungen liegt für jeden Tag eine Kopie.'),
     h('button.btn.btn-gold.lock-btn', { type: 'button', onclick: async () => { await store.load(); render(); } }, 'Noch einmal versuchen'))));
 }
-/* Ersteinrichtung, Schritt 2: Passwort festlegen. Erst danach wird überhaupt etwas gespeichert (verschlüsselt auf X:). */
+/* Ersteinrichtung, Schritt 2: Passwort festlegen. Erst danach wird überhaupt etwas gespeichert (auf X:, ab 7.44 unverschlüsselt). */
 function renderSetPassword() {
   const root = $('#app'); clear(root); header = null; nav = null; main = null;
   document.title = 'Passwort festlegen · Chefkalender';
@@ -264,18 +264,18 @@ function renderSetPassword() {
     const a = p1.input.value;
     if (a.length < min) { err.textContent = `Das Passwort muss mindestens ${min} Zeichen haben.`; p1.input.focus(); return; }
     if (a !== p2.input.value) { err.textContent = 'Die beiden Passwörter stimmen nicht überein.'; p2.input.focus(); return; }
-    btn.disabled = true; btn.textContent = 'Wird verschlüsselt und gespeichert …';
+    btn.disabled = true; btn.textContent = 'Wird gespeichert …';
     try {
       const { recoveryCode } = await store.security.enable(a);
       await recoveryDialog(recoveryCode);
       buildShell(); render();
-      toast('Der Chefkalender ist eingerichtet und wird verschlüsselt auf X: gespeichert.', { type: 'success', timeout: 6000 });
+      toast('Der Chefkalender ist eingerichtet und wird auf X: gespeichert.', { type: 'success', timeout: 6000 });
     } catch (x) { err.textContent = String(x && x.message || x); btn.disabled = false; btn.textContent = 'Passwort festlegen und speichern'; }
   } }, p1.el, strengthMeter(p1.input), p2.el, err, btn);
   root.append(h('div.lock', host && host.back ? h('button.btn.lock-back', { type: 'button', onclick: () => host.back() }, '← Personalkalender') : null, h('div.lock-card.lock-wide',
     h('img.lock-logo', { src: 'icons/icon.svg', alt: '', width: 72, height: 72 }),
     h('h1.lock-title', 'Passwort für den Chefkalender festlegen'),
-    h('p.lock-sub', `Die Daten des Chefkalenders werden verschlüsselt auf Laufwerk X: gespeichert. Ohne dieses Passwort kann sie niemand lesen. Die Länge bestimmen Sie selbst – mindestens ${min} Zeichen.`),
+    h('p.lock-sub', `Der Chefkalender öffnet sich nur mit diesem Passwort. Die Daten liegen auf Laufwerk X: (die Datei selbst ist nicht verschlüsselt). Die Länge bestimmen Sie selbst – mindestens ${min} Zeichen.`),
     h('p.lock-sub', 'Das Passwort wird an jedem Chef-PC nur einmal nach dem Start gefragt. Danach bleibt der Chefkalender offen, bis Sie auf 🔒 klicken (oder Edge schließen).'),
     form,
     h('button.link-btn.lock-link', { type: 'button', onclick: async () => { await store.load(); render(); } }, '← Zurück zur Auswahl (es wurde noch nichts gespeichert)'))));
@@ -353,7 +353,7 @@ function showHelp() {
         h('li', 'Der Wochenplan jeder Person (Mitarbeiter → Wochenplan) erzeugt automatisch die Schichten im Planer – wie in der Excel-Zeile 4–16.'),
         h('li', 'Im Planer klickst du auf einen Tag einer Person und wählst ein Kürzel (u, k, uv …). Mehrere Tage: Maus gedrückt halten und ziehen.'),
         h('li', 'Die Besetzungszeilen unter dem Planer und die Ampel zeigen sofort, ob genug Personal da ist (rot = zu wenig).'),
-        h('li', host ? 'Alle Daten liegen verschlüsselt auf Laufwerk X: (Ordner „Chef-Kalender“). Mit „← Personalkalender“ oben geht es zurück zum Kalender Apotheke.' : 'Alle Daten bleiben nur auf diesem Gerät im Browser. Unter Einstellungen → Daten kannst du eine Sicherungsdatei anlegen.'))),
+        h('li', host ? 'Alle Daten liegen auf Laufwerk X: (Ordner „Chef-Kalender“), geschützt mit Ihrem Passwort. Mit „← Personalkalender“ oben geht es zurück zum Kalender Apotheke.' : 'Alle Daten bleiben nur auf diesem Gerät im Browser. Unter Einstellungen → Daten kannst du eine Sicherungsdatei anlegen.'))),
     actions: [{ label: 'Schließen', kind: 'primary' }],
   });
 }

@@ -24,7 +24,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.43', "Version 7.37 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.44', "Version 7.37 in index.html und version.json")
         await chef.click(".tab[data-view=cal]"); await chef.wait_for_timeout(300)
         bx = await chef.evaluate("(()=>{const l=[...document.querySelectorAll('.cal-head .navpair button')].map(b=>b.getBoundingClientRect());return l.length==2?[l[0].right,l[1].left,l[0].left<l[1].left]:null})()")
         check(bx and bx[2] and 0 <= bx[1]-bx[0] <= 12, f"Kalender: Pfeile ‹ › direkt nebeneinander {bx}")
@@ -50,12 +50,13 @@ async def main():
         await wawi.evaluate("openSettings('vac')"); await wawi.wait_for_timeout(200)
         check('nur im' in await wawi.inner_text("#setBody") and await wawi.locator(".vnum").count() == 0, "… und auch direkt aufgerufen: nur Hinweis, keine Einstellungen")
         await chef.evaluate("openSettings('vac')"); await chef.wait_for_timeout(250)
-        check(await chef.locator(".set-nav button[data-sec=vac]").count() == 1 and await chef.locator(".vnum").count() == 24, "Chef-Büro: Einstellungen mit 24 Feldern für die Mindestbesetzung (6 Tage × vormittags/nachmittags × Winter/Sommer)")
+        check(await chef.locator(".set-nav button[data-sec=vac]").count() == 1 and await chef.locator(".vnum").count() == 72, "Chef-Büro: Einstellungen mit 72 Feldern für die Mindestbesetzung (6 Tage × vormittags/nachmittags × gesamt/PTA/Apotheker × Winter/Sommer, ab 7.44)")
         check(await chef.locator(".vperson").count() == 4, "Mitarbeiter aus ⚙️ → 🧹 erscheinen mit Wochenplan")
         # Mindestbesetzung Montag: Winter und Sommer vormittags 3, nachmittags 2 (über die Eingabefelder)
-        for s, i in (('winter', 0), ('sommer', 2)):
-            await chef.locator(".vmintab tbody tr").nth(0).locator("input.vnum").nth(i).fill("3"); await chef.locator(".vmintab tbody tr").nth(0).locator("input.vnum").nth(i).dispatch_event('change'); await chef.wait_for_timeout(350)
-            await chef.locator(".vmintab tbody tr").nth(0).locator("input.vnum").nth(i + 1).fill("2"); await chef.locator(".vmintab tbody tr").nth(0).locator("input.vnum").nth(i + 1).dispatch_event('change'); await chef.wait_for_timeout(350)
+        for s, i in (('winter', 0), ('sommer', 0)):
+            row = chef.locator(f".vmintab[data-season={s}] tbody tr").nth(0)
+            await row.locator("input.vnum").nth(i).fill("3"); await row.locator("input.vnum").nth(i).dispatch_event('change'); await chef.wait_for_timeout(350)
+            await row.locator("input.vnum").nth(i + 1).fill("2"); await row.locator("input.vnum").nth(i + 1).dispatch_event('change'); await chef.wait_for_timeout(350)
         mn = await chef.evaluate(f"[vacMin('{mon}', 0), vacMin('{mon}', 1), vacMin('{tue}', 0)]")
         check(mn == [3, 2, 0], f"Mindestbesetzung Montag gespeichert (Dienstag 0 = keine Vorgabe) {mn}")
         # Sommer/Winter-Trennung

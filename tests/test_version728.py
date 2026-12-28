@@ -22,7 +22,7 @@ async def main():
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1100)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs, h=1100)
         hv = await open_pc(b, 'http://pc3.localhost:8765', 'HV', errs, h=1100)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.43', "Version 7.37 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.44', "Version 7.37 in index.html und version.json")
         # Montag (mind. 14 Tage weg), in den nächsten 10 Tagen kein Feiertag
         dA = await chef.evaluate("(()=>{let n=dnum(today())+14; for(;;n++){const d=isoFromDnum(n); if(wdIdx(d)!==0) continue; let ok=true; for(let i=0;i<10;i++) if(vacLegalHol(isoFromDnum(n+i))) ok=false; if(ok) return d;}})()")
         D = lambda k: chef.evaluate(f"isoFromDnum(dnum('{dA}')+{k})")
@@ -56,7 +56,7 @@ async def main():
         check(await chef.locator('#vsNeu').count() == 1 and await chef.locator('#vsSwap').count() == 0 and await chef.locator('#vsMineC').count() == 1 and await chef.locator('details#vacSwapD').count() == 1, "Chef-Büro: Anträge wie bisher, „Meine Meldungen“ und „Getauschte Schichten“ unter dem Kalender")
         # ---------- 2. Tauschanfrage stellen (Anna → Bert), Tag im Kalender anklicken ----------
         await wawi.evaluate(f"vacMonth = firstOfMonth(new Date('{dA}T12:00')); render()"); await wawi.wait_for_timeout(150)
-        await wawi.click(f".vday[data-d='{dA}']"); await wawi.wait_for_timeout(600)
+        await wawi.click(f".vday[data-d='{dA}']", position={'x': 6, 'y': 6}); await wawi.wait_for_timeout(600)
         await wawi.click('#swNewBtn'); await wawi.wait_for_timeout(250)
         check(await wawi.input_value('#swTitle') == 'Schichttausch' and await wawi.input_value(".swslot[data-k='day'] input") == dA, "Neue Tauschanfrage: angeklickter Tag ist schon eingetragen, Überschrift „Schichttausch“")
         check('Anfrage von' in await wawi.inner_text('#dlgB') and 'Anna Beispiel' in await wawi.inner_text('#dlgB .vinfo'), "Anfrage von der angemeldeten Person")
@@ -67,7 +67,7 @@ async def main():
         check(await wawi.is_checked("input[name=swm][value=tausch]") and await wawi.locator("#swOffers .swslot").count() == 1, "Voreinstellung: Tauschen mit einem Feld für einen angebotenen Tag")
         await wawi.click("#swOffers .swslot[data-k='0'] .swcal"); await wawi.wait_for_timeout(250)
         check(not await wawi.evaluate("document.getElementById('dlg').open") and await wawi.locator('#swPickBar').is_visible(), "„Im Kalender anklicken“: Fenster geht zu, Hinweis oben")
-        await wawi.click(f".vday[data-d='{dTue}']"); await wawi.wait_for_timeout(300)
+        await wawi.click(f".vday[data-d='{dTue}']", position={'x': 6, 'y': 6}); await wawi.wait_for_timeout(300)
         check(await wawi.evaluate("document.getElementById('dlg').open") and await wawi.input_value("#swOffers .swslot[data-k='0'] input") == dTue and await wawi.input_value('#swTitle') == 'Notdienst-Tausch', "Tag angeklickt: Fenster wieder offen, Tag übernommen, Eingaben erhalten")
         check(await wawi.locator('#swPickBar').count() == 0, "Hinweis oben wieder weg")
         await wawi.click('#swAddOffer'); await wawi.wait_for_timeout(150)

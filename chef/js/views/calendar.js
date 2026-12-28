@@ -1,6 +1,7 @@
 // Kalender: Monat / Woche / Jahr / Liste – Arbeitszeiten, Abwesenheiten, Notdienste, Feiertage, Ferien,
 // Geburtstage und Termine (privat + Apotheke) in einer Ansicht. Dazu Termin- und Abwesenheits-Dialog und iCal-Export.
 // Routen-Parameter: view=month|week|year|agenda, d=YYYY-MM-DD, aus=<ausgeblendete Filter, kommagetrennt>, p=<Person>, n=<Tage in der Liste>
+import { shareBox } from '../ui/share.js';
 import { h, modal, confirmDialog, toast, field, input, select, checkbox, formValues, download, num } from '../ui/dom.js';
 import { dayDetails, statusBadge } from '../ui/common.js';
 import * as C from '../ui/common.js';
@@ -733,6 +734,7 @@ export function openEventDialog(ctx, ev = null, defaults = {}) {
   repeatSel.addEventListener('change', syncRepeat);
   syncRepeat();
   const priv = checkbox('Privat (wird mit 🔒 markiert)', !!e.private, { name: 'private' });
+  const share = shareBox(e, priv.input);   // ab 7.44: „Auch im Personalkalender anzeigen“
   const form = h('div.form-grid.cal-evform',
     h('div.cal-span', field('Titel', input({ name: 'title', value: e.title || '', placeholder: 'z. B. Steuerberater, Zahnarzt, Inventur', autofocus: true, maxlength: '120' }))),
     field('Datum', input({ type: 'date', name: 'date', value: e.date || '' })),
@@ -746,6 +748,7 @@ export function openEventDialog(ctx, ev = null, defaults = {}) {
     pharmacies.length > 1 ? field('Apotheke', select([{ value: '', label: 'alle / egal' }, ...pharmacies.map((x) => ({ value: x.id, label: x.name }))], e.pharmacyId || '', { name: 'pharmacyId' })) : null,
     h('div.cal-span', field('Notiz', h('textarea.input', { name: 'note', rows: 3 }, e.note || ''))),
     h('div.cal-span', priv.el),
+    share.el,
     !isNew && e.repeat && e.repeat !== 'none' ? h('p.cal-span.muted', '↻ Wiederkehrender Termin: Änderungen und Löschen gelten für alle Wiederholungen.') : null);
 
   const save = () => {
@@ -758,7 +761,8 @@ export function openEventDialog(ctx, ev = null, defaults = {}) {
     if (v.time && v.endTime && !v.endDate && v.endTime < v.time) { toast('Die Endzeit liegt vor der Startzeit.', { type: 'error' }); return false; }
     if (v.repeat === 'none') v.repeatUntil = '';
     if (v.repeatUntil && v.repeatUntil < v.date) { toast('„Wiederholen bis“ liegt vor dem Startdatum.', { type: 'error' }); return false; }
-    const rec = { ...e, ...v, pharmacyId: v.pharmacyId || '' };
+    if (share.valid && !share.valid()) { toast('Bitte mindestens einen Arbeitsplatz wählen (oder „Auch im Personalkalender anzeigen“ ausschalten).', { type: 'error' }); return false; }
+    const rec = { ...e, ...v, ...share.read(), pharmacyId: v.pharmacyId || '' };
     ctx.store.update((dr) => {
       dr.events ||= [];
       if (isNew) dr.events.push({ ...rec, id: uid('ev') });

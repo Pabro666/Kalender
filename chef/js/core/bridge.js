@@ -36,7 +36,26 @@ function push() {
   try { host.events(list); } catch (e) { console.warn('Chefkalender: Meldung an das Hauptprogramm', e); }
 }
 
+/* ab 7.44: Termine mit „📅 Auch im Personalkalender anzeigen“ an das Hauptprogramm geben (es gleicht die Liste ab:
+   neu → anlegen, geändert → ändern, weg/ausgeschaltet → löschen). Private Termine nie. */
+let lastShare = '';
+function shareList() {
+  const s = store.get();
+  if (!s || !Array.isArray(s.events)) return null;
+  return s.events.filter((e) => e && e.toMain && !e.private && e.category !== 'privat' && e.id && e.date).slice(0, 500).map((e) => ({
+    cid: String(e.id), title: String(e.title || ''), date: e.date, endDate: e.endDate || '', time: e.time || '', endTime: e.endTime || '',
+    note: String(e.note || ''), repeat: e.repeat || 'none', repeatUntil: e.repeatUntil || '', exDates: Array.isArray(e.exDates) ? e.exDates : [], for: Array.isArray(e.mainFor) ? e.mainFor : [] }));
+}
+function pushShare(force) {
+  if (!host || typeof host.share !== 'function' || store.needsUnlock() || store.security.isReadOnly()) return;
+  const list = shareList(); if (!list) return;
+  const sig = JSON.stringify(list);
+  if (sig === lastShare && !force) return;
+  lastShare = sig;
+  try { host.share(list); } catch (e) { console.warn('Chefkalender: Termine an den Personalkalender', e); }
+}
+
 if (host) {
-  store.subscribe(() => setTimeout(push, 0));
-  setInterval(push, 60000);   // Tageswechsel
+  store.subscribe(() => setTimeout(() => { push(); pushShare(); }, 0));
+  setInterval(() => { push(); pushShare(true); }, 60000);   // Tageswechsel; Abgleich, falls ein anderer PC etwas verändert hat
 }

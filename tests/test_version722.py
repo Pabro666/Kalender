@@ -13,7 +13,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=900)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs, h=900)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.43', "Version 7.30")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.44', "Version 7.30")
         for pg in (chef, wawi):
             await pg.set_viewport_size({'width': 1280, 'height': 900}); await pg.evaluate("lsSet('ntOpen', null); setView('cal')"); await pg.wait_for_timeout(250)
         # ================= 1. Chat unter dem Kalender =================
@@ -85,11 +85,11 @@ async def main():
         # ================= 5./6. Doppelklick und Ziehen =================
         await sync(wawi); await wawi.evaluate(f"setView('vac'); vacUser = 'Anna Beispiel'; vacMonth = firstOfMonth(new Date('{mon.isoformat()}T12:00')); render()"); await wawi.wait_for_timeout(300)
         d1 = (mon + datetime.timedelta(days=1)).isoformat()
-        await wawi.dblclick(f".vday[data-d='{d1}']"); await wawi.wait_for_timeout(300)
+        await wawi.dblclick(f".vday[data-d='{d1}']", position={'x': 6, 'y': 6}); await wawi.wait_for_timeout(300)
         check(await wawi.evaluate("document.getElementById('dlg').open") and await wawi.input_value('#vVon') == d1 and await wawi.input_value('#vBis') == d1 and await wawi.evaluate("vacDraft.who") == 'Anna Beispiel', "Doppelklick auf einen Tag: „Urlaub eintragen“ mit diesem Tag (eigener Name schon gewählt)")
         await wawi.click("#dlgF >> text=Antrag speichern"); await wawi.wait_for_timeout(500)
         check(await wawi.evaluate(f"VC().reqs.some(r => r.who === 'Anna Beispiel' && r.from === '{d1}' && r.to === '{d1}')"), "Antrag für den Tag gespeichert")
-        await wawi.click(f".vday[data-d='{mon.isoformat()}']"); await wawi.wait_for_timeout(200)
+        await wawi.click(f".vday[data-d='{mon.isoformat()}']", position={'x': 6, 'y': 6}); await wawi.wait_for_timeout(200)
         check(not await wawi.evaluate("document.getElementById('dlg').open") and await wawi.evaluate("vacSel") == mon.isoformat(), "Einfacher Klick: nur Tag ansehen (wie bisher)")
         a, z = (mon + datetime.timedelta(days=3)).isoformat(), (mon + datetime.timedelta(days=8)).isoformat()   # Do bis Di der Folgewoche (über zwei Zeilen)
         for frm, to in ((a, z), (z, a)):

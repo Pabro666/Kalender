@@ -7,6 +7,8 @@ import { chooseDataFolder } from './folder.js';
 import * as D from '../core/dates.js';
 import * as E from '../core/engine.js';
 import { uid, DEFAULT_TARGETS, DEFAULT_CODES, DEFAULT_MARK_COLORS, THEME_PRESETS, CALENDAR_COLOR_VARS, STATUS_COLOR_VARS } from '../core/model.js';
+import * as SH from '../core/shared.js';
+import { renderShared } from './shared-setup.js';
 import { STATES, LEGAL_HOLIDAYS, DEFAULT_CUSTOM_DAYS, ruleDate } from '../core/holidays.js';
 
 export const APP_VERSION = '1.0.0';
@@ -20,6 +22,10 @@ const SECTIONS = [
     desc: 'Was bedeutet welche Farbe, welches Kürzel, welches Symbol? Alles auf einen Blick – Farben und Bezeichnungen direkt anpassen, Legende drucken.',
     keywords: 'legende zeichen symbol symbole farbe farben kürzel bedeutung erklärung ampel markierung kalender feiertag drucken übersicht icon emoji',
     status: (c) => { const n = legendCustomCount(c.state); return `${c.state.codes.length} Kürzel · ${n ? `${n} ${n === 1 ? 'Farbe' : 'Farben'} angepasst` : 'alles Standard'}`; } },
+  { id: 'gemeinsam', icon: '🤝', title: 'Gemeinsame Einstellungen', featured: true, onlyHost: true,
+    desc: 'Mitarbeiter, Arbeitszeiten, Mindestbesetzung und Ferien – EIN Einstellungsmenü für Personal- und Chefkalender.',
+    keywords: 'gemeinsam personalkalender urlaubskalender mitarbeiter arbeitszeiten wochenplan mindestbesetzung soll besetzung ferien schulferien berufsgruppe verbinden abgleich unterschiede',
+    status: (c) => (SH.on(c.state) ? '✓ verbunden' : 'noch nicht verbunden') },
   { id: 'allgemein', icon: '⚙️', title: 'Allgemein', desc: 'Name, Bundesland, Standard-Jahr, Urlaubs-Rundung und Besetzungsregeln.',
     keywords: 'name chef bundesland jahr rundung urlaub anspruch besetzung regeln ampel feiertag geschlossen schulferien anfrage notdienst überstunden halb',
     status: (c) => `${STATES[c.state.settings.state] || c.state.settings.state || '–'} · Jahr ${c.state.settings.year || c.year}` },
@@ -35,7 +41,7 @@ const SECTIONS = [
   { id: 'markierungen', icon: '🖍️', title: 'Markierungsfarben', desc: 'Die 6 Farben, mit denen du Person + Tag im Planer hervorhebst – mit eigenen Bezeichnungen.',
     keywords: 'markierung markieren markierungen farbe farben hervorheben besonders wichtig achtung hinweis erledigt info planer person tag sechs 6',
     status: (c) => h('span.set-tile-swatches', markColors(c.state).map((m) => h('i', { style: { background: m.color }, title: m.label }))) },
-  { id: 'sicherheit', icon: '🔐', title: 'Passwort & Sicherheit', desc: 'Passwortschutz mit Verschlüsselung, Nur-Lesen-Zugang, automatische Sperre.',
+  { id: 'sicherheit', icon: '🔐', title: 'Passwort & Sicherheit', desc: 'Passwort für den Chefkalender, Wiederherstellungscode, Nur-Lesen-Zugang.',
     keywords: 'passwort kennwort sicherheit schutz sperre sperren verschlüsselung verschlüsseln aes wiederherstellung code lesen nur-lesen mitarbeiter zugang automatisch datenschutz',
     status: (c) => { const sec = c.store.security; if (!secAvailable(sec)) return 'Wird geladen …'; return safe(() => sec.isEnabled()) ? '🔒 Passwortschutz an' : '⚠ Passwortschutz aus'; },
     tone: (c) => { const sec = c.store.security; return secAvailable(sec) && !safe(() => sec.isEnabled()) ? 'warn' : ''; } },
@@ -54,7 +60,11 @@ const SECTIONS = [
     status: () => `Version ${APP_VERSION}` },
 ];
 
+// ab 7.44: „Gemeinsame Einstellungen“ nur eingebaut im Kalender Apotheke
+if (!SH.available()) SECTIONS.splice(SECTIONS.findIndex((x) => x.onlyHost), 1);
+
 const RENDERERS = {
+  gemeinsam: (r, c) => renderShared(r, c),
   legende: (r, c) => renderLegend(r, c),
   allgemein: (r, c) => renderGeneral(r, c),
   darstellung: (r, c) => renderAppearance(r, c),
@@ -791,7 +801,7 @@ export function storageUsage(prefix) {
 async function exportNow(ctx) {
   const sec = ctx.store.security;
   let encrypted = false;
-  if (secAvailable(sec) && safe(() => sec.isEnabled())) {
+  if (!EMB(sec) && secAvailable(sec) && safe(() => sec.isEnabled())) {   // eingebaut (ab 7.44): Datei und Sicherung sind unverschlüsselt
     // Bei aktivem Passwortschutz: verschlüsselt (empfohlen) oder unverschlüsselt?
     const choice = await modal({
       title: 'Sicherung herunterladen',
@@ -976,7 +986,7 @@ function renderData(root, ctx) {
 
   const exportCard = card('Sicherung',
     explain('Lade regelmäßig eine Sicherungsdatei herunter (z.B. einmal pro Woche) und lege sie in deinen OneDrive-Ordner oder auf einen USB-Stick. Damit kannst du die Daten auch auf einen anderen Computer übertragen.'),
-    secAvailable(store.security) && safe(() => store.security.isEnabled()) ? h('p.set-explain', '🔒 Der Passwortschutz ist an: beim Herunterladen wählst du, ob die Datei verschlüsselt (empfohlen) oder unverschlüsselt gespeichert wird.') : null,
+    !EMB(store.security) && secAvailable(store.security) && safe(() => store.security.isEnabled()) ? h('p.set-explain', '🔒 Der Passwortschutz ist an: beim Herunterladen wählst du, ob die Datei verschlüsselt (empfohlen) oder unverschlüsselt gespeichert wird.') : null,
     h('div.row.set-actions',
       h('button.btn.btn-primary', { type: 'button', onclick: () => exportNow(ctx) }, '💾 Sicherung herunterladen'),
       h('button.btn', { type: 'button', onclick: () => importJSON(ctx) }, '📂 Sicherung einspielen …')));
@@ -1036,13 +1046,13 @@ function renderData(root, ctx) {
       h('button.btn.btn-danger', { type: 'button', onclick: () => wipeAll(ctx) }, '🗑 Alle Daten löschen …')));
   dangerCard.classList.add('set-danger');
 
-  if (EMB(store.security)) {   // im Kalender Apotheke: Daten liegen verschlüsselt auf X:
+  if (EMB(store.security)) {   // im Kalender Apotheke: Daten liegen auf X: (ab 7.44 unverschlüsselt, der Kalender braucht das Passwort)
     const where = card('Wo liegen die Daten?',
-      h('p', '🔒 Alles wird ', h('strong', 'verschlüsselt'), ' auf Laufwerk X: gespeichert: ', h('code', 'X:\\Kalender Büro Wawi\\Chef-Kalender\\chef-kalender-daten.json'), '. Ohne Ihr Passwort (oder den Wiederherstellungscode) kann niemand die Datei lesen – auch nicht an den anderen PCs.'),
+      h('p', 'Alles wird auf Laufwerk X: gespeichert: ', h('code', 'X:\\Kalender Büro Wawi\\Chef-Kalender\\chef-kalender-daten.json'), '. Die Datei ist ', h('strong', 'nicht verschlüsselt'), ' (Ihr Wunsch) – geschützt ist der ', h('strong', 'Chefkalender selbst'), ' mit Ihrem Passwort. Wer Laufwerk X: im Windows-Explorer öffnen darf, könnte die Datei mit einem Texteditor lesen.'),
       h('p.set-explain', `Zuletzt gespeichert: ${fmtDateTime(info.at)}${info.ok ? '' : ' – ⚠ FEHLER: ' + info.error}. Inhalt: ${summarize(state)}.`),
       h('p.set-explain', 'Mehrere Chef-PCs können gleichzeitig arbeiten: Vor jedem Speichern wird der neueste Stand von X: gelesen, und Ihre Änderung wird dazugefügt.'));
     const bk = card('Tägliche Sicherungen auf X:',
-      explain('Jeden Tag wird automatisch eine verschlüsselte Kopie in X:\\Kalender Büro Wawi\\Chef-Kalender\\Sicherungen abgelegt (die letzten 60 Tage).'),
+      explain('Jeden Tag wird automatisch eine Kopie in X:\\Kalender Büro Wawi\\Chef-Kalender\\Sicherungen abgelegt (die letzten 60 Tage). Ältere, noch verschlüsselte Sicherungen (vor Version 7.44) lassen sich weiter einspielen – dann wird nach dem Passwort von damals gefragt.'),
       backupCard.querySelector('.table-wrap, p.muted') || h('p.muted', 'Noch keine Sicherungen.'));
     root.append(where, h('div.grid-2', exportCard, excelCard), bk);
     return;
@@ -1066,7 +1076,7 @@ function renderAbout(root, ctx) {
           h('tr', h('td', 'Angelegt am'), h('td', fmtDateTime(ctx.state.createdAt)))))),
       card('🔐 Datenschutz',
         h('ul.set-list',
-          h('li', h('strong', 'Alle Daten liegen verschlüsselt auf Laufwerk X:'), ' (Ordner „Kalender Büro Wawi\\Chef-Kalender“). Ohne Passwort oder Wiederherstellungscode kann sie niemand lesen.'),
+          h('li', h('strong', 'Alle Daten liegen auf Laufwerk X:'), ' (Ordner „Kalender Büro Wawi\\Chef-Kalender“), seit Version 7.44 unverschlüsselt (Wunsch des Chefs). Der Chefkalender öffnet sich nur mit Passwort oder Wiederherstellungscode.'),
           h('li', 'Nichts wird ins Internet geschickt. Es gibt keinen Server, kein Konto, keine Werbung, keine Statistik.'),
           h('li', 'Die anderen Arbeitsplätze sehen den Chefkalender nicht. Erinnerungen daraus erscheinen nur am Chef-PC und werden nicht in die gemeinsame Datei geschrieben.'),
           h('li', 'Gesundheitsdaten (Krankheitstage) sind besonders schützenswert: Klicken Sie auf 🔒 und sperren Sie Windows (Win + L), wenn Sie den Platz verlassen.')))));
@@ -1822,7 +1832,7 @@ function renderSecurity(root, ctx) {
         h('p.set-explain', !available
           ? 'Dieser Teil des Programms ist noch nicht verfügbar. Lade die Seite neu – falls die Meldung bleibt, ist der Passwortschutz in dieser Version noch nicht enthalten.'
           : enabled
-            ? (viewer ? 'Du bist mit dem Nur-Lesen-Passwort angemeldet: du kannst alles ansehen, aber nichts ändern.' : (EMB(sec) ? 'Sie sind mit dem Haupt-Passwort angemeldet (volle Rechte). Die Daten liegen verschlüsselt auf X: im Ordner „Chef-Kalender“. Das Passwort wird an diesem PC nur einmal nach dem Start abgefragt – bis Sie auf 🔒 klicken oder Edge schließen.' : 'Du bist mit dem Haupt-Passwort angemeldet (volle Rechte). Deine Daten werden verschlüsselt im Browser gespeichert.'))
+            ? (viewer ? 'Du bist mit dem Nur-Lesen-Passwort angemeldet: du kannst alles ansehen, aber nichts ändern.' : (EMB(sec) ? 'Sie sind mit dem Haupt-Passwort angemeldet (volle Rechte). Die Daten liegen auf X: im Ordner „Chef-Kalender“ (die Datei selbst ist nicht verschlüsselt, der Kalender braucht das Passwort). Das Passwort wird an diesem PC nur einmal nach dem Start abgefragt – bis Sie auf 🔒 klicken oder Edge schließen.' : 'Du bist mit dem Haupt-Passwort angemeldet (volle Rechte). Deine Daten werden verschlüsselt im Browser gespeichert.'))
             : 'Jeder, der an diesen Computer kommt, kann den Chef-Kalender öffnen – auch Krankheitstage und Notizen. Schalte den Schutz ein, wenn andere Zugriff auf das Gerät haben.')),
       enabled ? h('div.set-sec-role', h('span.pill', viewer ? '👁 Nur lesen' : '👑 Chef (volle Rechte)'),
         h('button.btn.btn-primary', { type: 'button', onclick: () => { try { sec.lock(); } catch (e) { toast(errText(e), { type: 'error' }); } } }, '🔒 Jetzt sperren')) : null));

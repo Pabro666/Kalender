@@ -325,3 +325,13 @@ input[type="color"].input { padding: 2px; width: 48px; }
 /* Im Kalender Apotheke: Knopf zurück zum Personalkalender in der Kopfzeile */
 .back-personal { margin-left: 12px; background: var(--gold, #c9a227); color: #1b2a4a; border: 0; font-weight: 700; white-space: nowrap; }
 .back-personal:hover { filter: brightness(1.06); }
+
+/* ab 7.44: gemeinsam mit dem Kalender Apotheke (Termin-Übertragung, gemeinsame Einstellungen) */
+.share-box { border: 1px solid #b8975a; background: #faf6ec; border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
+.share-box .share-hint, .share-box .share-warn { margin: 0; font-size: .85em; }
+.share-who .row { gap: 6px 14px; flex-wrap: wrap; }
+.share-who.hidden, .share-warn.hidden { display: none; }
+.ev-shared { font-size: .8em; background: #f3ead7; color: #6b4f12; border: 1px solid #b8975a; border-radius: 6px; padding: 0 5px; margin-left: 4px; white-space: nowrap; }
+.shared-note { border: 1px solid #b8975a; background: #faf6ec; border-radius: 10px; padding: 10px 14px; }
+.shared-note .row { margin-top: 6px; gap: 6px; flex-wrap: wrap; }
+.shared-tag { font-size: .78em; background: #e8eefc; color: #1b2a4a; border: 1px solid #9fb0d6; border-radius: 6px; padding: 0 5px; margin-left: 4px; white-space: nowrap; }

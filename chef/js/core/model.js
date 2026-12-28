@@ -39,6 +39,7 @@ export const DEFAULT_ROLES = [
   { id: 'azubi', name: 'Auszubildende/r', short: 'Azubi', staffing: null, inTotal: false, color: '#ca8a04' },
   { id: 'fahrer', name: 'Fahrer/Bote', short: 'Fahrer', staffing: null, inTotal: false, color: '#9a3412' },
   { id: 'reinigung', name: 'Reinigung', short: 'Rein.', staffing: null, inTotal: false, color: '#64748b' },
+  { id: 'sonst', name: 'Sonstige', short: 'Sonst.', staffing: null, inTotal: false, color: '#6b7280' },   // ab 7.44 (Berufsgruppe „Sonstige“ im Kalender Apotheke)
 ];
 
 /** Besetzungs-Kennzahlen (Zeilen der Soll-Besetzung in der Excel B20:B25) */

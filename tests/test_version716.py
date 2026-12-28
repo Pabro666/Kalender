@@ -73,7 +73,7 @@ async def main():
         lbl = await chef.inner_text('#vacLbl'); check(' – ' in lbl, f"Beschriftung zeigt den Zeitraum '{lbl}'")
         await chef.click('.vnav button:has-text("›")'); await chef.wait_for_timeout(200)
         check(await chef.inner_text('#vacLbl') != lbl, "Vor-Pfeil geht im Vollbild")
-        await chef.click('.vday >> nth=10'); await chef.wait_for_timeout(250)
+        await chef.click('.vday >> nth=10', position={'x': 6, 'y': 6}); await chef.wait_for_timeout(250)
         check(await chef.evaluate("vacSel") != '', "Tag im Urlaubskalender-Vollbild anklicken geht")
         await chef.click('#vacNewBtn'); await chef.wait_for_timeout(250)
         check(await chef.locator('#vWho').count() == 1, "Neuer Antrag lässt sich im Vollbild anlegen")
