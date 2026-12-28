@@ -21,6 +21,7 @@ import { recoveryDialog, pwInput, strengthMeter } from './views/settings.js';
 import './core/bridge.js';
 import { EMBED } from './core/embed.js';
 import * as SH from './core/shared.js';
+import * as E from './core/engine.js';
 
 // Reihenfolge ab 7.52 (Wunsch des Nutzers): Übersicht, Arbeitsplaner, Chefkalender, Überstunden & Urlaube,
 // Besetzungsschnellübersicht, Notdienstplaner, Geburtstage, Mitarbeiter, Einstellungen. „Werkzeuge“ gibt es nicht mehr.
@@ -42,9 +43,51 @@ if (!EMBED) window.chefApi = {
   deleteEvent: (id) => { if (!canEdit() || !store.get().events.some((e) => e.id === id)) return false; store.update((d) => { d.events = d.events.filter((e) => e.id !== id); }, 'Termin aus dem Personalkalender gelöscht'); return true; },
   hasEvent: (id) => !!(store.get() && !store.needsUnlock() && (store.get().events || []).some((e) => e.id === id)),
   canEdit: () => canEdit(),
+  // ab 7.55: Abgleich der Über-/Minusstunden, die Mitarbeiter im Personalkalender eintragen (nur auf Knopfdruck im Chef-Büro)
+  hoursOf: (name, from, to) => hoursOf(name, from, to),
+  setDayHours: (name, iso, hours, note) => setDayHours(name, iso, hours, note),
   // Für das stille Update des Hauptprogramms: nicht neu laden, solange gespeichert wird oder ein Fenster/Eingabefeld offen ist
   busy: () => store.hasPendingWrites() || !!document.querySelector('.modal-backdrop') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || ''),
 };
+/* Welche Buchungen zählen beim Abgleich je Tag? Über-/Minusstunden des Arbeitsplaners, Notdienst-Gutschrift und Korrekturen –
+   nicht Auszahlung, Freizeitausgleich, Übertrag und Tausch (das sind keine gearbeiteten Stunden eines Tages). */
+const DAY_KINDS = new Set(['plus', 'minus', 'notdienst', 'korrektur']);
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+function staffByName(s, name) { return s.staff.find((x) => x.shared === name) || null; }
+function hoursOf(name, from, to) {
+  const s = store.get();
+  if (!s || store.needsUnlock() || !ISO.test(from || '') || !ISO.test(to || '') || from > to) return null;
+  const st = staffByName(s, String(name || ''));
+  if (!st) return { found: false, days: {} };
+  const days = {};
+  for (let y = Number(from.slice(0, 4)); y <= Number(to.slice(0, 4)); y++) {
+    let L; try { L = E.ledger(s, st, y); } catch { continue; }
+    for (const r of L.rows || []) {
+      if (!DAY_KINDS.has(r.kind) || r.iso < from || r.iso > to || !r.hours) continue;
+      const d = (days[r.iso] ||= { h: 0, parts: [] });
+      d.h = Math.round((d.h + r.hours) * 100) / 100;
+      d.parts.push({ kind: r.kind, label: r.label, hours: r.hours, note: String(r.note || '').slice(0, 200) });
+    }
+  }
+  return { found: true, days };
+}
+/** Tag auf genau `hours` setzen: der Planer-Eintrag des Tages wird so geändert, dass die Summe stimmt (Notdienst/Korrektur bleiben) */
+function setDayHours(name, iso, hours, note) {
+  const s = store.get(), h = Math.round(Number(hours) * 100) / 100;
+  if (!canEdit() || !ISO.test(iso || '') || !Number.isFinite(h) || Math.abs(h) > 24) return false;
+  const st = staffByName(s, String(name || '')); if (!st) return false;
+  const cur = hoursOf(name, iso, iso), other = (cur.days[iso]?.parts || []).filter((p) => p.kind !== 'plus' && p.kind !== 'minus').reduce((a, p) => a + p.hours, 0);
+  const plan = Math.round((h - other) * 100) / 100;
+  store.update((d) => {
+    d.entries ||= {}; const m = (d.entries[st.id] ||= {});
+    const e = { ...(m[iso] || {}) };
+    if (plan) e.hours = plan; else delete e.hours;
+    const n = String(note || '').slice(0, 200);
+    if (n && !String(e.note || '').includes(n)) e.note = (e.note ? e.note + ' · ' : '') + n;
+    if (!e.code && !e.hours && !e.note) delete m[iso]; else m[iso] = e;
+  }, `Stunden ${iso} (Abgleich mit ${st.shared})`);
+  return true;
+}
 function canEdit() { return !!store.get() && !store.needsUnlock() && !store.needsPassword() && !store.security.isReadOnly(); }
 const REP = ['none', 'daily', 'weekly', 'monthly', 'yearly'];
 function evFromMain(x, id) {

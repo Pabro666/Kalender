@@ -123,7 +123,7 @@ export default {
       const st = ctx.state.staff.find((x) => x.shared === ctx.params.shared);
       if (st) {
         ctx.params.id = st.id; delete ctx.params.shared;
-        try { history.replaceState(null, '', '#/personal?id=' + encodeURIComponent(st.id)); } catch { /* egal */ }
+        try { history.replaceState(null, '', '#/personal?id=' + encodeURIComponent(st.id) + (ctx.params.tab ? '&tab=' + encodeURIComponent(ctx.params.tab) : '')); } catch { /* egal */ }
       }
     }
     if (ctx.params.id) {

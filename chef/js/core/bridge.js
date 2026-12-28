@@ -6,7 +6,7 @@ import { suggestType } from '../views/duties.js';
 import * as SH from './shared.js';
 import * as store from './store.js';
 import * as D from './dates.js';
-import { dayInfo } from './engine.js';
+import { dayInfo, accounts } from './engine.js';
 
 const host = store.hostApi();
 let last = '';
@@ -98,7 +98,28 @@ function pushDuty(force) {
   }, 'Notdienste aus den Apothekenaufgaben übernommen');
 }
 
+/* ab 7.55: EINE Zahl für die Urlaubstage (Wunsch des Nutzers) – verfügbare Tage je Person und Jahr (Anspruch + Vorjahr + Tausch)
+   an den Urlaubskalender des Personals (nur Chef-Büro, nur im Arbeitsspeicher bzw. Zwischenspeicher dieses PCs) */
+let lastDays = '';
+function pushDays(force) {
+  if (!host || typeof host.vacDays !== 'function' || store.needsUnlock()) return;
+  const s = store.get(); if (!s || !SH.on(s)) return;
+  const y = Number(D.today().slice(0, 4)), out = {};
+  for (const st of s.staff) {
+    if (!st.shared || st.sharedGone) continue;
+    const o = {};
+    for (const yy of [y - 1, y, y + 1]) {
+      try { const a = accounts(s, st, yy); o[yy] = { av: Math.round((a.vacAvailable || 0) * 100) / 100, ent: a.entitlement || 0, carry: a.carryOver || 0, swap: a.vacSwap || 0 }; } catch (e) { /* Jahr nicht berechenbar */ }
+    }
+    out[st.shared] = o;
+  }
+  const sig = JSON.stringify(out);
+  if (sig === lastDays && !force) return;
+  lastDays = sig;
+  try { host.vacDays(out); } catch (e) { console.warn('Chefkalender: Urlaubstage an den Urlaubskalender', e); }
+}
+
 if (host && !EMBED) {
-  store.subscribe((st, meta) => setTimeout(() => { const f = !!(meta && meta.shared); push(); pushShare(); pushVac(f); pushDuty(f); }, 0));   // shared = im Hauptprogramm hat sich etwas Gemeinsames geändert
-  setInterval(() => { push(); pushShare(true); pushVac(true); pushDuty(true); }, 60000);   // Tageswechsel; Abgleich, falls ein anderer PC etwas verändert hat
+  store.subscribe((st, meta) => setTimeout(() => { const f = !!(meta && meta.shared); push(); pushShare(); pushVac(f); pushDuty(f); pushDays(f); }, 0));   // shared = im Hauptprogramm hat sich etwas Gemeinsames geändert
+  setInterval(() => { push(); pushShare(true); pushVac(true); pushDuty(true); pushDays(true); }, 60000);   // Tageswechsel; Abgleich, falls ein anderer PC etwas verändert hat
 }
