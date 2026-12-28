@@ -664,6 +664,21 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .cm:hover .cdel{visibility:visible} .cdel:hover{color:var(--red)}
   .cmt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;line-height:1.4;color:var(--text)}
   .cimp{color:var(--red)}
+  .creact{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+  .crx{font-size:11.5px;color:var(--muted);background:#f1ede4;border-radius:10px;padding:0 7px;line-height:1.7;white-space:nowrap}
+  .crx.me{background:#efe2c4;color:#6b521f;font-weight:600}
+  .cra{display:flex;gap:2px;margin-top:3px;opacity:.55}
+  .cm:hover .cra,.cra:focus-within{opacity:1}
+  .crb{border:1px solid transparent;background:none;border-radius:8px;cursor:pointer;font-size:13px;line-height:1.4;padding:0 5px;color:var(--muted)}
+  .crb:hover{background:#f1ede4;border-color:var(--line)}
+  .crb.on{background:#efe2c4;border-color:#d8c08b}
+  .crb.open{background:#e9edf5;border-color:#b7c2d8}
+  .crpop{margin-top:4px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 4px 14px rgba(31,42,68,.14);padding:6px}
+  .crph{display:flex;align-items:center;font-size:11.5px;color:var(--muted);margin-bottom:3px}.crph span{flex:1}
+  .crx0{border:0;background:none;cursor:pointer;color:var(--muted);font-size:13px}
+  .crpop .emo{max-height:150px;overflow:auto;border:0;padding:0;margin:0;box-shadow:none}
+  .crpop .emo button.on{background:#efe2c4;border-radius:6px}
+  .crdel{margin-top:5px}
   .cday{text-align:center;font-size:11.5px;color:var(--muted);margin:2px 0}
   .cday span{background:#ece6da;border-radius:10px;padding:1px 10px}
   .chatin{margin-top:8px}
@@ -887,7 +902,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.49';
+const APP_VERSION = '7.50';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -981,7 +996,7 @@ function cleanData(d){
   });
   d.taskSeries = d.taskSeries.filter(x => typeof x.date === 'string' && ISO_OK.test(x.date));
   d.taskSeries.forEach((x, i) => { idFix(x, i); txtFix(x, ['title', 'desc']); recFix(x); if (x.for != null && !Array.isArray(x.for)) delete x.for; });
-  if (d.chat != null) { d.chat = objList(d.chat); d.chat.forEach((m, i) => { idFix(m, i); txtFix(m, ['text', 'name']); }); }
+  if (d.chat != null) { d.chat = objList(d.chat); d.chat.forEach((m, i) => { idFix(m, i); txtFix(m, ['text', 'name']); chatReactClean(m); }); }
   if (isObj(d.areas)) {
     const a = d.areas;
     if (a.items != null) { a.items = objList(a.items); a.items.forEach((x, i) => { idFix(x, i); txtFix(x, ['title', 'short', 'desc']); }); }
@@ -1342,7 +1357,7 @@ const NCATS = [
   { k: 'vac', ic: '🏖️', name: 'Urlaubsplanung', tone: 'tonVac', types: ['vacNew', 'vacDec', 'vacSwap'],
     what: 'neue Urlaubsanträge (Chef-Büro), Entscheidungen und Schichttausch', imp: 'Anträge, die mit „🔥 sehr wichtig – bitte schnell ansehen“ gestellt wurden' },
   { k: 'chat', ic: '💬', name: 'Team-Chat', tone: 'tonChat', types: [], levels: () => CHAT_LEVELS,
-    what: 'neue Nachrichten der anderen Arbeitsplätze', imp: 'Nachrichten, die mit ❗ gesendet wurden (oder „wichtig“ im Text haben)' },
+    what: 'neue Nachrichten der anderen Arbeitsplätze (Reaktionen wie 👍 melden sich nie)', imp: 'Nachrichten, die mit ❗ gesendet wurden (oder „wichtig“ im Text haben)' },
   { k: 'chefcal', ic: '👔', name: 'Chefkalender', tone: 'tonChef', types: ['chefEv', 'chefBd'], chefOnly: true,
     what: 'Erinnerungen an Termine und Geburtstage aus dem Chefkalender (nur Chef-Büro, nur solange er entsperrt ist)', imp: 'Termine im Chefkalender mit dem Wort „wichtig“ in der Überschrift' } ];
 /* ab 7.42: Bereiche, die beim gerade eingestellten Arbeitsplatz zu sehen sind (👔 Chefkalender nur im Chef-Büro und nur, wenn er eingeschaltet ist) */
@@ -2581,6 +2596,13 @@ function GUIDE(){
       <li>Schreibt das Chef-Büro an die HV und wechselt man danach am selben PC zur HV, ist die Nachricht dort neu.</li>
       <li>Nachrichten des eigenen Arbeitsplatzes (auch von einem anderen PC) zählen nicht als neu.</li></ul>
       Gelesen ist der Chat, sobald man hineinklickt oder ihn über ${gk('💬 Chat')} öffnet.`, 'ungelesen rote zahl chat gelesen arbeitsplatz pc alle pcs wechseln'],
+    ['👍 Auf eine Nachricht reagieren', `Unter jeder Nachricht stehen drei kleine Knöpfe: ${gk('👍')} (Daumen hoch), ${gk('👎')} (Daumen runter) und ${gk('⋯')}.
+      <ol class="gsteps"><li>Auf 👍 oder 👎 klicken – <b>oder</b> auf ⋯: Es öffnet sich ein kleines Fenster mit allen Emojis, dort eines anklicken.</li>
+      <li>Ihre Reaktion steht danach klein unter der Nachricht, z. B. <b>„Warenwirtschaft 👍“</b> – an allen PCs.</li></ol>
+      <ul class="glist"><li>Jeder <b>Arbeitsplatz</b> hat eine Reaktion je Nachricht. Ein anderes Emoji ersetzt die alte Reaktion.</li>
+      <li><b>Zurücknehmen:</b> dasselbe Emoji noch einmal anklicken (oder bei ⋯ „Meine Reaktion entfernen“).</li>
+      <li>Reaktionen erzeugen <b>keine Meldung</b>, keinen Ton und keine rote Zahl – man sieht sie nur im Chat.</li>
+      <li>Fährt man mit der Maus auf eine Reaktion, steht dort, wann sie kam. Im Archiv (älter als 30 Tage) kann man nicht mehr reagieren.</li></ul>`, 'reagieren reaktion daumen hoch runter like gefällt emoji punkte antwort bestätigen gesehen ok'],
     ['Ältere Nachrichten', `Angezeigt werden die letzten <b>48 Stunden</b>. ${gk('🕘 Ältere ▾')} zeigt ältere Nachrichten mit Suche. Nach 30 Tagen kommen Nachrichten ins Archiv auf X:.`, 'älter alte nachrichten archiv suchen'],
   ] },
   { k: 'areas', ic: '🧹', n: areasName(), d: 'Feste Aufgaben je Tag, Woche, Monat – abhaken mit Kürzel, Krank/Urlaub, Vertretung', go: 'areas', s: [
@@ -5386,8 +5408,41 @@ function chatMsgHtml(m, un, arc){
   return `<div class="cm ${own ? 'own' : ''} ${imp ? 'imp' : ''} ${!own && m.role === 'chef' && chefOpt('chat') !== 'aus' ? 'chefm' : ''} ${chatForMe(m) ? '' : 'notme'} ${un.has(m.id) ? 'unread' : ''}" data-id="${esc(m.id)}">
     <div class="cmh"><span class="rtag" style="background:${ROLE_CLR[m.role] || '#667085'}">${esc(ROLES[m.role] || 'Arbeitsplatz')}</span>${m.name && m.name !== ROLES[m.role] ? `<span class="cn">${esc(m.name)}</span>` : ''}${m.to ? `<span class="cto" title="Nur an diesen Arbeitsplatz">→ ${esc(ROLES[m.to] || m.to)}</span>` : ''}
       <span class="ct" title="${fmtDT(m.at)}">${pad(d.getHours())}:${pad(d.getMinutes())}</span>${canDel ? `<button class="cdel" title="Nachricht löschen" onclick="chatDel(${jsq(m.id)})">✕</button>` : ''}</div>
-    <div class="cmt">${imp ? '<b class="cimp">❗</b> ' : ''}${esc(m.text)}</div></div>`;
+    <div class="cmt">${imp ? '<b class="cimp">❗</b> ' : ''}${esc(m.text)}</div>${chatReactHtml(m, arc)}</div>`;
 }
+/* ---------- ab 7.50: Reaktionen auf Nachrichten (Wunsch des Nutzers) – nur sichtbar am Chat, KEINE Meldung, kein Ton, keine Zahl.
+   m.react = { <Arbeitsplatz>: { e: Emoji, at, pc, name } } – je Arbeitsplatz eine Reaktion; dasselbe Emoji noch einmal = zurücknehmen. ---------- */
+function chatReactOk(e){ return typeof e === 'string' && (e === '👎' || EMOJIS.includes(e)); }
+function chatReactClean(m){
+  if (m.react == null) return;
+  if (!isObj(m.react)) { delete m.react; return; }
+  const out = {};
+  Object.keys(ROLES).forEach(k => { const x = own(m.react, k); if (isObj(x) && chatReactOk(x.e)) out[k] = { e: x.e, at: +x.at || 0, pc: typeof x.pc === 'string' ? x.pc.slice(0, 60) : '', name: typeof x.name === 'string' ? x.name.slice(0, 60) : '' }; });
+  if (Object.keys(out).length) m.react = out; else delete m.react;
+}
+function chatReacts(m){ const r = isObj(m.react) ? m.react : {}; return Object.keys(ROLES).map(k => [k, own(r, k)]).filter(([, x]) => isObj(x) && chatReactOk(x.e)).sort((a, b) => (+a[1].at || 0) - (+b[1].at || 0)); }
+let chatReactOpen = '';
+function chatReactHtml(m, arc){
+  const list = chatReacts(m), mine = (list.find(([k]) => k === role) || [])[1], me = mine ? mine.e : '', id = jsq(m.id);
+  const shown = list.length ? `<div class="creact">${list.map(([k, x]) => `<span class="crx ${k === role ? 'me' : ''}" data-r="${esc(k)}" title="${esc(ROLES[k])}${x.name && x.name !== ROLES[k] ? ' (' + esc(x.name) + ')' : ''} · ${x.at ? fmtDT(x.at) : ''}">${esc(ROLES[k])} ${x.e}</span>`).join('')}</div>` : '';
+  if (arc || !role) return shown;
+  const b = (e, t) => `<button type="button" class="crb ${me === e ? 'on' : ''}" title="${t}" onmousedown="event.preventDefault()" onclick="chatReact(${id}, '${e}')">${e}</button>`;
+  return shown + `<div class="cra">${b('👍', me === '👍' ? 'Daumen hoch zurücknehmen' : 'Daumen hoch')}${b('👎', me === '👎' ? 'Daumen runter zurücknehmen' : 'Daumen runter')}<button type="button" class="crb crmore ${me && me !== '👍' && me !== '👎' ? 'on' : ''} ${chatReactOpen === m.id ? 'open' : ''}" title="Anderes Emoji wählen" onmousedown="event.preventDefault()" onclick="chatReactPop(${id})">⋯</button></div>`
+    + (chatReactOpen === m.id ? `<div class="crpop" id="crPop"><div class="crph"><span>Reagieren mit …</span><button type="button" class="crx0" title="Schließen" onclick="chatReactPop('')">✕</button></div><div class="emo">${['👍', '👎'].concat(EMOJIS.filter(e => e !== '👍')).map(e => `<button type="button" class="${me === e ? 'on' : ''}" onmousedown="event.preventDefault()" onclick="chatReact(${id}, '${e}')">${e}</button>`).join('')}</div>${me ? `<button type="button" class="btn ghost small crdel" onclick="chatReact(${id}, ${jsq(me)})">Meine Reaktion entfernen</button>` : ''}</div>` : '');
+}
+function chatReactPop(id){ chatReactOpen = chatReactOpen === id ? '' : id; render(); }
+function chatReact(id, e){
+  if (!role || !chatReactOk(e)) return;
+  const m = chatList().find(x => x.id === id); if (!m) return;
+  const r = role, cur = own(isObj(m.react) ? m.react : {}, r), off = isObj(cur) && cur.e === e;
+  const val = { e, at: Date.now(), pc: PC, name: myName() };
+  chatReactOpen = '';
+  const apply = x => { if (!isObj(x.react)) x.react = {}; if (off) delete x.react[r]; else x.react[r] = val; if (!Object.keys(x.react).length) delete x.react; };
+  apply(m); render();   // sofort sichtbar
+  mutate(d => { const x = (Array.isArray(d.chat) ? d.chat : []).find(y => y && y.id === id); if (x) apply(x); }).then(() => { if (!lastSaveOk) render(); });
+}
+document.addEventListener('mousedown', ev => { if (chatReactOpen && !ev.target.closest('#crPop, .cra')) { chatReactOpen = ''; render(); } });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && chatReactOpen && !dlgIsOpen()) { chatReactOpen = ''; render(); } });
 function chatGroup(list, un, arc){
   let out = '', last = '';
   list.forEach(m => { const iso = isoDate(new Date(m.at)); if (iso !== last) { out += `<div class="cday"><span>${chatDayLabel(iso)}</span></div>`; last = iso; } out += chatMsgHtml(m, un, arc); });
