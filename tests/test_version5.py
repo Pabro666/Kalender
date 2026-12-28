@@ -46,7 +46,7 @@ async def main():
         tones = await chef.evaluate("Object.keys(TONES)")
         check(len(tones) == 7, f"7 Töne zur Auswahl: {tones}")
         for t in tones: await chef.evaluate(f"playSound('rem','{t}')")
-        await wawi.click("#lnkSettings"); await wawi.click(".set-nav button[data-sec=tone]")
+        await wawi.click("#lnkSettings"); await wawi.evaluate("goSec('tone')")
         for slot in ('tonTermin', 'tonAufgabe', 'tonWichtig', 'tonHinweis'):
             check(await wawi.is_visible(f"#p_{slot}"), f"Einstellung {slot} vorhanden")
         await wawi.select_option("#p_tonAufgabe", "marimba"); await wawi.select_option("#p_tonTermin", "glocke")

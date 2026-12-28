@@ -15,18 +15,18 @@ async def main():
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
         for pg in (chef, wawi): await pg.evaluate("lsSet('ncFine', null)")
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.48', "Version 7.38 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.49', "Version 7.38 in index.html und version.json")
 
         # ---- Liste links, Namen
         await chef.evaluate("openSettings('setup')"); await chef.wait_for_timeout(300)
         nav = await chef.inner_text('.set-nav')
         check('Erste Einrichtung dieses PCs' in nav and 'Initialisierung' not in nav, "„Installation und Initialisierung“ heißt jetzt „Erste Einrichtung dieses PCs“")
-        order = await chef.evaluate("[...document.querySelectorAll('.set-nav button[data-sec]')].map(b => b.dataset.sec).slice(0, 3)")
-        check(order == ['setup', 'disp', 'pc'], f"Gruppe „Dieser PC“: Einrichtung, Anzeige & Bedienung, Arbeitsplatz {order}")
-        check('💻' in await chef.inner_text(".set-nav button[data-sec=pc]") and '🖥️' in await chef.inner_text(".set-nav button[data-sec=disp]"), "Symbole 🖥️ Anzeige & Bedienung, 💻 Arbeitsplatz & Programm")
+        order = await chef.evaluate("[...document.querySelectorAll('.set-nav .setths button[data-sec]')].map(b => b.dataset.sec)")
+        check(order == ['setup', 'pc'] and await chef.evaluate("themeOf('disp')[0]") == 'design', f"Thema „Allgemeine Einstellungen“: Einrichtung, Arbeitsplatz; Anzeige & Bedienung unter 🎨 Design & Layout (ab 7.49) {order}")
+        check('💻' in await chef.inner_text(".set-nav button[data-sec=pc]") and '🖥️' in await chef.evaluate("secTitle('disp')[0]"), "Symbole 🖥️ Anzeige & Bedienung, 💻 Arbeitsplatz & Programm")
 
         # ---- Anzeige & Bedienung
-        await chef.click(".set-nav button[data-sec=disp]"); await chef.wait_for_timeout(300)
+        await chef.evaluate("goSec('disp')"); await chef.wait_for_timeout(300)
         body = await chef.inner_text('#setBody')
         check(await chef.evaluate("['p_startView', 'p_zoom', 'p_closeAsk', 'p_arAsk'].every(i => document.getElementById(i))"), "🖥️ Anzeige & Bedienung: Startseite, Schriftgröße, Beim Schließen nachfragen, Kürzel beim Abhaken")
         check(body.count('gilt nur für diesen PC') >= 3 and 'gilt für alle PCs' not in body, "Alles dort mit dem Schild „gilt nur für diesen PC“")
@@ -43,11 +43,11 @@ async def main():
             check(ids == [], f"⚙️ → {sec}: keine doppelten Schalter mehr {ids}")
         await chef.evaluate("openSettings('cal')"); await chef.wait_for_timeout(250)
         cal = await chef.inner_text('#setBody')
-        check('Startseite und Schriftgröße' in cal and 'gilt für alle PCs' in cal, "📅: Verweis auf 🖥️; Schriftgröße steht nicht mehr unter „gilt für alle PCs“")
-        await chef.click("#setBody button:has-text('🖥️ Öffnen')"); await chef.wait_for_timeout(300)
-        check(await chef.evaluate("setSec") == 'disp', "Verweis-Knopf öffnet 🖥️ Anzeige & Bedienung")
+        check('Startseite und Schriftgröße' not in cal and await chef.locator('#p_kw').count() == 0 and 'gilt für alle PCs' in cal, "📅: keine doppelten Verweise mehr, Kalender-Ansicht nicht mehr hier (ab 7.49)")
+        await chef.evaluate("openSettings('disp')"); await chef.wait_for_timeout(250)
+        check(await chef.locator('#p_kw').count() == 1 and await chef.locator('#p_calStart').count() == 1, "🖥️ Anzeige & Bedienung: mit Kalender-Ansicht (Monat/Liste, Feiertage, Kalenderwochen)")
         await wawi.evaluate("openSettings('areas')"); await wawi.wait_for_timeout(250)
-        check('Kürzel beim Abhaken' in await wawi.inner_text('#setBody') and await wawi.locator('#p_arAsk').count() == 0, "Warenwirtschaft 🧹: Verweis statt zweitem Schalter")
+        check('Kürzel beim Abhaken' not in await wawi.inner_text('#setBody') and await wawi.locator('#p_arAsk').count() == 0, "Warenwirtschaft 🧹: kein doppelter Schalter und kein Verweis mehr")
 
         # ---- Schildchen „auch für andere Arbeitsplätze“
         await chef.evaluate("openSettings('notif')"); await chef.wait_for_timeout(300)
@@ -209,7 +209,7 @@ async def main():
         await chef.evaluate("openGuide('memo')"); await chef.wait_for_timeout(300)
         check('12 Monaten' in await chef.inner_text('#gBody'), "Anleitung Memos: Archivzeit")
         await chef.fill('#guideQ', 'initialisierung'); await chef.wait_for_timeout(500)
-        check('Die wichtigsten Bereiche' in await chef.inner_text('#gBody'), "Suche nach dem alten Namen findet die Einstellungen")
+        check('Die acht Themen' in await chef.inner_text('#gBody'), "Suche nach dem alten Namen findet die Einstellungen")
         await chef.evaluate("openSettings('disp')"); await chef.wait_for_timeout(200)
 
         print('ERRS', errs)

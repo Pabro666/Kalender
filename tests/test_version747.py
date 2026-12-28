@@ -61,7 +61,7 @@ async def main():
         ferrs = []
         chef.on('console', lambda m: ferrs.append(m.text) if m.type == 'error' and 'chef/' in (m.location or {}).get('url', '') else None)
         await chef.set_viewport_size({'width': 1400, 'height': 900})
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.48', "Version 7.47")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.49', "Version 7.47")
 
         await chef.evaluate("""async () => { await mutate(x => { x.areas ||= {}; x.areas.people = [{name: 'Anna Apo', short: 'AA', grp: 'apo'}, {name: 'Pia Pta', short: 'PP', grp: 'pta'}]; }); }""")
         # Chefkalender mit Passwort anlegen (erfundene Daten)
@@ -74,18 +74,16 @@ async def main():
 
         # ================= 1. Aufbau der Liste links =================
         await chef.evaluate("openSettings('setup')"); await chef.wait_for_timeout(300)
-        g = await chef.evaluate("[...document.querySelectorAll('.set-nav .setg')].map(e => e.textContent)")
-        check(g == ['Dieser PC', 'Melden & Töne', 'Reiter einrichten', '👔 Chef · Personal', '👔 Chef · Planung', '👔 Chef · Chefkalender & Schutz', 'Daten & Hilfe'], f"Gruppen mit Hauptpunkt 👔 Chef {g}")
-        secs = await chef.evaluate("[...document.querySelectorAll('.set-nav button[data-sec]:not(.subn)')].map(b => b.dataset.sec)")
-        want = ['team', 'work', 'min', 'ferien', 'vacrules', 'c_notdienst', 'c_apotheken', 'c_kuerzel', 'chefcal', 'c_aussehen', 'c_daten', 'pin']
-        check(all(k in secs for k in want) and secs.index('team') < secs.index('work') < secs.index('min') < secs.index('ferien') < secs.index('chefcal') < secs.index('pin'), f"Alle Chef-Unterpunkte in der richtigen Reihenfolge {secs}")
-        check(await chef.locator('.set-nav button[data-sec=min]').inner_text() and 'Mindestbesetzung' in await chef.locator('.set-nav button[data-sec=min]').inner_text(), "Mindestbesetzung steht unter 👔 Chef")
+        g = await chef.evaluate("[...document.querySelectorAll('.set-nav button.setth')].map(e => e.dataset.th)")
+        check(g == ['allg', 'design', 'cpers', 'cplan', 'secu', 'notif', 'tabs', 'help'], f"Themen links, mit 👔 Chef · Personal und 👔 Chef · Planung & Kalender (ab 7.49) {g}")
+        secs = await chef.evaluate("SET_THEMES.flatMap(t => themeSecs(t))")
+        want = ['team', 'work', 'min', 'ferien', 'vacrules', 'c_notdienst', 'c_apotheken', 'c_kuerzel', 'chefcal', 'c_aussehen', 'c_daten', 'c_sicher', 'pin']
+        check(all(k in secs for k in want) and secs.index('team') < secs.index('work') < secs.index('min') < secs.index('chefcal') < secs.index('ferien') < secs.index('pin'), f"Alle Chef-Unterpunkte in der richtigen Reihenfolge {secs}")
+        check(await chef.evaluate("themeOf('min')[0]") == 'cpers', "Mindestbesetzung steht unter 👔 Chef · Personal")
         # 🏖️ Urlaubsplanung: nur noch Hinweis + Knöpfe zu den neuen Stellen
         await chef.evaluate("goSec('vac')"); await chef.wait_for_timeout(300)
-        t = await chef.inner_text('#setBody')
-        check(await chef.locator('#setBody .vmintab').count() == 0 and await chef.locator('#setBody .vperson').count() == 0 and await chef.locator('#vfName').count() == 0, "Unter 🏖️ Urlaubsplanung stehen keine Mindestbesetzung, Arbeitszeiten und Ferien mehr")
-        check(await chef.locator('#vacMoved [data-go=work]').count() == 1 and await chef.locator('#vacMoved [data-go=min]').count() == 1 and await chef.locator('#vacMoved [data-go=ferien]').count() == 1 and 'Jetzt unter „Chef“' in t, "Hinweis „Jetzt unter Chef“ mit Knöpfen dorthin")
-        await chef.click('#vacMoved [data-go=min]'); await chef.wait_for_timeout(300)
+        check(await chef.evaluate("setSec") == 'work' and await chef.locator('.set-nav button[data-sec=vac]').count() == 0, "Der frühere Punkt 🏖️ Urlaubsplanung (nur Verweise) ist weg – alte Links führen zu 🕐 Arbeitszeiten (ab 7.49)")
+        await chef.evaluate("goSec('min')"); await chef.wait_for_timeout(300)
         check(await chef.evaluate("setSec") == 'min' and await chef.locator('.vmintab[data-season=winter]').count() == 1 and await chef.locator('.vmintab[data-season=sommer]').count() == 1 and await chef.locator('#vspAddR').count() == 1, "📊 Mindestbesetzung: Sommer/Winter-Tabellen und besondere Zeiträume")
         await chef.evaluate("goSec('work')"); await chef.wait_for_timeout(300)
         check(await chef.locator('.vperson').count() == 2 and 'Urlaubstage' in await chef.inner_text('#setBody'), "🕐 Arbeitszeiten & Urlaubstage: je Mitarbeiter Wochenplan und Urlaubstage")
@@ -98,7 +96,7 @@ async def main():
         check(await chef.evaluate("VC().min.winter[0][0]") == 3, "Mindestbesetzung wird wie bisher gespeichert")
         # HV: keine Chef-Punkte zum Einstellen
         await sync(hv); await hv.evaluate("openSettings('setup')"); await hv.wait_for_timeout(300)
-        hs = await hv.evaluate("[...document.querySelectorAll('.set-nav button[data-sec]:not(.subn)')].map(b => b.dataset.sec)")
+        hs = await hv.evaluate("SET_THEMES.flatMap(t => themeSecs(t))")
         check(not any(k in hs for k in ['work', 'min', 'ferien', 'vacrules', 'c_kuerzel', 'c_aussehen', 'chefcal', 'vac']) and 'team' in hs and 'pin' in hs, f"HV: Chef-Punkte unsichtbar, 👥 und 🔒 nur zum Ansehen {hs}")
         await hv.evaluate("openSettings('min')"); await hv.wait_for_timeout(300)
         check(await hv.locator('.vnum').count() == 0, "HV: Mindestbesetzung auch direkt aufgerufen nicht einstellbar")
@@ -114,7 +112,7 @@ async def main():
         check(r == ['settings', 'chefcal', 'main', True, False], f"⚙️ im Chefkalender → gemeinsames Menü, 👔 Chefkalender, „← Zurück zum Chefkalender“ {r}")
         check(await f.evaluate("location.hash") != '#/einstellungen', "Chefkalender bleibt auf seiner vorigen Seite (keine eigene Einstellungsseite mehr)")
         tabs = await chef.evaluate("[...document.querySelectorAll('#chefSubs button')].map(b => b.dataset.sub)")
-        check(tabs == ['main', 'c:sicherheit', 'c:gemeinsam'], f"👔 Chefkalender: Reiter Ein/Aus, Passwort & Sicherheit, Verbindung {tabs}")
+        check(tabs == ['main', 'c:gemeinsam'], f"👔 Chefkalender: Reiter Ein/Aus, Verbindung (Passwort ab 7.49 unter 🔒 Sicherheit & Daten) {tabs}")
         check('Chefkalender eingeschaltet' in await chef.inner_text('#setBody'), "Reiter „Ein/Aus“: Schalter des Personalkalenders")
         await chef.screenshot(path=os.path.join(HERE, 'screenshot_v747_chefcal.png'))
         await f.evaluate("location.hash = '#/einstellungen?tab=kuerzel'"); await chef.wait_for_timeout(300)
@@ -133,7 +131,7 @@ async def main():
         await chef.evaluate("goSec('c_aussehen')"); await chef.wait_for_timeout(300)
         e = await wait_sel(chef, eframe, 'main .card, main section', 15000)
         tabs = await chef.evaluate("[...document.querySelectorAll('#chefSubs button')].map(b => b.textContent)")
-        check(len(tabs) == 3 and 'Legende' in tabs[2], f"🖌️ Aussehen: drei Reiter {tabs}")
+        check(len(tabs) == 4 and 'Markierungsfarben' in tabs[2] and 'Legende' in tabs[3], f"🖌️ Aussehen: vier Reiter, mit Markierungsfarben (ab 7.49) {tabs}")
         await chef.click('#chefSubs button[data-sub="c:legende"]'); await chef.wait_for_timeout(300)
         e = await wait_sel(chef, eframe, 'main .card, main section', 15000)
         check('Legende' in await e.inner_text('main') and await chef.locator('#chefSubs button.active').get_attribute('data-sub') == 'c:legende', "Reiter „Legende“ zeigt die Legende")
@@ -160,8 +158,8 @@ async def main():
         e = await wait_sel(chef, eframe, 'main .card, main section', 15000)
         check('Apotheken' in await e.inner_text('main'), "🏥 Apotheken & Filialen")
         await e.evaluate("location.hash = '#/einstellungen?tab=markierungen'"); await chef.wait_for_timeout(800)
-        r = await chef.evaluate("[setSec, setSubTab.c_kuerzel]")
-        check(r == ['c_kuerzel', 'c:markierungen'], f"Link auf eine andere Einstellungsseite → passender Punkt im Menü {r}")
+        r = await chef.evaluate("[setSec, setSubTab.c_aussehen]")
+        check(r == ['c_aussehen', 'c:markierungen'], f"Link auf eine andere Einstellungsseite → passender Punkt im Menü {r}")
         e = await wait_sel(chef, eframe, 'main .card, main section', 15000)
         await e.evaluate("location.hash = '#/planer'"); await chef.wait_for_timeout(1000)
         check(await chef.evaluate("view") == 'chefcal' and '#/planer' in await cframe(chef).evaluate("location.hash"), "Link zum Planer → Chefkalender, Planer")
@@ -194,7 +192,7 @@ async def main():
         # ================= 5. Chefkalender ausgeschaltet =================
         await chef.evaluate("chefSetOff(true)"); await chef.wait_for_timeout(800)
         await chef.evaluate("goSec('ferien')"); await chef.wait_for_timeout(300)
-        secs = await chef.evaluate("[...document.querySelectorAll('.set-nav button[data-sec]:not(.subn)')].map(b => b.dataset.sec)")
+        secs = await chef.evaluate("SET_THEMES.flatMap(t => themeSecs(t))")
         check(not any(k.startswith('c_') for k in secs) and 'vacrules' not in secs and 'min' in secs and 'chefcal' in secs, f"Ausgeschaltet: nur die Punkte des Personalkalenders bleiben {secs}")
         check(await chef.locator('#chefSubs').count() == 0 and await chef.locator('#vfName').count() == 1 and eframe(chef) is None, "Ferien ohne Reiter, keine eingebettete Seite")
         await chef.evaluate("goSec('chefcal')"); await chef.wait_for_timeout(300)

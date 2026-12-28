@@ -14,7 +14,7 @@ async def main():
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs, h=900)
         for pg in (chef, wawi):
             await pg.set_viewport_size({'width': 1280, 'height': 900}); await pg.evaluate("lsSet('ntOpen', null); setView('cal')"); await pg.wait_for_timeout(200)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.48', "Version 7.30")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.49', "Version 7.30")
         # ---- Aufgabe erstellen: zugeklappt rechts
         check(await chef.locator('#tCol #nNew.ntmini #ntBtn').count() == 1 and await chef.locator('#nTitle').count() == 0, "„Aufgabe erstellen“ steht zugeklappt in der Leiste links (ab 7.22)")
         side0 = await chef.evaluate(R + "('.cal-side')"); cal0 = await chef.evaluate(R + "('.cmain')"); tc0 = await chef.evaluate(R + "('#tCol')")
@@ -73,11 +73,11 @@ async def main():
         # ---- Einstellungen
         await chef.evaluate("openSettings('setup')"); await chef.wait_for_timeout(300)
         check(not await chef.locator("button.subn[data-sec=nc_memo]").is_visible(), "Unterpunkte der Benachrichtigungen sind zugeklappt")
-        await chef.click('#subTog'); await chef.wait_for_timeout(150)
-        check(await chef.locator("button.subn[data-sec=nc_memo]").is_visible(), "▸ zeigt die Unterpunkte")
-        await chef.click('#subTog'); await chef.wait_for_timeout(150)
-        check(not await chef.locator("button.subn[data-sec=nc_memo]").is_visible(), "… und klappt sie wieder zu")
-        await chef.click(".set-nav button[data-sec=notif]"); await chef.wait_for_timeout(150)
+        await chef.click('.set-nav .setth[data-th=notif]'); await chef.wait_for_timeout(150)
+        check(await chef.locator("button.subn[data-sec=nc_memo]").is_visible(), "Klick auf das Thema 🔔 zeigt die Unterpunkte (ab 7.49)")
+        await chef.click('.set-nav .setth[data-th=allg]'); await chef.wait_for_timeout(150)
+        check(not await chef.locator("button.subn[data-sec=nc_memo]").is_visible(), "… ein anderes Thema klappt sie wieder zu")
+        await chef.evaluate("goSec('notif')"); await chef.wait_for_timeout(150)
         check(await chef.locator("button.subn[data-sec=nc_memo]").is_visible(), "In den Benachrichtigungen: Unterpunkte offen")
         await chef.click("button.subn[data-sec=nc_memo]"); await chef.wait_for_timeout(150)
         check(await chef.locator("button.subn[data-sec=nc_memo].active").is_visible(), "Unterpunkt bleibt sichtbar, solange man darin ist")

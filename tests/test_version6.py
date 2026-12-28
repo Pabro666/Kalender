@@ -53,11 +53,11 @@ async def main():
 
         # ---------- Einstellungen-Seite: alle Bereiche ----------
         await chef.click("#gearBtn")
-        check(await chef.is_visible(".set-nav") and await chef.evaluate("view") == 'settings', "⚙️ öffnet die Einstellungen-Seite")
+        check(await chef.is_visible("#setHome") and await chef.locator(".settile").count() == 8 and await chef.evaluate("view") == 'settings', "⚙️ öffnet die Einstellungen-Seite (ab 7.49: Übersicht mit 8 Themen)")
         for sec in ('notif', 'tone', 'cal', 'disp', 'pin', 'save', 'pc', 'info'):
-            await chef.click(f".set-nav button[data-sec={sec}]"); await chef.wait_for_timeout(150)
+            await chef.evaluate(f"goSec('{sec}')"); await chef.wait_for_timeout(150)
             check(await chef.locator("#setBody .card").count() >= 1, f"Bereich '{sec}' wird angezeigt")
-        await chef.click(".set-nav button[data-sec=notif]")
+        await chef.evaluate("goSec('notif')")
         qn = await chef.locator("#setBody .q").count()
         check(qn >= 8, f"Fragezeichen-Erklärungen vorhanden ({qn})")
         await chef.click(".srow:has(#p_chWin) .q")
@@ -74,7 +74,7 @@ async def main():
         # ---------- Chef: keine Windows-Meldungen, nur Ton ----------
         await chef.click(".srow:has(#p_chWin) .switch")
         check(await chef.evaluate("pref('chWin')") == 'aus' and await chef.is_visible("#flash"), "Schalter 'Windows-Meldung' aus – sofort gespeichert (✓ Gespeichert)")
-        await chef.click("#gearBtn")  # Seite neu zeichnen
+        await chef.click("#gearBtn"); await chef.evaluate("goSec('notif')")  # Seite neu zeichnen
         check(not await chef.is_checked("#p_chWin"), "Schalter bleibt nach dem Neuzeichnen aus")
         await chef.evaluate("setPref('allTasks','an')"); await reset_seen(chef)
         await wawi.fill("#wTitle", "Test WaWi 1") if await wawi.is_visible("#wTitle") else None
@@ -130,7 +130,7 @@ async def main():
         check(not any(n['title'].startswith('Aufgabe erledigt') for n in await wawi.evaluate("notes")), "WaWi: 'Aufgabe erledigt' standardmäßig nicht gemeldet")
 
         # ---------- Töne ----------
-        await wawi.click("#gearBtn"); await wawi.click(".set-nav button[data-sec=tone]")
+        await wawi.click("#gearBtn"); await wawi.evaluate("goSec('tone')")
         check(await wawi.locator(".tonegal button").count() == 7, "7 Töne zum Probehören")
         await wawi.evaluate("window.__plays=[]"); await wawi.click(".tonegal button >> nth=0")
         check(await wawi.evaluate("window.__plays") == [['rem', 'aufsteigend']], "Probehören spielt den Ton")
@@ -152,7 +152,7 @@ async def main():
         check(await wawi.evaluate("toneFor('tonAufgabe')") == 'aufsteigend', "Ton aus Version 5 ('melodie') → neuer Standard 'Aufsteigend'")
 
         # ---------- PIN ----------
-        await chef.click("#gearBtn"); await chef.click(".set-nav button[data-sec=pin]")
+        await chef.click("#gearBtn"); await chef.evaluate("goSec('pin')")
         await chef.fill("#pinNew", "12"); await chef.fill("#pinNew2", "12"); await chef.click("text=PIN-Schutz einschalten")
         check('mindestens 4' in await chef.inner_text("#dlgB"), "Zu kurze PIN wird abgelehnt"); await chef.click("#dlgF >> text=OK")
         await chef.fill("#pinNew", "4711"); await chef.fill("#pinNew2", "4712"); await chef.click("text=PIN-Schutz einschalten")
@@ -193,7 +193,7 @@ async def main():
         check(not await chef.is_visible("#lockBtn"), "🔒 oben wieder ausgeblendet")
 
         # ---------- Speichern & Sicherungen ----------
-        await chef.click(".set-nav button[data-sec=save]"); await chef.wait_for_timeout(500)
+        await chef.evaluate("goSec('save')"); await chef.wait_for_timeout(500)
         bk0 = await chef.locator("#bkList .bk").count()
         await chef.keyboard.press("Control+s"); await chef.wait_for_timeout(700)
         check('Gespeichert' in await chef.inner_text("#flash"), "Strg+S speichert ('💾 Gespeichert ✓')")
@@ -202,7 +202,7 @@ async def main():
         check(any(n.endswith('-manuell.json') for n in names), f"Sicherungskopie von Hand angelegt: {names[:3]}")
         td = await chef.evaluate('today()')
         check(('sicherung-' + td + '.json') in names, "Automatische Tageskopie vorhanden")
-        await chef.click(".set-nav button[data-sec=save]"); await chef.wait_for_timeout(600)
+        await chef.evaluate("goSec('save')"); await chef.wait_for_timeout(600)
         check(await chef.locator("#bkList .bk").count() >= 2 and await chef.locator("#bkList >> text=Wiederherstellen").count() >= 2, "Liste der Sicherungen mit 'Wiederherstellen'")
         await chef.screenshot(path='screenshot_v6_5_sicherung.png', full_page=True)
         # Wiederherstellen: Stand mit 'Chef-Aufgabe B' sichern, dann löschen, dann zurückholen
@@ -232,9 +232,9 @@ async def main():
         check(hol == ['Rosenmontag', 'Karfreitag', 'Ostermontag', 'Christi Himmelfahrt', 'Pfingstmontag', 'Fronleichnam', 'Heiligabend', 'Karfreitag', 'Fronleichnam'], f"Feiertage richtig berechnet: {hol}")
         kws = await chef.evaluate("['2026-12-14','2026-12-28','2027-01-04','2026-01-01','2025-12-29'].map(isoWeek)")
         check(kws == [51, 53, 1, 1, 1], f"Kalenderwochen richtig: {kws}")
-        await chef.click(".set-nav button[data-sec=cal]")
+        await chef.evaluate("goSec('cal')")
         await chef.select_option("#p_defEvRem", "30"); await chef.click(".srow .colors .sw[title=Grün]")
-        await chef.select_option("#p_defTaskRem", "60"); await chef.click(".set-nav button[data-sec=disp]"); await chef.select_option("#p_zoom", "115")
+        await chef.select_option("#p_defTaskRem", "60"); await chef.evaluate("goSec('disp')"); await chef.select_option("#p_zoom", "115")
         check(await chef.evaluate("document.body.style.zoom") == '1.15', "Schriftgröße 'Groß' wird sofort angewendet")
         await chef.screenshot(path='screenshot_v6_6_kalender_einst.png', full_page=True)
         await chef.select_option("#p_zoom", "100")
@@ -251,7 +251,7 @@ async def main():
         check(await chef.evaluate("[!!holiday('2026-02-16'), !!holiday('2026-12-25')]") == [False, True], "'Nur gesetzliche': kein Rosenmontag, aber Weihnachten")
 
         # ---------- Arbeitsplatz: Name, Startansicht, Zurücksetzen ----------
-        await wawi.click(".set-nav button[data-sec=pc]") if await wawi.is_visible(".set-nav") else None
+        await wawi.evaluate("goSec('pc')") if await wawi.is_visible(".set-nav") else None
         await wawi.evaluate("setSec='pc'; openSettings()"); await wawi.wait_for_timeout(200)
         await wawi.fill("#p_pcName", "WaWi 2"); await wawi.press("#p_pcName", "Tab"); await wawi.wait_for_timeout(200)
         check('WaWi 2' in await wawi.inner_text("#roleLbl"), "Name des PCs erscheint oben")

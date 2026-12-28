@@ -56,7 +56,7 @@ async def main():
         check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] != '', "Version in index.html und version.json gleich")
 
         # ================= 1. Bereiche: alle mit denselben genauen Einstellungen =================
-        await wawi.click("#gearBtn"); await wawi.wait_for_timeout(200)
+        await wawi.evaluate("openSettings('notif')"); await wawi.wait_for_timeout(200)
         nav = await wawi.evaluate("[...document.querySelectorAll('.set-nav button.subn')].map(b=>b.dataset.sec)")
         check(nav == ['nc_tasks', 'nc_cal', 'nc_areas', 'nc_apo', 'nc_memo', 'nc_vac', 'nc_chat'], f"Unter 🔔 je Bereich ein eigener Punkt: {nav}")
         check(await wawi.locator(".nctile").count() == 7, "Übersicht: 7 Bereichs-Kacheln mit Zusammenfassung")
@@ -184,7 +184,7 @@ async def main():
         check(await wawi.locator(".ai .anum").count() >= 5, "Nummern auch bei den anderen Aufgaben sichtbar")
         await wawi.screenshot(path='/tmp/claude-0/s/869541871872/scratchpad/v74_areas.png')
         # Nummer ändern im Chef-Büro
-        await chef.click("#gearBtn"); await chef.click(".set-nav button[data-sec=areas]"); await chef.wait_for_timeout(200)
+        await chef.click("#gearBtn"); await chef.evaluate("goSec('areas')"); await chef.wait_for_timeout(200)
         check(await chef.locator(".arlh").count() >= 4, "Einrichten: Aufgaben nach Abschnitten mit Nummern")
         last = await chef.evaluate("(() => { const n = arNums(); return Object.keys(n).filter(id => arItem(id).freq === 'daily').sort((a, b) => n[b] - n[a])[0]; })()")
         await chef.fill(f".arl[data-arl='{last}'] .numin", "1"); await chef.press(f".arl[data-arl='{last}'] .numin", "Enter"); await chef.wait_for_timeout(500)
@@ -208,8 +208,9 @@ async def main():
 
         # ================= 4. Desktop-Verknüpfung & Autostart =================
         await chef.evaluate("setSec='pc'; openSettings()"); await chef.wait_for_timeout(200)
-        await chef.click("text=Öffnen …"); await chef.wait_for_timeout(300)
-        check(await chef.evaluate("setSec") == 'setup', "⚙️ → 🖥️: Knopf führt zu 🛠️ Installation und Initialisierung")
+        check(await chef.locator("#setBody >> text=Öffnen …").count() == 0, "⚙️ → 💻: kein doppelter Verweis mehr auf Desktop/Autostart (ab 7.49)")
+        await chef.evaluate("goSec('setup')"); await chef.wait_for_timeout(300)
+        check(await chef.evaluate("setSec") == 'setup', "⚙️ → 🛠️ Erste Einrichtung dieses PCs")
         check(await chef.is_visible("#setup2") and 'Schritt 2' in await chef.inner_text("#setup2") and 'Desktop-Verknüpfung' in await chef.inner_text("#setup2") and 'automatisch starten' in await chef.inner_text("#setup2"), "Einstellungen: Karte Desktop-Verknüpfung & automatischer Start")
         await chef.click("#setup2 >> text=Einschalten …"); await chef.wait_for_timeout(200)
         t = await chef.inner_text("#dlgB")

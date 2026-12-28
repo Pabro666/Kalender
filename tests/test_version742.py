@@ -245,7 +245,7 @@ async def main():
         # ab 7.47: ⚙️-Seiten des Chefkalenders stehen im EINEN Einstellungsmenü (eingebettete Seite)
         emb = lambda: [x for x in chef.frames if 'embed=1' in x.url]
         await f.evaluate("location.hash = '#/einstellungen?tab=sicherheit'"); await chef.wait_for_timeout(2500)
-        check(await chef.evaluate("[view, setSec, setSubTab.chefcal]") == ['settings', 'chefcal', 'c:sicherheit'] and len(emb()) == 1, "⚙️ im Chefkalender öffnet das gemeinsame Einstellungsmenü (👔 Chef → Passwort & Sicherheit)")
+        check(await chef.evaluate("[view, setSec, setSubTab.c_sicher]") == ['settings', 'c_sicher', 'c:sicherheit'] and len(emb()) == 1, "⚙️ im Chefkalender öffnet das gemeinsame Einstellungsmenü (👔 Chef → Passwort & Sicherheit)")
         t = await emb()[0].inner_text('main')
         check('X:' in t and 'Schutz ausschalten' not in t and 'Automatische Sperre' not in t, "Passwort & Sicherheit: kein Ausschalten, keine automatische Sperre")
         await chef.evaluate("goSec('c_daten')"); await chef.wait_for_timeout(2500)

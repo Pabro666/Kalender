@@ -19,7 +19,7 @@ async def main():
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         hv = await open_pc(b, 'http://pc3.localhost:8765', 'HV', errs)
         ww = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.48', "Version 7.48 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.49', "Version 7.48 in index.html und version.json")
         await chef.evaluate("arMut(a => { a.people = [{name:'Anna Beispiel', short:'AB'}, {name:'Bert Muster', short:'BM'}]; a.items.push({id:'aK1', title:'Kaffeemaschine entkalken', short:'Alter Kurztext', freq:'weekly', assign:'none', order:1}); })")
         await chef.wait_for_timeout(300); await sync(hv, ww)
 
@@ -28,16 +28,16 @@ async def main():
         check(await hv.locator("#arPropNew").count() == 0 and await hv.locator(".arprop").count() == 0, "Ab Werk: HV kann nichts vorschlagen")
         await hv.evaluate("setView('memo')"); await hv.wait_for_timeout(300)
         check(await hv.locator("#memPropUp, #memPropWrite, #memUpBtn").count() == 0, "Ab Werk: HV kann keine Memos vorschlagen")
-        await hv.evaluate("openSettings('areas')"); await hv.wait_for_timeout(400)
+        await hv.evaluate("openSettings('rights')"); await hv.wait_for_timeout(400)
         check(await hv.locator("#arPropOn").count() == 0 and 'Mitarbeiter dürfen vorschlagen' in await hv.inner_text("#app"), "HV sieht den Schalter nur als Text")
 
         # ---------- 2. Chef schaltet ein ----------
-        await chef.evaluate("openSettings('areas')"); await chef.wait_for_timeout(400)
-        check(await chef.locator("#arPropOn").count() == 1, "Schalter unter ⚙️ → 🧹")
+        await chef.evaluate("openSettings('rights')"); await chef.wait_for_timeout(400)
+        check(await chef.locator("#arPropOn").count() == 1, "Schalter unter ⚙️ → 🔒 → 🛡️ Berechtigungen (ab 7.49)")
         await chef.click(".srow:has(#arPropOn) .qbtn") if await chef.locator(".srow:has(#arPropOn) .qbtn").count() else None
         await chef.select_option("#arPropOn", '1'); await chef.wait_for_timeout(500)
-        await chef.evaluate("openSettings('memo')"); await chef.wait_for_timeout(400)
-        check(await chef.locator("#memPropOn").count() == 1, "Schalter unter ⚙️ → 🗒️")
+        await chef.evaluate("openSettings('rights')"); await chef.wait_for_timeout(400)
+        check(await chef.locator("#memPropOn").count() == 1, "Schalter unter ⚙️ → 🔒 → 🛡️ Berechtigungen (ab 7.49)")
         await chef.select_option("#memPropOn", '1'); await chef.wait_for_timeout(500)
         d = await chef.evaluate("readDisk()")
         check(d['areas'].get('propOn') is True and d['memos'].get('propOn') is True, "Beide Schalter in der Datei (gilt für alle Arbeitsplätze)")
@@ -203,7 +203,7 @@ async def main():
         check(all('"' not in i and '<' not in i for i in ids) and 'pOld' not in ids and 'pX' not in ids, "Kaputte, gefährliche und alte Vorschläge werden bereinigt")
         bad = [x for x in d['props'] if x['state'] == 'no' and x['role'] == 'wawi' and x['kind'] == 'area' and not x['item']]
         check(len(bad) == 1, "Unbekannter Zustand/Arbeitsplatz wird zu „abgelehnt“/Warenwirtschaft")
-        await chef.evaluate("openSettings('areas')"); await chef.wait_for_timeout(400); await chef.select_option("#arPropOn", '0'); await chef.wait_for_timeout(500)
+        await chef.evaluate("openSettings('rights')"); await chef.wait_for_timeout(400); await chef.select_option("#arPropOn", '0'); await chef.wait_for_timeout(500)
         await sync(hv); await hv.evaluate("setView('areas')"); await hv.wait_for_timeout(300)
         check(await hv.locator("#arPropNew").count() == 0 and await hv.locator(".arprop").count() == 0 and await hv.evaluate("memoCanProp()"), "Ausgeschaltet: Arbeitsbereiche ohne Vorschlag (Memos weiter an)")
 

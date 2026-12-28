@@ -13,7 +13,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=900)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs, h=900)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.48', "Version 7.30")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.49', "Version 7.30")
         for pg in (chef, wawi):
             await pg.set_viewport_size({'width': 1280, 'height': 900}); await pg.evaluate("lsSet('ntOpen', null); setView('cal')"); await pg.wait_for_timeout(250)
         # ================= 1. Chat unter dem Kalender =================
@@ -64,8 +64,9 @@ async def main():
         await chef.evaluate("toggleDs(); toggleTCol()"); await chef.wait_for_timeout(200); await chef.screenshot(path='screenshot_v722_kalender_zu.png'); await chef.evaluate("toggleDs(); toggleTCol()")
         # ================= 4. Memo-Einstellungen → 👥 =================
         await chef.evaluate("openSettings('memo')"); await chef.wait_for_timeout(200)
-        await chef.click("button:has-text('Mitarbeiter-Liste')"); await chef.wait_for_timeout(200)
-        check(await chef.evaluate("setSec") == 'team' and await chef.locator('#arNewName').count() == 1, "Memos: „Mitarbeiter-Liste“ führt zu ⚙️ → 👥 Mitarbeiter & Arbeitsplätze")
+        check(await chef.locator("#setBody button:has-text('Mitarbeiter-Liste')").count() == 0, "Memos: kein doppelter Verweis auf die Mitarbeiter-Liste mehr (ab 7.49; steht unter 👥 bei „Wo die Liste benutzt wird“)")
+        await chef.evaluate("goSec('team')"); await chef.wait_for_timeout(200)
+        check(await chef.evaluate("setSec") == 'team' and await chef.locator('#arNewName').count() == 1, "⚙️ → 👥 Mitarbeiter & Arbeitsplätze mit der Liste")
         # ================= 7. E-Mail unter 👥 =================
         await chef.evaluate(f"mutate(d => {{ d.areas = d.areas || {{}}; d.areas.people = {PEOPLE}; d.vac = d.vac || {{}}; d.vac.people = {{ 'Bert Muster': {{ mail: 'bert.alt@beispiel.de' }} }}; }})"); await chef.wait_for_timeout(400)
         await chef.locator("tr:has(input[value='Anna Beispiel']) .tmmail").fill('anna@beispiel.de'); await chef.locator("tr:has(input[value='Anna Beispiel']) .tmmail").dispatch_event('change'); await chef.wait_for_timeout(450)

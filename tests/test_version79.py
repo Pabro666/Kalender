@@ -348,7 +348,7 @@ async def main():
         await wawi.evaluate("memoNew()"); await wawi.wait_for_timeout(150)
         check('Chef-Büro' in await wawi.inner_text("#dlgB"), "WaWi: Hochladen nur im Chef-Büro")
         await wawi.click("#dlgF >> text=OK")
-        await chef.evaluate("openSettings('memo')"); await chef.wait_for_timeout(200)
+        await chef.evaluate("openSettings('rights')"); await chef.wait_for_timeout(200)
         await chef.select_option("#memEditAll", "1"); await chef.wait_for_timeout(500)
         await sync(wawi); await wawi.evaluate("setView('memo')"); await wawi.wait_for_timeout(200)
         check(await wawi.locator("#memUpBtn").count() == 1, "'Alle Arbeitsplätze' → WaWi darf hochladen")

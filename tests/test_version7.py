@@ -245,7 +245,7 @@ async def main():
         check(not any('Arbeitsbereiche' in n['title'] for n in await chef.evaluate("notes")), "Chef-Büro: standardmäßig keine Arbeitsbereich-Meldung")
 
         # ---------- Einrichten (Chef) ----------
-        await chef.click("#gearBtn"); await chef.click(".set-nav button[data-sec=areas]"); await chef.wait_for_timeout(200)
+        await chef.click("#gearBtn"); await chef.evaluate("goSec('areas')"); await chef.wait_for_timeout(200)
         check(await chef.locator("#setBody table.rot tr").count() >= 4, "Einstellungen: Monats-Zuteilung als Tabelle")
         await chef.screenshot(path='screenshot_v7_3_einrichten.png', full_page=True)
         # Zuteilung ändern: Zeile 3 (Mär/Jun/Sep/Dez), Gruppe A
@@ -278,7 +278,7 @@ async def main():
         await sync(wawi); await wawi.click(".tab[data-view=areas]")
         check(await wawi.locator(".ai[data-ar='t-halb']").count() == 0, "Pausierte Aufgabe erscheint nicht")
         # Nicht-Chef kann nicht einrichten
-        await wawi.click("#gearBtn"); await wawi.click(".set-nav button[data-sec=areas]")
+        await wawi.click("#gearBtn"); await wawi.evaluate("goSec('areas')")
         check('richtet das Chef-Büro ein' in await wawi.inner_text("#setBody") and await wawi.locator("#setBody table.rot").count() == 0, "Mitarbeiter-PC: Einrichten nur im Chef-Büro")
         # Erneutes Einlesen (Ersetzen) behält Abgehaktes
         await chef.evaluate(f"arImportData({json.dumps(IMPORT)}, 'test.json')"); await chef.click("#dlgF >> text=Alles ersetzen"); await chef.wait_for_timeout(800)
@@ -345,7 +345,7 @@ async def main():
 
         # ---------- Version 7.3: Einstellungen → Installation und Initialisierung ----------
         await wawi.evaluate("openSettings('setup')"); await wawi.wait_for_timeout(300)
-        check(await wawi.inner_text(".set-nav button >> nth=0") == '🛠️Erste Einrichtung dieses PCs' or 'Erste Einrichtung dieses PCs' in await wawi.inner_text(".set-nav button >> nth=0"), "Einstellungen: erster Bereich heißt 'Erste Einrichtung dieses PCs'")
+        check('Erste Einrichtung dieses PCs' in await wawi.inner_text(".set-nav .setths button >> nth=0"), "Einstellungen: erster Unterpunkt heißt 'Erste Einrichtung dieses PCs'")
         txt = await wawi.inner_text("#setBody")
         check('Schritt 1: Programm herunterladen und installieren' in txt and 'Schritt 3: Windows-Benachrichtigungen erlauben' in txt, "Schritte 'Installieren' und 'Benachrichtigungen erlauben' vorhanden")
         check('Noch nicht als App installiert' in txt and 'Weg A' in txt and 'Weg C' in txt, "Nicht installiert: Anleitung mit drei Wegen")

@@ -71,7 +71,7 @@ async def main():
         first = await chef.evaluate("(() => { const r = arRows().filter(r => ['weekly','wdays'].includes(r.it.freq) && r.st === arState(arItem('t-schild')).st); const s = r.slice().sort(arSort); return [s[0].it.id, r.slice().sort((a,b)=>a.num-b.num)[0].it.id]; })()")
         check(first[0] == first[1], f"Innerhalb des Zustands entscheidet die Nummer ({first})")
         # Schnell-Knopf ❗ in den Einstellungen
-        await chef.click("#gearBtn"); await chef.click(".set-nav button[data-sec=areas]")
+        await chef.click("#gearBtn"); await chef.evaluate("goSec('areas')")
         await chef.click(".arl:has-text('Ordner prüfen') .impq"); await chef.wait_for_timeout(400)
         check(await chef.evaluate("arItem('t-woche').imp") is True, "❗-Knopf in den Einstellungen markiert als wichtig")
         check('❗ Wichtig' in await chef.inner_text(".arl:has-text('Ordner prüfen')"), "Liste in den Einstellungen zeigt ❗ Wichtig")
@@ -233,7 +233,7 @@ async def main():
         check(all(x in t for x in ['Meldungen aus diesem Bereich', 'Ton', 'Lautstärke', 'Hinweisfenster verschwindet nach', 'Windows-Meldung', 'Chat-Archiv']), "Einstellungen → 💬 Team-Chat vollständig")
         await hv.select_option("#p_chatLevel", "aus"); await hv.wait_for_timeout(200)
         check(await hv.evaluate("pref('chatLevel')") == 'aus', "Einstellung wird gespeichert")
-        await hv.click(".set-nav button[data-sec=tone]")
+        await hv.evaluate("goSec('tone')")
         check('💬 Team-Chat' in await hv.inner_text("#setBody"), "Chat-Ton auch unter 🎵 Töne")
         # Begrüßung 7.3 für bestehende PCs
         await hv.evaluate("lsSet('welcome73', null); enterApp()"); await hv.wait_for_timeout(500)

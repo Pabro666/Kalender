@@ -777,6 +777,43 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .propst{border-radius:8px;padding:7px 10px;margin:6px 0;background:#f3f5f9}.propst.s-open{background:#fdf1d6}.propst.s-ok{background:#e3f4e6}.propst.s-no{background:#fde8e8}
   .propmine{border:2px dashed #d6a84a}.proprow{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.proprow:first-of-type{border-top:0}
   .proprow.s-ok b{color:#1d6b33}.proprow.s-no b{color:var(--red)}
+/* ab 7.49: Einstellungen – Übersicht mit Kacheln */
+.setpage{max-width:1180px;margin:0 auto}
+.sethsearch input{width:100%;font-size:1.05rem;padding:10px 12px}
+.sethsearch .setres{margin-top:8px}
+.sethint{margin:4px 2px 10px}
+.setthemes{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.settile{background:#fff;border:1px solid #d9dee8;border-left:5px solid var(--navy,#1f2a44);border-radius:12px;padding:14px 14px 12px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.06);transition:box-shadow .15s,transform .15s}
+.settile:hover,.settile:focus{box-shadow:0 4px 14px rgba(31,42,68,.16);transform:translateY(-1px);outline:none;border-left-color:#b8975a}
+.settile .sttop{display:flex;gap:12px;align-items:flex-start}
+.settile .sti{font-size:2rem;line-height:1}
+.settile h3{margin:0 0 3px;font-size:1.08rem;color:#1f2a44}
+.settile .stsub{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.stchip{border:1px solid #d9dee8;background:#f6f7fa;border-radius:999px;padding:3px 9px;font-size:.84rem;cursor:pointer;color:#1f2a44}
+.stchip:hover{background:#fdf6e9;border-color:#b8975a}
+.stchip.more{background:none;border-style:dashed}
+.setcrumb{font-size:.88rem;margin:0 0 8px;color:#667}
+.setcrumb a{color:#1f2a44;cursor:pointer;text-decoration:none;border-bottom:1px dotted #b8975a}
+.setsecs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:8px}
+.setsec{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:1px solid #d9dee8;border-radius:10px;padding:12px;cursor:pointer;font:inherit;color:inherit}
+.setsec:hover{border-color:#b8975a;box-shadow:0 2px 8px rgba(31,42,68,.12)}
+.setsec .ssi{font-size:1.6rem}
+.setsec .sst{flex:1;display:flex;flex-direction:column;gap:2px}
+.setsec small{color:#667;font-size:.84rem}
+.setsec .ssa{font-size:1.4rem;color:#b8975a}
+.setsech{margin:18px 0 0;font-size:1rem;color:#1f2a44}
+.set-nav .sethome{display:flex;width:100%;max-width:none;margin:0 0 6px;font-weight:600}
+.set-nav button.setth{font-weight:600;position:relative;padding-right:22px}
+.set-nav button.setth.open{background:#eef1f6}
+.set-nav .stharr{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-style:normal;color:#889}
+.set-nav .setths{margin:0 0 6px 10px;border-left:2px solid #e3d6bd;padding-left:4px}
+.set-nav .setths button{padding:7px 10px;font-size:14px}
+.set-nav button.setth.open.active{background:var(--navy);color:#fff}
+.rtab td:first-child{white-space:nowrap}
+.rtab{width:100%;border-collapse:collapse;font-size:.9rem}
+.rtab th,.rtab td{border-bottom:1px solid #e6e9ef;padding:6px 8px;text-align:left;vertical-align:top}
+.rtab th{background:#f4f6f9}
+
   .chefsubs button.active{background:var(--navy);color:#fff;border-color:var(--navy)}.chefsubs button:hover:not(.active){border-color:var(--gold)}
   .chefembw{margin:0}.chefembh{margin:0 0 8px}.chefemb{display:block;width:100%;height:600px;border:0;background:transparent}
   .chefcopy{border:1px dashed #b8975a;border-radius:10px;padding:8px 12px;margin-top:10px}.chefcopy .row{margin-top:6px;gap:6px;flex-wrap:wrap}
@@ -819,7 +856,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
       <button class="hbtn" id="syncBtn" onclick="reload(true);flash('✓ Aktualisiert')" title="Sofort nachsehen, ob ein anderer PC etwas geändert hat"><svg class="ic" data-i="sync" viewBox="0 0 24 24"></svg><span class="hl">Aktualisieren</span></button>
       <button class="hbtn" id="lockBtn" onclick="lockNow()" title="Chef-Büro sperren (danach wird die PIN gefragt)" style="display:none"><svg class="ic" data-i="lock" viewBox="0 0 24 24"></svg><span class="hl">Sperren</span></button>
       <span class="hsep"></span>
-      <button class="hbtn" id="gearBtn" onclick="openSettings()" title="Einstellungen: Benachrichtigungen, Töne, Arbeitsplatz, Urlaubsplanung u. v. m."><svg class="ic" data-i="gear" viewBox="0 0 24 24"></svg><span class="hl">Einstellungen</span></button>
+      <button class="hbtn" id="gearBtn" onclick="openSettings('home')" title="Einstellungen: Benachrichtigungen, Töne, Arbeitsplatz, Urlaubsplanung u. v. m."><svg class="ic" data-i="gear" viewBox="0 0 24 24"></svg><span class="hl">Einstellungen</span></button>
       <button class="hbtn" id="helpBtn" onclick="hdrHelp()" title="Was bedeuten die Symbole hier oben?"><svg class="ic" data-i="help" viewBox="0 0 24 24"></svg><span class="hl">Hilfe</span></button>
     </div>
     <span class="kwnow" id="kwLbl" title="Aktuelle Kalenderwoche"></span>
@@ -835,7 +872,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
 <div class="npanel" id="npanel" style="display:none"></div>
 <footer id="ftr" style="display:none">
   <a onclick="changeRole()">Arbeitsplatz ändern</a>
-  <a onclick="openSettings()" id="lnkSettings">Einstellungen</a>
+  <a onclick="openSettings('home')" id="lnkSettings">Einstellungen</a>
   <a onclick="reload(true)">Jetzt aktualisieren</a>
   <span id="verLbl" style="margin-left:8px"></span>
 </footer>
@@ -850,7 +887,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.48';
+const APP_VERSION = '7.49';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -864,7 +901,7 @@ function worker(){ return !!role && role !== 'chef'; }
 let dirHandle = null, demo = false, data = emptyData(), lastMod = 0;
 let view = 'cal', chefFilter = 'offen', calMonth = firstOfMonth(new Date()), selDay = isoDate(new Date());
 let role = lsGet('rolle'), connected = false, queue = Promise.resolve(), lastSaveOk = true;
-let entered = false, prevView = 'cal', setSec = 'notif', setUnlocked = false;
+let entered = false, prevView = 'cal', setSec = 'home', setUnlocked = false;
 
 function emptyData(){ return { format: 1, tasks: [], events: [], taskSeries: [], settings: {} }; }
 function lsGet(k){ try { return localStorage.getItem('la_' + k); } catch(e){ return null; } }
@@ -1259,8 +1296,8 @@ const NTYPES = [
   ['chefBd', '🎂 Geburtstage im Chefkalender', 'Morgens ab 8 Uhr am Geburtstag (Mitarbeiter und weitere Geburtstage aus dem Chefkalender).', 'an', 'aus'] ];
 /* Ausführliche Erklärungen zu den Arten (Fragezeichen) */
 const NT_HELP = {
-  arProp: 'Nur für Arbeitsplätze, die unter ⚙️ → 🧹 etwas <b>vorschlagen</b> dürfen (ab 7.48): Sobald das Chef-Büro Ihren Vorschlag freigibt oder ablehnt, kommt diese Meldung – bei „Abgelehnt“ mit der Begründung. Das Chef-Büro selbst bekommt für jeden Vorschlag eine <b>Aufgabe</b> „✋ Freigabe: …“ (Meldung „📝 Neue Aufgaben“).',
-  memoProp: 'Nur für Arbeitsplätze, die unter ⚙️ → 🗒️ Memos <b>vorschlagen</b> dürfen (ab 7.48): Sobald das Chef-Büro Ihr Memo freigibt oder ablehnt, kommt diese Meldung – bei „Abgelehnt“ mit der Begründung. Ein freigegebenes neues Memo meldet sich zusätzlich bei allen als „🗒️ Neues Memo“.',
+  arProp: 'Nur für Arbeitsplätze, die (⚙️ → 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen) Aufgaben der Arbeitsbereiche <b>vorschlagen</b> dürfen (ab 7.48): Sobald das Chef-Büro Ihren Vorschlag freigibt oder ablehnt, kommt diese Meldung – bei „Abgelehnt“ mit der Begründung. Das Chef-Büro selbst bekommt für jeden Vorschlag eine <b>Aufgabe</b> „✋ Freigabe: …“ (Meldung „📝 Neue Aufgaben“).',
+  memoProp: 'Nur für Arbeitsplätze, die (⚙️ → 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen) Memos <b>vorschlagen</b> dürfen (ab 7.48): Sobald das Chef-Büro Ihr Memo freigibt oder ablehnt, kommt diese Meldung – bei „Abgelehnt“ mit der Begründung. Ein freigegebenes neues Memo meldet sich zusätzlich bei allen als „🗒️ Neues Memo“.',
   chefEv: 'Kommt nur im <b>Chef-Büro</b> und nur, solange der Chefkalender an diesem PC <b>entsperrt</b> ist (das Passwort wird einmal nach dem Start gefragt). Termine mit Uhrzeit melden sich 15 Minuten vorher, ganztägige morgens ab 8 Uhr. Die Meldung steht nur an diesem PC unter der Glocke – sie wird <b>nicht</b> in die gemeinsame Datei auf X: geschrieben, damit niemand sonst den Termin lesen kann.',
   chefBd: 'Geburtstage aus dem Chefkalender (Mitarbeiter mit Geburtsdatum und weitere Geburtstage) melden sich am Tag morgens ab 8 Uhr – nur im Chef-Büro, nur solange der Chefkalender entsperrt ist und nur an diesem PC.',
   remEv: 'Wie früh erinnert wird, legen Sie <b>beim Termin</b> fest („Erinnerung: 15 Minuten vorher“ usw.). Termine, die nur für einen anderen Arbeitsplatz eingetragen sind, erinnern hier nie. Abgehakte Termine erinnern nicht mehr.',
@@ -1557,15 +1594,14 @@ function askSetPin(){
 /* Bereiche der Einstellungen: [Schlüssel, Symbol, Name, kurze Beschreibung, nur im Chef-Büro einzurichten?] */
 const SET_SECS = [
   ['setup', '🛠️', 'Erste Einrichtung dieses PCs', 'Programm installieren, automatisch starten, Windows-Meldungen erlauben'],
-  ['disp', '🖥️', 'Anzeige & Bedienung', 'Startseite, Schriftgröße, Nachfrage beim Schließen, Kürzel beim Abhaken'],
-  ['pc', '💻', 'Arbeitsplatz & Programm', 'Als welcher Arbeitsplatz dieser PC läuft, PC-Name, Version, Datenordner'],
+  ['disp', '🖥️', 'Anzeige & Bedienung', 'Startseite, Schriftgröße, Kalender-Ansicht (Monat/Liste, Feiertage, Kalenderwochen), Nachfrage beim Schließen, Kürzel beim Abhaken'],
+  ['pc', '💻', 'Arbeitsplatz & Programm', 'Als welcher Arbeitsplatz dieser PC läuft, PC-Name, Datenordner, Version, Zurücksetzen'],
   ['notif', '🔔', 'Benachrichtigungen', 'Was sich wann und wie meldet – je Bereich einstellbar'],
   ['tone', '🎵', 'Töne & Lautstärke', 'Welcher Ton für was, wie laut, wie oft wiederholen'],
-  ['cal', '📅', 'Kalender & Aufgaben', 'Ansicht, Kalenderwochen, Vorschläge für neue Termine und Aufgaben'],
+  ['cal', '📅', 'Kalender & Aufgaben', 'Vorschläge für neue Termine und Aufgaben, „Wichtig“ automatisch erkennen'],
   ['areas', '🧹', 'Arbeitsbereiche', 'Aufgaben, Zuteilung nach Monaten, Tagesplan, Import', 1],
-  ['apo', '💊', 'Apothekenaufgaben', 'Rezeptabholung, Notdienst, verantwortliche Apotheker', 1],
-  ['memo', '🗒️', 'Memos', 'Wer Memos verwaltet, alte Memos übernehmen', 1],
-  ['vac', '🏖️', 'Urlaubsplanung', 'Was nur das Chef-Büro sieht, Meldungen – Mindestbesetzung, Arbeitszeiten und Ferien stehen unter 👔 Chef', 1],
+  ['apo', '💊', 'Apothekenaufgaben', 'Rezeptabholung, Notdienst, verantwortliche Apotheker, Verantwortungsbereiche', 1],
+  ['memo', '🗒️', 'Memos', 'Automatisch archivieren, alte Memos übernehmen', 1],
   ['team', '👥', 'Mitarbeiter & Arbeitsplätze', 'Wer arbeitet hier? Namen, Kürzel, Berufsgruppe, E-Mail, Bilder', 1],
   ['work', '🕐', 'Arbeitszeiten & Urlaubstage', 'Wann arbeitet wer (vormittags/nachmittags, jede 2. Woche …), Urlaubstage im Jahr', 1],
   ['min', '📊', 'Mindestbesetzung', 'Wie viele müssen da sein – gesamt, PTA/PKA, Apotheker; Sommer/Winter, besondere Zeiträume', 1],
@@ -1573,16 +1609,29 @@ const SET_SECS = [
   ['vacrules', '📏', 'Urlaubs- & Besetzungsregeln', 'Bundesland, Standard-Jahr, Urlaubs-Rundung, Regeln für die Besetzungsampel (Chefkalender)', 1],
   ['c_notdienst', '🚑', 'Notdienst-Arten & Stunden', 'Arten der Notdienste, Wochentage, Stunden, Überstunden (Chefkalender)', 1],
   ['c_apotheken', '🏥', 'Apotheken & Filialen', 'Haupt- und Filialapotheken mit Kürzel und Farbe (Chefkalender)', 1],
-  ['c_kuerzel', '🎨', 'Kürzel & Markierungen', 'Kürzel für den Planer (u, k, uv …) und die Markierungsfarben (Chefkalender)', 1],
-  ['chefcal', '👔', 'Chefkalender: Ein/Aus & Passwort', 'Einschalten oder ausschalten, Passwort, Wiederherstellungscode, Verbindung', 1],
-  ['c_aussehen', '🖌️', 'Aussehen des Chefkalenders', 'Hell/dunkel, Programmfarben, Kalenderfarben, Legende', 1],
+  ['c_kuerzel', '🔤', 'Kürzel für den Planer', 'Kürzel für den Planer des Chefkalenders (u = Urlaub, k = krank, uv …): Bezeichnung, Farbe, Wirkung', 1],
+  ['chefcal', '👔', 'Chefkalender: Ein/Aus & Verbindung', 'Chefkalender einschalten oder ausschalten, Verbindung mit dem Personalkalender', 1],
+  ['c_aussehen', '🖌️', 'Aussehen des Chefkalenders', 'Hell/dunkel, Programmfarben, Kalenderfarben, Markierungsfarben, Legende', 1],
   ['c_daten', '💾', 'Chefkalender: Daten & Sicherung', 'Sicherung herunterladen/einspielen, Excel-Import, Tagessicherungen, Version', 1],
+  ['rights', '🛡️', 'Berechtigungen – wer darf was?', 'Wer Memos und Apothekenaufgaben verwaltet, ob Mitarbeiter Aufgaben und Memos vorschlagen dürfen', 1],
   ['pin', '🔒', 'PIN & Schutz', 'Chef-Büro und Einstellungen mit PIN schützen, automatisch sperren', 1],
+  ['c_sicher', '🔐', 'Passwort des Chefkalenders', 'Passwort ändern, Wiederherstellungscode, Sperren (Chefkalender)', 1],
   ['save', '💾', 'Speichern & Sicherung', 'Sicherungskopien anlegen, herunterladen, wiederherstellen'],
-  ['info', '❓', 'So funktioniert es', 'Kurze Anleitung zum ganzen Programm']];
-const SET_GROUPS = [['Dieser PC', ['setup', 'disp', 'pc']], ['Melden & Töne', ['notif', 'tone']], ['Reiter einrichten', ['cal', 'areas', 'apo', 'memo', 'vac']],
-  ['👔 Chef · Personal', ['team', 'work', 'min']], ['👔 Chef · Planung', ['ferien', 'vacrules', 'c_notdienst', 'c_apotheken', 'c_kuerzel']], ['👔 Chef · Chefkalender & Schutz', ['chefcal', 'c_aussehen', 'c_daten', 'pin']],
-  ['Daten & Hilfe', ['save', 'info']]];
+  ['info', '❓', 'So funktioniert es', 'Anleitung öffnen, Hilfe zu den Knöpfen, kurz erklärt: wie das Programm arbeitet']];
+/* ab 7.49: Einstellungen in 8 Überthemen (Kacheln auf der Übersicht, links aufklappbar). 'nc' = die Benachrichtigungs-Seiten je Bereich (NCV()). */
+const SET_THEMES = [
+  ['allg', '⚙️', 'Allgemeine Einstellungen', 'Diesen PC einrichten, Arbeitsplatz, PC-Name, Datenordner, Version', ['setup', 'pc']],
+  ['design', '🎨', 'Design & Layout', 'Schrift, Startseite, Kalender-Ansicht, Bedienung, Aussehen des Chefkalenders', ['disp', 'c_aussehen']],
+  ['cpers', '👔', 'Chef · Personal', 'Mitarbeiter, Arbeitszeiten, Urlaubstage, Mindestbesetzung, Urlaubsregeln', ['team', 'work', 'min', 'vacrules']],
+  ['cplan', '🗓️', 'Chef · Planung & Kalender', 'Chefkalender ein/aus, Ferien & Feiertage, Notdienste, Apotheken, Kürzel', ['chefcal', 'ferien', 'c_notdienst', 'c_apotheken', 'c_kuerzel']],
+  ['secu', '🔒', 'Sicherheit & Daten', 'Berechtigungen, PIN, Passwort des Chefkalenders, Speichern und Sicherungen', ['rights', 'pin', 'c_sicher', 'save', 'c_daten']],
+  ['notif', '🔔', 'Benachrichtigungen', 'Was sich wann und wie meldet, Töne und Lautstärke – je Bereich', ['notif', 'tone', 'nc']],
+  ['tabs', '🗂️', 'Kalender-Bereiche', 'Einstellungen der einzelnen Reiter: Kalender & Aufgaben, Arbeitsbereiche, Apothekenaufgaben, Memos', ['cal', 'areas', 'apo', 'memo']],
+  ['help', '❓', 'Fragen & Anleitung', 'Anleitung mit Suche, Hilfe zu den Knöpfen, so funktioniert das Programm', ['info']]];
+const SET_ALIAS = { vac: 'work', chat: 'nc_chat' };   // frühere Bereiche (Links, gemerkte Seiten)
+function themeSecs(t){ return t[4].flatMap(k => k === 'nc' ? NCV().map(c => 'nc_' + c.k) : [k]).filter(k => k.startsWith('nc_') || setVis(SET_SECS.find(x => x[0] === k) || [k])); }
+function themeOf(k){ if (k.startsWith('nc_')) return SET_THEMES.find(t => t[0] === 'notif'); return SET_THEMES.find(t => t[4].includes(k)) || null; }
+function themesVis(){ return SET_THEMES.filter(t => themeSecs(t).length); }
 /* ab 7.47: EIN Einstellungsmenü für Personal- und Chefkalender. Seiten des Chefkalenders laufen hier als eingebettete Seite
    (chef/index.html?embed=1), manche Bereiche haben Unterpunkte (Reiter oben). 'main' = Seite dieses Programms, 'c:…' = Seite des Chefkalenders. */
 const CHEF_SUBS = {
@@ -1590,40 +1639,43 @@ const CHEF_SUBS = {
   vacrules: [['c:allgemein', '📏 Regeln']],
   c_notdienst: [['c:notdienste?tab=stunden', '🚑 Notdienst-Arten']],
   c_apotheken: [['c:apotheken', '🏥 Apotheken']],
-  c_kuerzel: [['c:kuerzel', '🎨 Kürzel für den Planer'], ['c:markierungen', '🖍️ Markierungsfarben']],
-  chefcal: [['main', '👔 Ein/Aus & Daten'], ['c:sicherheit', '🔐 Passwort & Sicherheit'], ['c:gemeinsam', '🤝 Verbindung mit dem Personalkalender']],
-  c_aussehen: [['c:darstellung', '🖌️ Darstellung & Programmfarben'], ['c:kalenderfarben', '🗓️ Kalenderfarben'], ['c:legende', '📖 Legende']],
+  c_kuerzel: [['c:kuerzel', '🔤 Kürzel für den Planer']],
+  chefcal: [['main', '👔 Ein/Aus'], ['c:gemeinsam', '🤝 Verbindung mit dem Personalkalender']],
+  c_sicher: [['c:sicherheit', '🔐 Passwort & Sicherheit']],
+  c_aussehen: [['c:darstellung', '🖌️ Darstellung & Programmfarben'], ['c:kalenderfarben', '🗓️ Kalenderfarben'], ['c:markierungen', '🖍️ Markierungsfarben'], ['c:legende', '📖 Legende']],
   c_daten: [['c:daten', '💾 Daten & Sicherung'], ['c:ueber', 'ℹ️ Über']],
 };
 /* Seite im Chefkalender → Bereich hier (für Links und ⚙️ im Chefkalender) */
-const CHEF_TAB2SEC = { allgemein: 'vacrules', feiertage: 'ferien', apotheken: 'c_apotheken', kuerzel: 'c_kuerzel', markierungen: 'c_kuerzel', sicherheit: 'chefcal', gemeinsam: 'chefcal',
+const CHEF_TAB2SEC = { allgemein: 'vacrules', feiertage: 'ferien', apotheken: 'c_apotheken', kuerzel: 'c_kuerzel', markierungen: 'c_aussehen', sicherheit: 'c_sicher', gemeinsam: 'chefcal',
   darstellung: 'c_aussehen', kalenderfarben: 'c_aussehen', legende: 'c_aussehen', daten: 'c_daten', ueber: 'c_daten' };
 let setSubTab = {};
 const SEC_HELP = {
+  rights: 'Hier steht an <b>einer</b> Stelle, wer was darf: wer Memos und Apothekenaufgaben verwaltet und ob Mitarbeiter Aufgaben der Arbeitsbereiche und Memos <b>vorschlagen</b> dürfen (sie gelten dann erst nach Ihrer Freigabe). Ändern kann das nur das Chef-Büro; die anderen Arbeitsplätze sehen hier, was gilt.',
+  c_sicher: 'Das <b>Passwort des 👔 Chefkalenders</b>: ändern, neuen Wiederherstellungscode erzeugen, Nur-Lesen-Zugang und sofort sperren. Das Passwort wird an jedem Chef-PC nur einmal nach dem Start gefragt.',
   work: 'Für jeden Mitarbeiter: an welchen Wochentagen er <b>vormittags (V)</b> und/oder <b>nachmittags (N)</b> arbeitet, ob nur <b>jede 2./3./4. Woche</b> (je Wochentag einzeln) und wie viele <b>Urlaubstage</b> er im Jahr hat. Danach rechnen Urlaubsplanung und 👔 Chefkalender „wer ist da“. Die Mitarbeiter selbst (Name, Kürzel, Berufsgruppe) stehen unter 👥.',
   min: 'Wie viele Personen <b>mindestens</b> da sein müssen – gesamt, davon PTA/PKA und davon Apotheker, getrennt für Sommer und Winter, dazu besondere Zeiträume und Ferien. Wird es unterschritten, wird der Tag in der Urlaubsplanung rot; der 👔 Chefkalender rechnet seine Besetzung mit denselben Zahlen.',
   ferien: '<b>Schulferien</b>: eingebaute Ferienordnung NRW und eigene Einträge (gelten für Urlaubsplanung und 👔 Chefkalender). <b>Feiertage &amp; Brauchtum</b> (zweiter Reiter): welche Feiertage und besonderen Tage (Karneval, Heiligabend, Betriebsausflug …) der Chefkalender kennt.',
   vacrules: 'Grundeinstellungen des 👔 Chefkalenders: Name, Bundesland (für die Feiertage), Standard-Jahr, wie Urlaubsansprüche gerundet werden und welche Regeln für die Besetzungsampel gelten (z. B. Schulferien, Anfragen, Notdienst). Gespeichert wird im Chefkalender.',
   c_notdienst: 'Die <b>Arten der Notdienste</b> im 👔 Chefkalender: für welche Wochentage sie vorgeschlagen werden, wie viele Stunden sie zählen, und ob Notdienste als Überstunden zählen.',
   c_apotheken: 'Haupt- und Filialapotheken im 👔 Chefkalender – mit Kürzel und Farbe. Die Soll-Besetzung der Hauptapotheke kommt aus „📊 Mindestbesetzung“.',
-  c_kuerzel: 'Die <b>Kürzel</b> für den Planer des 👔 Chefkalenders (z. B. u = Urlaub, k = krank): Bezeichnung, Farben, Wirkung, eigene Kürzel. Zweiter Reiter: die sechs <b>Markierungsfarben</b> für Person + Tag.',
-  c_aussehen: 'Wie der 👔 Chefkalender aussieht: hell oder dunkel, Programmfarben, Kalenderfarben (Feiertage, Termine, Ferien, Ampel …) und die <b>Legende</b> mit allen Zeichen. Das Aussehen dieses Programms stellen Sie unter 🖥️ Anzeige &amp; Bedienung ein.',
+  c_kuerzel: 'Die <b>Kürzel</b> für den Planer des 👔 Chefkalenders (z. B. u = Urlaub, k = krank): Bezeichnung, Farben, Wirkung, eigene Kürzel. Die <b>Markierungsfarben</b> stehen seit 7.49 unter 🎨 Design &amp; Layout → 🖌️ Aussehen des Chefkalenders.',
+  c_aussehen: 'Wie der 👔 Chefkalender aussieht: hell oder dunkel, Programmfarben, Kalenderfarben (Feiertage, Termine, Ferien, Ampel …), die sechs <b>Markierungsfarben</b> für Person + Tag und die <b>Legende</b> mit allen Zeichen. Wie dieses Programm aussieht, stellen Sie unter 🖥️ Anzeige &amp; Bedienung ein.',
   c_daten: 'Daten des 👔 Chefkalenders: Sicherung herunterladen oder einspielen, Import aus der Excel, Tagessicherungen auf X:. Zweiter Reiter: Version und Datenschutz.',
-  chefcal: 'Der <b>Chefkalender</b> ist ein eigenes Programm für die Personal-, Urlaubs- und Notdienstplanung – nur für das Chef-Büro. Hier schalten Sie ihn für <b>alle Chef-PCs</b> ein oder aus. Ausgeschaltet verschwindet der Reiter „👔 Chefkalender“, und es kommen keine Meldungen mehr daraus. Seine Daten bleiben dabei auf X: erhalten. Weitere Reiter oben: <b>🔐 Passwort &amp; Sicherheit</b> (Passwort ändern, Wiederherstellungscode, Nur-Lesen-Zugang) und <b>🤝 Verbindung mit dem Personalkalender</b> (Umstieg auf die gemeinsamen Einstellungen).',
+  chefcal: 'Der <b>Chefkalender</b> ist ein eigenes Programm für die Personal-, Urlaubs- und Notdienstplanung – nur für das Chef-Büro. Hier schalten Sie ihn für <b>alle Chef-PCs</b> ein oder aus. Ausgeschaltet verschwindet der Reiter „👔 Chefkalender“, und es kommen keine Meldungen mehr daraus. Seine Daten bleiben dabei auf X: erhalten. Zweiter Reiter: <b>🤝 Verbindung mit dem Personalkalender</b> (Umstieg auf die gemeinsamen Einstellungen). Das <b>Passwort</b> steht unter 🔒 Sicherheit &amp; Daten → 🔐 Passwort des Chefkalenders.',
   setup: 'Hier richten Sie <b>diesen PC</b> einmalig ein: das Programm als App installieren (eigenes Fenster, rote Zahl in der Taskleiste), beim Hochfahren automatisch starten und Windows-Meldungen erlauben. Oben sehen Sie mit grünen Haken, was schon erledigt ist.',
-  disp: 'Wie das Programm <b>an diesem PC</b> aussieht und sich bedienen lässt: womit es startet, wie groß die Schrift ist, ob es beim Schließen nachfragt und ob beim Abhaken das Namenskürzel abgefragt wird. Alles hier gilt nur für diesen PC.',
-  pc: 'Hier steht, <b>als welcher Arbeitsplatz</b> dieser PC eingerichtet ist (z. B. Warenwirtschaft), welche Programmversion läuft und mit welchem Ordner auf X: er verbunden ist.',
-  notif: 'Hier stellen Sie ein, <b>ob</b> und <b>wie</b> sich das Programm meldet: Ton, Hinweisfenster im Programm, Windows-Meldung und rote Zahl. Jeder Bereich (Aufgaben, Termine, Chat …) hat eine eigene Seite – links unter „🔔 Benachrichtigungen“. Die Einstellungen gelten für den ganzen <b>Arbeitsplatz</b>, also für jeden PC, der so eingerichtet ist.',
+  disp: 'Wie das Programm <b>an diesem PC</b> aussieht und sich bedienen lässt: womit es startet, wie groß die Schrift ist, wie der Kalender angezeigt wird (Monat oder Liste, Feiertage, Kalenderwochen), ob es beim Schließen nachfragt und ob beim Abhaken das Namenskürzel abgefragt wird. Alles hier gilt nur für diesen PC.',
+  pc: 'Hier steht, <b>als welcher Arbeitsplatz</b> dieser PC eingerichtet ist (z. B. Warenwirtschaft), mit welchem Ordner auf X: er verbunden ist und welche Programmversion läuft. Installieren, Desktop-Verknüpfung und Autostart stehen unter 🛠️ Erste Einrichtung dieses PCs.',
+  notif: 'Hier stellen Sie ein, <b>ob</b> und <b>wie</b> sich das Programm meldet: Ton, Hinweisfenster im Programm, Windows-Meldung und rote Zahl. Jeder Bereich (Aufgaben, Termine, Chat …) hat eine eigene Seite – links unter „🔔 Benachrichtigungen“ bzw. auf der Übersicht der Benachrichtigungen. Die Einstellungen gelten für den ganzen <b>Arbeitsplatz</b>, also für jeden PC, der so eingerichtet ist.',
   tone: 'Welcher Ton für Termine, Aufgaben, Chat usw. erklingt, wie laut und ob Erinnerungen wiederholt klingeln. Mit „▶ Anhören“ können Sie jeden Ton vorher probieren.',
-  cal: 'Wie der Kalender aussieht (Monat oder Liste, Kalenderwochen, Schriftgröße) und welche Vorschläge neue Termine und Aufgaben bekommen (Erinnerung, Farbe, für welchen Arbeitsplatz).',
-  areas: 'Der Reiter mit den wiederkehrenden Arbeiten (z. B. Putzen, Ordner prüfen): Aufgaben anlegen, wer in welchem Monat zuständig ist, Tagesplan, Hinweise und Import aus einer Datei. Einrichten kann nur das Chef-Büro. Ab 7.48 können Sie hier einstellen, dass Mitarbeiter Aufgaben vorschlagen dürfen – sie gelten erst nach Ihrer Freigabe.',
-  apo: 'Rezeptabholung, Notdienst mit automatischer Notdienstbestellung, eigene Apothekenaufgaben, verantwortliche Apotheker und Verantwortungsbereiche.',
-  memo: 'Wer Memos hochladen und archivieren darf, ob Mitarbeiter Memos vorschlagen dürfen (mit Freigabe durch das Chef-Büro) und wie Sie alte Memos (Word-Dateien) übernehmen.',
-  vac: 'Was in der Urlaubsplanung nur das Chef-Büro sieht und die Benachrichtigungen. <b>Mindestbesetzung, Arbeitszeiten &amp; Urlaubstage und Ferien</b> stehen seit Version 7.47 links unter <b>👔 Chef</b> – sie gelten gleichzeitig für den Chefkalender. Nur im Chef-Büro sichtbar.',
+  cal: 'Welche Vorschläge neue Termine und Aufgaben bekommen (Erinnerung, Farbe, für welchen Arbeitsplatz) und ob Einträge mit dem Wort „wichtig“ automatisch als wichtig gelten. Wie der Kalender <b>aussieht</b> (Monat oder Liste, Feiertage, Kalenderwochen), steht unter 🎨 Design &amp; Layout → 🖥️ Anzeige &amp; Bedienung.',
+  areas: 'Der Reiter mit den wiederkehrenden Arbeiten (z. B. Putzen, Ordner prüfen): Aufgaben anlegen, wer in welchem Monat zuständig ist, Tagesplan, Hinweise und Import aus einer Datei. Einrichten kann nur das Chef-Büro. Ob Mitarbeiter Aufgaben vorschlagen dürfen (sie gelten erst nach Ihrer Freigabe), steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
+  apo: 'Rezeptabholung, Notdienst mit automatischer Notdienstbestellung, eigene Apothekenaufgaben, verantwortliche Apotheker und Verantwortungsbereiche. <b>Wer einrichten darf</b>, steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
+  memo: 'Wann Memos automatisch ins Archiv kommen und wie Sie alte Memos (Word-Dateien) übernehmen. <b>Wer Memos verwalten oder vorschlagen darf</b>, steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
+  vac: 'Die Einstellungen der Urlaubsplanung stehen unter 👔 Chef · Personal (Arbeitszeiten, Mindestbesetzung) und 👔 Chef · Planung (Ferien).',
   team: 'Alle Mitarbeiter an <b>einer</b> Stelle: Name, Kürzel, Berufsgruppe (Apotheker, PTA, PKA, Sonstige) und ein kleines Bild. Diese Liste wird überall benutzt: Arbeitsbereiche, Memos (Gelesen-Kürzel), Apothekenaufgaben (Abhaken) und Urlaubsplanung (Namensabfrage). Dazu die Arbeitsplätze mit ihren Bildern.',
   pin: 'Eine PIN schützt das Chef-Büro (und auf Wunsch die Einstellungen) vor versehentlichen Änderungen. Sie ist ein Komfortschutz, keine echte Sicherheit.',
   save: 'Gespeichert wird <b>automatisch</b> bei jeder Änderung. Hier legen Sie zusätzlich Sicherungskopien an, laden die Daten herunter oder holen eine ältere Sicherung zurück (nur Chef-Büro).',
-  info: 'Eine kurze Anleitung: wie die PCs zusammenarbeiten, wo die Daten liegen und was die wichtigsten Knöpfe tun.' };
+  info: 'Die ausführliche <b>Anleitung</b> mit Suche, die Hilfe zu den Knöpfen oben und eine kurze Erklärung: wie die PCs zusammenarbeiten, wo die Daten liegen.', };
 const openHelp = new Set();
 function qBtn(k){ return `<button class="q ${openHelp.has(k) ? 'on' : ''}" data-q="${k}" title="Erklärung anzeigen" onclick="toggleHelp('${k}')">?</button>`; }
 function helpBox(k, html){ return `<div class="help" data-help="${k}" ${openHelp.has(k) ? '' : 'hidden'}>${html}</div>`; }
@@ -1641,7 +1693,7 @@ const ONLY = '<span class="scope">gilt nur für diesen PC</span>', ALL = '<span 
 
 const SEC_FN = () => ({ setup: secSetup, disp: secDisp, notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, apo: secApo, memo: secMemo, vac: secVac, team: secTeam, pin: secPin, save: secSave, pc: secPc, info: secInfo,
   work: secWork, min: secMin, ferien: () => secChefSub('ferien', secFerien), vacrules: () => secChefSub('vacrules'), c_notdienst: () => secChefSub('c_notdienst'), c_apotheken: () => secChefSub('c_apotheken'),
-  c_kuerzel: () => secChefSub('c_kuerzel'), chefcal: () => secChefSub('chefcal', secChefCal), c_aussehen: () => secChefSub('c_aussehen'), c_daten: () => secChefSub('c_daten') });
+  c_kuerzel: () => secChefSub('c_kuerzel'), chefcal: () => secChefSub('chefcal', secChefCal), c_sicher: () => secChefSub('c_sicher'), rights: secRights, c_aussehen: () => secChefSub('c_aussehen'), c_daten: () => secChefSub('c_daten') });
 const CHEF_ONLY = ['vac', 'chefcal', 'work', 'min', 'ferien'];
 const setVis = x => x[0].startsWith('c_') || x[0] === 'vacrules' ? chefEmbOk() : !CHEF_ONLY.includes(x[0]) || role === 'chef';   // nur das Chef-Büro richtet das ein; Seiten des Chefkalenders nur, wenn er eingeschaltet ist
 function chefEmbOk(){ return role === 'chef' && chefOn(); }
@@ -1649,20 +1701,71 @@ function secTitle(k){
   if (k.startsWith('nc_')) { const c = ncat(k.slice(3)); return c ? [c.ic, 'Benachrichtigungen: ' + catName(c), 'Wann und wie sich „' + catName(c) + '“ meldet: Ton, Fenster, Windows-Meldung, Glocke, rote Zahl'] : null; }
   const x = SET_SECS.find(y => y[0] === k); return x ? [x[1], x[0] === 'areas' ? areasName() : x[2], x[3]] : null;
 }
+const SCOPE_HELP = 'Die kleinen Schildchen zeigen, <b>wo</b> eine Einstellung gilt:<br><span class="scope">gilt nur für diesen PC</span> nur an diesem Computer.<br><span class="scope wp">gilt für den Arbeitsplatz …</span> an jedem PC, der als dieser Arbeitsplatz (z. B. Warenwirtschaft) eingerichtet ist.<br><span class="scope all">gilt für alle PCs</span> für alle – steht in der gemeinsamen Datei auf X:.<br><br>Ein <b>?</b> öffnet eine Erklärung. Mit <b>▾</b> rechts neben einer Überschrift klappen Sie einen Abschnitt zu oder auf. 🔒 in der Liste links: wird im Chef-Büro eingerichtet.';
+/* ---------- ab 7.49: Einstellungen – Übersicht mit 8 Überthemen, Seiten der Überthemen, Liste links zum Aufklappen ---------- */
+function setLockI(x){ return x && x[4] && role !== 'chef' ? '<i class="slock" title="Wird im Chef-Büro eingerichtet">🔒</i>' : ''; }
+function setSecInfo(k){   // [Symbol, Name, Beschreibung, Eintrag in SET_SECS]
+  if (k.startsWith('nc_')) { const c = ncat(k.slice(3)); return [c ? c.ic : '🔔', c ? catName(c) : k, c ? 'Benachrichtigungen: ' + c.what : '', null]; }
+  const x = SET_SECS.find(y => y[0] === k); return x ? [x[1], x[0] === 'areas' ? areasName() : x[2], x[3], x] : ['', k, '', null];
+}
+function setWarnI(k){ return k === 'chefcal' && (chefCfg().off || !CHEF_OK) ? '<i class="swarn" id="chefWarn" title="Ausgeschaltet">❗</i>' : ''; }
+function setNavBtn(k, cur){
+  const [ic, name, desc, x] = setSecInfo(k), nc = k.startsWith('nc_');
+  return `<button class="${nc ? 'subn ' : ''}${k === cur ? 'active' : ''}" data-sec="${esc(k)}" title="${esc(k === 'chefcal' && chefCfg().off ? 'Der Chefkalender ist ausgeschaltet' : desc)}" onclick="goSec('${esc(k)}')"><span>${ic}</span>${esc(name)}${setLockI(x)}${setWarnI(k)}</button>`;
+}
+function setNavHtml(th, cur){
+  return `<nav class="set-nav"><div class="setsearch"><input id="setQ" type="search" autocomplete="off" placeholder="🔎 Einstellung suchen …" value="${esc(setQ)}" oninput="setSearch(this.value)"></div><div id="setQRes">${setQ ? setResHtml(setQ) : ''}</div>
+    <button class="sethome" id="setHomeBtn" onclick="goSec('home')" title="Alle Überthemen auf einen Blick"><span>🏠</span>Übersicht – alle Themen</button>
+    ${themesVis().map(t => { const open = th && th[0] === t[0], ks = themeSecs(t);
+      return `<button class="setth ${open ? 'open' : ''} ${open && cur === 'th_' + t[0] ? 'active' : ''}" data-th="${t[0]}" title="${esc(t[3])}" onclick="goTheme('${t[0]}')"><span>${t[1]}</span>${esc(t[2])}<i class="stharr">${open ? '▾' : '▸'}</i></button>`
+        + (open ? `<div class="setths">${ks.filter(k => !k.startsWith('nc_')).map(k => setNavBtn(k, cur)).join('')}${ks.some(k => k.startsWith('nc_')) ? '<div class="setg">je Bereich</div>' + ks.filter(k => k.startsWith('nc_')).map(k => setNavBtn(k, cur)).join('') : ''}</div>` : ''); }).join('')}</nav>`;
+}
+function setCrumb(th, t){
+  return `<div class="setcrumb" id="setCrumb"><a href="#" onclick="goSec('home');return false">⚙️ Übersicht</a>${th ? ` › <a href="#" data-th="${th[0]}" onclick="goTheme('${th[0]}');return false">${th[1]} ${esc(th[2])}</a>` : ''}${t ? ' › <b>' + t[0] + ' ' + esc(t[1]) + '</b>' : ''}</div>`;
+}
+function goTheme(k){ goSec('th_' + k); }
+function setHeadHtml(){
+  return `${chefSharedBar()}<div class="set-head"><button class="btn ghost" onclick="setView(prevView)">← Zurück</button><h2>⚙️ Einstellungen</h2>
+      <span class="sd">Jede Änderung wird <b>sofort gespeichert</b> – kein Speichern-Knopf nötig. ${qBtn('h_scope')}</span>
+      ${helpBox('h_scope', SCOPE_HELP)}</div>`;
+}
+function setTileChips(t){
+  const ks = themeSecs(t), nn = ks.filter(k => k.startsWith('nc_')).length;
+  return ks.filter(k => !k.startsWith('nc_')).map(k => { const [ic, name, , x] = setSecInfo(k); return `<button class="stchip" data-go="${esc(k)}" onclick="event.stopPropagation(); goSec('${esc(k)}')">${ic} ${esc(name)}${setLockI(x)}${setWarnI(k)}</button>`; }).join('')
+    + (nn ? `<button class="stchip more" onclick="event.stopPropagation(); goTheme('${t[0]}')">＋ ${nn} Bereiche einzeln</button>` : '');
+}
+function renderSetHome(th){
+  setSubTab = setSubTab || {};
+  if (th && !themeSecs(th).length) { setSec = 'home'; th = null; }
+  if (!th) {
+    app().innerHTML = `${setHeadHtml()}
+    <div class="setpage" id="setHome"><div class="card sethsearch"><h2>🔎 Einstellung suchen</h2>
+      <input id="setQ" type="search" autocomplete="off" placeholder="z. B. Ton, Schriftgröße, PIN, Mindestbesetzung, Ferien …" value="${esc(setQ)}" oninput="setSearch(this.value)">
+      <div id="setQRes">${setQ ? setResHtml(setQ) : ''}</div></div>
+      <p class="sd sethint">Klicken Sie auf ein Thema – dann sehen Sie seine Unterpunkte. Oder gleich auf einen Unterpunkt.</p>
+      <div class="setthemes">${themesVis().map(t => `<div class="settile" data-th="${t[0]}" role="button" tabindex="0" onclick="goTheme('${t[0]}')" onkeydown="if(event.key==='Enter')goTheme('${t[0]}')" title="${esc(t[3])}">
+        <div class="sttop"><span class="sti">${t[1]}</span><div><h3>${esc(t[2])}</h3><div class="sd">${esc(t[3])}</div></div></div>
+        <div class="stsub">${setTileChips(t)}</div></div>`).join('')}</div></div>`;
+    return;
+  }
+  const ks = themeSecs(th), tile = k => { const [ic, name, desc, x] = setSecInfo(k);
+    return `<button class="setsec" data-go="${esc(k)}" onclick="goSec('${esc(k)}')"><span class="ssi">${ic}</span><span class="sst"><b>${esc(name)}${setLockI(x)}${setWarnI(k)}</b><small>${esc(desc)}</small></span><span class="ssa">›</span></button>`; };
+  app().innerHTML = `${setHeadHtml()}<div class="set-wrap">${setNavHtml(th, 'th_' + th[0])}
+    <div id="setBody">${setCrumb(th, null)}<div class="sechd"><span class="sechi">${th[1]}</span><div class="secht"><h2>${esc(th[2])}</h2><div class="sd">${esc(th[3])}</div></div></div>
+      <div class="setsecs" id="setSecs">${ks.filter(k => !k.startsWith('nc_')).map(tile).join('')}</div>
+      ${ks.some(k => k.startsWith('nc_')) ? `<h3 class="setsech">Benachrichtigungen je Bereich</h3><div class="setsecs" id="setSecsNc">${ks.filter(k => k.startsWith('nc_')).map(tile).join('')}</div>` : ''}</div></div>`;
+  fitSetNav();
+}
 function renderSettings(){
-  if (setSec === 'chat') setSec = 'nc_chat';
+  if (SET_ALIAS[setSec]) setSec = SET_ALIAS[setSec];
+  // ab 7.49: Übersicht (Kacheln der 8 Überthemen) und Seiten der Überthemen
+  if (setSec === 'home' || setSec.startsWith('th_')) return renderSetHome(setSec === 'home' ? null : SET_THEMES.find(t => t[0] === setSec.slice(3)));
   const nc = setSec.startsWith('nc_') && NCV().some(c => c.k === setSec.slice(3)) ? setSec.slice(3) : '';
-  const sec = nc ? ['nc_' + nc] : SET_SECS.find(x => x[0] === setSec) || SET_SECS[0];
+  const sec = nc ? ['nc_' + nc] : SET_SECS.find(x => x[0] === setSec && setVis(x));
+  if (!sec) { setSec = 'home'; return renderSetHome(null); }   // Bereich gibt es hier nicht (mehr) → Übersicht
   const body = nc ? secCat(nc) : SEC_FN()[sec[0]]();
   const t = secTitle(sec[0]), hk = 'hs_' + (nc ? 'nc' : sec[0]);
-  const lockI = x => x[4] && role !== 'chef' ? '<i class="slock" title="Wird im Chef-Büro eingerichtet">🔒</i>' : '';
-  const subOpen = setSubOpen === null ? !!(nc || sec[0] === 'notif') : setSubOpen;   // Unterpunkte nur aufgeklappt, wenn man in den Benachrichtigungen ist (oder ▸ angeklickt hat)
-  const nb = x => x[0] === 'notif'
-    ? `<div class="navrow"><button class="${x[0] === sec[0] ? 'active' : ''} ${nc ? 'inside' : ''}" data-sec="notif" title="${esc(x[3])}" onclick="goSec('notif')"><span>${x[1]}</span>${x[2]}</button><button class="subtog ${subOpen ? 'on' : ''}" id="subTog" title="${subOpen ? 'Unterpunkte zuklappen' : 'Unterpunkte anzeigen: Benachrichtigungen je Bereich'}" onclick="setSubOpen = ${subOpen ? 'false' : 'true'}; render()">▸</button></div>
-      <div class="subwrap ${subOpen ? '' : 'closed'}" id="subWrap">${NCV().map(c => `<button class="subn ${'nc_' + c.k === sec[0] ? 'active' : ''}" data-sec="nc_${c.k}" title="Benachrichtigungen für ${esc(catName(c))}" onclick="goSec('nc_${c.k}')"><span>${c.ic}</span>${esc(catName(c))}</button>`).join('')}</div>`
-    : `<button class="${x[0] === sec[0] ? 'active' : ''}" data-sec="${x[0]}" title="${esc(x[0] === 'chefcal' && chefCfg().off ? 'Der Chefkalender ist ausgeschaltet' : x[3])}" onclick="goSec('${x[0]}')"><span>${x[1]}</span>${x[0] === 'areas' ? esc(areasName()) : x[2]}${lockI(x)}${x[0] === 'chefcal' && (chefCfg().off || !CHEF_OK) ? '<i class="swarn" id="chefWarn" title="Ausgeschaltet">❗</i>' : ''}</button>`;
-  const navH = `<nav class="set-nav"><div class="setsearch"><input id="setQ" type="search" autocomplete="off" placeholder="🔎 Einstellung suchen …" value="${esc(setQ)}" oninput="setSearch(this.value)"></div><div id="setQRes">${setQ ? setResHtml(setQ) : ''}</div>
-      ${SET_GROUPS.map(([g, ks]) => { const l = ks.map(k => SET_SECS.find(x => x[0] === k)).filter(x => x && setVis(x)); return l.length ? `<div class="setg">${g}</div>` + l.map(nb).join('') : ''; }).join('')}</nav>`;
+  const navH = setNavHtml(themeOf(sec[0]), sec[0]);
   const emb = document.getElementById('chefEmb'), sub = CHEF_SUBS[sec[0]] ? chefSubOf(sec[0]).cur : null;
   if (emb && sub && emb.dataset.k === sec[0] + '|' + sub[0] && document.querySelector('#setBody .chefsubs, #setBody .chefembw') && document.querySelector('.set-nav')) {
     // ab 7.47: eingebettete Chefkalender-Seite NICHT neu laden (z. B. beim Abgleich alle 10 s) – nur die Liste links auffrischen
@@ -1671,11 +1774,9 @@ function renderSettings(){
     const bb = document.getElementById('chefBackBar'); if (!!bb !== !!chefSharedBar()) { if (bb) bb.remove(); else app().insertAdjacentHTML('afterbegin', chefSharedBar()); }
     fitSetNav(); fitChefEmb(); return;
   }
-  app().innerHTML = `${chefSharedBar()}<div class="set-head"><button class="btn ghost" onclick="setView(prevView)">← Zurück</button><h2>⚙️ Einstellungen</h2>
-      <span class="sd">Jede Änderung wird <b>sofort gespeichert</b> – kein Speichern-Knopf nötig. ${qBtn('h_scope')}</span>
-      ${helpBox('h_scope', 'Die kleinen Schildchen zeigen, <b>wo</b> eine Einstellung gilt:<br><span class="scope">gilt nur für diesen PC</span> nur an diesem Computer.<br><span class="scope wp">gilt für den Arbeitsplatz …</span> an jedem PC, der als dieser Arbeitsplatz (z. B. Warenwirtschaft) eingerichtet ist.<br><span class="scope all">gilt für alle PCs</span> für alle – steht in der gemeinsamen Datei auf X:.<br><br>Ein <b>?</b> öffnet eine Erklärung. Mit <b>▾</b> rechts neben einer Überschrift klappen Sie einen Abschnitt zu oder auf. 🔒 in der Liste links: wird im Chef-Büro eingerichtet.')}</div>
+  app().innerHTML = `${setHeadHtml()}
     <div class="set-wrap">${navH}
-    <div id="setBody"><div class="sechd"><span class="sechi">${t[0]}</span><div class="secht"><h2>${esc(t[1])} ${qBtn(hk)}</h2><div class="sd">${esc(t[2])}</div></div><div class="sechtools" id="secTools"></div></div>
+    <div id="setBody">${setCrumb(themeOf(sec[0]), t)}<div class="sechd"><span class="sechi">${t[0]}</span><div class="secht"><h2>${esc(t[1])} ${qBtn(hk)}</h2><div class="sd">${esc(t[2])}</div></div><div class="sechtools" id="secTools"></div></div>
       ${helpBox(hk, nc ? 'Hier stellen Sie genau ein, wie sich dieser Bereich an diesem <b>Arbeitsplatz</b> meldet. Jede Zeile hat ein <b>?</b> mit Erklärung. Die Hauptschalter unter „🔔 Benachrichtigungen“ gelten zusätzlich: Was dort aus ist, ist überall aus.' : SEC_HELP[sec[0]] || '')}
       ${body}</div></div>`;
   setDecorate(sec[0]);
@@ -1967,13 +2068,6 @@ function secTone(){
 
 function secCal(){
   return `
-  <div class="card"><h2>Ansicht ${ONLY}</h2>
-    ${srow('Kalender zeigt zuerst', 'Ansicht, wenn Sie auf „Kalender & Aufgaben“ wechseln.', sel('calStart', [['month', 'Monat'], ['list', 'Nächste 30 Tage']]))}
-    ${srow('Feiertage', 'Feiertage in Nordrhein-Westfalen im Kalender anzeigen.', sel('holidays', [['alle', 'Feiertage NRW + Rosenmontag, Heiligabend, Silvester'], ['gesetzlich', 'Nur gesetzliche Feiertage NRW'], ['aus', 'Keine anzeigen']]), 'h_hol',
-      'Gesetzliche Feiertage in NRW: Neujahr, Karfreitag, Ostermontag, 1. Mai, Christi Himmelfahrt, Pfingstmontag, Fronleichnam, Tag der Deutschen Einheit, Allerheiligen, 1. und 2. Weihnachtstag (rot).<br>Zusätzlich auf Wunsch die in Aachen wichtigen Tage <b>Rosenmontag</b>, <b>Heiligabend</b> und <b>Silvester</b> (braun) – das sind keine gesetzlichen Feiertage.<br>Die Daten werden für jedes Jahr automatisch berechnet.')}
-    ${srow('Kalenderwochen', 'Die Kalenderwoche (KW) als eigene Spalte im Monatskalender und als Überschrift in der Liste anzeigen. Oben in der Kopfzeile steht die aktuelle KW immer.', sw('kw'))}
-    ${srow('Startseite und Schriftgröße', 'Stehen unter 🖥️ Anzeige &amp; Bedienung.', `<button class="btn ghost" onclick="goSec('disp')">🖥️ Öffnen ›</button>`)}
-  </div>
   <div class="card"><h2>„Wichtig“ automatisch erkennen ${ALL}</h2>
     ${srow('❗ Automatisch als wichtig markieren', 'Steht im Titel, in der Beschreibung oder Notiz das Wort „wichtig“ (auch „Wichtig“, „WICHTIG“, „wichtige …“), wird die Aufgabe bzw. der Termin automatisch als wichtig markiert.',
       `<label class="switch"><input type="checkbox" id="p_autoW" ${autoWichtig() ? 'checked' : ''} onchange="setShared('autoWichtigOff', !this.checked)"><span></span></label>`, 'h_autow',
@@ -2218,8 +2312,6 @@ function secPc(){
   <div class="card"><h2>Programm</h2>
     ${srow('Programmversion', '<b>' + APP_VERSION + '</b> · ' + (file ? 'Notfall-Kopie von Laufwerk X: (ohne automatische Updates)' : 'Updates kommen automatisch – Sie müssen nichts tun.'), file ? '' : '<button class="btn ghost" onclick="manualUpdate()">Nach Update suchen</button>', 'h_upd',
       'Etwa alle 15 Minuten schaut das Programm nach, ob es eine neue Version gibt. Wenn ja, lädt es sich still neu, ohne Hinweis – nur in einem ruhigen Moment: nie, während Sie gerade etwas eingeben oder ein Fenster offen ist, und erst, wenn 2 Minuten niemand Maus oder Tastatur benutzt hat. Danach sehen Sie dieselbe Seite wie vorher. Ihre Aufgaben und Termine bleiben dabei unverändert.')}
-    ${srow('Als App installiert', inst ? '<b style="color:var(--green)">✓ Ja</b> – eigenes Fenster und rote Zahl in der Taskleiste.' : installEvt ? 'Nein – als App bekommt das Programm ein eigenes Fenster und die rote Zahl in der Taskleiste.' : 'Läuft im Browser-Fenster.', (installEvt ? '<button class="btn gold" onclick="installApp()">Als App installieren</button>' : '') + (inst ? '' : '<button class="btn ghost" onclick="openSettings(\'setup\')">Anleitung</button>'))}
-    ${srow('🖥️ Desktop-Verknüpfung & 🚀 automatischer Start', 'Erstellen, einschalten und wieder ausschalten: unter 🛠️ Erste Einrichtung dieses PCs, Schritt 2.', '<button class="btn ghost" onclick="goSetup(2)">Öffnen …</button>')}
     ${srow('Einstellungen dieses PCs zurücksetzen', 'Alle Einstellungen, die nur für diesen PC gelten (z. B. Startseite, Schriftgröße, Vorschläge), auf die Voreinstellung. Aufgaben, Termine, PIN, Arbeitsplatz und die Benachrichtigungen des Arbeitsplatzes bleiben.', '<button class="btn danger" onclick="resetPrefs()">Zurücksetzen …</button>')}
   </div>`;
 }
@@ -2228,6 +2320,12 @@ function secDisp(){
   return `
   <div class="card"><h2>Startseite ${ONLY}</h2>
     ${srow('Beim Öffnen anzeigen', 'Womit das Programm startet.', sel('startView', [['cal', 'Kalender & Aufgaben'], ['areas', esc(areasName())], ['apo', '💊 Apothekenaufgaben'], ['memo', '🗒️ Memos'], ['vac', '🏖️ Urlaubsplanung']]), 'h_start', 'Diese Seite sehen Sie, wenn das Programm startet (z. B. morgens nach dem Hochfahren). Danach wechseln Sie wie gewohnt über die Reiter oben.')}
+  </div>
+  <div class="card"><h2>📅 Kalender-Ansicht ${ONLY}</h2>
+    ${srow('Kalender zeigt zuerst', 'Ansicht, wenn Sie auf „Kalender & Aufgaben“ wechseln.', sel('calStart', [['month', 'Monat'], ['list', 'Nächste 30 Tage']]))}
+    ${srow('Feiertage', 'Feiertage in Nordrhein-Westfalen im Kalender anzeigen.', sel('holidays', [['alle', 'Feiertage NRW + Rosenmontag, Heiligabend, Silvester'], ['gesetzlich', 'Nur gesetzliche Feiertage NRW'], ['aus', 'Keine anzeigen']]), 'h_hol',
+      'Gesetzliche Feiertage in NRW: Neujahr, Karfreitag, Ostermontag, 1. Mai, Christi Himmelfahrt, Pfingstmontag, Fronleichnam, Tag der Deutschen Einheit, Allerheiligen, 1. und 2. Weihnachtstag (rot).<br>Zusätzlich auf Wunsch die in Aachen wichtigen Tage <b>Rosenmontag</b>, <b>Heiligabend</b> und <b>Silvester</b> (braun) – das sind keine gesetzlichen Feiertage.<br>Die Daten werden für jedes Jahr automatisch berechnet.')}
+    ${srow('Kalenderwochen', 'Die Kalenderwoche (KW) als eigene Spalte im Monatskalender und als Überschrift in der Liste anzeigen. Oben in der Kopfzeile steht die aktuelle KW immer.', sw('kw'))}
   </div>
   <div class="card"><h2>Schrift ${ONLY}</h2>
     ${srow('Schriftgröße', 'Alles größer oder kleiner darstellen.', sel('zoom', [['90', 'Klein (90 %)'], ['100', 'Normal (100 %)'], ['115', 'Groß (115 %)'], ['130', 'Sehr groß (130 %)']]), 'h_zoom', 'Vergrößert das ganze Programm an diesem PC. Alternativ geht das jederzeit mit <b>Strg und +</b> bzw. <b>Strg und −</b>.')}
@@ -2466,7 +2564,7 @@ function GUIDE(){
     ['Wiederkehrende Aufgaben', `Für Aufgaben, die regelmäßig anfallen (z. B. „jeden Montag Retouren“): ${gk('🔁 Wiederkehrend …')} öffnet ein Fenster mit Titel, Start und Wiederholung (wie bei ${gl('cal', 'Terminen')}). Das Programm legt die Aufgabe dann an jedem passenden Tag automatisch an.
       <br>Im Kalender erscheinen kommende Fälligkeiten gestrichelt mit 🔁. Beenden fragt, ob offene Aufgaben bleiben oder gelöscht werden.`, 'wiederkehrend wiederholen serie regelmäßig automatisch jede woche beenden'],
     ['Aufgaben aus einer Datei', `${gk('📥 Aus Datei …')} übernimmt viele Termine auf einmal als Aufgaben – z. B. einen Abfuhrkalender (.ics), eine passende .json-Datei oder einfach Text mit Daten. Vor dem Speichern sieht man eine Vorschau und kann abwählen; schon Eingetragenes wird nicht doppelt angelegt.`, 'datei importieren ics abfuhr tonne viele auf einmal übernehmen'],
-    ['✋ Vorschläge freigeben oder ablehnen ' + GCHEF, `Dürfen Mitarbeiter Aufgaben der ${AR} oder Memos vorschlagen (⚙️ → 🧹 bzw. ⚙️ → 🗒️: <b>„✋ Mitarbeiter dürfen vorschlagen (mit Freigabe)“</b>), bekommt das Chef-Büro für jeden Vorschlag eine <b>Aufgabe</b> „✋ Freigabe: …“ (fällig sofort, mit Meldung „📝 Neue Aufgabe“).
+    ['✋ Vorschläge freigeben oder ablehnen ' + GCHEF, `Dürfen Mitarbeiter Aufgaben der ${AR} oder Memos vorschlagen (⚙️ → 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen: <b>„✋ Mitarbeiter dürfen vorschlagen (mit Freigabe)“</b>), bekommt das Chef-Büro für jeden Vorschlag eine <b>Aufgabe</b> „✋ Freigabe: …“ (fällig sofort, mit Meldung „📝 Neue Aufgabe“).
       <ol class="gsteps"><li>Bei der Aufgabe auf ${gk('✋ Prüfen &amp; freigeben')} klicken (oder die Aufgabe im Kalender anklicken).</li>
       <li>Das Fenster zeigt <b>Bisher</b> und <b>Vorgeschlagen</b> nebeneinander; geänderte Zeilen sind gelb. Bei Memos öffnet ${gk('📄 Memo ansehen')} die vorgeschlagene Word-Datei.</li>
       <li>Bei Bedarf eine <b>Begründung / Nachricht</b> eintragen (bei „Ablehnen“ empfohlen).</li>
@@ -2501,12 +2599,12 @@ function GUIDE(){
     ['Wer ist zuständig? Nur meine Aufgaben sehen', `Wer zuständig ist, steht an jeder Aufgabe. Das ergibt sich aus der Monats-Zuteilung, die das Chef-Büro einrichtet.
       <br>Über die Auswahl der <b>Mitarbeiter</b> oben im Reiter sieht jede Person nur die eigenen Aufgaben.`, 'zuständig wer mitarbeiter filter meine aufgaben zuteilung'],
     ['Krank oder Urlaub – wer vertritt?', `Fehlt jemand, oben bei ${gk('🤒 Krank / Urlaub eintragen')} die Person und den Zeitraum wählen. Dann übernimmt automatisch die Person, die die Aufgabe im nächsten Monat hätte – das steht als „Vertretung“ an der Aufgabe. Ganz oben erscheint eine Leiste, wer fehlt.`, 'krank urlaub abwesend fehlt vertretung vertreten'],
-    ['✋ Aufgaben vorschlagen (mit Freigabe)', `Hat das Chef-Büro unter ⚙️ → 🧹 <b>„✋ Mitarbeiter dürfen vorschlagen (mit Freigabe)“</b> eingeschaltet, können HV, Warenwirtschaft und Backoffice selbst Aufgaben vorschlagen:
+    ['✋ Aufgaben vorschlagen (mit Freigabe)', `Hat das Chef-Büro unter ⚙️ → 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen (Abschnitt 🧹) <b>„✋ Mitarbeiter dürfen vorschlagen (mit Freigabe)“</b> eingeschaltet, können HV, Warenwirtschaft und Backoffice selbst Aufgaben vorschlagen:
       <ul class="glist"><li><b>Neue Aufgabe:</b> oben im Reiter ${gk('✋ ＋ Aufgabe vorschlagen')} klicken, ausfüllen wie im Chef-Büro (Überschrift, Wie oft?, Zu bearbeiten durch …), bei Bedarf den eigenen Namen bei „Vorgeschlagen von“ wählen, dann ${gk('✋ Vorschlag senden')}.</li>
       <li><b>Aufgabe ändern:</b> bei der Aufgabe auf ${gk('✋ Änderung vorschlagen')} (bei den täglichen Aufgaben das kleine ✋) klicken, ändern, ${gk('✋ Vorschlag senden')}.</li></ul>
       Bis das Chef-Büro freigibt, sehen die anderen eine neue Aufgabe <b>nicht</b>; bei einer Änderung gilt weiter der bisherige Stand. An der Aufgabe steht für Ihren Arbeitsplatz „⏳ Änderung wartet auf Freigabe“, oben die Karte <b>„✋ Ihre Vorschläge“</b> (ansehen, zurückziehen). Ist entschieden, kommt eine Meldung (bei „Abgelehnt“ mit Begründung). <b>Reihenfolge, Pausieren und Löschen</b> bleiben beim Chef-Büro.
       <br>Freigeben: siehe ${gl('tasks', 'Vorschläge freigeben oder ablehnen')}.`, 'vorschlag vorschlagen freigabe freigeben mitarbeiter neue aufgabe ändern bearbeiten wartet genehmigen zurückziehen'],
-    ['Aufgaben einrichten ' + GCHEF, `Neue Aufgaben, Zeiträume, Nummern, Deadlines und die Monats-Zuteilung stellt das Chef-Büro unter ⚙️ → 🧹 ein. Ob Mitarbeiter Aufgaben <b>vorschlagen</b> dürfen (mit Freigabe), stellen Sie dort mit „✋ Mitarbeiter dürfen vorschlagen“ ein. ${gs('areas', 'Einrichten öffnen')}`, 'einrichten neue aufgabe anlegen zuteilung nummer deadline chef', true],
+    ['Aufgaben einrichten ' + GCHEF, `Neue Aufgaben, Zeiträume, Nummern, Deadlines und die Monats-Zuteilung stellt das Chef-Büro unter ⚙️ → 🧹 ein. Ob Mitarbeiter Aufgaben <b>vorschlagen</b> dürfen (mit Freigabe), stellen Sie unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen mit „✋ Mitarbeiter dürfen vorschlagen“ ein. ${gs('areas', 'Einrichten öffnen')} ${gs('rights', 'Berechtigungen öffnen')}`, 'einrichten neue aufgabe anlegen zuteilung nummer deadline chef', true],
   ] },
   { k: 'apo', ic: '💊', n: 'Apothekenaufgaben', d: 'Rezeptabholung, Notdienst und Notdienstbestellung – abhaken mit Kürzel', go: 'apo', s: [
     ['Was steht hier?', `Feste Termine der Apotheke mit Pflicht zum Abhaken: <b>📄 Rezeptabholung</b>, <b>🚑 Notdienst</b> und weitere Aufgaben. Zu jedem Notdienst gibt es automatisch eine <b>Notdienstbestellung</b> am letzten Werktag davor (Wochenende und Feiertage werden übersprungen).
@@ -2514,7 +2612,7 @@ function GUIDE(){
     ['Abhaken', `Bei der Aufgabe auf ${gk('✓ Abhaken')} klicken und das eigene <b>Kürzel</b> antippen (eine Bemerkung ist möglich). Erst dann verschwindet die Erinnerung. Nicht Abgehaktes meldet sich <b>jeden Morgen um 8 Uhr</b> erneut.
       <div class="gtip">💡 Manche Apothekenaufgaben stehen zusätzlich links bei den ${gl('tasks', 'Aufgaben')} (mit dem Abzeichen „💊 Apothekenaufgabe“). Abhaken geht dort genauso.</div>`, 'abhaken kürzel erinnerung morgen 8 uhr bemerkung'],
     ['Wer ist verantwortlich?', `An jeder Aufgabe steht, wer verantwortlich ist. Ist die Person krank oder im Urlaub (eingetragen unter ${gl('areas', AR)}), steht dort automatisch die Vertretung. Über ${gk('👤 Nur …')} sieht jede Person nur ihre eigenen Aufgaben.`, 'verantwortlich vertretung nur meine person'],
-    ['Daten eintragen und einrichten', `Notdienste, Rezeptabholungen und neue Aufgaben trägt das Chef-Büro ein – auch viele Daten auf einmal. Darf jeder Arbeitsplatz einrichten, ist das unter ⚙️ → 💊 freigegeben.
+    ['Daten eintragen und einrichten', `Notdienste, Rezeptabholungen und neue Aufgaben trägt das Chef-Büro ein – auch viele Daten auf einmal. Darf jeder Arbeitsplatz einrichten, ist das unter ⚙️ → 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen freigegeben.
       <br><b>Apotheker:</b> Die verantwortlichen Apotheker kommen aus ⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze – jeder mit der Berufsgruppe <b>„Apotheker“</b>. Neue Apotheker also dort anlegen; Namensänderungen gelten überall mit. ${gs('apo', 'Einrichten öffnen')} ${gs('team', 'Mitarbeiter öffnen')}`, 'apotheker verantwortlich berufsgruppe mitarbeiter eintragen notdienst daten einrichten neu chef', true],
     ['🤝 Notdienste gemeinsam mit dem Chefkalender', `Sind im 👔 Chefkalender die gemeinsamen Einstellungen verbunden, gibt es die Notdienste nur noch <b>einmal</b>: Die Notdienst-Termine hier und die Notdienste der Hauptapotheke im Chefkalender gleichen sich <b>automatisch</b> ab.
       <ul class="glist"><li>Neuer Notdienst hier → erscheint im Chefkalender (die Art des Dienstes wird passend zum Wochentag vorgeschlagen). Neuer Notdienst im Chefkalender → erscheint hier.</li>
@@ -2545,9 +2643,9 @@ function GUIDE(){
       <li>Schreiben wie in Word. Die Leiste über der Seite: Überschrift 1–3, Schriftgröße, <b>F</b> fett, <i>K</i> kursiv, <u>U</u> unterstrichen, 🎨 Farbe, 🖍️ Markieren, Ausrichtung, • Liste, 1. Liste, ⇥/⇤ einrücken, ▦ Tabelle (mit ＋/− Zeile und Spalte), 🖼️ Bild, ― Linie, ↶ ↷ rückgängig/wiederholen, ⌫ Format entfernen. Text aus Word oder E-Mails einfach mit <b>Strg+V</b> hineinkopieren.</li>
       <li>Überschrift prüfen, bei Bedarf 📌 Dauerhaft oder ❗ Wichtig anhaken, dann ${gk('✓ Memo speichern')}.</li></ol>
       Geht das Fenster versehentlich zu, ist nichts verloren: Beim nächsten ${gk('✍️ Memo schreiben')} steht oben ${gk('✍️ Weiterschreiben')}.
-      <br><b>Später ändern:</b> das Memo öffnen und unten auf ${gk('✍️ Inhalt bearbeiten')} klicken (nur bei Memos, die hier geschrieben wurden; hochgeladene Word-Dateien ändern Sie in Word und laden sie neu hoch). Wer schreiben darf, ist wie beim Hochladen eingestellt (⚙️ → 🗒️).`, 'memo schreiben editor neu erstellen vorlage dienstanweisung info an alle neue regelung word datei bild tabelle farbe fett inhalt bearbeiten ändern entwurf', true],
+      <br><b>Später ändern:</b> das Memo öffnen und unten auf ${gk('✍️ Inhalt bearbeiten')} klicken (nur bei Memos, die hier geschrieben wurden; hochgeladene Word-Dateien ändern Sie in Word und laden sie neu hoch). Wer schreiben darf, ist wie beim Hochladen eingestellt (⚙️ → 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen).`, 'memo schreiben editor neu erstellen vorlage dienstanweisung info an alle neue regelung word datei bild tabelle farbe fett inhalt bearbeiten ändern entwurf', true],
     ['Memos hochladen und verwalten ' + GCHEF, `${gk('➕ Memo hochladen (Word-Datei)')} – Word-Datei wählen, Überschrift und Datum prüfen, speichern. ✏️ ändert, 🗄️ archiviert, 🗑 löscht. Unter ⚙️ → 🗒️ lassen sich auch alte Memos übernehmen. ${gs('memo', 'Memo-Einstellungen')}`, 'hochladen neues memo word verwalten archivieren löschen chef', true],
-    ['✋ Memos vorschlagen (mit Freigabe)', `Hat das Chef-Büro unter ⚙️ → 🗒️ <b>„✋ Mitarbeiter dürfen vorschlagen (mit Freigabe)“</b> eingeschaltet, können HV, Warenwirtschaft und Backoffice Memos vorschlagen:
+    ['✋ Memos vorschlagen (mit Freigabe)', `Hat das Chef-Büro unter ⚙️ → 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen (Abschnitt 🗒️) <b>„✋ Mitarbeiter dürfen vorschlagen (mit Freigabe)“</b> eingeschaltet, können HV, Warenwirtschaft und Backoffice Memos vorschlagen:
       <ul class="glist"><li><b>Neues Memo:</b> oben ${gk('✋ ✍️ Memo schreiben (Vorschlag)')} oder ${gk('✋ ➕ Memo hochladen (Vorschlag)')} – wie gewohnt schreiben bzw. die Word-Datei wählen, bei Bedarf den eigenen Namen bei „Vorgeschlagen von“ wählen, dann ${gk('✋ Vorschlag senden')}.</li>
       <li><b>Memo ändern:</b> das Memo öffnen und unten ${gk('✋ Änderung vorschlagen')} (Überschrift, Datum, 📌, ❗) bzw. bei hier geschriebenen Memos ${gk('✋ Inhalt ändern (Vorschlag)')} klicken.</li></ul>
       Bis das Chef-Büro freigibt, sehen die anderen das neue Memo <b>nicht</b>; bei einer Änderung bleibt das bisherige Memo unverändert (auch die Word-Datei). Ihr Arbeitsplatz sieht oben die Karte <b>„✋ Ihre Vorschläge“</b> mit „⏳ wartet auf Freigabe“; dort können Sie einen Vorschlag auch ansehen oder zurückziehen. Ist entschieden, kommt eine Meldung (bei „Abgelehnt“ mit Begründung) – mit ${gk('✓ Gelesen')} verschwindet sie aus der Karte. Archivieren und Löschen bleiben beim Chef-Büro.
@@ -2609,7 +2707,7 @@ function GUIDE(){
       <li>${gk('＋ Ferien hinzufügen')} – Ferien auswählen, z. B. <b>Sommerferien</b>. Die Besetzung gilt dann immer in den Ferien, die unten bei <b>🏫 Ferien &amp; Feiertage</b> eingetragen sind – auch wenn Sie später neue Ferientermine eintragen.</li>
       <li>Oben einen <b>Namen</b> vergeben (z. B. „Erkältungszeit“) und in der Tabelle die Mindestbesetzung je Wochentag eintragen. <b>Leeres Feld</b> = wie sonst (Sommer/Winter), <b>0</b> = keine Vorgabe. ${gk('⤵ Normale Werte übernehmen')} füllt die Tabelle mit den normalen Zahlen zum Abändern.</li>
       <li>Mit dem Haken <b>„aktiv“</b> lässt sich ein Eintrag ausschalten, ohne ihn zu löschen; ${gk('🗑️ Entfernen')} löscht ihn.</li></ul>
-      <b>Überschneidungen:</b> Ferien gehen vor eigenen Zeiträumen, diese vor Sommer/Winter. Bei mehreren gleicher Art gilt der <b>obere</b> (mit ▲▼ verschieben). In der Tagesansicht des Urlaubskalenders steht dann z. B. „Mindestbesetzung 3 – Sommerferien“. ${gs('vac', 'Urlaubsplanung einstellen')}`, 'mindestbesetzung besetzung zeitraum zeiträume ferien sommerferien weihnachtsferien winter sommer besonders weniger personen minimum erkältungszeit'],
+      <b>Überschneidungen:</b> Ferien gehen vor eigenen Zeiträumen, diese vor Sommer/Winter. Bei mehreren gleicher Art gilt der <b>obere</b> (mit ▲▼ verschieben). In der Tagesansicht des Urlaubskalenders steht dann z. B. „Mindestbesetzung 3 – Sommerferien“. ${gs('min', 'Mindestbesetzung öffnen')}`, 'mindestbesetzung besetzung zeitraum zeiträume ferien sommerferien weihnachtsferien winter sommer besonders weniger personen minimum erkältungszeit'],
     ['Ferien eintragen (Warnung „Ferien fehlen“) ' + GCHEF, `Fehlen für dieses oder das nächste Jahr Oster-, Sommer-, Herbst- oder Weihnachtsferien, zeigt das Chef-Büro oben in der Urlaubsplanung und unter ⚙️ → 👔 Chef → 🏫 Ferien &amp; Feiertage einen gelben Hinweis <b>„🏫 Ferien fehlen: …“</b>. Ferien, die schon vorbei sind, zählen nicht. <b>Eingebaut</b> ist die ganze Ferienordnung des Schulministeriums NRW bis zu den Sommerferien 2030 (dieselbe wie im Chefkalender) – der Hinweis erscheint deshalb erst wieder, wenn danach Termine fehlen oder Sie die eingebauten Ferien ausschalten. Selbst eingetragene Ferien gehen vor: Gleiche eingebaute Ferien werden dann nicht doppelt angezeigt.
       <ol class="gsteps"><li>Auf ${gk('🏫 Ferien eintragen')} klicken – es öffnet sich ⚙️ → 👔 Chef → <b>🏫 Ferien &amp; Feiertage</b> (Reiter „🏫 Schulferien“), der Name ist schon vorgeschlagen.</li>
       <li><b>Von</b> und <b>Bis</b> eintragen (aus der Ferienordnung des Schulministeriums NRW) und ${gk('+ Hinzufügen')} klicken. Viele Ferien auf einmal gehen mit „Viele auf einmal einfügen“.</li></ol>
@@ -2660,8 +2758,8 @@ function GUIDE(){
       <li>Es erscheint ein <b>Wiederherstellungscode</b>. Bitte aufschreiben oder ausdrucken und sicher aufbewahren: Ohne Passwort <b>und</b> ohne Code kann niemand die Daten wieder öffnen.</li></ol>`, 'einrichten erste mal passwort festlegen sicherung laden übernehmen alter chef-kalender wiederherstellungscode excel', 1],
     ['Passwort: nur einmal nach dem Start', `Das Passwort wird an jedem Chef-PC <b>nur einmal nach dem Start</b> gefragt. Danach bleibt der Chefkalender offen – auch beim Wechsel zwischen Chefkalender und Personalkalender –, bis Sie
       <ul class="glist"><li>im Chefkalender oben auf <b>🔒</b> klicken,</li><li>Edge (bzw. das Programm) schließen oder</li><li>den Arbeitsplatz wechseln (z. B. zur HV).</li></ul>
-      Passwort ändern, Wiederherstellungscode erneuern oder ein Nur-Lesen-Passwort einrichten: im Chefkalender unter ⚙️ Einstellungen → 🔐 Passwort &amp; Sicherheit.`, 'passwort sperren entsperren einmal start schloss ändern vergessen code', 1],
-    ['Chefkalender ein- und ausschalten', `${gs('chefcal', 'Chefkalender einstellen')}<br>Unter ⚙️ → <b>👔 Chef → 👔 Chefkalender: Ein/Aus &amp; Passwort</b> gibt es den Schalter <b>„Chefkalender eingeschaltet“</b>. Er gilt für <b>alle Chef-PCs</b>.
+      Passwort ändern, Wiederherstellungscode erneuern oder ein Nur-Lesen-Passwort einrichten: ⚙️ Einstellungen → 🔒 Sicherheit &amp; Daten → 🔐 Passwort des Chefkalenders.`, 'passwort sperren entsperren einmal start schloss ändern vergessen code', 1],
+    ['Chefkalender ein- und ausschalten', `${gs('chefcal', 'Chefkalender einstellen')}<br>Unter ⚙️ → <b>👔 Chef · Planung &amp; Kalender → 👔 Chefkalender: Ein/Aus &amp; Verbindung</b> gibt es den Schalter <b>„Chefkalender eingeschaltet“</b>. Er gilt für <b>alle Chef-PCs</b>.
       <ul class="glist"><li><b>Aus:</b> Der Reiter verschwindet, und es kommen <b>keinerlei Meldungen</b> mehr aus dem Chefkalender. In den Einstellungen steht dann ein rotes <b>❗</b> neben „👔 Chefkalender“, damit Sie es nicht vergessen.</li>
       <li><b>Wieder an:</b> Schalter einschalten – alles ist wie vorher da. Die Daten bleiben beim Ausschalten unverändert auf X:.</li></ul>`, 'ausschalten einschalten abschalten aus an verschwunden ausrufezeichen reiter weg', 1],
     ['⚙️ Einstellungen des Chefkalenders', `Ein Klick auf ⚙️ im Chefkalender öffnet <b>dasselbe Einstellungsmenü wie im Personalkalender</b> – an der passenden Stelle unter <b>👔 Chef</b> (z. B. Passwort, Kürzel, Aussehen, Notdienst-Arten, Apotheken, Daten &amp; Sicherung). Oben steht ${gk('← Zurück zum Chefkalender')}. Was Sie dort ändern, gilt sofort im Chefkalender. ${gl('settings', 'Mehr dazu unter „⚙️ Einstellungen“')}`, 'einstellungen zahnrad chefkalender passwort kürzel farben legende aussehen darstellung notdienst arten apotheken filialen daten sicherung import excel ein menü', 1],
@@ -2702,26 +2800,34 @@ function GUIDE(){
     ['Keine Windows-Meldungen?', `Edge muss Benachrichtigungen erlauben. Eine Schritt-für-Schritt-Anleitung steht unter ⚙️ → 🛠️ Erste Einrichtung dieses PCs (Schritt 3) – dort gibt es auch eine Test-Meldung. ${gs('setup', 'Anleitung öffnen')}`, 'windows meldung kommt nicht erlauben edge blockiert'],
   ] },
   { k: 'settings', ic: '⚙️', n: 'Einstellungen', d: 'Was es wo gibt – und was nur das Chef-Büro einstellt', s: [
-    ['Einstellungen öffnen und finden', `Oben auf ${gk('⚙️ Einstellungen')} klicken. Links stehen alle Bereiche in Gruppen, oben im Feld <b>„🔎 Einstellung suchen …“</b> findet man jede Einstellung per Stichwort. Jede Änderung wird sofort gespeichert. ${gs('notif', 'Einstellungen öffnen')}`, 'einstellungen öffnen finden suchen'],
-    ['Die wichtigsten Bereiche', `<ul class="glist"><li><b>🛠️ Erste Einrichtung dieses PCs</b> – Programm installieren, automatisch starten, Windows-Meldungen erlauben.</li>
-      <li><b>🖥️ Anzeige & Bedienung</b> – womit das Programm startet, Schriftgröße, Nachfrage beim Schließen, Kürzel beim Abhaken (nur dieser PC).</li>
-      <li><b>💻 Arbeitsplatz & Programm</b> – Arbeitsplatz, PC-Name, Version, „Nach Update suchen“.</li>
-      <li><b>🔔 Benachrichtigungen</b> und <b>🎵 Töne & Lautstärke</b>.</li>
-      <li><b>📅 Kalender & Aufgaben</b> – Feiertage, Kalenderwochen, Vorschläge für neue Einträge.</li>
-      <li><b>🧹 ${AR}</b>, <b>💊 Apothekenaufgaben</b>, <b>🗒️ Memos</b>, <b>🏖️ Urlaubsplanung</b> – einrichten. ${GCHEF}</li>
-      <li><b>👔 Chef</b> – alle Einstellungen des Chefs an einem Ort (${gl('settings', 'mehr dazu')}): Mitarbeiter, Arbeitszeiten &amp; Urlaubstage, Mindestbesetzung, Ferien &amp; Feiertage, Urlaubsregeln, Notdienst-Arten, Apotheken, Kürzel, Chefkalender ein/aus &amp; Passwort, Aussehen und Daten des Chefkalenders, 🔒 PIN &amp; Schutz. ${GCHEF}</li>
-      <li><b>💾 Speichern & Sicherung</b>, <b>ℹ️ So funktioniert es</b>.</li></ul>`, 'bereiche übersicht schriftgröße schrift größer startansicht mitarbeiter kürzel pin sicherung installation initialisierung erste einrichtung anzeige bedienung'],
-    ['👔 Chef – ein Einstellungsmenü für Personal- und Chefkalender ' + GCHEF, `Seit Version 7.47 gibt es nur noch <b>ein</b> Einstellungsmenü. Alles, was der Chef einstellt, steht links unter <b>👔 Chef</b> in drei Gruppen:
-      <ul class="glist"><li><b>👔 Chef · Personal</b>: 👥 Mitarbeiter &amp; Arbeitsplätze · 🕐 Arbeitszeiten &amp; Urlaubstage · 📊 Mindestbesetzung (früher unter 🏖️ Urlaubsplanung).</li>
-      <li><b>👔 Chef · Planung</b>: 🏫 Ferien &amp; Feiertage (Reiter „Schulferien“ und „Feiertage &amp; Brauchtum“) · 📏 Urlaubs- &amp; Besetzungsregeln · 🚑 Notdienst-Arten &amp; Stunden · 🏥 Apotheken &amp; Filialen · 🎨 Kürzel &amp; Markierungen.</li>
-      <li><b>👔 Chef · Chefkalender &amp; Schutz</b>: 👔 Chefkalender (Ein/Aus, 🔐 Passwort &amp; Sicherheit, 🤝 Verbindung) · 🖌️ Aussehen des Chefkalenders · 💾 Chefkalender: Daten &amp; Sicherung · 🔒 PIN &amp; Schutz.</li></ul>
+    ['Einstellungen öffnen und finden', `Oben auf ${gk('⚙️ Einstellungen')} klicken. Zuerst sehen Sie die <b>Übersicht</b>: acht große <b>Themen</b> als Kacheln. Ein Klick auf ein Thema zeigt seine <b>Unterpunkte</b>; die kleinen Knöpfe in einer Kachel führen gleich zum Unterpunkt.
+      <ol class="gsteps"><li>Thema anklicken (z. B. <b>🎨 Design &amp; Layout</b>).</li><li>Unterpunkt anklicken (z. B. <b>🖥️ Anzeige &amp; Bedienung</b>).</li><li>Ändern – gespeichert wird sofort, ohne Knopf.</li></ol>
+      Oben steht immer, wo Sie gerade sind (z. B. <b>⚙️ Übersicht › 🎨 Design &amp; Layout › 🖥️ Anzeige &amp; Bedienung</b>) – ein Klick darauf führt zurück. Links steht die Liste aller Themen; das aktuelle Thema ist aufgeklappt, ein anderes klappt man mit einem Klick auf. <b>🏠 Übersicht – alle Themen</b> führt zurück zu den Kacheln.
+      <br><b>🔎 Suchen:</b> Auf der Übersicht steht ein großes Suchfeld, auf allen anderen Seiten links oben „🔎 Einstellung suchen …“. Ein Stichwort reicht (z. B. „Ton“, „PIN“, „Ferien“) – ein Klick auf den Treffer springt genau zur Einstellung. ${gs('notif', 'Einstellungen öffnen')}`, 'einstellungen öffnen finden suchen übersicht kacheln themen unterpunkte überthemen zurück wo bin ich'],
+    ['Die acht Themen', `<ul class="glist"><li><b>⚙️ Allgemeine Einstellungen</b> – 🛠️ Erste Einrichtung dieses PCs (installieren, Desktop-Verknüpfung, automatisch starten, Windows-Meldungen erlauben) · 💻 Arbeitsplatz &amp; Programm (Arbeitsplatz, PC-Name, Datenordner, Version, „Nach Updates suchen“).</li>
+      <li><b>🎨 Design &amp; Layout</b> – 🖥️ Anzeige &amp; Bedienung (Startseite, <b>Kalender-Ansicht</b> mit Monat/Liste, Feiertagen und Kalenderwochen, Schriftgröße, Nachfrage beim Schließen, Kürzel beim Abhaken – nur dieser PC) · 🖌️ Aussehen des Chefkalenders (hell/dunkel, Farben, <b>Markierungsfarben</b>, Legende). ${GCHEF}</li>
+      <li><b>👔 Chef · Personal</b> – 👥 Mitarbeiter &amp; Arbeitsplätze · 🕐 Arbeitszeiten &amp; Urlaubstage · 📊 Mindestbesetzung · 📏 Urlaubs- &amp; Besetzungsregeln. ${GCHEF}</li>
+      <li><b>👔 Chef · Planung &amp; Kalender</b> – 👔 Chefkalender: Ein/Aus &amp; Verbindung · 🏫 Ferien &amp; Feiertage · 🚑 Notdienst-Arten &amp; Stunden · 🏥 Apotheken &amp; Filialen · 🔤 Kürzel für den Planer. ${GCHEF}</li>
+      <li><b>🔒 Sicherheit &amp; Daten</b> – 🛡️ Berechtigungen (wer darf was?) · 🔒 PIN &amp; Schutz · 🔐 Passwort des Chefkalenders · 💾 Speichern &amp; Sicherung · 💾 Chefkalender: Daten &amp; Sicherung.</li>
+      <li><b>🔔 Benachrichtigungen</b> – 🔔 Benachrichtigungen (Hauptschalter) · 🎵 Töne &amp; Lautstärke · je Bereich eine eigene Seite (📝 Aufgaben, 📅 Termine, 💬 Chat …).</li>
+      <li><b>🗂️ Kalender-Bereiche</b> – die einzelnen Reiter: 📅 Kalender &amp; Aufgaben (Vorschläge für neue Einträge, „Wichtig“ erkennen) · 🧹 ${AR} · 💊 Apothekenaufgaben · 🗒️ Memos.</li>
+      <li><b>❓ Fragen &amp; Anleitung</b> – diese Anleitung, die Hilfe zu den Knöpfen und „So funktioniert es“.</li></ul>
+      Die Mitarbeiter-PCs sehen nur, was sie betrifft; was das Chef-Büro einrichtet, trägt ein 🔒 und lässt sich dort nur ansehen.`, 'bereiche übersicht themen acht schriftgröße schrift größer startansicht mitarbeiter kürzel pin sicherung installation initialisierung erste einrichtung anzeige bedienung design layout sicherheit berechtigungen kalender-bereiche reiter fragen'],
+    ['Was ist seit Version 7.49 umgezogen?', `Damit jede Einstellung nur <b>einmal</b> und am passenden Ort steht, wurde aufgeräumt:
+      <ul class="glist"><li><b>Monat/Liste, Feiertage, Kalenderwochen</b> (früher 📅 Kalender &amp; Aufgaben) → 🎨 Design &amp; Layout → 🖥️ Anzeige &amp; Bedienung.</li>
+      <li><b>Wer darf Memos verwalten, wer darf Apothekenaufgaben einrichten, dürfen Mitarbeiter vorschlagen</b> (früher 🗒️, 💊, 🧹) → 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen – mit einer Übersicht „Wer darf was?“.</li>
+      <li><b>Passwort des Chefkalenders</b> (früher bei 👔 Chefkalender) → 🔒 Sicherheit &amp; Daten → 🔐 Passwort des Chefkalenders.</li>
+      <li><b>Markierungsfarben</b> (früher bei den Kürzeln) → 🎨 Design &amp; Layout → 🖌️ Aussehen des Chefkalenders.</li>
+      <li>Weggefallen sind reine Verweis-Zeilen, die doppelt waren (z. B. „Kürzel beim Abhaken“ unter 🧹/💊, „Benachrichtigungen“ unter 💊/🗒️, „Als App installiert“ unter 💻, der Punkt 🏖️ Urlaubsplanung mit seinen Verweisen). Die Einstellungen selbst sind alle noch da – die Suche findet sie.</li></ul>`, 'umgezogen verschoben wo ist wo finde früher neu 7.49 aufgeräumt doppelt kalenderwochen feiertage berechtigungen passwort markierungsfarben urlaubsplanung'],
+    ['👔 Chef – ein Einstellungsmenü für Personal- und Chefkalender ' + GCHEF, `Es gibt nur <b>ein</b> Einstellungsmenü – für den Personalkalender und den Chefkalender. Was der Chef einstellt, steht in den Themen <b>👔 Chef · Personal</b>, <b>👔 Chef · Planung &amp; Kalender</b> sowie (Aussehen) <b>🎨 Design &amp; Layout</b> und (Passwort, Daten) <b>🔒 Sicherheit &amp; Daten</b>.
       <ol class="gsteps"><li>Im Personalkalender oben auf ${gk('⚙️ Einstellungen')} klicken – <b>oder</b> im Chefkalender auf ⚙️. Es öffnet sich <b>dasselbe</b> Menü; aus dem Chefkalender steht oben ${gk('← Zurück zum Chefkalender')}.</li>
-      <li>Links einen Punkt unter <b>👔 Chef</b> wählen. Manche Punkte haben oben <b>Reiter</b> (z. B. 🖌️ Aussehen: „Darstellung“, „Kalenderfarben“, „Legende“) – darauf klicken.</li>
+      <li>Thema und Unterpunkt wählen. Manche Unterpunkte haben oben <b>Reiter</b> (z. B. 🖌️ Aussehen: „Darstellung“, „Kalenderfarben“, „Markierungsfarben“, „Legende“) – darauf klicken.</li>
       <li>Ändern – gespeichert wird sofort, ohne Knopf.</li></ol>
-      Seiten, die zum Chefkalender gehören, sind mit „👔 Diese Einstellungen gehören zum Chefkalender“ beschriftet und werden in dessen Datei gespeichert. Ist der Chefkalender in dieser Edge-Sitzung noch nicht entsperrt, fragt er dort einmal nach seinem Passwort. Ist er ausgeschaltet, gibt es diese Seiten nicht. Die <b>Suche</b> oben findet alle Einstellungen des Personalkalenders und die Punkte des Chefkalenders über ihren Namen und ihre Reiter (z. B. „Legende“, „Kürzel“, „Passwort“). Die Mitarbeiter-PCs sehen den Bereich 👔 Chef nicht (bzw. 👥 und 🔒 nur zum Ansehen). ${gs('min', 'Mindestbesetzung öffnen')} ${gs('chefcal', 'Chefkalender einstellen')}`, 'chef einstellungen chefkalender ein menü einstellungsmenü uniform gleich mindestbesetzung arbeitszeiten urlaubstage ferien feiertage notdienst apotheken filialen kürzel markierungen farben aussehen darstellung legende passwort sicherheit daten sicherung urlaubsregeln bundesland rundung wo ist verschoben umgezogen urlaubsplanung', true],
+      Seiten, die zum Chefkalender gehören, sind mit „👔 Diese Einstellungen gehören zum Chefkalender“ beschriftet und werden in dessen Datei gespeichert. Ist der Chefkalender in dieser Edge-Sitzung noch nicht entsperrt, fragt er dort einmal nach seinem Passwort. Ist er ausgeschaltet, gibt es diese Seiten nicht. Die <b>Suche</b> findet auch die Punkte des Chefkalenders über ihren Namen und ihre Reiter (z. B. „Legende“, „Kürzel“, „Passwort“). ${gs('min', 'Mindestbesetzung öffnen')} ${gs('chefcal', 'Chefkalender einstellen')}`, 'chef einstellungen chefkalender ein menü einstellungsmenü uniform gleich mindestbesetzung arbeitszeiten urlaubstage ferien feiertage notdienst apotheken filialen kürzel markierungen farben aussehen darstellung legende passwort sicherheit daten sicherung urlaubsregeln bundesland rundung wo ist verschoben umgezogen urlaubsplanung', true],
+    ['🛡️ Berechtigungen – wer darf was?', `Unter <b>🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen</b> steht oben eine Tabelle: Wer darf in welchem Bereich einrichten – und was dürfen alle Arbeitsplätze? Darunter stellt das Chef-Büro ein: <b>Wer darf Memos verwalten?</b>, <b>Wer darf Apothekenaufgaben einrichten?</b> und für 🧹 ${AR} und 🗒️ Memos <b>„✋ Mitarbeiter dürfen vorschlagen (mit Freigabe)“</b>. Die anderen Arbeitsplätze sehen dort, was gilt. ${gs('rights', 'Berechtigungen öffnen')}`, 'berechtigungen rechte wer darf was erlaubt verwalten einrichten vorschlagen freigabe memos apothekenaufgaben chef-büro alle'],
     ['Schrift größer machen', `⚙️ → 🖥️ Anzeige &amp; Bedienung → <b>Schriftgröße</b>. Gilt nur für diesen PC. ${gs('disp', 'Anzeige & Bedienung')}`, 'schrift größer kleiner lesen zoom'],
-    ['Wo gilt eine Einstellung?', `Die kleinen Schildchen an den Überschriften zeigen es: <span class="scope">gilt nur für diesen PC</span> – nur an diesem Computer · <span class="scope wp">gilt für den Arbeitsplatz …</span> – an jedem PC dieses Arbeitsplatzes (z. B. Warenwirtschaft) · <span class="scope all">gilt für alle PCs</span> – für alle, steht in der gemeinsamen Datei auf X:. Jede Einstellung gibt es nur an <b>einer</b> Stelle; wo sie früher doppelt stand, führt jetzt ein Knopf „Öffnen ›“ dorthin.
-      <br>Die Liste links zeigt unten <b>„▼ weitere Punkte“</b>, solange darunter noch Bereiche kommen. Bei der Suche stehen Treffer im <b>Namen</b> einer Einstellung oben. Unter 🧹 werden Name des Reiters und Hinweise <b>automatisch</b> gespeichert, sobald man das Feld verlässt.`, 'gilt wo schild dieser pc arbeitsplatz alle pcs doppelt liste weitere suche speichern hinweise'],
+    ['Wo gilt eine Einstellung?', `Die kleinen Schildchen an den Überschriften zeigen es: <span class="scope">gilt nur für diesen PC</span> – nur an diesem Computer · <span class="scope wp">gilt für den Arbeitsplatz …</span> – an jedem PC dieses Arbeitsplatzes (z. B. Warenwirtschaft) · <span class="scope all">gilt für alle PCs</span> – für alle, steht in der gemeinsamen Datei auf X:. Jede Einstellung gibt es nur an <b>einer</b> Stelle.
+      <br>Die Liste links zeigt unten <b>„▼ weitere Punkte“</b>, solange darunter noch Punkte kommen. Bei der Suche stehen Treffer im <b>Namen</b> einer Einstellung oben. Unter 🧹 werden Name des Reiters und Hinweise <b>automatisch</b> gespeichert, sobald man das Feld verlässt.`, 'gilt wo schild dieser pc arbeitsplatz alle pcs doppelt liste weitere suche speichern hinweise'],
     ['Neue Mitarbeiter ' + GCHEF, `Unter ⚙️ → 👥 Mitarbeiter & Arbeitsplätze: ${gk('Neuen Mitarbeiter hinzufügen')}, Name, Kürzel und Berufsgruppe eintragen, auf Wunsch ein Bild. Wird ein Name geändert, ändert er sich überall mit (Urlaub, Memos, ${AR}). ${gs('team', 'Mitarbeiter öffnen')}`, 'mitarbeiter neu hinzufügen kürzel bild name ändern chef', true],
   ] },
   { k: 'help', ic: '🛟', n: 'Probleme & Fragen', d: 'Roter Punkt, „Verbinden“, keine Erinnerung, Updates, Datenschutz', s: [
@@ -3258,7 +3364,7 @@ function secChefCal(){
     ${!off && CHEF_OK ? `<p><button class="btn gold" id="chefOpenBtn" onclick="setView('chefcal')">👔 Chefkalender öffnen</button></p>` : ''}</div>
   <div class="card"><h2>🔒 Passwort und Daten</h2>
     <ul class="infolist"><li>Die Daten liegen auf X: im Ordner <code>Kalender Büro Wawi\\Chef-Kalender</code>. Die Datei ist <b>nicht verschlüsselt</b> (ab 7.44); der Chefkalender öffnet sich nur mit Ihrem Passwort (oder dem Wiederherstellungscode).</li>
-    <li>Das Passwort legen Sie beim ersten Öffnen selbst fest; die <b>Länge bestimmen Sie</b> (mindestens 4 Zeichen). Ändern: im Chefkalender unter ⚙️ Einstellungen → 🔐 Passwort &amp; Sicherheit.</li>
+    <li>Das Passwort legen Sie beim ersten Öffnen selbst fest; die <b>Länge bestimmen Sie</b> (mindestens 4 Zeichen). Ändern: unter ${CHEF_OK && !chefCfg().off ? `<a class="glink" onclick="goSec('c_sicher')">🔒 Sicherheit &amp; Daten → 🔐 Passwort des Chefkalenders</a>` : '🔒 Sicherheit &amp; Daten → 🔐 Passwort des Chefkalenders'}.</li>
     <li>Es wird an jedem Chef-PC <b>nur einmal nach dem Start</b> gefragt. Danach bleibt der Chefkalender offen, bis Sie im Chefkalender auf 🔒 klicken, Edge schließen oder den Arbeitsplatz wechseln.</li>
     <li>Jeden Tag wird eine Sicherung in <code>Chef-Kalender\\Sicherungen</code> abgelegt. Eine Sicherung aus dem alten Chef-Kalender spielen Sie beim ersten Öffnen über „Sicherung laden“ ein (oder später im Chefkalender unter ⚙️ → Daten &amp; Sicherung).</li>
     <li>Erinnerungen aus dem Chefkalender stellen Sie unter ${NCV().some(x => x.k === 'chefcal') ? `<a class="glink" onclick="goSec('nc_chefcal')">🔔 → 👔 Chefkalender</a>` : '🔔 → 👔 Chefkalender (erscheint, wenn er eingeschaltet ist)'} ein.</li></ul></div>`;
@@ -4884,8 +4990,7 @@ function arPeopleOpts(v){
 }
 function secAreas(){
   const a = A(), chef = role === 'chef', mi = new Date().getMonth();
-  const ask = srow('Kürzel beim Abhaken abfragen', 'Steht jetzt unter 🖥️ Anzeige &amp; Bedienung (gilt für ' + esc(areasName()) + ' und Apothekenaufgaben).', `<button class="btn ghost" onclick="goSec('disp')">🖥️ Öffnen ›</button>`);
-  if (!chef) return `<div class="card"><h2>🧹 ${esc(areasName())}</h2>${ask}${propSwitchRow('area')}
+  if (!chef) return `<div class="card"><h2>🧹 ${esc(areasName())}</h2>
     <p class="sd">Aufgaben, Mitarbeiter und die Monats-Zuteilung richtet das <b>Chef-Büro</b> ein.${arCanProp() ? ' Sie können im Reiter <b>' + esc(areasName()) + '</b> Aufgaben und Änderungen <b>vorschlagen</b> (✋).' : ''}</p></div>`;
   const rowsN = a.rotCycle === 12 ? 12 : 3;
   const rowLabel = r => rowsN === 12 ? MONTHS[r] : [r, r + 3, r + 6, r + 9].map(i => MON3[i]).join(' / ');
@@ -4895,13 +5000,8 @@ function secAreas(){
     ${srow('Name des Reiters', 'So heißt der Reiter oben neben „Kalender & Aufgaben“.', `<input id="arNameIn" data-pref="1" value="${esc(areasName())}" maxlength="30" style="width:220px" onchange="arSaveName()" onkeydown="if(event.key==='Enter')this.blur()">`)}
     ${srow('Neuer Zeitraum beginnt um', 'Ab dieser Uhrzeit erscheinen die Aufgaben des neuen Tages / der neuen Woche / des neuen Monats.', `<select id="arHourSel" data-pref="1" onchange="arMut(a => { a.hour = +this.value; }).then(() => flash('✓ Gespeichert – gilt für alle PCs'))">${[0, 5, 6, 7, 8, 9, 10].map(h => `<option value="${h}" ${h === a.hour ? 'selected' : ''}>${h === 0 ? 'Mitternacht' : h + ':00 Uhr'}</option>`).join('')}</select>`, 'h_arh',
       'Beispiel bei 8 Uhr: Eine wöchentliche Aufgabe erscheint jeden <b>Montag um 8 Uhr</b>. Wird sie am Donnerstag abgehakt, erscheint sie erst am folgenden Montag um 8 Uhr wieder offen. Monatliche Aufgaben erscheinen am 1. um 8 Uhr, halbmonatliche am 1. und am 15.')}
-    ${ask}
-    ${propSwitchRow('area')}
     <div style="margin-top:10px"><label>📌 Hinweise oben auf der Seite (z. B. „Bei Abwesenheit der PKA zu erledigen …“)</label><textarea id="arNotesIn" data-pref="1" style="min-height:90px" onchange="const v = this.value.trim(); arMut(a => { a.notes = v; }).then(() => flash('✓ Hinweise gespeichert – gilt für alle PCs'))">${esc(a.notes)}</textarea>
       <div class="sd" style="margin-top:4px">Wird automatisch gespeichert, sobald Sie das Feld verlassen (irgendwo daneben klicken).</div></div>
-  </div>
-  <div class="card"><h2>👥 Mitarbeiter</h2>
-    ${srow('Mitarbeiter, Kürzel, Berufsgruppe und Bilder', 'Die Mitarbeiter stehen jetzt an einer eigenen Stelle, weil sie überall gebraucht werden (Arbeitsbereiche, Memos, Urlaubsplanung).', '<button class="btn gold" onclick="goSec(\'team\')">👥 Mitarbeiter &amp; Arbeitsplätze öffnen</button>')}
   </div>
   <div class="card"><h2>🔄 Monats-Zuteilung der Gruppen ${ALL}</h2>
     <p class="sd" style="margin-top:0">Wie in Ihrer Excel-Tabelle: Jede Aufgabe gehört zu einer Gruppe. Wer die Gruppe macht, wechselt mit dem Monat. Die Zeile des aktuellen Monats ist gelb. ${qBtn('h_arrot')}</p>
@@ -6421,12 +6521,7 @@ function secApo(){
     ${rRows || '<div class="empty" style="text-align:left">Noch keine Bereiche angelegt.</div>'}
     ${ed ? `<div class="row" style="margin-top:10px"><input id="apoRespName" placeholder="Neuer Bereich, z. B. Rezeptabrechnung" maxlength="50" style="width:300px" onkeydown="if(event.key==='Enter')apoRespAdd()"><button class="btn gold" onclick="apoRespAdd()">+ Bereich anlegen</button></div>
       ${sugg.length ? `<div class="row" style="margin-top:8px"><span class="sd">Vorschläge:</span>${sugg.map(n => `<button class="btn ghost small" data-n="${esc(n)}" onclick="apoRespAdd(this.dataset.n)">+ ${esc(n)}</button>`).join('')}</div>` : ''}` : ''}</div>
-  ${apoListAll(ed)}
-  <div class="card"><h2>⚙️ Allgemein</h2>
-    ${srow('Wer darf Apothekenaufgaben einrichten? ' + ALL, 'Aufgaben anlegen, Notdienste und Rezeptabholung eintragen, Apotheker und Bereiche pflegen. Abhaken darf jeder Arbeitsplatz.',
-      chef ? `<select id="apoEditAll" data-pref="1" onchange="apoSetEditAll(this.value==='1')"><option value="0" ${a.editAll ? '' : 'selected'}>Nur das Chef-Büro</option><option value="1" ${a.editAll ? 'selected' : ''}>Alle Arbeitsplätze</option></select>` : `<b>${a.editAll ? 'Alle Arbeitsplätze' : 'Nur das Chef-Büro'}</b>`)}
-    ${srow('Kürzel beim Abhaken abfragen', 'Steht jetzt unter 🖥️ Anzeige &amp; Bedienung (gilt für ' + esc(areasName()) + ' und Apothekenaufgaben).', `<button class="btn ghost" onclick="goSec('disp')">🖥️ Öffnen ›</button>`)}
-    ${srow('Benachrichtigungen', 'Welche Meldungen kommen und wie (Ton, Lautstärke, Fenster, Windows-Meldung …).', `<button class="btn ghost" onclick="goSec('nc_apo')">💊 Benachrichtigungen einstellen</button>`)}</div>`;
+  ${apoListAll(ed)}`;
 }
 
 /* ---------- Kalender: Apothekenaufgaben an einem Tag ---------- */
@@ -8356,7 +8451,7 @@ function memoTplHtml(k, from){
 }
 function memoWriteOpen(id){
   const prop = !memoCanEdit() && memoCanProp();
-  if (!memoCanEdit() && !prop) return alertBox('Nur im Chef-Büro', 'Memos schreibt das <b>Chef-Büro</b> (oder alle, wenn das unter ⚙️ → 🗒️ so eingestellt ist).');
+  if (!memoCanEdit() && !prop) return alertBox('Nur im Chef-Büro', 'Memos schreibt das <b>Chef-Büro</b> (oder alle, wenn das unter ⚙️ → 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen so eingestellt ist).');
   if (demo) return alertBox('Probemodus', 'Im Probemodus können keine Dateien gespeichert werden.');
   const m = id ? memoGet(id) : null; if (id && !m) return;
   medSt = { id: id || '', tpl: '', srcOk: true, prop };
@@ -8690,14 +8785,9 @@ function secMemo(){
   const mm = MM(), chef = role === 'chef', ed = memoCanEdit(), n = mm.items.length, na = mm.items.filter(memoArchived).length;
   return `<div class="card"><h2>🗒️ Memos ${ALL}</h2>
     <p class="sd" style="margin-top:0">${n} Memos gespeichert, davon ${na} im Archiv. Die Word-Dateien liegen im Ordner <b>„${MEMO_DIR}“</b> neben der Datendatei (Laufwerk X:).</p>
-    ${srow('Wer darf Memos verwalten? ' + ALL, 'Hochladen, bearbeiten, archivieren, aus dem Archiv holen und löschen. Öffnen und „Gelesen“ bestätigen darf jeder Arbeitsplatz.',
-      chef ? `<select id="memEditAll" data-pref="1" onchange="memoSetEditAll(this.value==='1')"><option value="0" ${mm.editAll ? '' : 'selected'}>Nur das Chef-Büro</option><option value="1" ${mm.editAll ? 'selected' : ''}>Alle Arbeitsplätze</option></select>` : `<b>${mm.editAll ? 'Alle Arbeitsplätze' : 'Nur das Chef-Büro'}</b>`)}
-    ${propSwitchRow('memo')}
     ${srow('Automatisch archivieren nach ' + ALL, memoMonths() ? `Memos kommen <b>${memoMonthsTxt()} nach dem Erstellungsdatum</b> ins Archiv (holt man eines zurück, zählt die Zeit ab diesem Tag neu). <b>📌 Dauerhafte Memos</b> nie.` : 'Memos kommen <b>nie automatisch</b> ins Archiv – nur, wenn jemand auf „🗄️ Archivieren“ klickt.',
       ed ? `<select id="memArchM" data-pref="1" onchange="memoSetArchM(this.value)">${MEMO_ARCH_OPTS.map(([v, l]) => `<option value="${v}" ${v === memoMonths() ? 'selected' : ''}>${l}</option>`).join('')}</select>` : '<b>' + (memoMonths() ? memoMonthsTxt() : 'nie') + '</b>', 'h_memArchM',
-      'Ändern Sie die Zeit, gilt sie sofort für <b>alle</b> Memos, auch für die schon vorhandenen: Bei „1 Monat“ wandern ältere Memos gleich ins Archiv, bei einer längeren Zeit kommen Memos aus dem automatischen Archiv wieder nach oben. Von Hand archivierte Memos bleiben im Archiv. Es wird nichts gelöscht.')}
-    ${srow('Kürzel für „Gelesen“', `Die Knöpfe zum Bestätigen kommen aus der Mitarbeiter-Liste unter <b>⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze</b> (Name + Kürzel).`, `<button class="btn ghost" onclick="goSec('team')">👥 Mitarbeiter-Liste</button>`)}
-    ${srow('Benachrichtigungen', 'Neue Memos und Lesebestätigungen – Ton, Lautstärke, Fenster, Windows-Meldung …', `<button class="btn ghost" onclick="goSec('nc_memo')">🗒️ Benachrichtigungen einstellen</button>`)}</div>
+      'Ändern Sie die Zeit, gilt sie sofort für <b>alle</b> Memos, auch für die schon vorhandenen: Bei „1 Monat“ wandern ältere Memos gleich ins Archiv, bei einer längeren Zeit kommen Memos aus dem automatischen Archiv wieder nach oben. Von Hand archivierte Memos bleiben im Archiv. Es wird nichts gelöscht.')}</div>
   <div class="card"><h2>📥 Alte Memos übernehmen (als archiviert)</h2>
     <p class="sd" style="margin-top:0">Viele Memos auf einmal übernehmen – sie landen direkt im <b>🗄️ Archiv</b> (und lassen sich dort mit einem Klick öffnen oder zurückholen). Möglich sind:</p>
     <ul class="infolist" style="margin-top:0"><li>eine <b>Memo-Datei</b> (endet auf <b>.json</b>), die Claude für Sie aus Ihren Word-Dateien erstellt hat – mit Überschrift und Datum,</li>
@@ -8842,6 +8932,30 @@ function propSwitchRow(kind){
   return srow('✋ Mitarbeiter dürfen vorschlagen (mit Freigabe) ' + ALL, `HV, Warenwirtschaft und Backoffice dürfen ${what}. Es gilt erst, wenn das <b>Chef-Büro</b> es freigegeben hat – dafür bekommt es eine <b>Aufgabe im Kalender</b> „✋ Freigabe: …“.${n ? ` <b>Zurzeit warten ${n === 1 ? '1 Vorschlag' : n + ' Vorschläge'}.</b>` : ''}${kind === 'memo' && MM().editAll ? ' <b>Hinweis:</b> Zurzeit dürfen ohnehin alle Arbeitsplätze Memos verwalten (ohne Freigabe).' : ''}`,
     chef ? `<select id="${kind === 'area' ? 'arPropOn' : 'memPropOn'}" data-pref="1" onchange="propSetOn('${kind}', this.value === '1')"><option value="0" ${on ? '' : 'selected'}>Nein – nur das Chef-Büro</option><option value="1" ${on ? 'selected' : ''}>Ja – mit Freigabe durch das Chef-Büro</option></select>` : `<b>${on ? 'Ja, mit Freigabe' : 'Nein'}</b>`,
     'h_prop_' + kind, 'So läuft es ab: 1. Ein Mitarbeiter klickt auf <b>„✋ … vorschlagen“</b>. 2. Bis zur Freigabe sehen die anderen <b>nichts</b> davon; bei einer Änderung gilt weiter der bisherige Stand. Der Arbeitsplatz sieht „⏳ wartet auf Freigabe“. 3. Das Chef-Büro bekommt eine Aufgabe <b>„✋ Freigabe: …“</b> (fällig sofort). Ein Klick auf <b>„✋ Prüfen &amp; freigeben“</b> zeigt Bisher und Neu nebeneinander. 4. <b>✓ Freigeben</b> übernimmt den Vorschlag, <b>✕ Ablehnen</b> verwirft ihn (mit Begründung). Die Aufgabe ist danach automatisch erledigt, und der Arbeitsplatz bekommt eine Meldung. <b>Löschen, Archivieren, Pausieren und die Reihenfolge</b> bleiben immer beim Chef-Büro.');
+}
+/* ---------- ab 7.49: Einstellungen → 🔒 Sicherheit & Daten → 🛡️ Berechtigungen (vorher verteilt unter 🧹, 💊, 🗒️) ---------- */
+function secRights(){
+  const a = AP(), mm = MM(), chef = role === 'chef', ar = areasName();
+  return `<div class="card" id="rightsSum"><h2>🛡️ Wer darf was?</h2>
+    <table class="rtab"><tr><th>Bereich</th><th>Einrichten / verwalten</th><th>Alle Arbeitsplätze</th></tr>
+      <tr><td>📅 Kalender &amp; Aufgaben</td><td>jeder Arbeitsplatz seine eigenen Einträge; Aufgaben des Chef-Büros ändert nur das Chef-Büro</td><td>abhaken, eigene Aufgaben und Termine</td></tr>
+      <tr><td>🧹 ${esc(ar)}</td><td>nur das Chef-Büro${data.areas && data.areas.propOn ? ' – <b>Mitarbeiter dürfen vorschlagen</b>' : ''}</td><td>abhaken, Krank/Urlaub eintragen</td></tr>
+      <tr><td>💊 Apothekenaufgaben</td><td>${a.editAll ? '<b>alle Arbeitsplätze</b>' : 'nur das Chef-Büro'}</td><td>abhaken</td></tr>
+      <tr><td>🗒️ Memos</td><td>${mm.editAll ? '<b>alle Arbeitsplätze</b>' : 'nur das Chef-Büro'}${!mm.editAll && mm.propOn ? ' – <b>Mitarbeiter dürfen vorschlagen</b>' : ''}</td><td>lesen, „Gelesen“ bestätigen, merken</td></tr>
+      <tr><td>🏖️ Urlaubsplanung</td><td>nur das Chef-Büro (entscheidet)</td><td>Urlaub beantragen, Schichten tauschen</td></tr>
+      <tr><td>👔 Chefkalender</td><td>nur das Chef-Büro (mit Passwort)</td><td>–</td></tr>
+      <tr><td>⚙️ Einstellungen</td><td>gemeinsame Einstellungen nur das Chef-Büro${data.settings.settingsLock ? ' – <b>mit PIN geschützt</b>' : ''}</td><td>eigene PC- und Benachrichtigungs-Einstellungen</td></tr></table>
+    <p class="sd">${chef ? 'Ändern können Sie das in den Abschnitten darunter.' : 'Ändern kann das nur das <b>Chef-Büro</b>.'}</p></div>
+  <div class="card" id="rightsAreas"><h2>🧹 ${esc(ar)}</h2>
+    ${srow('Aufgaben einrichten', 'Aufgaben, Mitarbeiter-Zuteilung, Nummern und Hinweise.', '<b>Nur das Chef-Büro</b>')}
+    ${propSwitchRow('area')}</div>
+  <div class="card" id="rightsMemo"><h2>🗒️ Memos</h2>
+    ${srow('Wer darf Memos verwalten? ' + ALL, 'Hochladen, bearbeiten, archivieren, aus dem Archiv holen und löschen. Öffnen und „Gelesen“ bestätigen darf jeder Arbeitsplatz.',
+      chef ? `<select id="memEditAll" data-pref="1" onchange="memoSetEditAll(this.value==='1')"><option value="0" ${mm.editAll ? '' : 'selected'}>Nur das Chef-Büro</option><option value="1" ${mm.editAll ? 'selected' : ''}>Alle Arbeitsplätze</option></select>` : `<b>${mm.editAll ? 'Alle Arbeitsplätze' : 'Nur das Chef-Büro'}</b>`)}
+    ${propSwitchRow('memo')}</div>
+  <div class="card" id="rightsApo"><h2>💊 Apothekenaufgaben</h2>
+    ${srow('Wer darf Apothekenaufgaben einrichten? ' + ALL, 'Aufgaben anlegen, Notdienste und Rezeptabholung eintragen, Apotheker und Bereiche pflegen. Abhaken darf jeder Arbeitsplatz.',
+      chef ? `<select id="apoEditAll" data-pref="1" onchange="apoSetEditAll(this.value==='1')"><option value="0" ${a.editAll ? '' : 'selected'}>Nur das Chef-Büro</option><option value="1" ${a.editAll ? 'selected' : ''}>Alle Arbeitsplätze</option></select>` : `<b>${a.editAll ? 'Alle Arbeitsplätze' : 'Nur das Chef-Büro'}</b>`)}</div>`;
 }
 function propHint(kind){ return `<div class="prophint">✋ <b>Vorschlag:</b> ${kind === 'area' ? 'Die Aufgabe' : 'Das Memo'} erscheint erst, wenn das <b>Chef-Büro</b> es freigegeben hat. Bei einer Änderung gilt bis dahin der bisherige Stand. Das Chef-Büro bekommt dafür eine Aufgabe im Kalender.</div>`; }
 /* Vorschlag speichern: Vorschlag + Aufgabe für das Chef-Büro in EINEM Speichern */

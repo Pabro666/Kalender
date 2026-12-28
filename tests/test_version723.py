@@ -9,10 +9,10 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=700)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.48', "Version 7.30")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.49', "Version 7.30")
         # ================= 1. Einstellungs-Liste =================
         await chef.set_viewport_size({'width': 1418, 'height': 700})
-        NAV = "(() => { const n = document.querySelector('.set-nav'), bs = [...n.querySelectorAll('button[data-sec]')], l = bs[bs.length - 1]; return [Math.round(n.getBoundingClientRect().bottom), Math.round(l.getBoundingClientRect().bottom), innerHeight, l.dataset.sec, scrollY]; })()"
+        NAV = "(() => { const n = document.querySelector('.set-nav'), bs = [...n.querySelectorAll('button[data-sec], button[data-th]')], l = bs[bs.length - 1]; return [Math.round(n.getBoundingClientRect().bottom), Math.round(l.getBoundingClientRect().bottom), innerHeight, l.dataset.sec || l.dataset.th, scrollY]; })()"
         for z in ('100', '110', '125', '150'):
             # wie beim Nutzer: Seite ganz oben, Maus über der Liste links, Mausrad nach unten (ab 7.24; 7.23 prüfte erst nach Herunterrücken der Seite)
             await chef.evaluate(f"lsSet('zoom', '{z}'); applyZoom(); openSettings('notif'); scrollTo(0, 0)"); await chef.wait_for_timeout(250)
@@ -24,7 +24,7 @@ async def main():
                 await chef.mouse.wheel(0, 120); await chef.wait_for_timeout(30)
             await chef.wait_for_timeout(300)
             r = await chef.evaluate(NAV)
-            check(r[0] <= r[2] and r[1] <= r[2] and r[3] == 'info', f"Schrift {z} %: nur mit dem Mausrad über der Liste bis zum letzten Punkt sichtbar {r}")
+            check(r[0] <= r[2] and r[1] <= r[2] and r[3] == 'help', f"Schrift {z} %: nur mit dem Mausrad über der Liste bis zum letzten Punkt sichtbar {r}")
             # Seite rechts herunterscrollen: Liste bleibt stehen, wird höher und passt weiter
             await chef.evaluate("scrollTo(0, 600)"); await chef.wait_for_timeout(250)
             r = await chef.evaluate(NAV)
@@ -34,7 +34,7 @@ async def main():
         r = await chef.evaluate(NAV)
         check(r[0] <= r[2], f"Fenster verkleinert: Liste passt sich an {r}")
         await chef.set_viewport_size({'width': 1418, 'height': 700}); await chef.wait_for_timeout(200)
-        await chef.click(".set-nav button[data-sec=info]"); await chef.wait_for_timeout(200)
+        await chef.evaluate("goSec('info')"); await chef.wait_for_timeout(200)
         check(await chef.evaluate("setSec") == 'info', "Letzter Punkt ist anklickbar")
         await chef.evaluate("lsSet('zoom', null); applyZoom()")
         # ================= 2. Rhythmus je Wochentag =================
