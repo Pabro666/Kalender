@@ -149,7 +149,7 @@ function cashCard(ctx) {
   const adjust = adjustBox('cash', h('div.stack',
     h('div.form-grid', field('Anzahl ermitteln', mode), field('Warnung ab Abweichung (Stück)', tol, 'Standard 0,25 – liegt das Ergebnis weiter als so viele Stück neben einer ganzen Zahl, erscheint „bitte nachzählen“.')),
     h('h3', 'Gewicht je Schein'),
-    h('p.muted.tools-small', 'Am genauesten: wiege 10 oder 100 neue Scheine und klicke auf „aus Probe“.'),
+    h('p.muted.tools-small', 'Am genauesten: Wiegen Sie 10 oder 100 neue Scheine und klicken Sie auf „aus Probe“.'),
     weightEditor(ctx, 'cashScale', NOTES, noteW, DEFAULT_NOTE_WEIGHTS, (u) => `${u} €`),
     h('h3', 'Gewicht je Münze'),
     weightEditor(ctx, 'coinScale', COINS, coinW, DEFAULT_COIN_WEIGHTS, (u) => (u >= 100 ? `${u / 100} €` : `${u} ct`))),
@@ -160,7 +160,7 @@ function cashCard(ctx) {
 
   return h('section.card.tools-card.tools-cash',
     h('div.card-head', h('h2', '⚖️ Kasse-Waage'), h('div.row', clear)),
-    h('p.tools-intro', 'Scheine wiegen statt zählen: Lege jede Scheinart einzeln auf die Waage und trag das Gewicht in Gramm ein. Die Anzahl wird auf ganze Scheine gerundet.'),
+    h('p.tools-intro', 'Scheine wiegen statt zählen: Legen Sie jede Scheinart einzeln auf die Waage und tragen Sie das Gewicht in Gramm ein. Die Anzahl wird auf ganze Scheine gerundet.'),
     h('p.tools-note', 'ℹ️ Die Gewichte gelten für die ', h('strong', 'neue Euro-Serie (Europa-Serie)'), '. Alte Scheine sind schwerer bzw. leichter – nicht mischen! 100 € und 200 € sind Schätzwerte (bitte einmal nachwiegen).'),
     notes.table,
     h('div.tools-coins-toggle',
@@ -209,7 +209,7 @@ function calibrate(name, onSave) {
   cnt.addEventListener('input', upd); g.addEventListener('input', upd);
   modal({
     title: `Gewicht ${name} aus Probe`,
-    body: h('div.stack', h('p.muted', 'Zähle eine bekannte Anzahl ab (je mehr, desto genauer) und wiege sie.'), h('div.form-grid', field('Anzahl', cnt), field('Gewicht in Gramm', g)), out),
+    body: h('div.stack', h('p.muted', 'Zählen Sie eine bekannte Anzahl ab (je mehr, desto genauer) und wiegen Sie sie.'), h('div.form-grid', field('Anzahl', cnt), field('Gewicht in Gramm', g)), out),
     actions: [
       { label: 'Abbrechen', kind: 'ghost' },
       { label: 'Übernehmen', kind: 'primary', onClick: () => {
@@ -511,8 +511,8 @@ function dutyCard(ctx) {
 
   return h('section.card.tools-card.tools-duty',
     h('div.card-head', h('h2', '💶 Notdienst-Vergütung (Stunden-Gutschrift)'), h('div.row', printBtn)),
-    h('p.tools-intro', 'Wie viele Stunden bekommt jemand für einen Notdienst gutgeschrieben (z. B. als Freizeitausgleich)? Wähle das Datum, an dem der Notdienst beginnt – Feiertage (NRW bzw. dein Bundesland) werden automatisch erkannt.'),
-    h('p.tools-note.tools-duty-warn', '⚠️ ', h('strong', 'Beispielwerte – bitte an Tarif/Arbeitsvertrag anpassen. '), 'Die voreingestellten Zeiten, Prozente und Zuschläge sind nur ein Vorschlag und keine Tarif- oder Rechtsauskunft. Unter „⚙ Anpassen“ kannst du alles ändern.'),
+    h('p.tools-intro', 'Wie viele Stunden bekommt jemand für einen Notdienst gutgeschrieben (z. B. als Freizeitausgleich)? Wählen Sie das Datum, an dem der Notdienst beginnt – Feiertage (NRW bzw. Ihr Bundesland) werden automatisch erkannt.'),
+    h('p.tools-note.tools-duty-warn', '⚠️ ', h('strong', 'Beispielwerte – bitte an Tarif/Arbeitsvertrag anpassen. '), 'Die voreingestellten Zeiten, Prozente und Zuschläge sind nur ein Vorschlag und keine Tarif- oder Rechtsauskunft. Unter „⚙ Anpassen“ können Sie alles ändern.'),
     h('div.tools-duty-grid',
       h('div.tools-duty-single',
         h('h3', 'Einzelrechnung'),
@@ -617,7 +617,7 @@ function dutyTransfer(ctx, R) {
     const rows = list.map((d) => ({ d, res: dutyCreditForDate(R, d.date, state.settings), t: typeOf(d.typeId), on: true }));
     const body = h('div.stack',
       h('p', `${rows.length === 1 ? 'Dieser Notdienst' : `Diese ${rows.length} Notdienste`} ${year} ${rows.length === 1 ? 'hat' : 'haben'} noch keine eigenen Stunden (es gilt bisher die Stundenzahl des Notdienst-Typs). Angehakte Zeilen bekommen die berechnete Gutschrift als eigene Stunden.`),
-      h('p.warn.tools-small', 'Der Rechner geht vom kompletten Notdienst laut deinen Regeln aus. Notdienste mit Teil-Typen (z. B. nur Abend) bitte abhaken.'),
+      h('p.warn.tools-small', 'Der Rechner geht vom kompletten Notdienst laut Ihren Regeln aus. Notdienste mit Teil-Typen (z. B. nur Abend) bitte abhaken.'),
       h('div.table-wrap.tools-transfer-wrap', h('table.mini-table.tools-transfer',
         h('thead', h('tr', h('th', ''), h('th', 'Datum'), h('th', 'Typ'), h('th.num', 'bisher'), h('th.num', 'neu'))),
         h('tbody', rows.map((r) => h('tr',
@@ -646,8 +646,8 @@ function dutyTransfer(ctx, R) {
   return h('div.tools-transfer-box',
     h('h3', 'Als Stunden-Gutschrift nutzen'),
     h('p.tools-small', list.length
-      ? `${list.length} ${list.length === 1 ? 'Notdienst' : 'Notdienste'} ${year} ${list.length === 1 ? 'hat' : 'haben'} noch keine eigenen Stunden. Du kannst die berechnete Gutschrift dort eintragen – mit Vorschau, nichts wird ohne Bestätigung geändert.`
-      : `Alle Notdienste ${year} haben bereits eigene Stunden (oder es gibt keine). Einzelne Notdienste änderst du unter „Notdienste“.`),
+      ? `${list.length} ${list.length === 1 ? 'Notdienst' : 'Notdienste'} ${year} ${list.length === 1 ? 'hat' : 'haben'} noch keine eigenen Stunden. Sie können die berechnete Gutschrift dort eintragen – mit Vorschau, nichts wird ohne Bestätigung geändert.`
+      : `Alle Notdienste ${year} haben bereits eigene Stunden (oder es gibt keine). Einzelne Notdienste ändern Sie unter „Notdienste“.`),
     h('div.row',
       h('button.btn.btn-small', { type: 'button', disabled: !list.length, onclick: open }, 'Vorschau & übernehmen …'),
       h('a.btn.btn-small.btn-ghost', { href: '#/notdienste' }, 'Zu den Notdiensten')));

@@ -242,11 +242,14 @@ async def main():
         check(f2 is not None, "Neues Passwort gilt auch am zweiten Chef-PC")
 
         # ================= 12. Einstellungen im Chefkalender =================
-        await f.evaluate("location.hash = '#/einstellungen?tab=sicherheit'"); await chef.wait_for_timeout(500)
-        t = await f.inner_text('main')
+        # ab 7.47: ⚙️-Seiten des Chefkalenders stehen im EINEN Einstellungsmenü (eingebettete Seite)
+        emb = lambda: [x for x in chef.frames if 'embed=1' in x.url]
+        await f.evaluate("location.hash = '#/einstellungen?tab=sicherheit'"); await chef.wait_for_timeout(2500)
+        check(await chef.evaluate("[view, setSec, setSubTab.chefcal]") == ['settings', 'chefcal', 'c:sicherheit'] and len(emb()) == 1, "⚙️ im Chefkalender öffnet das gemeinsame Einstellungsmenü (👔 Chef → Passwort & Sicherheit)")
+        t = await emb()[0].inner_text('main')
         check('X:' in t and 'Schutz ausschalten' not in t and 'Automatische Sperre' not in t, "Passwort & Sicherheit: kein Ausschalten, keine automatische Sperre")
-        await f.evaluate("location.hash = '#/einstellungen?tab=daten'"); await chef.wait_for_timeout(500)
-        t = await f.inner_text('main')
+        await chef.evaluate("goSec('c_daten')"); await chef.wait_for_timeout(2500)
+        t = await emb()[0].inner_text('main')
         check('Chef-Kalender' in t and 'Alle Daten löschen' not in t and 'Datenordner wählen' not in t, "Daten & Sicherung: Speicherort X:, kein Löschen/Ordner wählen")
 
         # ================= 13. Anleitung, Notfall-Kopie =================

@@ -56,18 +56,18 @@ export default {
       if (mode === 'permission') {
         const loc = store.dataLocation();
         card.append(
-          h('h1.lock-title', 'Zugriff auf deinen Datenordner'),
-          h('p.lock-sub', 'Der Chef-Kalender speichert in ', h('strong', loc?.folderName ? `Ordner „${loc.folderName}“ → ` : ''), h('code', loc?.fileName || store.DATA_FILE_NAME), '. Der Browser verlangt nach einem Neustart, dass du den Zugriff einmal bestätigst.'),
+          h('h1.lock-title', 'Zugriff auf Ihren Datenordner'),
+          h('p.lock-sub', 'Der Chef-Kalender speichert in ', h('strong', loc?.folderName ? `Ordner „${loc.folderName}“ → ` : ''), h('code', loc?.fileName || store.DATA_FILE_NAME), '. Der Browser verlangt nach einem Neustart, dass Sie den Zugriff einmal bestätigen.'),
           h('p.lock-sub.folder-tip', 'Tipp: Wenn Edge „Bei jedem Besuch zulassen“ anbietet, wähle das – dann entfällt diese Frage künftig.'),
           ui.error ? h('p.lock-error', { role: 'alert' }, ui.error) : null,
           h('button.btn.btn-gold.lock-btn.folder-btn', { type: 'button', disabled: ui.busy, onclick: allow }, ui.busy ? 'Einen Moment …' : '✔ Zugriff erlauben'),
           h('button.btn.btn-ghost.folder-alt', { type: 'button', disabled: ui.busy, onclick: () => choose() }, 'Anderen Ordner wählen …'));
       } else {
         card.append(
-          h('h1.lock-title', 'Wo sollen deine Daten gespeichert werden?'),
-          h('p.lock-sub', 'Wähle einen Ordner auf deinem Laufwerk (z. B. auf D:, einem Netzlaufwerk oder in OneDrive). Der Chef-Kalender legt dort die Datei ', h('code', store.DATA_FILE_NAME), ' an und speichert jede Änderung automatisch hinein.'),
+          h('h1.lock-title', 'Wo sollen Ihre Daten gespeichert werden?'),
+          h('p.lock-sub', 'Wählen Sie einen Ordner auf Ihrem Laufwerk (z. B. auf D:, einem Netzlaufwerk oder in OneDrive). Der Chef-Kalender legt dort die Datei ', h('code', store.DATA_FILE_NAME), ' an und speichert jede Änderung automatisch hinein.'),
           h('ul.folder-points',
-            h('li', 'Liegt dort schon eine Chef-Kalender-Datei, kannst du sie direkt laden.'),
+            h('li', 'Liegt dort schon eine Chef-Kalender-Datei, können Sie sie direkt laden.'),
             h('li', 'Mit Passwortschutz wird die Datei verschlüsselt gespeichert.'),
             h('li', 'Bitte nicht gleichzeitig an zwei PCs mit derselben Datei arbeiten.')),
           ui.error ? h('p.lock-error', { role: 'alert' }, ui.error) : null,

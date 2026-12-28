@@ -1,6 +1,7 @@
 // Verbindung zum Hauptprogramm „Kalender Apotheke“: Termine und Geburtstage von heute und morgen werden dem
 // Hauptprogramm gemeldet, damit es zur richtigen Zeit erinnert (Bereich 👔 Chefkalender in den Benachrichtigungen).
 // Es wird NUR gemeldet, solange der Chefkalender entsperrt ist; gespeichert wird davon nichts auf X:.
+import { EMBED } from './embed.js';
 import { suggestType } from '../views/duties.js';
 import * as SH from './shared.js';
 import * as store from './store.js';
@@ -97,7 +98,7 @@ function pushDuty(force) {
   }, 'Notdienste aus den Apothekenaufgaben übernommen');
 }
 
-if (host) {
+if (host && !EMBED) {
   store.subscribe((st, meta) => setTimeout(() => { const f = !!(meta && meta.shared); push(); pushShare(); pushVac(f); pushDuty(f); }, 0));   // shared = im Hauptprogramm hat sich etwas Gemeinsames geändert
   setInterval(() => { push(); pushShare(true); pushVac(true); pushDuty(true); }, 60000);   // Tageswechsel; Abgleich, falls ein anderer PC etwas verändert hat
 }

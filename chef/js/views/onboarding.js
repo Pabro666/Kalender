@@ -109,7 +109,7 @@ export default {
         h('img.ob-logo', { src: 'icons/icon.svg', alt: '', width: 72, height: 72 }),
         h('div',
           h('h1', 'Willkommen beim Chef-Kalender'),
-          h('p.ob-sub', 'Personal, Urlaub, Besetzung und Notdienste deiner Apotheke – auf einen Blick.')));
+          h('p.ob-sub', 'Personal, Urlaub, Besetzung und Notdienste Ihrer Apotheke – auf einen Blick.')));
     }
 
     function option({ icon, title, text, action, label, recommended = false, id, disabled = false }) {
@@ -125,17 +125,17 @@ export default {
       const opts = [
         option({
           id: 'ob-opt-excel', icon: '📊', recommended: true, title: 'Excel-Datei importieren',
-          text: 'Übernimmt Mitarbeiter, Wochenplan, Soll-Besetzung, Urlaubsanspruch, Geburtstage, Notizen und alle Einträge aus deiner bisherigen Chef-Kalender-Tabelle. Du siehst vorher eine Vorschau.',
+          text: 'Übernimmt Mitarbeiter, Wochenplan, Soll-Besetzung, Urlaubsanspruch, Geburtstage, Notizen und alle Einträge aus Ihrer bisherigen Chef-Kalender-Tabelle. Sie sehen vorher eine Vorschau.',
           label: ui.busy ? 'Wird gelesen …' : 'Excel-Datei wählen', action: () => xlsxInput.click(),
         }),
         option({
           id: 'ob-opt-json', icon: '💾', title: 'Sicherung laden',
-          text: 'Du hast schon einmal mit dem Chef-Kalender gearbeitet? Lade deine Sicherungsdatei (.json) – z. B. von einem anderen Computer.',
+          text: 'Sie haben schon einmal mit dem Chef-Kalender gearbeitet? Laden Sie Ihre Sicherungsdatei (.json) – z. B. von einem anderen Computer.',
           label: 'Sicherung wählen', action: () => jsonInput.click(),
         }),
         store.fileSyncSupported?.() ? option({
           id: 'ob-opt-file', icon: '🔗', title: 'Sicherungsdatei verbinden',
-          text: 'Öffnet deine Sicherungsdatei und speichert jede Änderung automatisch dort (z. B. in einem OneDrive-Ordner).',
+          text: 'Öffnet Ihre Sicherungsdatei und speichert jede Änderung automatisch dort (z. B. in einem OneDrive-Ordner).',
           label: 'Datei öffnen', action: openLinkedFile,
         }) : null,
         option({
@@ -145,14 +145,14 @@ export default {
         }),
         option({
           id: 'ob-opt-empty', icon: '✨', title: 'Leer starten',
-          text: 'Ein kurzer Assistent fragt Apothekenname, Bundesland und Jahr. Mitarbeiter trägst du danach selbst ein.',
+          text: 'Ein kurzer Assistent fragt Apothekenname, Bundesland und Jahr. Mitarbeiter tragen Sie danach selbst ein.',
           label: 'Assistent starten', action: () => { ui.step = 'wizard'; ui.error = ''; paint(); },
         }),
       ];
       return h('section.ob-start',
         ui.busy ? h('div.ob-busy', { role: 'status' }, h('span.ob-spinner', { 'aria-hidden': 'true' }), `„${ui.fileName}“ wird gelesen …`) : null,
         h('div.ob-options', opts),
-        h('p.ob-drop-hint', 'Tipp: Du kannst die Excel- oder Sicherungsdatei auch einfach in dieses Fenster ziehen.'));
+        h('p.ob-drop-hint', 'Tipp: Sie können die Excel- oder Sicherungsdatei auch einfach in dieses Fenster ziehen.'));
     }
 
     function weekChips(st) {
@@ -177,7 +177,7 @@ export default {
         let ent = '–';
         try { ent = num(E.vacationEntitlement({ ...st, __rounding: state.settings.vacationRounding }, year), 2); } catch { /* ignorieren */ }
         return h('tr',
-          h('td', h('strong', st.name), st.isOwner ? h('span.ob-owner', ' (du)') : null),
+          h('td', h('strong', st.name), st.isOwner ? h('span.ob-owner', ' (Sie)') : null),
           h('td', st.short),
           h('td', ROLE_SHORT[st.roleId] || st.roleId),
           h('td', weekChips(st)),
@@ -187,7 +187,7 @@ export default {
       return h('section.ob-preview',
         h('div.card',
           h('div.card-head', h('h2', `Vorschau: ${ui.fileName}`), h('span.pill', `Jahr ${year}`)),
-          h('p.muted', 'So würde der Chef-Kalender deine Daten übernehmen. Es wird noch nichts gespeichert. Alles lässt sich später unter „Mitarbeiter“ und „Einstellungen“ ändern.'),
+          h('p.muted', 'So würde der Chef-Kalender Ihre Daten übernehmen. Es wird noch nichts gespeichert. Alles lässt sich später unter „Mitarbeiter“ und „Einstellungen“ ändern.'),
           h('div.ob-cols',
             h('div',
               h('h3', '✓ Übernommen'),
@@ -229,11 +229,11 @@ export default {
           const roleId = roleOf(role);
           s.staff.push(newStaff({ id: uid('st'), name: name.trim(), short: name.trim().slice(0, 3), roleId, sortOrder: i, pharmacyIds: [ph], homePharmacyId: ph, canDoDuty: roleId === 'apo' }));
         });
-        finish(s, 'Los geht’s! Lege jetzt unter „Mitarbeiter“ die Wochenpläne an.');
+        finish(s, 'Los geht’s! Legen Sie jetzt unter „Mitarbeiter“ die Wochenpläne an.');
       };
       return h('section.card.ob-wizard',
         h('h2', 'Neu einrichten'),
-        h('p.muted', 'Nur drei Angaben – alles Weitere kannst du jederzeit unter „Einstellungen“ ändern.'),
+        h('p.muted', 'Nur drei Angaben – alles Weitere können Sie jederzeit unter „Einstellungen“ ändern.'),
         h('div.ob-wizard-grid',
           h('label.field', h('span.field-label', '1. Name der Apotheke'), nameIn),
           h('label.field', h('span.field-label', '2. Bundesland'), stateSel, h('small.field-hint', 'Bestimmt die gesetzlichen Feiertage.')),
@@ -248,9 +248,9 @@ export default {
       return h('footer.ob-privacy',
         h('span', { 'aria-hidden': 'true' }, '🔒'),
         h('div',
-          h('strong', 'Deine Daten bleiben auf diesem Gerät.'),
+          h('strong', 'Ihre Daten bleiben auf diesem Gerät.'),
           ' Der Chef-Kalender speichert alles nur hier im Browser – nichts wird ins Internet hochgeladen, auch nicht die Excel-Datei. ',
-          'Lege regelmäßig eine Sicherung an (Einstellungen → Daten).'));
+          'Legen Sie regelmäßig eine Sicherung an (Einstellungen → Daten).'));
     }
 
     paint();

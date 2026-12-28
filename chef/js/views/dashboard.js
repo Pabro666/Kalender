@@ -59,8 +59,8 @@ function emptyState(ctx) {
   return h('div.card.dash-empty',
     h('div.dash-empty-icon', '👋'),
     h('h2', 'Willkommen im Chef-Kalender!'),
-    h('p', 'Hier siehst du später auf einen Blick, wer heute da ist, wo es knapp wird und welche Urlaubsanfragen offen sind.'),
-    h('p', 'Es sind noch keine Mitarbeiter angelegt. Du kannst sie von Hand eintragen oder deine bisherige Excel-Tabelle übernehmen.'),
+    h('p', 'Hier sehen Sie später auf einen Blick, wer heute da ist, wo es knapp wird und welche Urlaubsanfragen offen sind.'),
+    h('p', 'Es sind noch keine Mitarbeiter angelegt. Sie können sie von Hand eintragen oder Ihre bisherige Excel-Tabelle übernehmen.'),
     h('div.row.dash-empty-actions',
       h('button.btn.btn-primary', { onclick: () => ctx.nav('personal') }, '👥 Mitarbeiter anlegen'),
       h('button.btn', { onclick: () => ctx.nav('einstellungen', { tab: 'daten' }) }, '📥 Excel-Tabelle importieren')));
@@ -219,7 +219,7 @@ function requestsCard(ctx, today) {
   runs.sort((a, b) => a.start.localeCompare(b.start));
   const head = h('div.card-head', h('h2', '✉ Offene Urlaubsanfragen'), runs.length ? h('span.pill', String(runs.length)) : null);
   if (!runs.length) {
-    return h('section.card.dash-req', head, h('p.muted', 'Keine offenen Anfragen. Anfragen trägst du im Planer mit dem Kürzel „?“ ein.'));
+    return h('section.card.dash-req', head, h('p.muted', 'Keine offenen Anfragen. Anfragen tragen Sie im Planer mit dem Kürzel „?“ ein.'));
   }
   return h('section.card.dash-req', head, h('ul.dash-rlist', runs.map((r) => requestRow(ctx, r))));
 }
@@ -338,7 +338,7 @@ function infosCard(ctx, today) {
         i.staffId && E.getStaff(state, i.staffId) ? h('small.muted', ' · ' + E.getStaff(state, i.staffId).name) : null))))
       : h('p.muted', 'Keine angehefteten Infos.'),
     h('label.field.dash-notefield', h('span.field-label', `Monatsnotiz ${D.MONTHS[D.ymd(today).m - 1]} ${D.ymd(today).y}`), note,
-      h('small.field-hint', 'Wird automatisch gespeichert, sobald du das Feld verlässt.')));
+      h('small.field-hint', 'Wird automatisch gespeichert, sobald Sie das Feld verlassen.')));
 }
 
 // ---------- Jahresstatistik ----------

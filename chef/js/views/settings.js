@@ -38,7 +38,7 @@ const SECTIONS = [
   { id: 'kuerzel', icon: '🎨', title: 'Kürzel & Farben', desc: 'Kürzel für den Planer (u, k, uv …): Bezeichnung, Farben, Wirkung, eigene Kürzel.',
     keywords: 'kürzel code codes legende urlaub krank schule fortbildung frei farbe farben planer eigene wirkung',
     status: (c) => { const own = c.state.codes.filter((x) => !x.system).length; return `${c.state.codes.length} Kürzel · ${own} eigene`; } },
-  { id: 'markierungen', icon: '🖍️', title: 'Markierungsfarben', desc: 'Die 6 Farben, mit denen du Person + Tag im Planer hervorhebst – mit eigenen Bezeichnungen.',
+  { id: 'markierungen', icon: '🖍️', title: 'Markierungsfarben', desc: 'Die 6 Farben, mit denen Sie Person + Tag im Planer hervorheben – mit eigenen Bezeichnungen.',
     keywords: 'markierung markieren markierungen farbe farben hervorheben besonders wichtig achtung hinweis erledigt info planer person tag sechs 6',
     status: (c) => h('span.set-tile-swatches', markColors(c.state).map((m) => h('i', { style: { background: m.color }, title: m.label }))) },
   { id: 'sicherheit', icon: '🔐', title: 'Passwort & Sicherheit', desc: 'Passwort für den Chefkalender, Wiederherstellungscode, Nur-Lesen-Zugang.',
@@ -55,7 +55,7 @@ const SECTIONS = [
     keywords: 'daten sicherung backup export import excel datei speicher onedrive usb wiederherstellen demo löschen zurücksetzen',
     status: (c) => { const last = c.state.settings.lastBackupAt; if (!last) return '⚠ Noch keine Sicherung'; const d = D.diffDays(last.slice(0, 10), D.today()); return d === 0 ? 'Letzte Sicherung heute' : `Letzte Sicherung vor ${d} ${d === 1 ? 'Tag' : 'Tagen'}`; },
     tone: (c) => { const last = c.state.settings.lastBackupAt; return !last || D.diffDays(last.slice(0, 10), D.today()) > 14 ? 'warn' : ''; } },
-  { id: 'ueber', icon: 'ℹ️', title: 'Über', desc: 'Version, Datenschutz, Trennung von deinen anderen Apps, Tastenkürzel.',
+  { id: 'ueber', icon: 'ℹ️', title: 'Über', desc: 'Version, Datenschutz, Trennung von Ihren anderen Apps, Tastenkürzel.',
     keywords: 'über version info datenschutz app installieren edge kalender qm getrennt tastenkürzel hilfe',
     status: () => `Version ${APP_VERSION}` },
 ];
@@ -137,7 +137,7 @@ function renderHome(root, ctx) {
   apply();
   root.append(
     h('div.set-home',
-      h('div.page-title.set-home-title', h('h1', 'Einstellungen'), h('span.muted', 'Hier passt du den Chef-Kalender an dich an.')),
+      h('div.page-title.set-home-title', h('h1', 'Einstellungen'), h('span.muted', 'Hier passen Sie den Chef-Kalender an Ihre Wünsche an.')),
       readOnly ? readOnlyBanner() : null,
       h('div.set-search-wrap', h('span.set-search-icon', { 'aria-hidden': 'true' }, '🔍'), search, count),
       grid,
@@ -174,7 +174,7 @@ function renderSection(root, ctx, sec) {
 }
 
 function readOnlyBanner() {
-  return h('div.set-readonly', { role: 'note' }, h('strong', '👁 Nur-Lesen-Modus'), ' – du bist mit dem Nur-Lesen-Passwort angemeldet. Einstellungen können nur mit dem Haupt-Passwort geändert werden.');
+  return h('div.set-readonly', { role: 'note' }, h('strong', '👁 Nur-Lesen-Modus'), ' – Sie sind mit dem Nur-Lesen-Passwort angemeldet. Einstellungen können nur mit dem Haupt-Passwort geändert werden.');
 }
 
 function safe(fn, fallback = null) { try { return fn(); } catch { return fallback; } }
@@ -302,7 +302,7 @@ function renderGeneral(root, ctx) {
         themeBtns,
         h('p.set-explain.set-more', 'Farbvorlagen, eigene Programmfarben, Schriftgröße: ', h('a', { href: '#/einstellungen?tab=darstellung' }, 'Darstellung & Programmfarben →'), ' · ', h('a', { href: '#/einstellungen?tab=kalenderfarben' }, 'Kalenderfarben →')))),
     card('Urlaubsanspruch runden',
-      explain('Der Anspruch wird aus Basis-Urlaub × Arbeitstage pro Woche ÷ 6 berechnet (wie in der Excel). Dabei entstehen oft krumme Werte – hier legst du fest, wie gerundet wird. Rechts siehst du das Ergebnis für 34 Tage bei 5-Tage-Woche (= 28,33).'),
+      explain('Der Anspruch wird aus Basis-Urlaub × Arbeitstage pro Woche ÷ 6 berechnet (wie in der Excel). Dabei entstehen oft krumme Werte – hier legen Sie fest, wie gerundet wird. Rechts sehen Sie das Ergebnis für 34 Tage bei 5-Tage-Woche (= 28,33).'),
       h('div.set-radios', { role: 'radiogroup', 'aria-label': 'Urlaubs-Rundung' }, rows)),
     card('Besetzungsregeln',
       explain('Diese Regeln steuern, wie die Ampel (rot/orange/grün/blau) im Planer und in der Besetzung rechnet.'),
@@ -355,8 +355,8 @@ function renderPharmacies(root, ctx) {
   });
 
   root.append(
-    card('Deine Apotheken',
-      explain('Du kannst mehrere Apotheken (z.B. Haupt- und Filialapotheke) im selben Chef-Kalender verwalten. Jede Apotheke hat eine eigene Soll-Besetzung und eigene Notdienste.'),
+    card('Ihre Apotheken',
+      explain('Sie können mehrere Apotheken (z.B. Haupt- und Filialapotheke) im selben Chef-Kalender verwalten. Jede Apotheke hat eine eigene Soll-Besetzung und eigene Notdienste.'),
       h('div.table-wrap', h('table.table.set-ph-table',
         h('thead', h('tr', h('th', 'Farbe'), h('th', 'Name'), h('th', 'Kürzel'), h('th', 'Status'), h('th.num', 'Mitarbeiter'), h('th.num', 'Notdienste'), h('th', h('span.hidden', 'Aktion')))),
         h('tbody', rows))),
@@ -364,9 +364,9 @@ function renderPharmacies(root, ctx) {
     card('So funktioniert es mit mehreren Apotheken',
       h('ul.set-list',
         h('li', 'Mitarbeiter können ', h('strong', 'mehreren Apotheken'), ' zugeordnet werden (Mitarbeiter → Person bearbeiten → Apotheken). Eine davon ist die Stamm-Apotheke.'),
-        h('li', 'Oben in der Kopfzeile wechselst du zwischen den Apotheken und ', h('strong', '„Alle Apotheken“'), '. Planer, Besetzung und Notdienste zeigen dann nur die gewählte Apotheke.'),
-        h('li', 'Eine neue Apotheke bekommt zunächst eine Kopie der Standard-Soll-Besetzung – anpassen kannst du sie unter „Besetzung“.'),
-        h('li', 'Löschen geht nur, wenn keine Mitarbeiter und Notdienste mehr daran hängen. Alternativ kannst du eine Apotheke einfach auf „inaktiv“ setzen.'))));
+        h('li', 'Oben in der Kopfzeile wechseln Sie zwischen den Apotheken und ', h('strong', '„Alle Apotheken“'), '. Planer, Besetzung und Notdienste zeigen dann nur die gewählte Apotheke.'),
+        h('li', 'Eine neue Apotheke bekommt zunächst eine Kopie der Standard-Soll-Besetzung – anpassen können Sie sie unter „Besetzung“.'),
+        h('li', 'Löschen geht nur, wenn keine Mitarbeiter und Notdienste mehr daran hängen. Alternativ können Sie eine Apotheke einfach auf „inaktiv“ setzen.'))));
 }
 
 function addPharmacy(ctx) {
@@ -381,7 +381,7 @@ function addPharmacy(ctx) {
     title: 'Apotheke anlegen',
     body: h('div.stack',
       h('div.form-grid', field('Name *', name), field('Kürzel', short), field('Farbe', color)),
-      explain('Die neue Apotheke bekommt eine Kopie der Standard-Soll-Besetzung. Danach ordnest du unter „Mitarbeiter“ zu, wer dort arbeitet.'),
+      explain('Die neue Apotheke bekommt eine Kopie der Standard-Soll-Besetzung. Danach ordnen Sie unter „Mitarbeiter“ zu, wer dort arbeitet.'),
       err),
     actions: [
       { label: 'Abbrechen', kind: 'ghost' },
@@ -395,7 +395,7 @@ function addPharmacy(ctx) {
           s.targets = s.targets || {};
           s.targets[id] = structuredClone(DEFAULT_TARGETS);
         }, `Apotheke „${n}“ angelegt`);
-        toast(`„${n}“ angelegt. Oben in der Kopfzeile kannst du jetzt zwischen den Apotheken wechseln.`, { type: 'success', timeout: 5000 });
+        toast(`„${n}“ angelegt. Oben in der Kopfzeile können Sie jetzt zwischen den Apotheken wechseln.`, { type: 'success', timeout: 5000 });
         return true;
       } },
     ],
@@ -414,7 +414,7 @@ async function deletePharmacy(ctx, p) {
         h('ul.set-list',
           use.staff.length ? h('li', `${use.staff.length} Mitarbeiter: ${use.staff.map((s) => s.name).slice(0, 8).join(', ')}${use.staff.length > 8 ? ' …' : ''}`) : null,
           use.duties.length ? h('li', `${use.duties.length} Notdienste`) : null),
-        h('p', 'Ordne die Mitarbeiter zuerst einer anderen Apotheke zu und lösche bzw. verschiebe die Notdienste. Oder setze die Apotheke einfach auf „inaktiv“.')),
+        h('p', 'Ordnen Sie die Mitarbeiter zuerst einer anderen Apotheke zu und löschen bzw. verschieben Sie die Notdienste. Oder setzen Sie die Apotheke einfach auf „inaktiv“.')),
       actions: [{ label: 'Verstanden', kind: 'primary' }],
     });
     return;
@@ -512,7 +512,7 @@ function renderCodes(root, ctx) {
 
   root.append(
     card('Kürzel für den Planer',
-      explain('Diese Kürzel trägst du im Planer bei einer Person an einem Tag ein (wie die Legende in der Excel). Die Wirkung bestimmt, ob die Person für die Besetzung zählt und ob der Tag als Urlaub oder Krankheit gerechnet wird. System-Kürzel (🔒) sind fest – bei ihnen kannst du nur Bezeichnung und Farben ändern.'),
+      explain('Diese Kürzel tragen Sie im Planer bei einer Person an einem Tag ein (wie die Legende in der Excel). Die Wirkung bestimmt, ob die Person für die Besetzung zählt und ob der Tag als Urlaub oder Krankheit gerechnet wird. System-Kürzel (🔒) sind fest – bei ihnen können Sie nur Bezeichnung und Farben ändern.'),
       h('datalist', { id: 'set-code-groups' }, groups.map((g) => h('option', { value: g }))),
       h('div.table-wrap.set-codes-wrap', h('table.table.set-codes',
         h('thead', h('tr', h('th', 'Vorschau'), h('th', 'Kürzel'), h('th', 'Bezeichnung'), h('th', 'Gruppe'), h('th', 'Farben'), h('th', 'Wirkung'),
@@ -521,7 +521,7 @@ function renderCodes(root, ctx) {
       h('div.row.set-actions', h('button.btn.btn-primary', { type: 'button', onclick: () => addCode(ctx) }, '＋ Eigenes Kürzel anlegen'))),
     card('Tipps',
       h('ul.set-list',
-        h('li', 'Farben: links die Hintergrund-, rechts die Schriftfarbe. Achte auf guten Kontrast – die Vorschau zeigt, wie es im Planer aussieht.'),
+        h('li', 'Farben: links die Hintergrund-, rechts die Schriftfarbe. Achten Sie auf guten Kontrast – die Vorschau zeigt, wie es im Planer aussieht.'),
         h('li', 'Beispiele für eigene Kürzel: „bs“ Berufsschule, „fb“ Fortbildung, „ez“ Elternzeit, „mu“ Mutterschutz, „ho“ Homeoffice/Büro.'),
         h('li', 'Ein Kürzel, das schon im Planer verwendet wird, kann nicht gelöscht werden – die Spalte „benutzt“ zeigt, wie oft.'))));
 }
@@ -583,7 +583,7 @@ function addCode(ctx) {
 
 async function deleteCode(ctx, c, used) {
   if (used) {
-    modal({ title: 'Kürzel wird noch verwendet', body: h('p', `„${c.id}“ (${c.label}) ist im Planer ${used}× eingetragen. Entferne zuerst diese Einträge – oder ändere einfach Bezeichnung/Farbe.`), actions: [{ label: 'Verstanden', kind: 'primary' }] });
+    modal({ title: 'Kürzel wird noch verwendet', body: h('p', `„${c.id}“ (${c.label}) ist im Planer ${used}× eingetragen. Entfernen Sie zuerst diese Einträge – oder ändern Sie einfach Bezeichnung/Farbe.`), actions: [{ label: 'Verstanden', kind: 'primary' }] });
     return;
   }
   if (!(await confirmDialog(`Kürzel „${c.id}“ (${c.label}) löschen?`, { title: 'Kürzel löschen', ok: 'Löschen', danger: true }))) return;
@@ -652,7 +652,7 @@ function renderHolidays(root, ctx) {
 
   const legalCard = card(null,
     h('div.card-head', h('h2', `Gesetzliche Feiertage ${STATES[st]}`), yearNav),
-    explain('Ausgeschaltete Feiertage gelten im ganzen Chef-Kalender als normaler Arbeitstag. Das Bundesland stellst du unter „Allgemein“ ein.'),
+    explain('Ausgeschaltete Feiertage gelten im ganzen Chef-Kalender als normaler Arbeitstag. Das Bundesland stellen Sie unter „Allgemein“ ein.'),
     h('div.table-wrap', h('table.table.set-hol',
       h('thead', h('tr', h('th', 'Aktiv'), h('th', 'Feiertag'), h('th', 'Datum ' + year), h('th', 'Wochentag'))),
       h('tbody', legal.map((x) => {
@@ -806,9 +806,9 @@ async function exportNow(ctx) {
     const choice = await modal({
       title: 'Sicherung herunterladen',
       body: h('div.stack',
-        h('p', 'Dein Chef-Kalender ist mit einem Passwort geschützt. Wie soll die Sicherungsdatei gespeichert werden?'),
+        h('p', 'Ihr Chef-Kalender ist mit einem Passwort geschützt. Wie soll die Sicherungsdatei gespeichert werden?'),
         h('ul.set-list',
-          h('li', h('strong', 'Verschlüsselt (empfohlen): '), 'Die Datei ist ohne dein Passwort (oder den Wiederherstellungscode) nicht lesbar – ideal für OneDrive oder einen USB-Stick.'),
+          h('li', h('strong', 'Verschlüsselt (empfohlen): '), 'Die Datei ist ohne Ihr Passwort (oder den Wiederherstellungscode) nicht lesbar – ideal für OneDrive oder einen USB-Stick.'),
           h('li', h('strong', 'Unverschlüsselt: '), 'Jeder, der die Datei bekommt, kann alles lesen – auch Krankheitstage. Nur verwenden, wenn es wirklich nötig ist.'))),
       actions: [
         { label: 'Abbrechen', kind: 'ghost', value: null },
@@ -832,7 +832,7 @@ async function exportNow(ctx) {
   const isEnc = encrypted && (typeof ctx.store.isEncryptedBackup === 'function' ? !!safe(() => ctx.store.isEncryptedBackup(text)) : !/"state"\s*:/.test(String(text).slice(0, 400)));
   download(`chef-kalender-${D.today()}${isEnc ? '-verschluesselt' : ''}.json`, text);
   ctx.store.markBackupDone();
-  toast(isEnc ? 'Verschlüsselte Sicherung heruntergeladen. Zum Einspielen brauchst du dein Passwort oder den Wiederherstellungscode.' : 'Sicherung heruntergeladen. Bewahre die Datei gut auf (z.B. im OneDrive-Ordner oder auf einem USB-Stick).', { type: 'success', timeout: 6000 });
+  toast(isEnc ? 'Verschlüsselte Sicherung heruntergeladen. Zum Einspielen brauchen Sie Ihr Passwort oder den Wiederherstellungscode.' : 'Sicherung heruntergeladen. Bewahren Sie die Datei gut auf (z.B. im OneDrive-Ordner oder auf einem USB-Stick).', { type: 'success', timeout: 6000 });
   ctx.refresh();
 }
 
@@ -842,7 +842,7 @@ function askFilePassword(fileName, errorText) {
   return modal({
     title: 'Verschlüsselte Sicherung',
     body: h('div.stack',
-      h('p', `„${fileName}“ ist verschlüsselt. Gib das Passwort ein, mit dem sie erstellt wurde – oder den Wiederherstellungscode.`),
+      h('p', `„${fileName}“ ist verschlüsselt. Geben Sie das Passwort ein, mit dem sie erstellt wurde – oder den Wiederherstellungscode.`),
       field('Passwort oder Wiederherstellungscode', pw),
       errorText ? h('p.danger-text', { role: 'alert' }, errorText) : null),
     actions: [
@@ -888,7 +888,7 @@ async function importJSON(ctx) {
     }
   }
   if (!next) { toast('Die Sicherung konnte nicht entschlüsselt werden.', { type: 'error' }); return; }
-  const ok = await confirmDialog(`„${f.file.name}“ enthält: ${summarize(next)}. Deine aktuellen Daten (${summarize(ctx.state)}) werden dadurch ersetzt. Rückgängig ist möglich. Fortfahren?`, { title: 'Sicherung einspielen', ok: 'Daten ersetzen', danger: true });
+  const ok = await confirmDialog(`„${f.file.name}“ enthält: ${summarize(next)}. Ihre aktuellen Daten (${summarize(ctx.state)}) werden dadurch ersetzt. Rückgängig ist möglich. Fortfahren?`, { title: 'Sicherung einspielen', ok: 'Daten ersetzen', danger: true });
   if (!ok) return;
   ctx.store.replace(next, 'Sicherung eingespielt');
   toast('Sicherung eingespielt.', { type: 'success', action: { label: 'Rückgängig', run: () => ctx.store.undo() } });
@@ -905,7 +905,7 @@ async function importExcel(ctx) {
   } catch (e) {
     t.remove();
     console.error(e);
-    modal({ title: 'Excel-Import fehlgeschlagen', body: h('div.stack', h('p', 'Die Datei konnte nicht gelesen werden:'), h('pre.set-pre', String(e?.message || e)), h('p.muted', 'Tipp: Nimm die Original-Datei „Chef_Kalender.xlsx“ (nicht als .xls oder .csv gespeichert).')), actions: [{ label: 'OK', kind: 'primary' }] });
+    modal({ title: 'Excel-Import fehlgeschlagen', body: h('div.stack', h('p', 'Die Datei konnte nicht gelesen werden:'), h('pre.set-pre', String(e?.message || e)), h('p.muted', 'Tipp: Nehmen Sie die Original-Datei „Chef_Kalender.xlsx“ (nicht als .xls oder .csv gespeichert).')), actions: [{ label: 'OK', kind: 'primary' }] });
     return;
   }
   t.remove();
@@ -919,13 +919,13 @@ async function importExcel(ctx) {
       h('p', h('strong', f.file.name), ' – gefunden: ', summarize(res.state), '.'),
       report.length ? h('div', h('h3', 'Übernommen'), h('ul.set-report', report.map((r) => h('li', r)))) : null,
       warnings.length ? h('div.set-warnbox', h('h3', `⚠ Hinweise (${warnings.length})`), h('ul.set-report', warnings.map((r) => h('li', r)))) : null,
-      h('p.warn', 'Beim Übernehmen werden deine aktuellen Daten ersetzt. Du kannst es danach mit „Rückgängig“ (↶) zurücknehmen.')),
+      h('p.warn', 'Beim Übernehmen werden Ihre aktuellen Daten ersetzt. Sie können es danach mit „Rückgängig“ (↶) zurücknehmen.')),
     actions: [
       { label: 'Abbrechen', kind: 'ghost' },
       { label: 'Vorher sichern', onClick: () => { exportNow(ctx); return false; } },
       { label: 'Übernehmen', kind: 'primary', onClick: () => {
         ctx.store.replace(res.state, 'Excel-Import');
-        toast('Excel-Daten übernommen. Bitte prüfe Mitarbeiter, Wochenpläne und Urlaub.', { type: 'success', timeout: 6000, action: { label: 'Rückgängig', run: () => ctx.store.undo() } });
+        toast('Excel-Daten übernommen. Bitte prüfen Sie Mitarbeiter, Wochenpläne und Urlaub.', { type: 'success', timeout: 6000, action: { label: 'Rückgängig', run: () => ctx.store.undo() } });
         return true;
       } },
     ],
@@ -933,7 +933,7 @@ async function importExcel(ctx) {
 }
 
 async function loadDemo(ctx) {
-  const ok = await confirmDialog('Demo-Daten mit erfundenen Namen laden? Deine aktuellen Daten werden ersetzt (Rückgängig ist möglich). Sichere vorher, wenn du echte Daten eingegeben hast!', { title: 'Demo-Daten laden', ok: 'Demo laden', danger: true });
+  const ok = await confirmDialog('Demo-Daten mit erfundenen Namen laden? Ihre aktuellen Daten werden ersetzt (Rückgängig ist möglich). Sichern Sie vorher, wenn Sie echte Daten eingegeben haben!', { title: 'Demo-Daten laden', ok: 'Demo laden', danger: true });
   if (!ok) return;
   const m = await import('../core/demo.js');
   ctx.store.replace(m.demoState(ctx.year), 'Demo-Daten geladen');
@@ -947,7 +947,7 @@ function wipeAll(ctx) {
     title: 'Alle Daten löschen',
     body: h('div.stack',
       h('p', h('strong', 'Achtung: '), 'Damit werden alle Daten des Chef-Kalenders auf diesem Gerät gelöscht – Mitarbeiter, Planer, Urlaub, Termine, Einstellungen und die automatischen Sicherungen. Andere Apps (Kalender, QM) sind davon nicht betroffen.'),
-      h('p', 'Hast du eine Sicherung heruntergeladen?'),
+      h('p', 'Haben Sie eine Sicherung heruntergeladen?'),
       h('button.btn', { type: 'button', onclick: () => exportNow(ctx) }, '💾 Jetzt noch schnell sichern'),
       field('Zum Bestätigen tippe das Wort LÖSCHEN ein', word),
       err),
@@ -985,14 +985,14 @@ function renderData(root, ctx) {
     h('details.set-details', h('summary', 'Gespeicherte Bereiche'), h('ul.set-list', usage.keys.map((k) => h('li', h('code', k.key), ' – ', fmtBytes(k.size))))));
 
   const exportCard = card('Sicherung',
-    explain('Lade regelmäßig eine Sicherungsdatei herunter (z.B. einmal pro Woche) und lege sie in deinen OneDrive-Ordner oder auf einen USB-Stick. Damit kannst du die Daten auch auf einen anderen Computer übertragen.'),
-    !EMB(store.security) && secAvailable(store.security) && safe(() => store.security.isEnabled()) ? h('p.set-explain', '🔒 Der Passwortschutz ist an: beim Herunterladen wählst du, ob die Datei verschlüsselt (empfohlen) oder unverschlüsselt gespeichert wird.') : null,
+    explain('Laden Sie regelmäßig eine Sicherungsdatei herunter (z.B. einmal pro Woche) und legen Sie sie in Ihren OneDrive-Ordner oder auf einen USB-Stick. Damit können Sie die Daten auch auf einen anderen Computer übertragen.'),
+    !EMB(store.security) && secAvailable(store.security) && safe(() => store.security.isEnabled()) ? h('p.set-explain', '🔒 Der Passwortschutz ist an: beim Herunterladen wählen Sie, ob die Datei verschlüsselt (empfohlen) oder unverschlüsselt gespeichert wird.') : null,
     h('div.row.set-actions',
       h('button.btn.btn-primary', { type: 'button', onclick: () => exportNow(ctx) }, '💾 Sicherung herunterladen'),
       h('button.btn', { type: 'button', onclick: () => importJSON(ctx) }, '📂 Sicherung einspielen …')));
 
   const excelCard = card('Aus der alten Excel übernehmen',
-    explain('Liest die Excel-Datei „Chef_Kalender.xlsx“ ein: Mitarbeiter, Wochenpläne, Soll-Besetzung, Urlaub, Krankheit, Überstunden, Notdienste, Termine, Geburtstage und Schulferien. Du siehst vorher eine Vorschau mit allen Hinweisen.'),
+    explain('Liest die Excel-Datei „Chef_Kalender.xlsx“ ein: Mitarbeiter, Wochenpläne, Soll-Besetzung, Urlaub, Krankheit, Überstunden, Notdienste, Termine, Geburtstage und Schulferien. Sie sehen vorher eine Vorschau mit allen Hinweisen.'),
     h('div.row.set-actions', h('button.btn.btn-gold', { type: 'button', onclick: () => importExcel(ctx) }, '📊 Excel-Datei auswählen …')));
 
   let fileCard;
@@ -1003,14 +1003,14 @@ function renderData(root, ctx) {
       catch (e) { toast(String(e.message || e), { type: 'error' }); }
       ctx.refresh();
     };
-    fileCard = card('Datenordner auf deinem Laufwerk',
-      explain('Der Chef-Kalender speichert jede Änderung automatisch in die Datei „chef-kalender-daten.json“ in deinem Ordner (z. B. D:, Netzlaufwerk oder OneDrive). Beim Öffnen fragt er, falls noch kein Ordner gewählt ist. Mit Passwortschutz ist die Datei verschlüsselt.'),
+    fileCard = card('Datenordner auf Ihrem Laufwerk',
+      explain('Der Chef-Kalender speichert jede Änderung automatisch in die Datei „chef-kalender-daten.json“ in Ihrem Ordner (z. B. D:, Netzlaufwerk oder OneDrive). Beim Öffnen fragt er, falls noch kein Ordner gewählt ist. Mit Passwortschutz ist die Datei verschlüsselt.'),
       store.folderPickerSupported?.() ? h('div.row.set-actions', h('button.btn.btn-gold', { type: 'button', onclick: pickFolder }, info.file ? '📁 Anderen Datenordner wählen …' : '📁 Datenordner wählen …')) : null,
       info.file
         ? h('div.stack',
           h('p', '✅ Verbunden mit ', loc?.folderName ? h('span', 'Ordner ', h('strong', loc.folderName), ' → ') : null, h('strong', info.fileName || 'Datei'), info.fileAt ? ` – zuletzt geschrieben ${fmtDateTime(info.fileAt)}` : ''),
           info.fileConflict ? h('p.warn', '⚠ Die Datei wurde woanders geändert. ', h('button.btn.btn-small', { type: 'button', onclick: async () => { await store.resolveFileConflict('load'); ctx.refresh(); } }, 'Datei laden'), ' ', h('button.btn.btn-small', { type: 'button', onclick: async () => { await store.resolveFileConflict('overwrite'); ctx.refresh(); } }, 'Meine Version speichern')) : null,
-          info.fileNeedsPermission ? h('p.warn', '⚠ Edge braucht deine Erlaubnis, um in die Datei zu schreiben.', ' ', h('button.btn.btn-small', { type: 'button', onclick: async () => { await store.grantFilePermission(); ctx.refresh(); } }, 'Erlauben')) : null,
+          info.fileNeedsPermission ? h('p.warn', '⚠ Edge braucht Ihre Erlaubnis, um in die Datei zu schreiben.', ' ', h('button.btn.btn-small', { type: 'button', onclick: async () => { await store.grantFilePermission(); ctx.refresh(); } }, 'Erlauben')) : null,
           info.fileError ? h('p.danger-text', 'Fehler beim Schreiben: ' + info.fileError) : null,
           h('div.row.set-actions',
             h('button.btn', { type: 'button', onclick: async () => { try { await store.chooseFile(); toast('Neue Sicherungsdatei verbunden.', { type: 'success' }); } catch (e) { if (e?.name !== 'AbortError') toast(String(e.message || e), { type: 'error' }); } ctx.refresh(); } }, 'Einzelne Datei wählen …'),
@@ -1023,11 +1023,11 @@ function renderData(root, ctx) {
             ctx.refresh();
           } }, '📂 Vorhandene Datei öffnen …')));
   } else {
-    fileCard = card('Automatische Sicherungsdatei', explain('Dieser Browser unterstützt das automatische Mitspeichern in eine Datei nicht. In Microsoft Edge oder Google Chrome auf dem Computer geht es. Nutze hier bitte „Sicherung herunterladen“.'));
+    fileCard = card('Automatische Sicherungsdatei', explain('Dieser Browser unterstützt das automatische Mitspeichern in eine Datei nicht. In Microsoft Edge oder Google Chrome auf dem Computer geht es. Nutzen Sie hier bitte „Sicherung herunterladen“.'));
   }
 
   const backupCard = card('Automatische Tagessicherungen',
-    explain('Der Chef-Kalender legt im Browser jeden Tag automatisch eine Sicherung an (die letzten 14 Tage). Damit kannst du zu einem früheren Stand zurückkehren.'),
+    explain('Der Chef-Kalender legt im Browser jeden Tag automatisch eine Sicherung an (die letzten 14 Tage). Damit können Sie zu einem früheren Stand zurückkehren.'),
     backups.length ? h('div.table-wrap', h('table.table.set-backups',
       h('thead', h('tr', h('th', 'Tag'), h('th', 'Uhrzeit'), h('th.num', 'Größe'), h('th', h('span.hidden', 'Aktion')))),
       h('tbody', backups.map((b) => h('tr',
@@ -1099,12 +1099,12 @@ function renderAbout(root, ctx) {
           h('tr', h('td', 'Adresse'), h('td', h('code', location.origin + location.pathname)))))),
       card('🔐 Datenschutz',
         h('ul.set-list',
-          h('li', h('strong', 'Alle Daten bleiben auf diesem Computer'), ' – im Speicher des Browsers (und, wenn du willst, in deiner Sicherungsdatei).'),
+          h('li', h('strong', 'Alle Daten bleiben auf diesem Computer'), ' – im Speicher des Browsers (und, wenn Sie wollen, in Ihrer Sicherungsdatei).'),
           h('li', 'Nichts wird ins Internet geschickt. Es gibt keinen Server, kein Konto, keine Werbung, keine Statistik.'),
           h('li', 'Das Programm selbst wird einmalig von GitHub geladen und funktioniert danach auch offline.'),
-          h('li', 'Gesundheitsdaten (Krankheitstage) sind besonders schützenswert: sperre deinen Computer, wenn du weggehst, und gib Sicherungsdateien nicht weiter.')))),
-    card('🧱 Getrennt von deinen anderen Apps (Kalender, QM)',
-      h('p', 'Der Chef-Kalender ist vollständig von deinen anderen Programmen unter pabro666.github.io getrennt. Edge kann ihn beim Installieren als App nicht mit „Kalender“ oder „QM“ verwechseln:'),
+          h('li', 'Gesundheitsdaten (Krankheitstage) sind besonders schützenswert: Sperren Sie Ihren Computer, wenn Sie weggehen, und geben Sie Sicherungsdateien nicht weiter.')))),
+    card('🧱 Getrennt von Ihren anderen Apps (Kalender, QM)',
+      h('p', 'Der Chef-Kalender ist vollständig von Ihren anderen Programmen unter pabro666.github.io getrennt. Edge kann ihn beim Installieren als App nicht mit „Kalender“ oder „QM“ verwechseln:'),
       h('table.mini-table.set-about', h('tbody',
         h('tr', h('td', 'Eigene App-Kennung'), h('td', h('code', 'chef-kalender-luisen-apotheke'))),
         h('tr', h('td', 'Eigener Bereich'), h('td', h('code', '/chef-kalender/'), ' – nur Seiten in diesem Ordner gehören zur App')),
@@ -1112,7 +1112,7 @@ function renderAbout(root, ctx) {
         h('tr', h('td', 'Eigener Offline-Speicher'), h('td', 'nur Einträge, die mit ', h('code', 'chefkalender-'), ' beginnen')))),
       h('p.set-explain', '„Alle Daten löschen“ und Updates betreffen deshalb nur den Chef-Kalender – niemals Kalender oder QM.')),
     card('⌨️ Tastenkürzel',
-      h('p', 'Drücke ', h('kbd', '?'), ' für die Hilfe. ', h('kbd', 'Strg'), '+', h('kbd', 'Z'), ' macht die letzte Änderung rückgängig, ', h('kbd', 'g'), ' dann ', h('kbd', 'e'), ' öffnet die Einstellungen, ', h('kbd', 'g'), ' dann ', h('kbd', 'w'), ' die Werkzeuge.')));
+      h('p', 'Drücken Sie ', h('kbd', '?'), ' für die Hilfe. ', h('kbd', 'Strg'), '+', h('kbd', 'Z'), ' macht die letzte Änderung rückgängig, ', h('kbd', 'g'), ' dann ', h('kbd', 'e'), ' öffnet die Einstellungen, ', h('kbd', 'g'), ' dann ', h('kbd', 'w'), ' die Werkzeuge.')));
 }
 
 // =====================================================================================
@@ -1135,7 +1135,7 @@ function renderAppearance(root, ctx) {
 
   // Farbvorlagen
   const presetCard = card('Farbvorlage',
-    explain('Wähle eine Vorlage für die Programmfarben (Kopfzeile, Knöpfe, Menü). Eigene Farben weiter unten überschreiben die Vorlage.'),
+    explain('Wählen Sie eine Vorlage für die Programmfarben (Kopfzeile, Knöpfe, Menü). Eigene Farben weiter unten überschreiben die Vorlage.'),
     h('div.set-presets-grid', { role: 'radiogroup', 'aria-label': 'Farbvorlage' }, Object.entries(THEME_PRESETS).map(([id, x]) => {
       const active = id === preset && !a.primary && !a.accent;
       return h('button.set-preset' + (active ? '.active' : '') + (id === preset ? '.is-base' : ''), {
@@ -1273,12 +1273,12 @@ function renderCalendarColors(root, ctx) {
       text ? explain(text) : null,
       h('div.set-cc-list', rows));
   };
-  const previewCard = card('Vorschau', preview, h('p.set-explain.set-pv-note', 'Tipp: Ziehe im Farbwähler – Vorschau, Planer und Kalender ändern sich sofort.'));
+  const previewCard = card('Vorschau', preview, h('p.set-explain.set-pv-note', 'Tipp: Ziehen Sie im Farbwähler – Vorschau, Planer und Kalender ändern sich sofort.'));
   previewCard.classList.add('set-sticky-preview');
   root.append(h('div.set-split',
     h('div.set-split-main',
       group('Kalender', CALENDAR_COLOR_VARS, 'calendarColors', 'Die Farben stammen aus der Legende der Excel. Im Dunkelmodus werden helle Standardfarben automatisch abgedunkelt – eigene Farben gelten in beiden Modi.'),
-      group('Ampel (Besetzung)', STATUS_COLOR_VARS, 'statusColors', 'Schrift- und Punktfarbe der Ampel im Planer und in der Besetzung. Achte auf gute Unterscheidbarkeit (auch bei Rot-Grün-Schwäche).')),
+      group('Ampel (Besetzung)', STATUS_COLOR_VARS, 'statusColors', 'Schrift- und Punktfarbe der Ampel im Planer und in der Besetzung. Achten Sie auf gute Unterscheidbarkeit (auch bei Rot-Grün-Schwäche).')),
     h('div.set-split-side', previewCard)));
 }
 
@@ -1356,8 +1356,8 @@ function renderMarkColors(root, ctx) {
 
   const isDefault = marks.every((m, i) => m.color.toLowerCase() === DEFAULT_MARK_COLORS[i].color && m.label === DEFAULT_MARK_COLORS[i].label);
   root.append(
-    card('Deine 6 Markierungsfarben',
-      explain('Im Planer klickst du eine Person an einem Tag an und wählst eine dieser Farben – z.B. um zu zeigen, dass an dem Tag etwas Besonderes ist. Gib jeder Farbe eine Bezeichnung, damit alle wissen, was sie bedeutet (z.B. „Arzttermin“, „Schule“, „Prüfung“).'),
+    card('Ihre 6 Markierungsfarben',
+      explain('Im Planer klicken Sie eine Person an einem Tag an und wählen eine dieser Farben – z.B. um zu zeigen, dass an dem Tag etwas Besonderes ist. Geben Sie jeder Farbe eine Bezeichnung, damit alle wissen, was sie bedeutet (z.B. „Arzttermin“, „Schule“, „Prüfung“).'),
       h('div.set-mark-list', rows),
       h('div.row.set-actions',
         h('span.muted', total ? `Insgesamt ${total} Markierungen im Planer.` : 'Noch keine Markierungen im Planer.'),
@@ -1367,12 +1367,12 @@ function renderMarkColors(root, ctx) {
           ctx.store.update((s) => { s.settings.markColors = DEFAULT_MARK_COLORS.map((m) => ({ ...m })); }, 'Markierungsfarben zurückgesetzt');
         } }, '↺ Standard wiederherstellen'))),
     card('Vorschau im Planer', pvRow,
-      h('p.set-explain.set-pv-note', 'So ungefähr sieht eine markierte Zelle aus: farbiger Rahmen und Ecke. Fährst du im Planer mit der Maus darüber, erscheint die Bezeichnung.')),
+      h('p.set-explain.set-pv-note', 'So ungefähr sieht eine markierte Zelle aus: farbiger Rahmen und Ecke. Fahren Sie im Planer mit der Maus darüber, erscheint die Bezeichnung.')),
     card('Tipps',
       h('ul.set-list',
         h('li', 'Eine Markierung ist unabhängig vom Kürzel: „Eintrag löschen“ entfernt das Kürzel, aber nicht die Markierung – und umgekehrt.'),
         h('li', 'Kräftige, gut unterscheidbare Farben funktionieren am besten – auch im Ausdruck.'),
-        h('li', 'Für Abwesenheiten (Urlaub, Krank, Schule) nimmst du besser ein Kürzel – das zählt dann auch für Besetzung und Urlaubskonto.'))));
+        h('li', 'Für Abwesenheiten (Urlaub, Krank, Schule) nehmen Sie besser ein Kürzel – das zählt dann auch für Besetzung und Urlaubskonto.'))));
 }
 
 // =====================================================================================
@@ -1442,7 +1442,7 @@ const LG_SYMBOLS = [
     { pv: '📌', title: 'Termin / angeheftete Info', meaning: 'Termin in der Übersicht bzw. oben angeheftete Information.' },
     { pv: '🔒', title: 'Privat / vertraulich', meaning: 'Privater Termin oder vertrauliche Info. In der Kopfzeile: Chef-Kalender sofort sperren.' },
     { pv: '↻', title: 'Wiederkehrend', meaning: 'Termin wiederholt sich (täglich, wöchentlich, monatlich, jährlich).' },
-    { pv: '🕘', title: 'Meine Schicht', meaning: 'Deine eigene Schicht an diesem Tag (Kalender).' },
+    { pv: '🕘', title: 'Meine Schicht', meaning: 'Ihre eigene Schicht an diesem Tag (Kalender).' },
     { pv: 'ℹ️', title: 'Info', meaning: 'Allgemeine Information / Hinweis.' },
     { pv: '⤓', title: 'iCal', meaning: 'Termine, Notdienste und Feiertage für Outlook oder das Handy exportieren.' },
   ] },
@@ -1568,7 +1568,7 @@ function renderLegend(root, ctx) {
     }));
   }
   const codesSec = lgSection('codes', '🎨', 'Kürzel im Planer',
-    'So sehen die Kürzel im Planer aus (links die Zelle, daneben als Plakette) und das bewirken sie. Farbe und Bezeichnung kannst du hier direkt ändern.',
+    'So sehen die Kürzel im Planer aus (links die Zelle, daneben als Plakette) und das bewirken sie. Farbe und Bezeichnung können Sie hier direkt ändern.',
     [...codeGroups.entries()].map(([g, rows]) => lgGroup(g, rows)),
     h('a.btn.btn-small', { href: '#/einstellungen?tab=kuerzel', title: 'Eigene Kürzel anlegen, Wirkung ändern, löschen' }, '＋ Kürzel anlegen / Wirkung ändern →'));
 
@@ -1595,7 +1595,7 @@ function renderLegend(root, ctx) {
     lgRow({ pv: h('i.lgd-amp.lgd-amp-ok.lgd-risk'), title: h('strong', '⚠ in der Ampel'),
       meaning: 'Jetzt ausreichend – wird aber knapp, wenn die offenen Urlaubsanträge genehmigt werden.', search: 'warnung knapp antrag ampel' }));
   const ampSec = lgSection('ampel', '🚦', 'Ampel / Besetzung',
-    'Die Ampel-Zeile im Planer und die Besetzungszeilen darunter zeigen, ob genug Personal da ist. Schrift-/Punktfarbe und Hintergrund kannst du anpassen – achte auf gute Unterscheidbarkeit (auch bei Rot-Grün-Schwäche).',
+    'Die Ampel-Zeile im Planer und die Besetzungszeilen darunter zeigen, ob genug Personal da ist. Schrift-/Punktfarbe und Hintergrund können Sie anpassen – achten Sie auf gute Unterscheidbarkeit (auch bei Rot-Grün-Schwäche).',
     lgGroup(null, statusRows));
 
   // ---------- 3. Kalenderfarben ----------
@@ -1659,9 +1659,9 @@ function renderLegend(root, ctx) {
     });
   });
   markRows.push(lgRow({ pv: h('span.lgd-sym-txt', h('kbd', 'Umschalt'), ' + ', h('kbd', '0')), title: h('strong', 'Markierung entfernen'),
-    meaning: 'Entfernt die Markierung (das Kürzel bleibt). Markierungen setzt du auch über die Malen-Leiste oder per Klick auf das Feld.', search: 'markierung entfernen löschen umschalt 0' }));
+    meaning: 'Entfernt die Markierung (das Kürzel bleibt). Markierungen setzen Sie auch über die Malen-Leiste oder per Klick auf das Feld.', search: 'markierung entfernen löschen umschalt 0' }));
   const markSec = lgSection('markierungen', '🖍️', 'Markierungen (Person + Tag)',
-    'Hebt eine Person an einem Tag hervor: farbiger Rahmen und Eck-Dreieck unten rechts – das Kürzel bleibt lesbar. Gib jeder Farbe eine Bezeichnung, damit alle wissen, was sie bedeutet.',
+    'Hebt eine Person an einem Tag hervor: farbiger Rahmen und Eck-Dreieck unten rechts – das Kürzel bleibt lesbar. Geben Sie jeder Farbe eine Bezeichnung, damit alle wissen, was sie bedeutet.',
     lgGroup(null, markRows),
     h('a.btn.btn-small', { href: '#/einstellungen?tab=markierungen' }, 'Mehr zu Markierungen →'));
 
@@ -1719,7 +1719,7 @@ function renderLegend(root, ctx) {
         h('button.btn', { type: 'button', onclick: () => printLegend() }, '🖨 Legende drucken'),
         h('button.btn', { type: 'button', disabled: readOnly || !nCustom, title: nCustom ? `${nCustom} angepasste Farbe(n)` : 'Alle Farben sind schon Standard', onclick: () => resetAllColors(ctx, nCustom) }, nCustom ? `↺ Alle Farben auf Standard (${nCustom})` : '↺ Alle Farben auf Standard'))),
     jump,
-    h('p.set-explain.lgd-hint', readOnly ? 'Nur-Lesen: Du kannst die Legende ansehen und drucken, aber nichts ändern.'
+    h('p.set-explain.lgd-hint', readOnly ? 'Nur-Lesen: Sie können die Legende ansehen und drucken, aber nichts ändern.'
       : 'Tipp: Beim Ziehen im Farbwähler ändern sich Vorschau, Planer und Kalender sofort; gespeichert wird beim Loslassen. Jede Änderung lässt sich mit ↶ (Strg+Z) rückgängig machen.'));
 
   const printHead = h('div.lgd-print-head', h('strong', 'Chef-Kalender – Legende aller Zeichen & Farben'), h('small', 'Stand ' + D.fmt(D.today())));
@@ -1830,9 +1830,9 @@ function renderSecurity(root, ctx) {
       h('div.grow',
         h('h2', !available ? 'Passwortschutz wird geladen …' : enabled ? 'Passwortschutz ist eingeschaltet' : 'Passwortschutz ist ausgeschaltet'),
         h('p.set-explain', !available
-          ? 'Dieser Teil des Programms ist noch nicht verfügbar. Lade die Seite neu – falls die Meldung bleibt, ist der Passwortschutz in dieser Version noch nicht enthalten.'
+          ? 'Dieser Teil des Programms ist noch nicht verfügbar. Laden Sie die Seite neu – falls die Meldung bleibt, ist der Passwortschutz in dieser Version noch nicht enthalten.'
           : enabled
-            ? (viewer ? 'Du bist mit dem Nur-Lesen-Passwort angemeldet: du kannst alles ansehen, aber nichts ändern.' : (EMB(sec) ? 'Sie sind mit dem Haupt-Passwort angemeldet (volle Rechte). Die Daten liegen auf X: im Ordner „Chef-Kalender“ (die Datei selbst ist nicht verschlüsselt, der Kalender braucht das Passwort). Das Passwort wird an diesem PC nur einmal nach dem Start abgefragt – bis Sie auf 🔒 klicken oder Edge schließen.' : 'Du bist mit dem Haupt-Passwort angemeldet (volle Rechte). Deine Daten werden verschlüsselt im Browser gespeichert.'))
+            ? (viewer ? 'Sie sind mit dem Nur-Lesen-Passwort angemeldet: Sie können alles ansehen, aber nichts ändern.' : (EMB(sec) ? 'Sie sind mit dem Haupt-Passwort angemeldet (volle Rechte). Die Daten liegen auf X: im Ordner „Chef-Kalender“ (die Datei selbst ist nicht verschlüsselt, der Kalender braucht das Passwort). Das Passwort wird an diesem PC nur einmal nach dem Start abgefragt – bis Sie auf 🔒 klicken oder Edge schließen.' : 'Sie sind mit dem Haupt-Passwort angemeldet (volle Rechte). Ihre Daten werden verschlüsselt im Browser gespeichert.'))
             : 'Jeder, der an diesen Computer kommt, kann den Chef-Kalender öffnen – auch Krankheitstage und Notizen. Schalte den Schutz ein, wenn andere Zugriff auf das Gerät haben.')),
       enabled ? h('div.set-sec-role', h('span.pill', viewer ? '👁 Nur lesen' : '👑 Chef (volle Rechte)'),
         h('button.btn.btn-primary', { type: 'button', onclick: () => { try { sec.lock(); } catch (e) { toast(errText(e), { type: 'error' }); } } }, '🔒 Jetzt sperren')) : null));
@@ -1848,7 +1848,7 @@ function renderSecurity(root, ctx) {
     const newPw2 = pwInput('Neues Passwort wiederholen');
     const err1 = h('p.danger-text.set-err', { role: 'alert' });
     const changeCard = card('Passwort ändern',
-      viaRecovery ? h('p.set-warnbox', '🔑 Du hast mit dem Wiederherstellungscode entsperrt. Vergib jetzt am besten ein neues Passwort – oben den Code eingeben, darunter das neue Passwort.') : null,
+      viaRecovery ? h('p.set-warnbox', '🔑 Sie haben mit dem Wiederherstellungscode entsperrt. Vergeben Sie jetzt am besten ein neues Passwort – oben den Code eingeben, darunter das neue Passwort.') : null,
       h('div.form-grid.set-sec-form', oldPw.el, h('div.stack', newPw.el, strengthMeter(newPw.input)), newPw2.el),
       err1,
       h('div.row.set-actions', h('button.btn.btn-primary', { type: 'button', onclick: async (e) => {
@@ -1857,11 +1857,11 @@ function renderSecurity(root, ctx) {
         if (newPw.input.value.length < MINPW) { err1.textContent = `Das neue Passwort muss mindestens ${MINPW} Zeichen haben.`; newPw.input.focus(); return; }
         if (newPw.input.value !== newPw2.input.value) { err1.textContent = 'Die beiden neuen Passwörter stimmen nicht überein.'; newPw2.input.focus(); return; }
         e.target.disabled = true;
-        try { await sec.changePassword(oldPw.input.value, newPw.input.value); toast('Passwort geändert. Dein Wiederherstellungscode bleibt gültig.', { type: 'success', timeout: 5000 }); ctx.refresh(); } catch (x) { err1.textContent = errText(x); e.target.disabled = false; }
+        try { await sec.changePassword(oldPw.input.value, newPw.input.value); toast('Passwort geändert. Ihr Wiederherstellungscode bleibt gültig.', { type: 'success', timeout: 5000 }); ctx.refresh(); } catch (x) { err1.textContent = errText(x); e.target.disabled = false; }
       } }, 'Passwort ändern')));
 
     // Nur-Lesen-Passwort
-    const vAdmin = pwInput('Dein Haupt-Passwort (zur Bestätigung)', { autocomplete: 'current-password' });
+    const vAdmin = pwInput('Ihr Haupt-Passwort (zur Bestätigung)', { autocomplete: 'current-password' });
     const vPw = pwInput('Nur-Lesen-Passwort für Mitarbeitende');
     const err2 = h('p.danger-text.set-err', { role: 'alert' });
     const viewerCard = card('Nur-Lesen-Zugang für Mitarbeitende',
@@ -1872,7 +1872,7 @@ function renderSecurity(root, ctx) {
       h('div.row.set-actions',
         h('button.btn.btn-primary', { type: 'button', onclick: async (e) => {
           err2.textContent = '';
-          if (!vAdmin.input.value) { err2.textContent = 'Bitte dein Haupt-Passwort eingeben.'; vAdmin.input.focus(); return; }
+          if (!vAdmin.input.value) { err2.textContent = 'Bitte Ihr Haupt-Passwort eingeben.'; vAdmin.input.focus(); return; }
           if (vPw.input.value.length < MINPW) { err2.textContent = `Das Nur-Lesen-Passwort muss mindestens ${MINPW} Zeichen haben.`; vPw.input.focus(); return; }
           if (vPw.input.value === vAdmin.input.value) { err2.textContent = 'Das Nur-Lesen-Passwort muss sich vom Haupt-Passwort unterscheiden.'; return; }
           e.target.disabled = true;
@@ -1880,27 +1880,27 @@ function renderSecurity(root, ctx) {
         } }, 'Nur-Lesen-Passwort setzen'),
         hasViewerPw !== false ? h('button.btn.btn-ghost', { type: 'button', onclick: async (e) => {
           err2.textContent = '';
-          if (!vAdmin.input.value) { err2.textContent = 'Bitte dein Haupt-Passwort eingeben, um den Nur-Lesen-Zugang zu entfernen.'; vAdmin.input.focus(); return; }
+          if (!vAdmin.input.value) { err2.textContent = 'Bitte Ihr Haupt-Passwort eingeben, um den Nur-Lesen-Zugang zu entfernen.'; vAdmin.input.focus(); return; }
           e.target.disabled = true;
           try { await sec.setViewerPassword(vAdmin.input.value, null); toast('Nur-Lesen-Zugang entfernt.', { type: 'success' }); ctx.refresh(); } catch (x) { err2.textContent = errText(x); e.target.disabled = false; }
         } }, 'Nur-Lesen-Zugang entfernen') : null));
 
     // Wiederherstellungscode
-    const rAdmin = pwInput('Dein Haupt-Passwort', { autocomplete: 'current-password' });
+    const rAdmin = pwInput('Ihr Haupt-Passwort', { autocomplete: 'current-password' });
     const err3 = h('p.danger-text.set-err', { role: 'alert' });
     const recoveryCard = card('Wiederherstellungscode',
-      explain('Mit dem Wiederherstellungscode kommst du an deine Daten, falls du das Passwort vergisst. Hast du ihn verlegt, erzeuge hier einen neuen – der alte Code ist dann ungültig.'),
+      explain('Mit dem Wiederherstellungscode kommen Sie an Ihre Daten, falls Sie das Passwort vergessen. Haben Sie ihn verlegt, erzeugen Sie hier einen neuen – der alte Code ist dann ungültig.'),
       h('div.form-grid.set-sec-form', rAdmin.el),
       err3,
       h('div.row.set-actions', h('button.btn', { type: 'button', onclick: async (e) => {
         err3.textContent = '';
-        if (!rAdmin.input.value) { err3.textContent = 'Bitte dein Haupt-Passwort eingeben.'; rAdmin.input.focus(); return; }
+        if (!rAdmin.input.value) { err3.textContent = 'Bitte Ihr Haupt-Passwort eingeben.'; rAdmin.input.focus(); return; }
         e.target.disabled = true;
         try { const code = await sec.newRecoveryCode(rAdmin.input.value); rAdmin.input.value = ''; await recoveryDialog(typeof code === 'string' ? code : code?.recoveryCode, { renewed: true }); ctx.refresh(); } catch (x) { err3.textContent = errText(x); e.target.disabled = false; }
       } }, '🔑 Neuen Wiederherstellungscode erzeugen')));
 
     // Ausschalten
-    const dAdmin = pwInput('Dein Haupt-Passwort', { autocomplete: 'current-password' });
+    const dAdmin = pwInput('Ihr Haupt-Passwort', { autocomplete: 'current-password' });
     const err4 = h('p.danger-text.set-err', { role: 'alert' });
     const disableCard = card('Passwortschutz ausschalten',
       explain('Die Daten werden danach wieder unverschlüsselt im Browser gespeichert. Jeder mit Zugang zu diesem Computer kann sie dann lesen.'),
@@ -1908,7 +1908,7 @@ function renderSecurity(root, ctx) {
       err4,
       h('div.row.set-actions', h('button.btn.btn-danger', { type: 'button', onclick: async (e) => {
         err4.textContent = '';
-        if (!dAdmin.input.value) { err4.textContent = 'Bitte dein Haupt-Passwort eingeben.'; dAdmin.input.focus(); return; }
+        if (!dAdmin.input.value) { err4.textContent = 'Bitte Ihr Haupt-Passwort eingeben.'; dAdmin.input.focus(); return; }
         if (!(await confirmDialog('Passwortschutz wirklich ausschalten? Die Daten sind danach nicht mehr verschlüsselt.', { title: 'Schutz ausschalten', ok: 'Ausschalten', danger: true }))) return;
         e.target.disabled = true;
         try { await sec.disable(dAdmin.input.value); toast('Passwortschutz ausgeschaltet.', { type: 'success' }); ctx.refresh(); } catch (x) { err4.textContent = errText(x); e.target.disabled = false; }
@@ -1921,14 +1921,14 @@ function renderSecurity(root, ctx) {
     cards.push(lockCard(ctx, secSettings, enabled));
   }
 
-  cards.push(card('So schützt der Chef-Kalender deine Daten',
+  cards.push(card('So schützt der Chef-Kalender Ihre Daten',
     h('ul.set-list',
       h('li', h('strong', 'Verschlüsselung im Browser: '), 'Bei eingeschaltetem Schutz werden alle Daten mit AES-256 verschlüsselt, bevor sie gespeichert werden. Das Passwort selbst wird nirgends gespeichert.'),
-      h('li', h('strong', 'Wiederherstellungscode: '), 'Er ist der Ersatzschlüssel. Drucke ihn aus oder schreibe ihn auf und bewahre ihn sicher auf (z.B. im Tresor).'),
+      h('li', h('strong', 'Wiederherstellungscode: '), 'Er ist der Ersatzschlüssel. Drucken Sie ihn aus oder schreiben Sie ihn auf und bewahren Sie ihn sicher auf (z.B. im Tresor).'),
       h('li.danger-text', h('strong', 'Wichtig: '), 'Ohne Passwort UND ohne Wiederherstellungscode sind die Daten verloren – niemand (auch nicht der Entwickler) kann sie dann wiederherstellen.'),
-      h('li', h('strong', 'Sicherungen: '), 'Beim Herunterladen einer Sicherung (Daten & Sicherung) wählst du, ob die Datei verschlüsselt (empfohlen) oder unverschlüsselt erstellt wird.'),
+      h('li', h('strong', 'Sicherungen: '), 'Beim Herunterladen einer Sicherung (Daten & Sicherung) wählen Sie, ob die Datei verschlüsselt (empfohlen) oder unverschlüsselt erstellt wird.'),
       h('li', h('strong', 'Nur-Lesen-Zugang: '), 'Mitarbeitende mit dem zweiten Passwort sehen alles, können aber nichts ändern – auch keine Einstellungen.'),
-      h('li', 'Die Sperre schützt vor neugierigen Blicken. Sperre trotzdem auch Windows (', h('kbd', 'Win'), '+', h('kbd', 'L'), '), wenn du den Platz verlässt.'))));
+      h('li', 'Die Sperre schützt vor neugierigen Blicken. Sperren Sie trotzdem auch Windows (', h('kbd', 'Win'), '+', h('kbd', 'L'), '), wenn Sie den Platz verlassen.'))));
 
   root.append(...cards);
 }
@@ -1946,7 +1946,7 @@ function enableCard(ctx, sec) {
     err.textContent = '';
     const a = pw.input.value;
     if (a.length < MINPW) { err.textContent = `Das Passwort muss mindestens ${MINPW} Zeichen haben.`; pw.input.focus(); return; }
-    if (passwordStrength(a).score < 1) { err.textContent = 'Dieses Passwort ist zu leicht zu erraten. Bitte wähle ein anderes.'; pw.input.focus(); return; }
+    if (passwordStrength(a).score < 1) { err.textContent = 'Dieses Passwort ist zu leicht zu erraten. Bitte wählen Sie ein anderes.'; pw.input.focus(); return; }
     if (a !== pw2.input.value) { err.textContent = 'Die beiden Passwörter stimmen nicht überein.'; pw2.input.focus(); return; }
     let viewerPw = null;
     if (withViewer.input.checked) {
@@ -1960,14 +1960,14 @@ function enableCard(ctx, sec) {
     try { res = await sec.enable(a, { viewerPw }); } catch (e) { console.error(e); err.textContent = errText(e); btn.disabled = false; btn.textContent = '🔒 Passwortschutz einschalten'; return; }
     const code = typeof res === 'string' ? res : res?.recoveryCode;
     if (code) await recoveryDialog(code);
-    toast('Passwortschutz ist eingeschaltet. Deine Daten sind jetzt verschlüsselt.', { type: 'success', timeout: 6000 });
+    toast('Passwortschutz ist eingeschaltet. Ihre Daten sind jetzt verschlüsselt.', { type: 'success', timeout: 6000 });
     ctx.refresh();
   });
   const supported = safe(() => sec.isSupported?.(), true) !== false;
   if (!supported) btn.disabled = true;
   return card('Passwortschutz einschalten',
-    supported ? null : h('p.set-warnbox', '⚠ Dieser Browser kann nicht verschlüsseln. Bitte nutze einen aktuellen Microsoft Edge oder Google Chrome.'),
-    explain('Nach dem Einschalten fragt der Chef-Kalender beim Öffnen nach dem Passwort. Die Daten werden verschlüsselt gespeichert. Du bekommst einen Wiederherstellungscode – bitte sicher aufbewahren!'),
+    supported ? null : h('p.set-warnbox', '⚠ Dieser Browser kann nicht verschlüsseln. Bitte nutzen Sie einen aktuellen Microsoft Edge oder Google Chrome.'),
+    explain('Nach dem Einschalten fragt der Chef-Kalender beim Öffnen nach dem Passwort. Die Daten werden verschlüsselt gespeichert. Sie bekommen einen Wiederherstellungscode – bitte sicher aufbewahren!'),
     h('div.form-grid.set-sec-form', h('div.stack', pw.el, strengthMeter(pw.input)), pw2.el),
     h('div.set-switch', withViewer.el, vBox),
     err,
@@ -1999,13 +1999,13 @@ function recoveryDialog(code, { renewed = false } = {}) {
       setTimeout(() => { copy.textContent = '📋 Kopieren'; }, 2500);
     } }, '📋 Kopieren');
     const print = h('button.btn', { type: 'button', onclick: () => printRecovery(code) }, '🖨 Drucken');
-    const dlg = h('div.modal.set-recovery', { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': 'Dein Wiederherstellungscode', tabindex: '-1' },
-      h('header.modal-head', h('h2', renewed ? '🔑 Dein neuer Wiederherstellungscode' : '🔑 Dein Wiederherstellungscode')),
+    const dlg = h('div.modal.set-recovery', { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': 'Ihr Wiederherstellungscode', tabindex: '-1' },
+      h('header.modal-head', h('h2', renewed ? '🔑 Ihr neuer Wiederherstellungscode' : '🔑 Ihr Wiederherstellungscode')),
       h('div.modal-body.stack',
-        h('p', 'Mit diesem Code kommst du an deine Daten, wenn du das Passwort vergessen hast. ', h('strong', 'Er wird nur jetzt angezeigt.')),
+        h('p', 'Mit diesem Code kommen Sie an Ihre Daten, wenn Sie das Passwort vergessen haben. ', h('strong', 'Er wird nur jetzt angezeigt.')),
         codeEl,
         h('div.row', copy, print),
-        h('div.set-warnbox', h('strong', '⚠ Ohne Passwort und ohne diesen Code sind deine Daten für immer verloren.'), h('br'), 'Drucke ihn aus oder schreibe ihn ab und bewahre ihn getrennt vom Computer auf – nicht als Datei auf demselben Computer.'),
+        h('div.set-warnbox', h('strong', '⚠ Ohne Passwort und ohne diesen Code sind Ihre Daten für immer verloren.'), h('br'), 'Drucken Sie ihn aus oder schreiben Sie ihn ab und bewahren Sie ihn getrennt vom Computer auf – nicht als Datei auf demselben Computer.'),
         renewed ? h('p.muted', 'Der bisherige Wiederherstellungscode ist ab sofort ungültig.') : null,
         confirmBox.el),
       h('footer.modal-actions', done));
@@ -2027,15 +2027,15 @@ function recoveryDialog(code, { renewed = false } = {}) {
 
 function printRecovery(code) {
   const w = window.open('', '_blank', 'width=640,height=520');
-  if (!w) { toast('Das Druckfenster wurde blockiert. Bitte schreibe den Code ab.', { type: 'warn' }); return; }
+  if (!w) { toast('Das Druckfenster wurde blockiert. Bitte schreiben Sie den Code ab.', { type: 'warn' }); return; }
   const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   w.document.write(`<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Chef-Kalender – Wiederherstellungscode</title>
 <style>body{font:15px/1.5 "Segoe UI",Arial,sans-serif;margin:40px;color:#111}h1{font-size:20px}.code{font:700 22px ui-monospace,Consolas,monospace;letter-spacing:2px;border:2px dashed #333;padding:18px;margin:20px 0;word-break:break-all;text-align:center}small{color:#555}</style></head>
 <body><h1>Chef-Kalender – Wiederherstellungscode</h1><p>Erstellt am ${esc(new Date().toLocaleString('de-DE'))}</p>
 <div class="code">${esc(code)}</div>
-<p>Mit diesem Code kannst du deine Daten entschlüsseln, falls du das Passwort vergessen hast.</p>
+<p>Mit diesem Code können Sie Ihre Daten entschlüsseln, falls Sie das Passwort vergessen haben.</p>
 <p><strong>Sicher aufbewahren</strong> (z.B. im Tresor) und nicht weitergeben. Ohne Passwort und ohne diesen Code sind die Daten verloren.</p>
-<small>Erzeugst du einen neuen Code, ist dieser hier ungültig.</small>
+<small>Erzeugen Sie einen neuen Code, ist dieser hier ungültig.</small>
 <script>window.onload=function(){window.print();}<\/script></body></html>`);
   w.document.close();
 }

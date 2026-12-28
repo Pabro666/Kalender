@@ -20,15 +20,17 @@ import folderView from './views/folder.js';
 import lockScreen from './views/lock.js';
 import { recoveryDialog, pwInput, strengthMeter } from './views/settings.js';
 import './core/bridge.js';
+import { EMBED } from './core/embed.js';
 
 export const VIEWS = [dashboard, planner, calendar, staffing, staff, accounts, duties, events, tools, settings];
 const UI_KEY = store.STORAGE_PREFIX + 'ui_v1';
 // Eingebaut in „Kalender Apotheke“ (Reiter 👔 Chefkalender im Chef-Büro): Daten über das Hauptprogramm auf X:
 const host = store.hostApi();
-window.chefApi = {
+if (!EMBED) window.chefApi = {
   lock: () => store.security.lock(),
   flush: () => store.flushPending(),
   isLocked: () => store.needsUnlock() || !store.get(),
+  refresh: () => store.poll(),   // ab 7.47: eine Einstellungsseite im Menü des Kalender Apotheke hat gespeichert → gleich neu lesen
   // ab 7.46: Termine aus dem Personalkalender kopieren/verschieben (mit Verknüpfung mainCopy)
   putEvent: (x) => evFromMain(x),
   updateEvent: (id, x) => evFromMain(x, id),
@@ -103,6 +105,7 @@ function ctx() {
       renderMain();
     },
     refresh: () => render(),
+    embed: EMBED,
   };
 }
 
@@ -143,7 +146,7 @@ function renderHeader() {
   // Nur-Lesen: gut sichtbares Band in der Kopfzeile
   const ro = store.security.isReadOnly();
   document.body.classList.toggle('readonly', ro);
-  if (ro) header.querySelector('.topbar-right').prepend(h('span.readonly-band', { title: 'Mit dem Ansichts-Passwort geöffnet: Du kannst alles ansehen, aber nichts ändern. Zum Bearbeiten sperren und mit dem Admin-Passwort öffnen.' }, '👁', h('span.readonly-text', 'Nur-Lesen-Modus')));
+  if (ro) header.querySelector('.topbar-right').prepend(h('span.readonly-band', { title: 'Mit dem Ansichts-Passwort geöffnet: Sie können alles ansehen, aber nichts ändern. Zum Bearbeiten sperren und mit dem Admin-Passwort öffnen.' }, '👁', h('span.readonly-text', 'Nur-Lesen-Modus')));
   if (saveInfo.fileNeedsPermission) {
     const b = header.querySelector('.save-state');
     b.style.cursor = 'pointer';
@@ -206,7 +209,7 @@ function renderFolder() {
       folderGate = null;
       route = parseHash();
       render();
-      if (how === 'load') toast('Daten aus deinem Ordner geladen.', { type: 'success' });
+      if (how === 'load') toast('Daten aus Ihrem Ordner geladen.', { type: 'success' });
       else toast('Ordner verbunden – jede Änderung wird automatisch dort gespeichert.', { type: 'success', timeout: 5000 });
     },
     skip: () => {
@@ -225,7 +228,7 @@ async function showFileConflict() {
   const v = await modal({
     title: 'Die Datei wurde woanders geändert',
     body: h('div',
-      h('p', 'Die Datei in deinem Datenordner wurde inzwischen an einem anderen PC (oder in einem anderen Fenster) geändert.'),
+      h('p', 'Die Datei in Ihrem Datenordner wurde inzwischen an einem anderen PC (oder in einem anderen Fenster) geändert.'),
       h('p', 'Welche Daten sollen gelten? Die andere Version geht dabei verloren.')),
     actions: [
       { label: 'Später', kind: 'ghost', value: null },
@@ -239,7 +242,7 @@ async function showFileConflict() {
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible' || folderGate || store.needsUnlock()) return;
   if (await store.checkFileChanged()) {
-    if (await store.syncFromFile()) toast('Neuer Stand aus deinem Datenordner geladen.', { type: 'success' });
+    if (await store.syncFromFile()) toast('Neuer Stand aus Ihrem Datenordner geladen.', { type: 'success' });
   }
 });
 
@@ -251,10 +254,38 @@ function render() {
   lockShown = false;
   if (store.isEmpty()) { renderOnboarding(); return; }
   if (store.needsPassword()) { renderSetPassword(); return; }
+  if (EMBED) { if (!main) buildEmbedShell(); renderMain(); return; }
   if (!header) buildShell();
   renderHeader();
   renderNav();
   renderMain();
+}
+/* ab 7.47: als Einstellungsseite im Menü des Kalender Apotheke – nur der Inhalt */
+function buildEmbedShell() {
+  const root = $('#app'); clear(root); header = null; nav = null;
+  main = h('main.main.embed-main', { id: 'main', tabindex: '-1' });
+  root.append(main);
+}
+/* ab 7.47: Es gibt nur EIN Einstellungsmenü (im Kalender Apotheke). Welche Chefkalender-Seite gehört wohin? */
+function hostSettings(tab) { try { if (host && host.openSettingsTab) { host.openSettingsTab(tab || ''); return true; } } catch (e) { console.warn(e); } return false; }
+const EMBED_OK = (r) => r.view === 'einstellungen' || (r.view === 'notdienste' && r.params.tab === 'stunden');
+let lastHash = location.hash || '#/uebersicht';
+const EMBED_HASH = location.hash;   // die eine Seite, die diese eingebettete Ansicht zeigt
+function routeGuard() {
+  if (!host) return false;
+  if (EMBED) {
+    if (EMBED_OK(route) && location.hash === EMBED_HASH) { lastHash = location.hash; return false; }
+    history.replaceState(null, '', lastHash); const want = route; route = parseHash();
+    if (want.view === 'einstellungen') { hostSettings(want.params.tab || ''); return true; }   // andere Einstellungsseite → passender Punkt im gemeinsamen Menü
+    try { if (host.openChef) host.openChef('#/' + want.view + (Object.keys(want.params).length ? '?' + new URLSearchParams(want.params) : '')); } catch (e) { console.warn(e); }
+    return true;
+  }
+  if (route.view === 'einstellungen' && hostSettings(route.params.tab)) {
+    history.replaceState(null, '', lastHash && !/^#\/?einstellungen/.test(lastHash) ? lastHash : '#/uebersicht'); route = parseHash();
+    return true;
+  }
+  lastHash = location.hash;
+  return false;
 }
 
 /* Ohne Kalender Apotheke (z. B. direkt aufgerufen): Hinweis statt Programm */
@@ -337,7 +368,7 @@ function renderLock() {
       buildShell();
       render();
       if (passwordChanged) toast('Neues Passwort gespeichert.', { type: 'success' });
-      if (role === 'viewer') toast('Nur-Lesen-Modus: Du kannst alles ansehen, aber nichts ändern.', { type: 'warn', timeout: 6000 });
+      if (role === 'viewer') toast('Nur-Lesen-Modus: Sie können alles ansehen, aber nichts ändern.', { type: 'warn', timeout: 6000 });
     },
   });
 }
@@ -368,7 +399,7 @@ function showHelp() {
     body: h('div.help',
       h('h3', 'Tastenkürzel'),
       h('table.mini-table', h('tbody',
-        [['Strg + Z', 'Rückgängig'], ['Strg + Y', 'Wiederholen'], ['g dann ü/p/k/b/m/u/n/t/e', 'Gehe zu Übersicht / Planer / Kalender / Besetzung / Mitarbeiter / Urlaub & Konten / Notdienste / Termine / Einstellungen'],
+        [['Strg + Z', 'Rückgängig'], ['Strg + Y', 'Wiederholen'], ['g dann ü/p/k/b/m/u/n/t/e', 'Springen zu Übersicht / Planer / Kalender / Besetzung / Mitarbeiter / Urlaub & Konten / Notdienste / Termine / Einstellungen'],
           ['← →', 'Im Planer/Kalender: vorheriger/nächster Monat'],
           ['Planer: Buchstabe', 'Kürzel in markierte Zelle setzen (u, k, kv, ?, …)'], ['Planer: Ziffer / + / −', 'Über-/Minusstunden eintragen (z. B. 30 min, 1h, -1:15)'],
           ['Planer: Entf', 'Eintrag löschen (Plan gilt wieder)'], ['Planer: Enter', 'Kürzel-Auswahl öffnen'], ['Planer: Bild ↑/↓', 'Monat wechseln'],
@@ -376,9 +407,9 @@ function showHelp() {
       h('h3', 'So funktioniert es'),
       h('ul',
         h('li', 'Der Wochenplan jeder Person (Mitarbeiter → Wochenplan) erzeugt automatisch die Schichten im Planer – wie in der Excel-Zeile 4–16.'),
-        h('li', 'Im Planer klickst du auf einen Tag einer Person und wählst ein Kürzel (u, k, uv …). Mehrere Tage: Maus gedrückt halten und ziehen.'),
+        h('li', 'Im Planer klicken Sie auf einen Tag einer Person und wählen ein Kürzel (u, k, uv …). Mehrere Tage: Maus gedrückt halten und ziehen.'),
         h('li', 'Die Besetzungszeilen unter dem Planer und die Ampel zeigen sofort, ob genug Personal da ist (rot = zu wenig).'),
-        h('li', host ? 'Alle Daten liegen auf Laufwerk X: (Ordner „Chef-Kalender“), geschützt mit Ihrem Passwort. Mit „← Personalkalender“ oben geht es zurück zum Kalender Apotheke.' : 'Alle Daten bleiben nur auf diesem Gerät im Browser. Unter Einstellungen → Daten kannst du eine Sicherungsdatei anlegen.'))),
+        h('li', host ? 'Alle Daten liegen auf Laufwerk X: (Ordner „Chef-Kalender“), geschützt mit Ihrem Passwort. Mit „← Personalkalender“ oben geht es zurück zum Kalender Apotheke.' : 'Alle Daten bleiben nur auf diesem Gerät im Browser. Unter Einstellungen → Daten können Sie eine Sicherungsdatei anlegen.'))),
     actions: [{ label: 'Schließen', kind: 'primary' }],
   });
 }
@@ -405,7 +436,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'g') { gPressed = true; setTimeout(() => (gPressed = false), 1200); }
 });
 
-window.addEventListener('hashchange', () => { route = parseHash(); if (!nav || !main) return; if (window.innerWidth <= 900 && ui.sidebar) { ui.sidebar = false; $('.layout')?.classList.add('sidebar-collapsed'); } if (!store.isEmpty() && !store.needsUnlock()) { renderNav(); renderMain(); main?.focus({ preventScroll: true }); } });
+window.addEventListener('hashchange', () => { route = parseHash(); if (routeGuard()) { if (main && !EMBED) { renderNav(); renderMain(); } return; } if (EMBED) { if (main && !store.isEmpty() && !store.needsUnlock()) renderMain(); return; } if (!nav || !main) return; if (window.innerWidth <= 900 && ui.sidebar) { ui.sidebar = false; $('.layout')?.classList.add('sidebar-collapsed'); } if (!store.isEmpty() && !store.needsUnlock()) { renderNav(); renderMain(); main?.focus({ preventScroll: true }); } });
 window.addEventListener('popstate', () => { route = parseHash(); });
 
 let renderQueued = false;
@@ -424,6 +455,7 @@ store.subscribe((s, meta) => {
     if (store.isEmpty()) return;
     if (store.needsPassword()) { if (meta && meta.replace && !document.querySelector('.lock-wide')) render(); return; }
     if (lockShown) return; // Sperrbildschirm schließt sich nur über „Entsperren“
+    if (EMBED) { if (!main) buildEmbedShell(); renderMain(); return; }
     if (!header) { buildShell(); }
     renderHeader(); renderNav(); renderMain();
   });
@@ -461,12 +493,23 @@ function rgbToHex(r) { return '#' + r.map((v) => Math.round(Math.max(0, Math.min
 function mix(a, b, t) { const x = hexToRgb(a), y = hexToRgb(b); return rgbToHex(x.map((v, i) => v + (y[i] - v) * t)); }
 function shade(c, t) { return mix(c, '#ffffff', t); }
 store.subscribe(applyTheme);
+// ab 7.47: als Einstellungsseite eingebettet – jede Änderung sofort speichern und dem Hauptprogramm Bescheid geben
+if (EMBED) {
+  let t = 0;
+  store.subscribe((s, meta) => {
+    if (!meta || meta.silent || meta.blocked) return;
+    clearTimeout(t);
+    t = setTimeout(async () => { try { await store.flushPending(); if (host && host.embedSaved) host.embedSaved(); } catch (e) { console.warn(e); } }, 350);
+  });
+  window.chefEmbedApi = { flush: () => store.flushPending(), busy: () => store.hasPendingWrites() || !!document.querySelector('.modal-backdrop') };
+}
 
 async function start() {
   if (!host) { renderStandalone(); return; }
   await store.load();
   lastSettingsYear = store.get()?.settings?.year ?? null;
   route = parseHash();
+  if (!EMBED && route.view === 'einstellungen') { lastHash = '#/uebersicht'; routeGuard(); }
   applyTheme();
   try { await decideFolderGate(); } catch (e) { console.warn('Datenordner', e); folderGate = null; }
   applyTheme();

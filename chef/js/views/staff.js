@@ -166,7 +166,7 @@ function renderList(root, ctx) {
   }
 
   if (!all.length) {
-    root.append(emptyHint('Noch keine Mitarbeiter angelegt. Lege jetzt die erste Person an – Name, Rolle und Wochenplan genügen.',
+    root.append(emptyHint('Noch keine Mitarbeiter angelegt. Legen Sie jetzt die erste Person an – Name, Rolle und Wochenplan genügen.',
       h('button.btn.btn-primary', { type: 'button', onclick: () => openNew(ctx) }, '＋ Ersten Mitarbeiter anlegen')));
     return;
   }
@@ -185,7 +185,7 @@ function renderList(root, ctx) {
       h('div.staff-cards', g.list.map((st, i) => staffCard(ctx, st, g.list, i, multi)))));
   }
   root.append(wrap);
-  const noHit = h('p.empty-hint.hidden.staff-nohit', 'Keine Treffer für deine Suche.');
+  const noHit = h('p.empty-hint.hidden.staff-nohit', 'Keine Treffer für Ihre Suche.');
   root.append(noHit);
   if (!shown.length) root.append(emptyHint(filter === 'ehemalig' ? 'Keine ehemaligen Mitarbeiter.' : 'Keine Mitarbeiter in dieser Auswahl.'));
 
@@ -374,7 +374,7 @@ function renderDetail(root, ctx) {
     if (d.dirty) {
       const r = await modal({
         title: 'Ungespeicherte Änderungen',
-        body: h('p', 'Du hast Änderungen, die noch nicht gespeichert sind.'),
+        body: h('p', 'Sie haben Änderungen, die noch nicht gespeichert sind.'),
         actions: [
           { label: 'Abbrechen', kind: 'ghost', value: 'cancel' },
           { label: 'Verwerfen', kind: 'danger', value: 'discard' },
@@ -463,7 +463,7 @@ function masterTab(ctx, d, rerender) {
   if (d.isNew) setTimeout(() => { if (!document.querySelector('.modal-backdrop') && document.activeElement?.tagName !== 'INPUT') nameInput.focus(); }, 30);
 
   const linked = !!(st.shared && SH.on(state));   // ab 7.44: Name, Kürzel, Berufsgruppe aus den gemeinsamen Einstellungen
-  if (linked) { nameInput.disabled = true; shortInput.disabled = true; nameInput.title = shortInput.title = 'Ändern unter 🤝 Gemeinsame Einstellungen → 👥 Mitarbeiter'; }
+  if (linked) { nameInput.disabled = true; shortInput.disabled = true; nameInput.title = shortInput.title = 'Ändern unter ⚙️ Einstellungen → 👔 Chef → 👥 Mitarbeiter & Arbeitsplätze'; }
   const roleSel = h('select.input', { 'data-fk': 'role', disabled: linked && ['apo', 'pta', 'pka'].includes(st.roleId), onchange: (e) => { st.roleId = e.target.value; markDirty(); rerender(); } },
     state.roles.map((r) => h('option', { value: r.id, selected: r.id === st.roleId }, r.name)),
     !state.roles.some((r) => r.id === st.roleId) ? h('option', { value: st.roleId || '', selected: true }, '(keine Rolle)') : null);
@@ -550,7 +550,7 @@ function planTab(ctx, d, rerender) {
     const ok = await modal({
       title: 'Neue Wochenplan-Version',
       body: h('div.stack',
-        h('p', 'Die neue Version übernimmt zunächst den ausgewählten Plan. Du änderst danach nur, was ab dem Datum anders ist (z.B. „ab Mai freitags nur nachmittags“). Frühere Wochen bleiben unverändert.'),
+        h('p', 'Die neue Version übernimmt zunächst den ausgewählten Plan. Sie ändern danach nur, was ab dem Datum anders ist (z.B. „ab Mai freitags nur nachmittags“). Frühere Wochen bleiben unverändert.'),
         field('Gültig ab', dateIn), field('Notiz (optional)', noteIn)),
       actions: [{ label: 'Abbrechen', kind: 'ghost', value: false }, { label: 'Anlegen', kind: 'primary', value: true }],
     });
@@ -657,7 +657,7 @@ function planTab(ctx, d, rerender) {
         h('table.table.staff-week-table',
           h('thead', h('tr', h('th', 'Tag'), h('th', 'Schicht'), h('th', 'Rhythmus'), h('th', 'Erste Woche ab'), h('th', 'Nächste Termine'))),
           h('tbody', rows))),
-      h('p.muted.staff-small', 'V = Vormittag, N = Nachmittag, T = ganzer Tag. Abweichungen an einzelnen Tagen (Urlaub, Tausch …) trägst du im Planer ein – der Wochenplan bleibt dabei unverändert.')),
+      h('p.muted.staff-small', 'V = Vormittag, N = Nachmittag, T = ganzer Tag. Abweichungen an einzelnen Tagen (Urlaub, Tausch …) tragen Sie im Planer ein – der Wochenplan bleibt dabei unverändert.')),
     h('section.card.staff-plan-preview',
       h('h3', 'Vorschau: nächste 4 Wochen'),
       h('p.muted.staff-small', 'So erscheint die Person im Planer (ohne Urlaub/Krank). Berücksichtigt Eintritt, Austritt und alle Versionen – auch ungespeicherte Änderungen.'),
@@ -794,7 +794,7 @@ function pharmacyTab(ctx, d, rerender) {
   return h('div.stack',
     h('section.card',
       h('h3', 'Apotheken'),
-      h('p.muted.staff-small', 'Eine Person kann für mehrere Apotheken eingeplant werden. In der Besetzung zählt sie standardmäßig zu ihrer Stamm-Apotheke; im Planer kannst du pro Tag eine andere Einsatz-Apotheke wählen.'),
+      h('p.muted.staff-small', 'Eine Person kann für mehrere Apotheken eingeplant werden. In der Besetzung zählt sie standardmäßig zu ihrer Stamm-Apotheke; im Planer können Sie pro Tag eine andere Einsatz-Apotheke wählen.'),
       h('div.table-wrap',
         h('table.table.staff-ph-table',
           h('thead', h('tr', h('th', 'Apotheke'), h('th', 'Mitglied'), h('th', 'Stamm-Apotheke'))),
@@ -816,7 +816,7 @@ function pharmacyTab(ctx, d, rerender) {
               }), h('span', st.homePharmacyId === p.id ? 'Stamm' : ''))));
           })))),
       !st.pharmacyIds.length ? h('p.danger-text', '⚠ Bitte mindestens eine Apotheke wählen – sonst zählt die Person nirgends zur Besetzung.') : null,
-      list.length < 2 ? h('p.muted.staff-small', 'Weitere Apotheken (Filialen) legst du unter ', h('a', { href: '#/einstellungen' }, 'Einstellungen'), ' an.') : null));
+      list.length < 2 ? h('p.muted.staff-small', 'Weitere Apotheken (Filialen) legen Sie unter ', h('a', { href: '#/einstellungen' }, 'Einstellungen'), ' an.') : null));
 }
 
 // ---------------------------------------------------------------------------
@@ -909,7 +909,7 @@ async function deleteDialog(ctx, st) {
     title: `${st.name} endgültig löschen?`,
     body: h('div.stack',
       h('p', h('strong', 'Achtung: '), `Dabei werden auch alle Einträge dieser Person gelöscht (${nEntries} Kalendereinträge, ${nExtra} Überstunden-Sondereinträge; aus ${nDuties} Notdiensten wird sie ausgetragen).`),
-      h('p.staff-recommend', '💡 Empfehlung: Trage stattdessen einen ', h('strong', 'Austritt'), ' ein. Dann taucht die Person nicht mehr im Plan auf, aber Urlaub, Krankheitstage und Überstunden bleiben für die Statistik erhalten.')),
+      h('p.staff-recommend', '💡 Empfehlung: Tragen Sie stattdessen einen ', h('strong', 'Austritt'), ' ein. Dann taucht die Person nicht mehr im Plan auf, aber Urlaub, Krankheitstage und Überstunden bleiben für die Statistik erhalten.')),
     actions: [
       { label: 'Abbrechen', kind: 'ghost', value: 'cancel' },
       { label: 'Austritt eintragen', kind: 'primary', value: 'exit' },

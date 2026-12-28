@@ -219,7 +219,7 @@ function bulkDialog(ctx) {
   };
   const ta = h('textarea.input', { rows: 5, placeholder: 'z. B. 11.02., 25.03., 07.05.2028\noder den Notdienstplan der Apothekerkammer hier einfügen', oninput: (e) => { cfg.text = e.target.value; drawPreview(); } });
   body.append(
-    h('p.muted', `Füge eine Liste von Daten ein – Komma, Zeilen oder ganzer Text. Ohne Jahreszahl gilt ${ctx.year}. Der Typ wird passend zum Wochentag vorgeschlagen (an Feiertagen wie Sonntag) und kann danach einzeln geändert werden.`),
+    h('p.muted', `Fügen Sie eine Liste von Daten ein – Komma, Zeilen oder ganzer Text. Ohne Jahreszahl gilt ${ctx.year}. Der Typ wird passend zum Wochentag vorgeschlagen (an Feiertagen wie Sonntag) und kann danach einzeln geändert werden.`),
     ta,
     h('div.form-grid',
       state.pharmacies.length > 1 ? field('Apotheke', select(state.pharmacies.map((p) => ({ value: p.id, label: p.name })), cfg.pharmacyId, { onchange: (e) => { cfg.pharmacyId = e.target.value; drawPreview(); } })) : null,
@@ -440,7 +440,7 @@ function renderTypes(root, ctx) {
     h('label.check', h('input', { type: 'checkbox', checked: !!state.settings.dutyCreditsOvertime, onchange: (e) => store.update((d) => { d.settings.dutyCreditsOvertime = e.target.checked; }, e.target.checked ? 'Notdienst-Gutschrift eingeschaltet' : 'Notdienst-Gutschrift ausgeschaltet') }),
       h('span', h('b', 'Notdienst-Stunden automatisch als Überstunden gutschreiben'))),
     h('p.muted', 'Eingeschaltet: Jede eingeteilte Person (Apotheker/in, PTA, Fahrer/in) bekommt die Stunden des Notdienstes auf ihr Überstundenkonto unter „Urlaub & Konten“ – mit Quelle „Notdienst“.'),
-    h('p.muted', 'Ausgeschaltet (wie in der Excel): Stunden werden nicht automatisch gebucht. Du kannst sie bei Bedarf im Planer am Tag oder als Sondereintrag erfassen.'),
+    h('p.muted', 'Ausgeschaltet (wie in der Excel): Stunden werden nicht automatisch gebucht. Sie können sie bei Bedarf im Planer am Tag oder als Sondereintrag erfassen.'),
     h('p.warn.dut-small', 'Achtung: Nicht beides gleichzeitig – sonst zählen die Stunden doppelt.')));
 }
 
@@ -453,7 +453,7 @@ function renderTarif(root, ctx) {
   const compute = () => {
     const divisor = val('divisor') || (val('weekly') ? Math.round(173 * val('weekly') / 40 * 10) / 10 : 173);
     const tarif = val('tarif');
-    if (!tarif) { out.replaceChildren(h('p.muted', 'Gib das Monats-Tarifgehalt ein, um Stundensatz und Zuschläge zu sehen.')); return; }
+    if (!tarif) { out.replaceChildren(h('p.muted', 'Geben Sie das Monats-Tarifgehalt ein, um Stundensatz und Zuschläge zu sehen.')); return; }
     const rate = tarif / divisor;
     const lines = [
       ['Grundvergütung', val('total'), 100],
@@ -509,7 +509,7 @@ function renderTarif(root, ctx) {
       h('table.mini-table', h('tbody',
         [['Grundvergütung je Stunde', 'Monatstarif ÷ 173'], ['Mehrarbeit 41.–50. Stunde', '+25 %'], ['Mehrarbeit ab 51. Stunde', '+50 %'], ['Nachtarbeit', '+50 %'], ['Sonntagsarbeit', '+85 %'], ['Feiertagsarbeit', '+85 %']]
           .map(([a, b]) => h('tr', h('td', a), h('td.num', h('b', b)))))),
-      h('p.warn.dut-small', '⚠ Bitte mit dem aktuellen Tarifvertrag prüfen – Sätze und Teiler können sich geändert haben. Im Rechner kannst du die Prozentsätze anpassen.')),
+      h('p.warn.dut-small', '⚠ Bitte mit dem aktuellen Tarifvertrag prüfen – Sätze und Teiler können sich geändert haben. Im Rechner können Sie die Prozentsätze anpassen.')),
     h('div.card.dut-calc',
       h('h3', 'Rechner für einen Notdienst'),
       h('div.form-grid',
@@ -548,6 +548,7 @@ export default {
     const list = dutiesOfYear(ctx);
     const wrap = h('div.dut-view');
     root.append(wrap);
+    if (ctx.embed) { renderTypes(wrap, ctx); return; }   // ab 7.47: als Einstellungsseite „🚑 Notdienst-Arten & Stunden“ im gemeinsamen Menü
     if (SH.on(state)) wrap.append(h('div.shared-note.dut-shared', h('strong', '🤝 Gemeinsam mit den 💊 Apothekenaufgaben: '),
       'Notdienste der Hauptapotheke (Datum und Apotheker) gleichen sich automatisch mit den Apothekenaufgaben „Notdienst“ im Kalender Apotheke ab – neu, verschoben, gelöscht und der Apotheker. PTA, Fahrer, Art und Stunden bleiben nur hier.'));
     const today = D.today();

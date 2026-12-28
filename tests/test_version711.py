@@ -24,7 +24,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.46', "Version 7.37 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.47', "Version 7.37 in index.html und version.json")
         await chef.click(".tab[data-view=cal]"); await chef.wait_for_timeout(300)
         bx = await chef.evaluate("(()=>{const l=[...document.querySelectorAll('.cal-head .navpair button')].map(b=>b.getBoundingClientRect());return l.length==2?[l[0].right,l[1].left,l[0].left<l[1].left]:null})()")
         check(bx and bx[2] and 0 <= bx[1]-bx[0] <= 12, f"Kalender: Pfeile ‹ › direkt nebeneinander {bx}")
@@ -49,9 +49,8 @@ async def main():
         check(await wawi.locator(".set-nav button[data-sec=vac]").count() == 0, "Mitarbeiter-PC: keine Einstellungen zur Urlaubsplanung im Menü")
         await wawi.evaluate("openSettings('vac')"); await wawi.wait_for_timeout(200)
         check('nur im' in await wawi.inner_text("#setBody") and await wawi.locator(".vnum").count() == 0, "… und auch direkt aufgerufen: nur Hinweis, keine Einstellungen")
-        await chef.evaluate("openSettings('vac')"); await chef.wait_for_timeout(250)
-        check(await chef.locator(".set-nav button[data-sec=vac]").count() == 1 and await chef.locator(".vnum").count() == 72, "Chef-Büro: Einstellungen mit 72 Feldern für die Mindestbesetzung (6 Tage × vormittags/nachmittags × gesamt/PTA/Apotheker × Winter/Sommer, ab 7.44)")
-        check(await chef.locator(".vperson").count() == 4, "Mitarbeiter aus ⚙️ → 🧹 erscheinen mit Wochenplan")
+        await chef.evaluate("openSettings('min')"); await chef.wait_for_timeout(250)   # ab 7.47: unter 👔 Chef → 📊 Mindestbesetzung
+        check(await chef.locator(".set-nav button[data-sec=vac]").count() == 1 and await chef.locator(".set-nav button[data-sec=min]").count() == 1 and await chef.locator(".vnum").count() == 72, "Chef-Büro: Einstellungen mit 72 Feldern für die Mindestbesetzung (6 Tage × vormittags/nachmittags × gesamt/PTA/Apotheker × Winter/Sommer, ab 7.44)")
         # Mindestbesetzung Montag: Winter und Sommer vormittags 3, nachmittags 2 (über die Eingabefelder)
         for s, i in (('winter', 0), ('sommer', 0)):
             row = chef.locator(f".vmintab[data-season={s}] tbody tr").nth(0)
@@ -64,7 +63,9 @@ async def main():
         sw = await chef.evaluate("[vacSeason('2027-01-15'), vacSeason('2027-07-15'), vacSeason('2027-04-01'), vacSeason('2027-09-30'), vacSeason('2027-10-01'), vacMin('2027-01-12', 0), vacMin('2027-07-13', 0)]")
         check(sw == ['winter', 'sommer', 'sommer', 'sommer', 'winter', 5, 1], f"Sommer/Winter: je Jahreszeit eigene Mindestbesetzung {sw}")
         await chef.evaluate("vacSetRaw(v => { v.min.winter[1] = [0, 0]; v.min.sommer[1] = [0, 0]; })"); await chef.wait_for_timeout(300)
-        # Dora arbeitet nur Mo–Mi (Wochenplan über die Kästchen)
+        # Dora arbeitet nur Mo–Mi (Wochenplan über die Kästchen) – ab 7.47 unter 👔 Chef → 🕐 Arbeitszeiten & Urlaubstage
+        await chef.evaluate("goSec('work')"); await chef.wait_for_timeout(250)
+        check(await chef.locator(".vperson").count() == 4, "Mitarbeiter aus ⚙️ → 🧹 erscheinen mit Wochenplan")
         row = chef.locator(".vperson").nth(3)
         for dd in (3, 4):
             for h in (0, 1):
@@ -267,7 +268,7 @@ async def main():
         check(await chef.evaluate("vacLegalHol('2027-10-03')") and not await chef.evaluate("vacLegalHol('2027-12-24')"), "Feiertag Einheit = frei, Heiligabend = Arbeitstag")
         await chef.evaluate("vacMonth = new Date(2027, 9, 1); render()"); await chef.wait_for_timeout(150)
         check('Deutschen Einheit' in await chef.inner_text(".vday.hol"), "Feiertag im Kalender")
-        await chef.evaluate("openSettings('vac')"); await chef.wait_for_timeout(250)
+        await chef.evaluate("openSettings('ferien')"); await chef.wait_for_timeout(250)
         await chef.fill("#vfName", "Herbstferien"); await chef.fill("#vfFrom", "2027-10-23"); await chef.fill("#vfTo", "2027-11-06"); await chef.click("text=+ Hinzufügen"); await chef.wait_for_timeout(450)
         check(await chef.evaluate("vacFerien('2027-10-30')") == ['Herbstferien'], "Ferien selbst hinzugefügt")
         await chef.fill("#vfPaste", "Osterferien 22.03.2027 – 03.04.2027\nPfingstferien 18.05.27\nunlesbar ohne datum"); await chef.click("button:has-text('Einfügen')"); await chef.wait_for_timeout(500)

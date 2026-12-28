@@ -122,12 +122,12 @@ export async function setupDialog(ctx) {
 }
 
 /** Hinweis-Kasten für Seiten, deren Inhalt jetzt in den gemeinsamen Einstellungen steht */
-export function sharedNote(ctx, what, sec = 'vac') {
+export function sharedNote(ctx, what, sec = 'work') {
   if (!SH.available()) return null;
   if (!SH.on(ctx.state)) return h('div.shared-note', h('strong', '🤝 Gemeinsame Einstellungen: '), what + ' kann künftig für Personal- und Chefkalender gemeinsam gepflegt werden.',
     h('div.row', h('button.btn.btn-primary', { type: 'button', onclick: () => setupDialog(ctx) }, '🤝 Unterschiede prüfen und verbinden …')));
   return h('div.shared-note', h('strong', '🤝 Gemeinsam mit dem Personalkalender: '), what + ' wird nur noch an einer Stelle eingestellt – im Kalender Apotheke. Dort gilt es für beide Kalender.',
-    h('div.row', h('button.btn.btn-primary.shared-open', { type: 'button', onclick: () => SH.open(sec) }, sec === 'team' ? '👥 Mitarbeiter & Berufsgruppen öffnen' : '🏖️ Arbeitszeiten, Mindestbesetzung & Ferien öffnen')));
+    h('div.row', h('button.btn.btn-primary.shared-open', { type: 'button', onclick: () => SH.open(sec) }, { team: '👥 Mitarbeiter & Berufsgruppen öffnen', work: '🕐 Arbeitszeiten & Urlaubstage öffnen', min: '📊 Mindestbesetzung öffnen', ferien: '🏫 Ferien & Feiertage öffnen' }[sec] || '⚙️ Einstellungen öffnen')));
 }
 
 /** Seite ⚙️ → 🤝 Gemeinsame Einstellungen */
@@ -140,7 +140,9 @@ export function renderShared(root, ctx) {
       h('p.set-explain', 'Nur im Chefkalender bleiben: Geburtstage, Notizen, Urlaubskonten, Planer, Notdienste, Filialen, Kürzel und Farben.'),
       on ? h('div.row',
         h('button.btn.btn-primary.shared-open', { type: 'button', 'data-sec': 'team', onclick: () => SH.open('team') }, '👥 Mitarbeiter & Berufsgruppen'),
-        h('button.btn.btn-primary.shared-open', { type: 'button', 'data-sec': 'vac', onclick: () => SH.open('vac') }, '🏖️ Arbeitszeiten, Mindestbesetzung & Ferien'))
+        h('button.btn.btn-primary.shared-open', { type: 'button', 'data-sec': 'work', onclick: () => SH.open('work') }, '🕐 Arbeitszeiten & Urlaubstage'),
+        h('button.btn.btn-primary.shared-open', { type: 'button', 'data-sec': 'min', onclick: () => SH.open('min') }, '📊 Mindestbesetzung'),
+        h('button.btn.btn-primary.shared-open', { type: 'button', 'data-sec': 'ferien', onclick: () => SH.open('ferien') }, '🏫 Ferien & Feiertage'))
         : h('div.row', h('button.btn.btn-primary', { type: 'button', id: 'sharedSetupBtn', onclick: async () => { if (await setupDialog(ctx)) ctx.refresh(); } }, '🤝 Unterschiede prüfen und verbinden …'))),
     on ? h('section.card', h('h2', 'Verbindung lösen'),
       h('p.set-explain', 'Nur falls nötig: Der Chefkalender behält den letzten Stand und lässt sich dann wieder selbst einstellen. Der Personalkalender bleibt unverändert.'),

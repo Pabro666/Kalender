@@ -126,7 +126,7 @@ function warningsList(ctx, rows) {
   }
   if (phase === 'past') {
     const open = rows.filter(({ st, a }) => a.vacRemaining !== 0 && (st.vacation?.carryOver?.[year + 1] === undefined || st.vacation?.carryOver?.[year + 1] === ''));
-    if (open.length) out.push({ tone: 'info', el: h('span', `Bei ${open.length} Person(en) ist der Rest aus ${year} noch nicht als „Resturlaub Vorjahr“ in ${year + 1} eingetragen. Nutze „Jahresabschluss“.`) });
+    if (open.length) out.push({ tone: 'info', el: h('span', `Bei ${open.length} Person(en) ist der Rest aus ${year} noch nicht als „Resturlaub Vorjahr“ in ${year + 1} eingetragen. Nutzen Sie „Jahresabschluss“.`) });
   }
   const req = rows.reduce((s, r) => s + r.a.vacRequested, 0);
   if (req) out.push({ tone: 'info', el: h('span', `${num(req)} Tag(e) offene Urlaubsanfragen in ${year} – genehmigen im Planer (Kürzel „?“ durch „u“ ersetzen).`) });
@@ -213,7 +213,7 @@ function yearClosing(ctx) {
             opts.overtime ? h('td.num', fmtH(d.a.overtime, true), ot ? h('small.warn', ' (ersetzt)') : null) : null);
         })))),
       opts.overtime && state.settings.overtimeAutoCarry ? h('p.warn', 'Hinweis: Der automatische Stunden-Übertrag ist eingeschaltet. Ein hier gebuchter Übertrag ersetzt ihn (es wird nicht doppelt gezählt).') : null,
-      h('p.muted', 'Du kannst das jederzeit mit „Rückgängig“ (Strg+Z) zurücknehmen.'));
+      h('p.muted', 'Sie können das jederzeit mit „Rückgängig“ (Strg+Z) zurücknehmen.'));
   };
   draw();
   modal({
@@ -282,7 +282,7 @@ function bookingDialog(ctx, st, existing, presetKind) {
   modal({
     title: (existing ? 'Buchung bearbeiten' : 'Stunden buchen') + ' – ' + st.name,
     body: h('div.stack',
-      h('p.muted', 'Für Stunden ohne festen Planer-Tag: Korrekturen, Auszahlungen, Freizeitausgleich oder den Übertrag aus dem Vorjahr. Über-/Minusstunden an einem bestimmten Tag trägst du im Planer ein.'),
+      h('p.muted', 'Für Stunden ohne festen Planer-Tag: Korrekturen, Auszahlungen, Freizeitausgleich oder den Übertrag aus dem Vorjahr. Über-/Minusstunden an einem bestimmten Tag tragen Sie im Planer ein.'),
       h('div.form-grid.acc-book-grid',
         h('label.field', h('span.field-label', 'Art'), kindSel, kindHint),
         field('Datum', dateIn),
@@ -417,7 +417,7 @@ function renderOverview(root, ctx) {
     showBar ? h('td.acc-bar-col', vacBar(r.a)) : null))),
     h('tfoot', h('tr.acc-sum', h('td', h('b', 'Summe')), cols.slice(1).map((c) => (c.hours ? hoursCell(sum(c.get)) : h('td.num', h('b', num(sum(c.get)))))), showBar ? h('td') : null)))));
   if (showBar) root.append(barLegend());
-  root.append(h('p.muted.acc-foot', 'Urlaub und Krankheit trägst du im Planer ein (Kürzel u, uv, un, ul, ?, k, kv, kn, kh). Über- und Minusstunden ebenfalls im Planer am jeweiligen Tag; Korrekturen, Auszahlungen, Freizeitausgleich und Überträge buchst du in der Detailansicht eines Mitarbeiters.'));
+  root.append(h('p.muted.acc-foot', 'Urlaub und Krankheit tragen Sie im Planer ein (Kürzel u, uv, un, ul, ?, k, kv, kn, kh). Über- und Minusstunden ebenfalls im Planer am jeweiligen Tag; Korrekturen, Auszahlungen, Freizeitausgleich und Überträge buchen Sie in der Detailansicht eines Mitarbeiters.'));
 }
 
 // ---------- Detail ----------

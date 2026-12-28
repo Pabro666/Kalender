@@ -9,13 +9,13 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.46', "Version 7.37 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.47', "Version 7.37 in index.html und version.json")
         # Grundwerte: Winter 5/5, Sommer 4/4 (Mo–Sa); Sommer April–September; eigene Ferien
         await chef.evaluate("""vacMut(v => { v.sumFrom = 4; v.sumTo = 9; v.min = { winter: {}, sommer: {} }; for (let d = 0; d < 6; d++) { v.min.winter[d] = [5, 5]; v.min.sommer[d] = [4, 4]; }
           v.ferienOff = true;   /* ab 7.43: nur eigene Ferien prüfen (eingebaute Ferienordnung reicht bis 2030) */
           v.ferien = [{ id: 'fx1', name: 'Sommerferien 2030', from: '2030-07-15', to: '2030-08-27' }, { id: 'fx2', name: 'Herbstferien', from: '2030-10-14', to: '2030-10-26' }]; })"""); await chef.wait_for_timeout(400)
         check(await chef.evaluate("[vacMin('2030-07-16', 0), vacMin('2030-11-12', 0), vacMin('2030-03-12', 1)]") == [4, 5, 5], "Ohne Besonderes: Sommer/Winter wie bisher")
-        await chef.evaluate("openSettings('vac')"); await chef.wait_for_timeout(300)
+        await chef.evaluate("openSettings('min')"); await chef.wait_for_timeout(300)
         check(await chef.locator('#vspAddR').count() == 1 and await chef.locator('#vspAddF').count() == 1, "Knöpfe „＋ Zeitraum“ und „＋ Ferien“ unter der Mindestbesetzung")
         # --- Zeitraum 01.11.–01.02.
         await chef.click('#vspAddR'); await chef.wait_for_timeout(500)
@@ -63,7 +63,7 @@ async def main():
         # zwei Zeiträume überschneiden sich: der obere gilt; mit ▲ umsortieren
         await chef.evaluate("vacMut(v => { v.minSp.push({ id: 'nr2', kind: 'range', name: 'Oktober-Mitte', from: '10-05', to: '10-10', m: { 0: [3, 3] } }); })"); await chef.wait_for_timeout(400)
         check(await chef.evaluate("vacMin('2030-10-07', 0)") == 6, "Überschneidung: der obere gilt")
-        await chef.evaluate("openSettings('vac')"); await chef.wait_for_timeout(300)
+        await chef.evaluate("openSettings('min')"); await chef.wait_for_timeout(300)
         await chef.locator('.vsp[data-id="nr2"] button[title^="Nach oben"]').click(); await chef.wait_for_timeout(400)
         check(await chef.evaluate("vacMin('2030-10-07', 0)") == 3, "Nach ▲: der jetzt obere gilt")
         # Ausschalten
@@ -88,10 +88,10 @@ async def main():
         check(await chef.evaluate("VC().minSp.every(x => x.id !== 'bad' && x.id !== 'bad2') && vacMin('2030-07-23', 0) === 2"), "Kaputte Einträge werden übergangen")
         # HTML-Schutz
         await chef.evaluate("vacMut(v => { v.minSp.find(x => x.id === 'nh').name = '<img src=x onerror=window.__x=1>'; })"); await chef.wait_for_timeout(300)
-        await chef.evaluate("openSettings('vac')"); await chef.wait_for_timeout(300)
+        await chef.evaluate("openSettings('min')"); await chef.wait_for_timeout(300)
         check(not await chef.evaluate("window.__x"), "HTML-Schutz im Namen")
         # Mitarbeiter-PC sieht die Einstellungen nicht
-        await wawi.evaluate("openSettings('vac')"); await wawi.wait_for_timeout(300)
+        await wawi.evaluate("openSettings('min')"); await wawi.wait_for_timeout(300)
         check(await wawi.locator('#vspAddR').count() == 0, "Mitarbeiter-PC: keine Einstellungen")
         # Anleitung
         await chef.evaluate("openGuide('vac')"); await chef.wait_for_timeout(300)

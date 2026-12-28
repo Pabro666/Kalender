@@ -13,7 +13,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=900)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs, h=900)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.46', "Version 7.30")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.47', "Version 7.30")
         for pg in (chef, wawi):
             await pg.set_viewport_size({'width': 1280, 'height': 900}); await pg.evaluate("lsSet('ntOpen', null); setView('cal')"); await pg.wait_for_timeout(250)
         # ================= 1. Chat unter dem Kalender =================
@@ -73,7 +73,7 @@ async def main():
         check(r == ['anna@beispiel.de'] * 3 + ['bert.alt@beispiel.de'], f"E-Mail unter 👥 gespeichert (auch am alten Platz für ältere Versionen); alte Adressen gelten weiter {r}")
         await chef.locator("tr:has(input[value='Cleo Probe']) .tmmail").fill('kaputt'); await chef.locator("tr:has(input[value='Cleo Probe']) .tmmail").dispatch_event('change'); await chef.wait_for_timeout(300)
         check(await chef.evaluate("vacMailOf('Cleo Probe')") == '' and 'keine gültige' in await chef.inner_text('body'), "Ungültige Adresse wird abgelehnt")
-        await chef.evaluate("openSettings('vac')"); await chef.wait_for_timeout(200)
+        await chef.evaluate("openSettings('work')"); await chef.wait_for_timeout(200)
         check(await chef.locator('.vperson input[type=email]').count() == 0, "Urlaubs-Einstellungen: kein E-Mail-Feld mehr")
         await chef.click("button:has-text('Mitarbeiter & E-Mail')"); await chef.wait_for_timeout(200)
         check(await chef.evaluate("setSec") == 'team', "Verweis von der Urlaubsplanung zu den E-Mail-Adressen")

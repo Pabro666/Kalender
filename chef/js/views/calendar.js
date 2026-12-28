@@ -323,7 +323,7 @@ function filterBar(env) {
       h('i.cal-sw.' + f.sw, { 'aria-hidden': 'true' }), h('span', f.label))),
     h('span.grow'),
     owner ? h('button.btn.btn-small' + (p === owner.id ? '.active' : ''), {
-      'aria-pressed': String(p === owner.id), title: 'Nur deine eigenen Termine, Dienste und Abwesenheiten',
+      'aria-pressed': String(p === owner.id), title: 'Nur Ihre eigenen Termine, Dienste und Abwesenheiten',
       onclick: () => ctx.setParams({ p: p === owner.id ? '' : owner.id }),
     }, 'Nur meine') : null,
     select([{ value: '', label: 'Alle Personen' }, ...people.map((s) => ({ value: s.id, label: s.name + (s.isOwner ? ' (ich)' : '') }))], p,
@@ -792,7 +792,7 @@ export function openEventDialog(ctx, ev = null, defaults = {}) {
 export function openAbsenceDialog(ctx, defaults = {}) {
   const state = ctx.store?.get?.() || ctx.state;
   const people = E.staffList(state, { pharmacyId: ctx.pharmacyId });
-  if (!people.length) { toast('Lege zuerst Mitarbeiter an.', { type: 'warn' }); return; }
+  if (!people.length) { toast('Bitte legen Sie zuerst Mitarbeiter an.', { type: 'warn' }); return; }
   const codes = state.codes.filter((c) => c.absent || c.request);
   const from = defaults.from || D.today();
   const personSel = select(people.map((s) => ({ value: s.id, label: s.name })), defaults.staffId || people[0].id, { name: 'staffId' });
@@ -1012,7 +1012,7 @@ export function openIcsDialog(ctx, year) {
   ].map(([k, l, v]) => ({ k, ...checkbox(l, v, { name: k }) }));
   const years = [year - 1, year, year + 1];
   const body = h('div.stack',
-    h('p', 'Erzeugt eine Kalenderdatei (.ics), die du in Outlook, im iPhone- oder Android-Kalender öffnen bzw. importieren kannst.'),
+    h('p', 'Erzeugt eine Kalenderdatei (.ics), die Sie in Outlook, im iPhone- oder Android-Kalender öffnen bzw. importieren können.'),
     field('Jahr', select(years, year, { name: 'year' })),
     h('div.stack.cal-icsopts', opts.map((o) => o.el)),
     h('p.muted', 'Tipp: Beim erneuten Import erkennt Outlook bereits übernommene Einträge an ihrer Kennung und aktualisiert sie.'));

@@ -335,3 +335,12 @@ input[type="color"].input { padding: 2px; width: 48px; }
 .shared-note { border: 1px solid #b8975a; background: #faf6ec; border-radius: 10px; padding: 10px 14px; }
 .shared-note .row { margin-top: 6px; gap: 6px; flex-wrap: wrap; }
 .shared-tag { font-size: .78em; background: #e8eefc; color: #1b2a4a; border: 1px solid #9fb0d6; border-radius: 6px; padding: 0 5px; margin-left: 4px; white-space: nowrap; }
+
+/* ab 7.47: als Einstellungsseite im gemeinsamen Menü des Kalender Apotheke (chef/index.html?embed=1) –
+   gleiches Aussehen wie das Menü drumherum: Hintergrund, Schrift, Karten, keine eigene Navigation */
+html.embed body { background: transparent; font-family: "Segoe UI", Arial, sans-serif; font-size: 15px; }
+html.embed .main.embed-main { padding: 2px 4px 30px; zoom: 1; }
+html.embed .set-subnav, html.embed .set-section-head, html.embed .set-mobile-nav, html.embed .lock-back, html.embed .lock-link, html.embed .skip-link { display: none !important; }
+html.embed .set-layout { display: block; max-width: none; }
+html.embed .card { background: #fff; border: 1px solid #e3ddd2; border-radius: 12px; box-shadow: none; padding: 18px 20px; margin-bottom: 16px; }
+html.embed .lock { min-height: 100vh; background: transparent; }

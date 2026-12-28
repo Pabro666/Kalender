@@ -101,7 +101,7 @@ async def main():
         check(await chef.locator('#vWhoDlg').count() == 1, "Knopf in der Tagesansicht öffnet dasselbe Fenster"); await chef.evaluate("closeDlg()")
 
         # ================= 3. Einstellungen: Tabelle gesamt / davon PTA/PKA / davon Apotheker =================
-        await chef.evaluate("openSettings('vac')"); await chef.wait_for_timeout(400)
+        await chef.evaluate("openSettings('min')"); await chef.wait_for_timeout(400)
         check(await chef.locator('.vmintab[data-season=winter]').count() == 1 and await chef.locator('.vmintab[data-season=sommer]').count() == 1, "Winter- und Sommer-Tabelle")
         hd = await chef.inner_text('.vmintab[data-season=winter] thead')
         check('Gesamt' in hd and 'PTA/PKA' in hd and 'Apotheker' in hd, f"Spalten Gesamt / davon PTA/PKA / davon Apotheker")
@@ -137,24 +137,28 @@ async def main():
         check(await f.evaluate(f"(async () => {STORE}.get().staff.length)()") == 2, "Alle Daten erhalten")
 
         # ================= 5. 🤝 Gemeinsame Einstellungen: Liste zum Abhaken =================
-        await f.evaluate("location.hash = '#/einstellungen'"); await chef.wait_for_timeout(400)
-        check(await f.locator('.set-tile[data-id=gemeinsam]').count() == 1, "Chefkalender ⚙️: Kachel „🤝 Gemeinsame Einstellungen“")
-        await f.evaluate("location.hash = '#/einstellungen?tab=gemeinsam'"); await chef.wait_for_timeout(400)
-        await f.click('#sharedSetupBtn'); await chef.wait_for_timeout(400)
-        txt = await f.inner_text('.shared-setup')
+        # ab 7.47: die Seite steht im EINEN Einstellungsmenü (👔 Chef → Chefkalender → 🤝 Verbindung)
+        await f.evaluate("location.hash = '#/einstellungen?tab=gemeinsam'"); await chef.wait_for_timeout(2500)
+        check(await chef.locator('#chefSubs button[data-sub="c:gemeinsam"].active').count() == 1, "⚙️ im Chefkalender: „🤝 Verbindung mit dem Personalkalender“ im gemeinsamen Menü")
+        f5 = [x for x in chef.frames if 'embed=1' in x.url][0]
+        await f5.click('#sharedSetupBtn'); await chef.wait_for_timeout(400)
+        txt = await f5.inner_text('.shared-setup')
         check('Pia Pta' in txt and 'Bodo Chefonly' in txt and 'Anna Apo' in txt and 'Karl Pka' in txt, "Liste: beide, nur Chefkalender, nur Personalkalender")
-        check(await f.locator('.shared-row[data-name="Pia Pta"] input[type=radio]').count() == 2, "Pia: unterschiedliche Arbeitszeiten → Auswahl, welche gelten")
-        check(await f.locator('.shared-row[data-add=st_b] input.sh-add').is_checked(), "Bodo (nur Chefkalender) ist zum Übernehmen angehakt")
-        check(await f.locator('.shared-min td.diff').count() > 0, "Mindestbesetzung: Unterschiede rot markiert")
+        check(await f5.locator('.shared-row[data-name="Pia Pta"] input[type=radio]').count() == 2, "Pia: unterschiedliche Arbeitszeiten → Auswahl, welche gelten")
+        check(await f5.locator('.shared-row[data-add=st_b] input.sh-add').is_checked(), "Bodo (nur Chefkalender) ist zum Übernehmen angehakt")
+        check(await f5.locator('.shared-min td.diff').count() > 0, "Mindestbesetzung: Unterschiede rot markiert")
         check('Eigene Testferien' in txt, "Ferien, die nur im Chefkalender stehen, werden angeboten")
         await chef.screenshot(path=os.path.join(HERE, 'screenshot_v744_abgleich.png'))
-        await f.check('input[name=shmin][value=chef]')
-        await f.click('.modal-actions button:has-text("Übernehmen und verbinden")')
+        await f5.check('input[name=shmin][value=chef]')
+        await f5.click('.modal-actions button:has-text("Übernehmen und verbinden")')
         ok = await until(chef, "A().people.some(p => p.name === 'Bodo Chefonly' && p.grp === 'apo')")
         check(ok, "Bodo ist jetzt in der gemeinsamen Mitarbeiter-Liste (👥) als Apotheker")
         await chef.wait_for_timeout(500)
         r = await chef.evaluate("[VC().min.winter[0], VC().minR.winter[0].pta, VC().minR.winter[0].apo, VC().min.sommer[5], vacSched('Bodo Chefonly')[0], vacSched('Pia Pta')[5], vacFerienAll().some(x => x.name === 'Eigene Testferien')]")
         check(r == [[4, 2], [2, 1], [1, 1], [2, 0], [1, 0], [1, 1], True], f"Übernommen: Mindestbesetzung aus dem Chefkalender, Bodos Arbeitszeit, Pia behält ihre, Ferien {r}")
+        for _ in range(30):
+            if await f.evaluate(f"(async () => !!{STORE}.get().settings.sharedOn)()"): break
+            await chef.wait_for_timeout(300)
         r = await f.evaluate(f"(async () => {{ const s = {STORE}.get(); return [!!s.settings.sharedOn, s.staff.filter(x => x.active !== false).map(x => x.name).sort(), (s.staff.find(x => x.name === 'Pia Pta').schedules[0].week[5] || {{}}).code, s.staff.find(x => x.name === 'Pia Pta').birthday]; }})()")
         check(r[0] and 'Anna Apo' in r[1] and 'Karl Pka' in r[1] and 'Bodo Chefonly' in r[1], f"Chefkalender: verbunden, Mitarbeiter aus der gemeinsamen Liste {r[1]}")
         check(r[2] == 't' and r[3] == '1990-04-04', f"Pia: Arbeitszeit aus den gemeinsamen Einstellungen (Samstag), Geburtstag bleibt im Chefkalender {r[2:]}")
@@ -162,10 +166,11 @@ async def main():
         check(soll == [4, 1, 2], f"Chefkalender-Besetzung rechnet mit der gemeinsamen Mindestbesetzung {soll}")
 
         # ================= 6. Dieselbe Seite: aus dem Chefkalender öffnen, ändern, zurück =================
-        await f.evaluate("location.hash = '#/einstellungen?tab=gemeinsam'"); await chef.wait_for_timeout(400)
-        await f.click('.shared-open[data-sec=vac]'); await chef.wait_for_timeout(500)
+        await f.evaluate("location.hash = '#/einstellungen?tab=gemeinsam'"); await chef.wait_for_timeout(2500)   # ab 7.47: im EINEN Einstellungsmenü
+        ef = [x for x in chef.frames if 'embed=1' in x.url][0]
+        await ef.click('.shared-open[data-sec=min]'); await chef.wait_for_timeout(500)
         r = await chef.evaluate("[view, setSec, !!document.getElementById('chefBackBar'), document.body.classList.contains('chefv')]")
-        check(r == ['settings', 'vac', True, False], f"„🏖️ Arbeitszeiten, Mindestbesetzung & Ferien“ öffnet genau die Einstellungen des Personalkalenders {r}")
+        check(r == ['settings', 'min', True, False], f"„📊 Mindestbesetzung“ öffnet genau die Einstellungen des Personalkalenders {r}")
         check('Chefkalender' in await chef.inner_text('.sharednote'), "Hinweis: gilt für Personal- und Chefkalender")
         await chef.evaluate("vacSetMin('winter', 0, 0, '5', 'apo'); vacSetMin('sommer', 0, 0, '5', 'apo')"); await chef.wait_for_timeout(600)
         await chef.click('#chefBackBtn'); await chef.wait_for_timeout(300)

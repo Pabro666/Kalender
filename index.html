@@ -767,6 +767,9 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   #chefWrap{position:fixed;inset:0;z-index:45;background:#f3f1f8;display:none}
   body.chefv #chefWrap{display:block}
   .chefback{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#1f2a44;color:#fff;border-radius:10px;padding:8px 14px;margin:0 0 10px}
+  .chefsubs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.chefsubs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit;font-size:14px;color:var(--navy)}
+  .chefsubs button.active{background:var(--navy);color:#fff;border-color:var(--navy)}.chefsubs button:hover:not(.active){border-color:var(--gold)}
+  .chefembw{margin:0}.chefembh{margin:0 0 8px}.chefemb{display:block;width:100%;height:600px;border:0;background:transparent}
   .chefcopy{border:1px dashed #b8975a;border-radius:10px;padding:8px 12px;margin-top:10px}.chefcopy .row{margin-top:6px;gap:6px;flex-wrap:wrap}
   .sharednote{border:1px solid #b8975a;background:#faf6ec;border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:14px}
   #chefWrap iframe{border:0;width:100%;height:100%;display:block}
@@ -838,7 +841,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.46';
+const APP_VERSION = '7.47';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1510,6 +1513,10 @@ setInterval(updatePauseUi, 30000);
 /* ---------- Seite öffnen ---------- */
 function goSetup(n){ openSettings('setup'); setTimeout(() => document.getElementById('setup' + n)?.scrollIntoView({ behavior: 'smooth' }), 60); }
 function openSettings(sec){
+  if (sec && sec !== setSec && document.getElementById('chefEmb')) return chefEmbLeave(() => openSettingsNow(sec));   // ab 7.47: eingebettete Chefkalender-Seite erst speichern
+  openSettingsNow(sec);
+}
+function openSettingsNow(sec){
   if (sec) setSec = sec;
   if (data.settings.pinHash && data.settings.settingsLock && !setUnlocked && !(role === 'chef' && ssGet('chefOk') === '1')) return askSetPin();
   if (view !== 'settings') prevView = view;
@@ -1536,15 +1543,51 @@ const SET_SECS = [
   ['areas', '🧹', 'Arbeitsbereiche', 'Aufgaben, Zuteilung nach Monaten, Tagesplan, Import', 1],
   ['apo', '💊', 'Apothekenaufgaben', 'Rezeptabholung, Notdienst, verantwortliche Apotheker', 1],
   ['memo', '🗒️', 'Memos', 'Wer Memos verwaltet, alte Memos übernehmen', 1],
-  ['vac', '🏖️', 'Urlaubsplanung', 'Mindestbesetzung, Wochenplan, Urlaubstage, Ferien', 1],
-  ['chefcal', '👔', 'Chefkalender', 'Einschalten oder ausschalten, Passwort, wo die Daten liegen', 1],
-  ['team', '👥', 'Mitarbeiter & Arbeitsplätze', 'Wer arbeitet hier? Namen, Kürzel, Berufsgruppe, Bilder', 1],
+  ['vac', '🏖️', 'Urlaubsplanung', 'Was nur das Chef-Büro sieht, Meldungen – Mindestbesetzung, Arbeitszeiten und Ferien stehen unter 👔 Chef', 1],
+  ['team', '👥', 'Mitarbeiter & Arbeitsplätze', 'Wer arbeitet hier? Namen, Kürzel, Berufsgruppe, E-Mail, Bilder', 1],
+  ['work', '🕐', 'Arbeitszeiten & Urlaubstage', 'Wann arbeitet wer (vormittags/nachmittags, jede 2. Woche …), Urlaubstage im Jahr', 1],
+  ['min', '📊', 'Mindestbesetzung', 'Wie viele müssen da sein – gesamt, PTA/PKA, Apotheker; Sommer/Winter, besondere Zeiträume', 1],
+  ['ferien', '🏫', 'Ferien & Feiertage', 'Schulferien NRW, eigene Ferien, Feiertage und Brauchtum im Chefkalender', 1],
+  ['vacrules', '📏', 'Urlaubs- & Besetzungsregeln', 'Bundesland, Standard-Jahr, Urlaubs-Rundung, Regeln für die Besetzungsampel (Chefkalender)', 1],
+  ['c_notdienst', '🚑', 'Notdienst-Arten & Stunden', 'Arten der Notdienste, Wochentage, Stunden, Überstunden (Chefkalender)', 1],
+  ['c_apotheken', '🏥', 'Apotheken & Filialen', 'Haupt- und Filialapotheken mit Kürzel und Farbe (Chefkalender)', 1],
+  ['c_kuerzel', '🎨', 'Kürzel & Markierungen', 'Kürzel für den Planer (u, k, uv …) und die Markierungsfarben (Chefkalender)', 1],
+  ['chefcal', '👔', 'Chefkalender: Ein/Aus & Passwort', 'Einschalten oder ausschalten, Passwort, Wiederherstellungscode, Verbindung', 1],
+  ['c_aussehen', '🖌️', 'Aussehen des Chefkalenders', 'Hell/dunkel, Programmfarben, Kalenderfarben, Legende', 1],
+  ['c_daten', '💾', 'Chefkalender: Daten & Sicherung', 'Sicherung herunterladen/einspielen, Excel-Import, Tagessicherungen, Version', 1],
   ['pin', '🔒', 'PIN & Schutz', 'Chef-Büro und Einstellungen mit PIN schützen, automatisch sperren', 1],
   ['save', '💾', 'Speichern & Sicherung', 'Sicherungskopien anlegen, herunterladen, wiederherstellen'],
   ['info', '❓', 'So funktioniert es', 'Kurze Anleitung zum ganzen Programm']];
-const SET_GROUPS = [['Dieser PC', ['setup', 'disp', 'pc']], ['Melden & Töne', ['notif', 'tone']], ['Reiter einrichten', ['cal', 'areas', 'apo', 'memo', 'vac', 'chefcal']], ['Team & Sicherheit', ['team', 'pin', 'save']], ['Hilfe', ['info']]];
+const SET_GROUPS = [['Dieser PC', ['setup', 'disp', 'pc']], ['Melden & Töne', ['notif', 'tone']], ['Reiter einrichten', ['cal', 'areas', 'apo', 'memo', 'vac']],
+  ['👔 Chef · Personal', ['team', 'work', 'min']], ['👔 Chef · Planung', ['ferien', 'vacrules', 'c_notdienst', 'c_apotheken', 'c_kuerzel']], ['👔 Chef · Chefkalender & Schutz', ['chefcal', 'c_aussehen', 'c_daten', 'pin']],
+  ['Daten & Hilfe', ['save', 'info']]];
+/* ab 7.47: EIN Einstellungsmenü für Personal- und Chefkalender. Seiten des Chefkalenders laufen hier als eingebettete Seite
+   (chef/index.html?embed=1), manche Bereiche haben Unterpunkte (Reiter oben). 'main' = Seite dieses Programms, 'c:…' = Seite des Chefkalenders. */
+const CHEF_SUBS = {
+  ferien: [['main', '🏫 Schulferien'], ['c:feiertage', '🎉 Feiertage & Brauchtum']],
+  vacrules: [['c:allgemein', '📏 Regeln']],
+  c_notdienst: [['c:notdienste?tab=stunden', '🚑 Notdienst-Arten']],
+  c_apotheken: [['c:apotheken', '🏥 Apotheken']],
+  c_kuerzel: [['c:kuerzel', '🎨 Kürzel für den Planer'], ['c:markierungen', '🖍️ Markierungsfarben']],
+  chefcal: [['main', '👔 Ein/Aus & Daten'], ['c:sicherheit', '🔐 Passwort & Sicherheit'], ['c:gemeinsam', '🤝 Verbindung mit dem Personalkalender']],
+  c_aussehen: [['c:darstellung', '🖌️ Darstellung & Programmfarben'], ['c:kalenderfarben', '🗓️ Kalenderfarben'], ['c:legende', '📖 Legende']],
+  c_daten: [['c:daten', '💾 Daten & Sicherung'], ['c:ueber', 'ℹ️ Über']],
+};
+/* Seite im Chefkalender → Bereich hier (für Links und ⚙️ im Chefkalender) */
+const CHEF_TAB2SEC = { allgemein: 'vacrules', feiertage: 'ferien', apotheken: 'c_apotheken', kuerzel: 'c_kuerzel', markierungen: 'c_kuerzel', sicherheit: 'chefcal', gemeinsam: 'chefcal',
+  darstellung: 'c_aussehen', kalenderfarben: 'c_aussehen', legende: 'c_aussehen', daten: 'c_daten', ueber: 'c_daten' };
+let setSubTab = {};
 const SEC_HELP = {
-  chefcal: 'Der <b>Chefkalender</b> ist ein eigenes Programm für die Personal-, Urlaubs- und Notdienstplanung – nur für das Chef-Büro. Hier schalten Sie ihn für <b>alle Chef-PCs</b> ein oder aus. Ausgeschaltet verschwindet der Reiter „👔 Chefkalender“, und es kommen keine Meldungen mehr daraus. Seine Daten bleiben dabei auf X: erhalten.',
+  work: 'Für jeden Mitarbeiter: an welchen Wochentagen er <b>vormittags (V)</b> und/oder <b>nachmittags (N)</b> arbeitet, ob nur <b>jede 2./3./4. Woche</b> (je Wochentag einzeln) und wie viele <b>Urlaubstage</b> er im Jahr hat. Danach rechnen Urlaubsplanung und 👔 Chefkalender „wer ist da“. Die Mitarbeiter selbst (Name, Kürzel, Berufsgruppe) stehen unter 👥.',
+  min: 'Wie viele Personen <b>mindestens</b> da sein müssen – gesamt, davon PTA/PKA und davon Apotheker, getrennt für Sommer und Winter, dazu besondere Zeiträume und Ferien. Wird es unterschritten, wird der Tag in der Urlaubsplanung rot; der 👔 Chefkalender rechnet seine Besetzung mit denselben Zahlen.',
+  ferien: '<b>Schulferien</b>: eingebaute Ferienordnung NRW und eigene Einträge (gelten für Urlaubsplanung und 👔 Chefkalender). <b>Feiertage &amp; Brauchtum</b> (zweiter Reiter): welche Feiertage und besonderen Tage (Karneval, Heiligabend, Betriebsausflug …) der Chefkalender kennt.',
+  vacrules: 'Grundeinstellungen des 👔 Chefkalenders: Name, Bundesland (für die Feiertage), Standard-Jahr, wie Urlaubsansprüche gerundet werden und welche Regeln für die Besetzungsampel gelten (z. B. Schulferien, Anfragen, Notdienst). Gespeichert wird im Chefkalender.',
+  c_notdienst: 'Die <b>Arten der Notdienste</b> im 👔 Chefkalender: für welche Wochentage sie vorgeschlagen werden, wie viele Stunden sie zählen, und ob Notdienste als Überstunden zählen.',
+  c_apotheken: 'Haupt- und Filialapotheken im 👔 Chefkalender – mit Kürzel und Farbe. Die Soll-Besetzung der Hauptapotheke kommt aus „📊 Mindestbesetzung“.',
+  c_kuerzel: 'Die <b>Kürzel</b> für den Planer des 👔 Chefkalenders (z. B. u = Urlaub, k = krank): Bezeichnung, Farben, Wirkung, eigene Kürzel. Zweiter Reiter: die sechs <b>Markierungsfarben</b> für Person + Tag.',
+  c_aussehen: 'Wie der 👔 Chefkalender aussieht: hell oder dunkel, Programmfarben, Kalenderfarben (Feiertage, Termine, Ferien, Ampel …) und die <b>Legende</b> mit allen Zeichen. Das Aussehen dieses Programms stellen Sie unter 🖥️ Anzeige &amp; Bedienung ein.',
+  c_daten: 'Daten des 👔 Chefkalenders: Sicherung herunterladen oder einspielen, Import aus der Excel, Tagessicherungen auf X:. Zweiter Reiter: Version und Datenschutz.',
+  chefcal: 'Der <b>Chefkalender</b> ist ein eigenes Programm für die Personal-, Urlaubs- und Notdienstplanung – nur für das Chef-Büro. Hier schalten Sie ihn für <b>alle Chef-PCs</b> ein oder aus. Ausgeschaltet verschwindet der Reiter „👔 Chefkalender“, und es kommen keine Meldungen mehr daraus. Seine Daten bleiben dabei auf X: erhalten. Weitere Reiter oben: <b>🔐 Passwort &amp; Sicherheit</b> (Passwort ändern, Wiederherstellungscode, Nur-Lesen-Zugang) und <b>🤝 Verbindung mit dem Personalkalender</b> (Umstieg auf die gemeinsamen Einstellungen).',
   setup: 'Hier richten Sie <b>diesen PC</b> einmalig ein: das Programm als App installieren (eigenes Fenster, rote Zahl in der Taskleiste), beim Hochfahren automatisch starten und Windows-Meldungen erlauben. Oben sehen Sie mit grünen Haken, was schon erledigt ist.',
   disp: 'Wie das Programm <b>an diesem PC</b> aussieht und sich bedienen lässt: womit es startet, wie groß die Schrift ist, ob es beim Schließen nachfragt und ob beim Abhaken das Namenskürzel abgefragt wird. Alles hier gilt nur für diesen PC.',
   pc: 'Hier steht, <b>als welcher Arbeitsplatz</b> dieser PC eingerichtet ist (z. B. Warenwirtschaft), welche Programmversion läuft und mit welchem Ordner auf X: er verbunden ist.',
@@ -1554,7 +1597,7 @@ const SEC_HELP = {
   areas: 'Der Reiter mit den wiederkehrenden Arbeiten (z. B. Putzen, Ordner prüfen): Aufgaben anlegen, wer in welchem Monat zuständig ist, Tagesplan, Hinweise und Import aus einer Datei. Einrichten kann nur das Chef-Büro.',
   apo: 'Rezeptabholung, Notdienst mit automatischer Notdienstbestellung, eigene Apothekenaufgaben, verantwortliche Apotheker und Verantwortungsbereiche.',
   memo: 'Wer Memos hochladen und archivieren darf und wie Sie alte Memos (Word-Dateien) übernehmen.',
-  vac: 'Mindestbesetzung vormittags/nachmittags (Sommer und Winter, dazu besondere Zeiträume und Ferien), Wochenplan und Urlaubstage je Mitarbeiter, E-Mail-Adressen und Ferien. Nur im Chef-Büro sichtbar.',
+  vac: 'Was in der Urlaubsplanung nur das Chef-Büro sieht und die Benachrichtigungen. <b>Mindestbesetzung, Arbeitszeiten &amp; Urlaubstage und Ferien</b> stehen seit Version 7.47 links unter <b>👔 Chef</b> – sie gelten gleichzeitig für den Chefkalender. Nur im Chef-Büro sichtbar.',
   team: 'Alle Mitarbeiter an <b>einer</b> Stelle: Name, Kürzel, Berufsgruppe (Apotheker, PTA, PKA, Sonstige) und ein kleines Bild. Diese Liste wird überall benutzt: Arbeitsbereiche, Memos (Gelesen-Kürzel), Apothekenaufgaben (Abhaken) und Urlaubsplanung (Namensabfrage). Dazu die Arbeitsplätze mit ihren Bildern.',
   pin: 'Eine PIN schützt das Chef-Büro (und auf Wunsch die Einstellungen) vor versehentlichen Änderungen. Sie ist ein Komfortschutz, keine echte Sicherheit.',
   save: 'Gespeichert wird <b>automatisch</b> bei jeder Änderung. Hier legen Sie zusätzlich Sicherungskopien an, laden die Daten herunter oder holen eine ältere Sicherung zurück (nur Chef-Büro).',
@@ -1574,8 +1617,12 @@ function sw(k){ return `<label class="switch" title="Ein / Aus"><input type="che
 function sel(k, opts){ return `<select id="p_${k}" data-pref="1" onchange="setPref('${k}', this.value)">${opts.map(([v, l]) => `<option value="${v}" ${String(ep(k)) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`; }
 const ONLY = '<span class="scope">gilt nur für diesen PC</span>', ALL = '<span class="scope all">gilt für alle PCs</span>';
 
-const SEC_FN = () => ({ setup: secSetup, disp: secDisp, notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, apo: secApo, memo: secMemo, vac: secVac, chefcal: secChefCal, team: secTeam, pin: secPin, save: secSave, pc: secPc, info: secInfo });
-const setVis = x => (x[0] !== 'vac' && x[0] !== 'chefcal') || role === 'chef';   // Urlaubsplanung und 👔 Chefkalender richtet nur das Chef-Büro ein
+const SEC_FN = () => ({ setup: secSetup, disp: secDisp, notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, apo: secApo, memo: secMemo, vac: secVac, team: secTeam, pin: secPin, save: secSave, pc: secPc, info: secInfo,
+  work: secWork, min: secMin, ferien: () => secChefSub('ferien', secFerien), vacrules: () => secChefSub('vacrules'), c_notdienst: () => secChefSub('c_notdienst'), c_apotheken: () => secChefSub('c_apotheken'),
+  c_kuerzel: () => secChefSub('c_kuerzel'), chefcal: () => secChefSub('chefcal', secChefCal), c_aussehen: () => secChefSub('c_aussehen'), c_daten: () => secChefSub('c_daten') });
+const CHEF_ONLY = ['vac', 'chefcal', 'work', 'min', 'ferien'];
+const setVis = x => x[0].startsWith('c_') || x[0] === 'vacrules' ? chefEmbOk() : !CHEF_ONLY.includes(x[0]) || role === 'chef';   // nur das Chef-Büro richtet das ein; Seiten des Chefkalenders nur, wenn er eingeschaltet ist
+function chefEmbOk(){ return role === 'chef' && chefOn() && !!connected; }
 function secTitle(k){
   if (k.startsWith('nc_')) { const c = ncat(k.slice(3)); return c ? [c.ic, 'Benachrichtigungen: ' + catName(c), 'Wann und wie sich „' + catName(c) + '“ meldet: Ton, Fenster, Windows-Meldung, Glocke, rote Zahl'] : null; }
   const x = SET_SECS.find(y => y[0] === k); return x ? [x[1], x[0] === 'areas' ? areasName() : x[2], x[3]] : null;
@@ -1592,15 +1639,25 @@ function renderSettings(){
     ? `<div class="navrow"><button class="${x[0] === sec[0] ? 'active' : ''} ${nc ? 'inside' : ''}" data-sec="notif" title="${esc(x[3])}" onclick="goSec('notif')"><span>${x[1]}</span>${x[2]}</button><button class="subtog ${subOpen ? 'on' : ''}" id="subTog" title="${subOpen ? 'Unterpunkte zuklappen' : 'Unterpunkte anzeigen: Benachrichtigungen je Bereich'}" onclick="setSubOpen = ${subOpen ? 'false' : 'true'}; render()">▸</button></div>
       <div class="subwrap ${subOpen ? '' : 'closed'}" id="subWrap">${NCV().map(c => `<button class="subn ${'nc_' + c.k === sec[0] ? 'active' : ''}" data-sec="nc_${c.k}" title="Benachrichtigungen für ${esc(catName(c))}" onclick="goSec('nc_${c.k}')"><span>${c.ic}</span>${esc(catName(c))}</button>`).join('')}</div>`
     : `<button class="${x[0] === sec[0] ? 'active' : ''}" data-sec="${x[0]}" title="${esc(x[0] === 'chefcal' && chefCfg().off ? 'Der Chefkalender ist ausgeschaltet' : x[3])}" onclick="goSec('${x[0]}')"><span>${x[1]}</span>${x[0] === 'areas' ? esc(areasName()) : x[2]}${lockI(x)}${x[0] === 'chefcal' && (chefCfg().off || !CHEF_OK) ? '<i class="swarn" id="chefWarn" title="Ausgeschaltet">❗</i>' : ''}</button>`;
+  const navH = `<nav class="set-nav"><div class="setsearch"><input id="setQ" type="search" autocomplete="off" placeholder="🔎 Einstellung suchen …" value="${esc(setQ)}" oninput="setSearch(this.value)"></div><div id="setQRes">${setQ ? setResHtml(setQ) : ''}</div>
+      ${SET_GROUPS.map(([g, ks]) => { const l = ks.map(k => SET_SECS.find(x => x[0] === k)).filter(x => x && setVis(x)); return l.length ? `<div class="setg">${g}</div>` + l.map(nb).join('') : ''; }).join('')}</nav>`;
+  const emb = document.getElementById('chefEmb'), sub = CHEF_SUBS[sec[0]] ? chefSubOf(sec[0]).cur : null;
+  if (emb && sub && emb.dataset.k === sec[0] + '|' + sub[0] && document.querySelector('#setBody .chefsubs, #setBody .chefembw') && document.querySelector('.set-nav')) {
+    // ab 7.47: eingebettete Chefkalender-Seite NICHT neu laden (z. B. beim Abgleich alle 10 s) – nur die Liste links auffrischen
+    const q = document.activeElement && document.activeElement.id === 'setQ';
+    document.querySelector('.set-nav').outerHTML = navH; if (q) { const x = document.getElementById('setQ'); x.focus(); x.setSelectionRange(x.value.length, x.value.length); }
+    const bb = document.getElementById('chefBackBar'); if (!!bb !== !!chefSharedBar()) { if (bb) bb.remove(); else app().insertAdjacentHTML('afterbegin', chefSharedBar()); }
+    fitSetNav(); fitChefEmb(); return;
+  }
   app().innerHTML = `${chefSharedBar()}<div class="set-head"><button class="btn ghost" onclick="setView(prevView)">← Zurück</button><h2>⚙️ Einstellungen</h2>
       <span class="sd">Jede Änderung wird <b>sofort gespeichert</b> – kein Speichern-Knopf nötig. ${qBtn('h_scope')}</span>
       ${helpBox('h_scope', 'Die kleinen Schildchen zeigen, <b>wo</b> eine Einstellung gilt:<br><span class="scope">gilt nur für diesen PC</span> nur an diesem Computer.<br><span class="scope wp">gilt für den Arbeitsplatz …</span> an jedem PC, der als dieser Arbeitsplatz (z. B. Warenwirtschaft) eingerichtet ist.<br><span class="scope all">gilt für alle PCs</span> für alle – steht in der gemeinsamen Datei auf X:.<br><br>Ein <b>?</b> öffnet eine Erklärung. Mit <b>▾</b> rechts neben einer Überschrift klappen Sie einen Abschnitt zu oder auf. 🔒 in der Liste links: wird im Chef-Büro eingerichtet.')}</div>
-    <div class="set-wrap"><nav class="set-nav"><div class="setsearch"><input id="setQ" type="search" autocomplete="off" placeholder="🔎 Einstellung suchen …" value="${esc(setQ)}" oninput="setSearch(this.value)"></div><div id="setQRes">${setQ ? setResHtml(setQ) : ''}</div>
-      ${SET_GROUPS.map(([g, ks]) => { const l = ks.map(k => SET_SECS.find(x => x[0] === k)).filter(x => x && setVis(x)); return l.length ? `<div class="setg">${g}</div>` + l.map(nb).join('') : ''; }).join('')}</nav>
+    <div class="set-wrap">${navH}
     <div id="setBody"><div class="sechd"><span class="sechi">${t[0]}</span><div class="secht"><h2>${esc(t[1])} ${qBtn(hk)}</h2><div class="sd">${esc(t[2])}</div></div><div class="sechtools" id="secTools"></div></div>
       ${helpBox(hk, nc ? 'Hier stellen Sie genau ein, wie sich dieser Bereich an diesem <b>Arbeitsplatz</b> meldet. Jede Zeile hat ein <b>?</b> mit Erklärung. Die Hauptschalter unter „🔔 Benachrichtigungen“ gelten zusätzlich: Was dort aus ist, ist überall aus.' : SEC_HELP[sec[0]] || '')}
       ${body}</div></div>`;
   setDecorate(sec[0]);
+  fitChefEmb();
   if (sec[0] === 'save') loadBackups();
 }
 /* Überschriften der Karten: zuklappen/aufklappen (▾), „Springe zu …“ */
@@ -1633,7 +1690,7 @@ function setIndex(){
   for (const k of secs) {
     let html = ''; try { html = k.startsWith('nc_') ? secCat(k.slice(3)) : fn[k](); } catch(e){ continue; }
     const d = document.createElement('div'); d.innerHTML = html; const t = secTitle(k);
-    out.push({ k, lab: t[1], txt: t[1] + ' ' + t[2] + ' ' + (SEC_HELP[k] || '').replace(/<[^>]+>/g, ''), card: '' });
+    out.push({ k, lab: t[1], txt: t[1] + ' ' + t[2] + ' ' + (SEC_HELP[k] || '').replace(/<[^>]+>/g, '') + ' ' + (CHEF_SUBS[k] || []).map(x => x[1]).join(' '), card: '' });
     d.querySelectorAll('.card').forEach(c => {
       const h = c.querySelector(':scope > h2'), ct = h ? cardTitle(h) : '';
       if (ct) out.push({ k, lab: ct, txt: ct + ' ' + (c.querySelector(':scope > p.sd')?.textContent || ''), card: ct });
@@ -1710,7 +1767,7 @@ function secTeam(){
   </div>`;
   const useCard = `<div class="card"><h2>🔗 Wo die Mitarbeiter-Liste benutzt wird</h2>
     ${srow('🧹 ' + esc(areasName()), 'Zuständig nach Monat (Monats-Zuteilung), Tagesplan, feste Personen.', chef ? '<button class="btn ghost small" onclick="goSec(\'areas\')">Öffnen ›</button>' : '')}
-    ${srow('🏖️ Urlaubsplanung', 'Namensabfrage nach Berufsgruppe; die E-Mail-Adresse (hier) für die Mail bei Entscheidungen; Urlaubstage und Wochenplan stehen unter ⚙️ → 🏖️.', chef ? '<button class="btn ghost small" onclick="goSec(\'vac\')">Öffnen ›</button>' : '')}
+    ${srow('🏖️ Urlaubsplanung', 'Namensabfrage nach Berufsgruppe; die E-Mail-Adresse (hier) für die Mail bei Entscheidungen; Urlaubstage und Arbeitszeiten stehen unter ⚙️ → 👔 Chef → 🕐 Arbeitszeiten &amp; Urlaubstage.', chef ? '<button class="btn ghost small" onclick="goSec(\'work\')">Öffnen ›</button>' : '')}
     ${srow('🗒️ Memos', 'Knöpfe „gelesen“ mit dem Kürzel.', '')}
     ${srow('💊 Apothekenaufgaben', 'Abhaken mit Kürzel. Die <b>verantwortlichen Apotheker</b> (für Notdienst und Vertretung) stehen dort eigens.', chef ? '<button class="btn ghost small" onclick="goSec(\'apo\')">Öffnen ›</button>' : '')}
   </div>`;
@@ -1737,7 +1794,7 @@ function catSummary(c){
     '💬 ' + (epOn(K('Popup')) ? 'Hinweisfenster ' + (sec === '0' ? 'bleibt stehen' : 'für ' + (+sec >= 60 ? +sec / 60 + ' Min.' : sec + ' Sek.')) : 'kein Hinweisfenster'),
     '🪟 ' + (epOn(K('Win')) ? 'Windows-Meldung' + (epOn(K('WinStay')) ? ' (bleibt stehen)' : '') : 'keine Windows-Meldung')];
 }
-function goSec(s){ setSec = s; setSubOpen = null; render(); window.scrollTo(0, 0); }
+function goSec(s){ chefEmbLeave(() => { setSec = s; setSubOpen = null; render(); window.scrollTo(0, 0); }); }
 
 function secNotif(){
   const u = pauseUntil(), perm = !('Notification' in window) ? 'na' : Notification.permission;
@@ -2504,36 +2561,36 @@ function GUIDE(){
       <div class="gtip">💡 Der Klick auf die Zahl wählt den Tag gleichzeitig aus. Ein Klick auf eine freie Stelle im Tag zeigt wie bisher nur die Tagesansicht.</div>`, 'wer ist da anwesend anwesenheit besetzung zahl v n t vormittags nachmittags ganztags namen klicken'],
     ['👔 Urlaub aus dem Chefkalender ' + GCHEF, `Ist der 👔 Chefkalender mit den gemeinsamen Einstellungen verbunden, erscheint Urlaub oder Fortbildung, die der Chef dort im Planer einträgt, hier <b>automatisch als genehmigt</b> – mit dem Hinweis „👔 aus dem Chefkalender“. Solche Einträge lassen sich hier nur ansehen; ändern oder löschen im Chefkalender.
       <br>Umgekehrt sieht der Chefkalender den Urlaub, die Anträge und Krankmeldungen von hier. <b>Krankmeldungen, die der Chef im Chefkalender einträgt, bleiben privat</b> und kommen nie hierher.`, 'chefkalender urlaub genehmigt automatisch planer krank privat übernommen 👔', true],
-    ['Mindestbesetzung: gesamt, davon PTA/PKA, davon Apotheker ' + GCHEF, `Unter ⚙️ → 🏖️ Urlaubsplanung → <b>👥 Mindestbesetzung</b> gibt es je eine Tabelle für <b>Winter</b> und <b>Sommer</b>. Je Wochentag tragen Sie vormittags (V) und nachmittags (N) ein:
+    ['Mindestbesetzung: gesamt, davon PTA/PKA, davon Apotheker ' + GCHEF, `Unter ⚙️ → <b>👔 Chef → 📊 Mindestbesetzung</b> (bis 7.46 unter 🏖️ Urlaubsplanung) gibt es je eine Tabelle für <b>Winter</b> und <b>Sommer</b>. Je Wochentag tragen Sie vormittags (V) und nachmittags (N) ein:
       <ul class="glist"><li><b>Gesamt</b> – wie viele insgesamt mindestens da sein sollen,</li><li><b>davon PTA/PKA</b> – wie viele davon PTA oder PKA sein müssen,</li><li><b>davon Apotheker</b> – wie viele davon Apotheker sein müssen.</li></ul>
       Wird <b>eine</b> dieser Vorgaben unterschritten, ist der Tag <b>rot</b> (im Fenster „Wer ist da?“ steht, was fehlt). Genau erreicht = gelb. Leer oder 0 = keine Vorgabe. Dieselben Spalten gibt es bei den besonderen Zeiträumen und Ferien (unten).
       <div class="gtip">👥 <b>Wer zählt?</b> Nur <b>Apotheker, PTA und PKA</b> – die Berufsgruppe steht unter ${gs('team', '⚙️ → 👥 Mitarbeiter')}. „Sonstige“ (und wer keine Berufsgruppe hat) zählen nicht. Solange noch bei niemandem eine Berufsgruppe eingetragen ist, zählen alle wie früher.</div>
-      Diese Einstellungen gelten auch im 👔 Chefkalender (siehe dort „🤝 Gemeinsame Einstellungen“).`, 'mindestbesetzung davon pta/pka davon apotheker pka pta gesamt soll besetzung winter sommer rot gelb berufsgruppe sonstige zählt', true],
-    ['Besondere Mindestbesetzung (Zeiträume und Ferien) ' + GCHEF, `Unter ⚙️ → 🏖️ Urlaubsplanung → <b>👥 Mindestbesetzung</b> stehen unter der Sommer/Winter-Tabelle die <b>„⭐ Besonderen Zeiträume und Ferien“</b>:
+      Diese Einstellungen gelten auch im 👔 Chefkalender (es gibt nur ein Einstellungsmenü, siehe „⚙️ Einstellungen → 👔 Chef“).`, 'mindestbesetzung davon pta/pka davon apotheker pka pta gesamt soll besetzung winter sommer rot gelb berufsgruppe sonstige zählt', true],
+    ['Besondere Mindestbesetzung (Zeiträume und Ferien) ' + GCHEF, `Unter ⚙️ → <b>👔 Chef → 📊 Mindestbesetzung</b> stehen unter der Sommer/Winter-Tabelle die <b>„⭐ Besonderen Zeiträume und Ferien“</b>:
       <ul class="glist"><li>${gk('＋ Zeitraum hinzufügen')} – einen Zeitraum wählen, z. B. <b>1. November bis 1. Februar</b> (darf über Neujahr gehen). Er gilt <b>jedes Jahr</b>.</li>
       <li>${gk('＋ Ferien hinzufügen')} – Ferien auswählen, z. B. <b>Sommerferien</b>. Die Besetzung gilt dann immer in den Ferien, die unten bei <b>🏫 Ferien &amp; Feiertage</b> eingetragen sind – auch wenn Sie später neue Ferientermine eintragen.</li>
       <li>Oben einen <b>Namen</b> vergeben (z. B. „Erkältungszeit“) und in der Tabelle die Mindestbesetzung je Wochentag eintragen. <b>Leeres Feld</b> = wie sonst (Sommer/Winter), <b>0</b> = keine Vorgabe. ${gk('⤵ Normale Werte übernehmen')} füllt die Tabelle mit den normalen Zahlen zum Abändern.</li>
       <li>Mit dem Haken <b>„aktiv“</b> lässt sich ein Eintrag ausschalten, ohne ihn zu löschen; ${gk('🗑️ Entfernen')} löscht ihn.</li></ul>
       <b>Überschneidungen:</b> Ferien gehen vor eigenen Zeiträumen, diese vor Sommer/Winter. Bei mehreren gleicher Art gilt der <b>obere</b> (mit ▲▼ verschieben). In der Tagesansicht des Urlaubskalenders steht dann z. B. „Mindestbesetzung 3 – Sommerferien“. ${gs('vac', 'Urlaubsplanung einstellen')}`, 'mindestbesetzung besetzung zeitraum zeiträume ferien sommerferien weihnachtsferien winter sommer besonders weniger personen minimum erkältungszeit'],
-    ['Ferien eintragen (Warnung „Ferien fehlen“) ' + GCHEF, `Fehlen für dieses oder das nächste Jahr Oster-, Sommer-, Herbst- oder Weihnachtsferien, zeigt das Chef-Büro oben in der Urlaubsplanung und unter ⚙️ → 🏖️ einen gelben Hinweis <b>„🏫 Ferien fehlen: …“</b>. Ferien, die schon vorbei sind, zählen nicht. <b>Eingebaut</b> ist die ganze Ferienordnung des Schulministeriums NRW bis zu den Sommerferien 2030 (dieselbe wie im Chefkalender) – der Hinweis erscheint deshalb erst wieder, wenn danach Termine fehlen oder Sie die eingebauten Ferien ausschalten. Selbst eingetragene Ferien gehen vor: Gleiche eingebaute Ferien werden dann nicht doppelt angezeigt.
-      <ol class="gsteps"><li>Auf ${gk('🏫 Ferien eintragen')} klicken – es öffnet sich ⚙️ → 🏖️ bei <b>„🏫 Ferien &amp; Feiertage“</b>, der Name ist schon vorgeschlagen.</li>
+    ['Ferien eintragen (Warnung „Ferien fehlen“) ' + GCHEF, `Fehlen für dieses oder das nächste Jahr Oster-, Sommer-, Herbst- oder Weihnachtsferien, zeigt das Chef-Büro oben in der Urlaubsplanung und unter ⚙️ → 👔 Chef → 🏫 Ferien &amp; Feiertage einen gelben Hinweis <b>„🏫 Ferien fehlen: …“</b>. Ferien, die schon vorbei sind, zählen nicht. <b>Eingebaut</b> ist die ganze Ferienordnung des Schulministeriums NRW bis zu den Sommerferien 2030 (dieselbe wie im Chefkalender) – der Hinweis erscheint deshalb erst wieder, wenn danach Termine fehlen oder Sie die eingebauten Ferien ausschalten. Selbst eingetragene Ferien gehen vor: Gleiche eingebaute Ferien werden dann nicht doppelt angezeigt.
+      <ol class="gsteps"><li>Auf ${gk('🏫 Ferien eintragen')} klicken – es öffnet sich ⚙️ → 👔 Chef → <b>🏫 Ferien &amp; Feiertage</b> (Reiter „🏫 Schulferien“), der Name ist schon vorgeschlagen.</li>
       <li><b>Von</b> und <b>Bis</b> eintragen (aus der Ferienordnung des Schulministeriums NRW) und ${gk('+ Hinzufügen')} klicken. Viele Ferien auf einmal gehen mit „Viele auf einmal einfügen“.</li></ol>
-      Danach verschwindet der Hinweis. Die Mindestbesetzung „in den Ferien“ (siehe oben) gilt automatisch auch für die neu eingetragenen Ferien. ${gs('vac', 'Urlaubsplanung einstellen')}`, 'ferien fehlen warnung eintragen schulferien osterferien sommerferien herbstferien weihnachtsferien nächstes jahr eingebaut ferienordnung schulministerium doppelt', true],
+      Danach verschwindet der Hinweis. Die Mindestbesetzung „in den Ferien“ (siehe oben) gilt automatisch auch für die neu eingetragenen Ferien. ${gs('ferien', 'Ferien & Feiertage öffnen')}`, 'ferien fehlen warnung eintragen schulferien osterferien sommerferien herbstferien weihnachtsferien nächstes jahr eingebaut ferienordnung schulministerium doppelt', true],
     ['Anträge entscheiden ' + GCHEF, `Antrag anklicken: ganz oder an einzelnen Tagen <b>genehmigen</b> oder <b>ablehnen</b>, eine Nachricht an den Mitarbeiter schreiben und auf Wunsch eine <b>E-Mail</b> öffnen. Grund und private Notizen sieht nur das Chef-Büro.
       <br><b>Reihenfolge:</b> Unter „🔔 Noch zu bearbeiten“ stehen die <b>wichtigsten</b> Anträge oben („🔥 sehr wichtig“, dann „❗ wichtig“, dann normal), bei gleicher Wichtigkeit der <b>früher eingereichte</b> zuerst.
       <br><b>Farben:</b> <b>Rot</b> sind nur offene Anträge, die als „wichtig“ oder „sehr wichtig“ markiert sind. Würde ein Antrag die Mindestbesetzung unterschreiten, steht ein <b>oranges Schild</b> „⚠️ Unterbesetzt an N Tagen“ dabei.
       <br><b>🔎 Sortieren &amp; Filtern</b> (oben in der rechten Leiste): links wählen, wie sortiert wird – wichtigste zuerst, nach dem <b>Zeitpunkt der Anfrage</b> (älteste/neueste zuerst), nach dem <b>Urlaubsbeginn</b> – oder nur <b>wichtige</b> bzw. nur <b>unterbesetzte</b> Anträge. Darunter ${gk('👥 Alle Mitarbeiter')} → <b>einen Mitarbeiter</b> wählen, dann stehen nur seine Anträge in allen Listen. Beides lässt sich kombinieren; ${gk('Alle zeigen')} hebt die Filter auf. Der Kalender zeigt weiter alle, damit die Besetzung stimmt. Die Reihenfolge merkt sich der PC, der Mitarbeiter-Filter gilt nur, bis Sie den Reiter verlassen.
-      <br>Mindestbesetzung, Wochenplan, Urlaubstage, Ferien und der <b>Rhythmus je Wochentag</b> (z. B. „samstags nur jede 2. Woche“) stehen unter ⚙️ → 🏖️. ${gs('vac', 'Urlaubsplanung einstellen')}`, 'entscheiden genehmigen ablehnen chef mail email rhythmus wochenplan mindestbesetzung urlaubstage ferien samstag jede zweite woche sortieren filtern filter reihenfolge wichtig rot orange unterbesetzt mitarbeiter anfrage zeitpunkt eingereicht urlaubsbeginn', true],
+      <br>Mindestbesetzung, Wochenplan, Urlaubstage, Ferien und der <b>Rhythmus je Wochentag</b> (z. B. „samstags nur jede 2. Woche“) stehen unter ⚙️ → <b>👔 Chef</b> (📊 Mindestbesetzung, 🕐 Arbeitszeiten &amp; Urlaubstage, 🏫 Ferien &amp; Feiertage). ${gs('work', 'Arbeitszeiten öffnen')} ${gs('min', 'Mindestbesetzung öffnen')}`, 'entscheiden genehmigen ablehnen chef mail email rhythmus wochenplan mindestbesetzung urlaubstage ferien samstag jede zweite woche sortieren filtern filter reihenfolge wichtig rot orange unterbesetzt mitarbeiter anfrage zeitpunkt eingereicht urlaubsbeginn', true],
   ] },
   { k: 'chefcal', ic: '👔', n: 'Chefkalender', d: 'Nur Chef-Büro: Personal-, Urlaubs- und Notdienstplanung mit Passwort – öffnen, zurück, ein- und ausschalten', s: [
     ['Was ist der Chefkalender?', `Der <b>Chefkalender</b> ist ein eigenes Programm für die Planung des Chefs: Dienstplan (Planer), Kalender, Besetzung, Mitarbeiter, Urlaubs- und Stundenkonten, Notdienste, Termine und Werkzeuge. Er ist im Kalender Apotheke eingebaut und steht <b>nur im Chef-Büro</b> zur Verfügung – die anderen Arbeitsplätze sehen ihn nie.
       <div class="gtip">💡 Der normale Kalender heißt im Chefkalender <b>„Personalkalender“</b>. Was im Chefkalender steht, sieht niemand sonst – außer Termine, bei denen Sie ausdrücklich „📅 Auch im Personalkalender anzeigen“ anhaken. Mitarbeiter, Arbeitszeiten, Mindestbesetzung und Ferien pflegen Sie für beide Kalender gemeinsam (siehe „🤝 Gemeinsame Einstellungen“).</div>`, 'chefkalender chef kalender zusatzkalender personalkalender planer dienstplan', 1],
     ['🤝 Gemeinsame Einstellungen – ein Menü für beide Kalender', `Mitarbeiter (Name, Kürzel, Berufsgruppe), <b>Arbeitszeiten</b> (Wochenplan mit Rhythmus), <b>Mindestbesetzung</b> (gesamt, davon PTA/PKA, davon Apotheker – Sommer/Winter, besondere Zeiträume und Ferien) und <b>Ferien</b> gibt es nur noch <b>einmal</b>. Sie gelten im Urlaubskalender <b>und</b> im Chefkalender.
-      <ol class="gsteps"><li>Im Chefkalender auf ⚙️ <b>Einstellungen</b> → <b>🤝 Gemeinsame Einstellungen</b> klicken.</li>
-      <li>${gk('👥 Mitarbeiter & Berufsgruppen')} oder ${gk('🏖️ Arbeitszeiten, Mindestbesetzung & Ferien')} wählen. Es öffnet sich <b>dieselbe Seite</b> wie im Personalkalender unter ⚙️ → 👥 bzw. 🏖️ – oben mit dem Knopf ${gk('← Zurück zum Chefkalender')}.</li>
+      <ol class="gsteps"><li>Im Chefkalender auf ⚙️ <b>Einstellungen</b> klicken – es öffnet sich <b>dasselbe Einstellungsmenü</b> wie im Personalkalender (oben mit dem Knopf ${gk('← Zurück zum Chefkalender')}).</li>
+      <li>Links unter <b>👔 Chef</b>: 👥 Mitarbeiter &amp; Arbeitsplätze, 🕐 Arbeitszeiten &amp; Urlaubstage, 📊 Mindestbesetzung, 🏫 Ferien &amp; Feiertage.</li>
       <li>Änderungen gelten sofort in beiden Kalendern.</li></ol>
-      Im Chefkalender stehen an den alten Stellen (Soll-Besetzung, Wochenplan eines Mitarbeiters, Schulferien) jetzt Hinweise mit einem Knopf dorthin. <b>Nur im Chefkalender</b> bleiben: Geburtstage, Notizen, Urlaubskonten, Planer, Notdienste, Filialen, Kürzel und Farben. ${gs('vac', 'Urlaubsplanung einstellen')}`, 'gemeinsame einstellungen gemeinsam ein menü einstellungsmenü uniform mitarbeiter arbeitszeiten mindestbesetzung ferien chefkalender personalkalender gleich', 1],
-    ['Umstieg: Unterschiede prüfen (Liste zum Abhaken)', `Beim ersten Mal zeigt ⚙️ → 🤝 Gemeinsame Einstellungen den Knopf ${gk('🤝 Unterschiede prüfen und verbinden …')}. Die Liste zeigt alles, was in den beiden Kalendern unterschiedlich ist:
+      Im Chefkalender stehen an den alten Stellen (Soll-Besetzung, Wochenplan eines Mitarbeiters, Schulferien) jetzt Hinweise mit einem Knopf dorthin. <b>Nur im Chefkalender</b> bleiben: Geburtstage, Notizen, Urlaubskonten und der Planer. ${gs('min', 'Mindestbesetzung öffnen')}`, 'gemeinsame einstellungen gemeinsam ein menü einstellungsmenü uniform mitarbeiter arbeitszeiten mindestbesetzung ferien chefkalender personalkalender gleich', 1],
+    ['Umstieg: Unterschiede prüfen (Liste zum Abhaken)', `Beim ersten Mal zeigt ⚙️ → 👔 Chef → 👔 Chefkalender → Reiter <b>🤝 Verbindung mit dem Personalkalender</b> den Knopf ${gk('🤝 Unterschiede prüfen und verbinden …')}. Die Liste zeigt alles, was in den beiden Kalendern unterschiedlich ist:
       <ul class="glist"><li><b>Mitarbeiter in beiden</b> (gleicher Name oder gleiches Kürzel): bei unterschiedlichen Arbeitszeiten wählen Sie, welche gelten sollen; eine abweichende Berufsgruppe kann übernommen werden.</li>
       <li><b>Nur im Chefkalender</b>: angehakte kommen in die gemeinsame Mitarbeiter-Liste.</li>
       <li><b>Nur im Personalkalender</b>: erscheinen danach auch im Chefkalender.</li>
@@ -2566,9 +2623,10 @@ function GUIDE(){
     ['Passwort: nur einmal nach dem Start', `Das Passwort wird an jedem Chef-PC <b>nur einmal nach dem Start</b> gefragt. Danach bleibt der Chefkalender offen – auch beim Wechsel zwischen Chefkalender und Personalkalender –, bis Sie
       <ul class="glist"><li>im Chefkalender oben auf <b>🔒</b> klicken,</li><li>Edge (bzw. das Programm) schließen oder</li><li>den Arbeitsplatz wechseln (z. B. zur HV).</li></ul>
       Passwort ändern, Wiederherstellungscode erneuern oder ein Nur-Lesen-Passwort einrichten: im Chefkalender unter ⚙️ Einstellungen → 🔐 Passwort &amp; Sicherheit.`, 'passwort sperren entsperren einmal start schloss ändern vergessen code', 1],
-    ['Chefkalender ein- und ausschalten', `${gs('chefcal', 'Chefkalender einstellen')}<br>Unter ⚙️ → 👔 Chefkalender gibt es den Schalter <b>„Chefkalender eingeschaltet“</b>. Er gilt für <b>alle Chef-PCs</b>.
+    ['Chefkalender ein- und ausschalten', `${gs('chefcal', 'Chefkalender einstellen')}<br>Unter ⚙️ → <b>👔 Chef → 👔 Chefkalender: Ein/Aus &amp; Passwort</b> gibt es den Schalter <b>„Chefkalender eingeschaltet“</b>. Er gilt für <b>alle Chef-PCs</b>.
       <ul class="glist"><li><b>Aus:</b> Der Reiter verschwindet, und es kommen <b>keinerlei Meldungen</b> mehr aus dem Chefkalender. In den Einstellungen steht dann ein rotes <b>❗</b> neben „👔 Chefkalender“, damit Sie es nicht vergessen.</li>
       <li><b>Wieder an:</b> Schalter einschalten – alles ist wie vorher da. Die Daten bleiben beim Ausschalten unverändert auf X:.</li></ul>`, 'ausschalten einschalten abschalten aus an verschwunden ausrufezeichen reiter weg', 1],
+    ['⚙️ Einstellungen des Chefkalenders', `Ein Klick auf ⚙️ im Chefkalender öffnet <b>dasselbe Einstellungsmenü wie im Personalkalender</b> – an der passenden Stelle unter <b>👔 Chef</b> (z. B. Passwort, Kürzel, Aussehen, Notdienst-Arten, Apotheken, Daten &amp; Sicherung). Oben steht ${gk('← Zurück zum Chefkalender')}. Was Sie dort ändern, gilt sofort im Chefkalender. ${gl('settings', 'Mehr dazu unter „⚙️ Einstellungen“')}`, 'einstellungen zahnrad chefkalender passwort kürzel farben legende aussehen darstellung notdienst arten apotheken filialen daten sicherung import excel ein menü', 1],
     ['Erinnerungen aus dem Chefkalender', `Solange der Chefkalender <b>entsperrt</b> ist, erinnert das Programm an seine Termine (mit Uhrzeit 15 Minuten vorher, ganztägige morgens ab 8 Uhr) und an Geburtstage (morgens ab 8 Uhr). Einstellen wie jeden anderen Bereich unter ⚙️ → 🔔 Benachrichtigungen → <b>👔 Chefkalender</b>.
       <div class="gtip">🔒 Diese Meldungen stehen nur an <b>diesem PC</b> unter der Glocke und werden nie in die gemeinsame Datei geschrieben – so kann niemand an einem anderen PC die Termine lesen.</div>`, 'erinnerung meldung termin geburtstag glocke ton', 1],
     ['Wo liegen die Daten?', `Die Daten liegen auf X: im Ordner <code>Kalender Büro Wawi\\Chef-Kalender</code> (Datei <code>chef-kalender-daten.json</code>). Seit Version 7.44 ist die Datei <b>nicht mehr verschlüsselt</b> (Ihr Wunsch) – geschützt ist der <b>Chefkalender selbst</b> mit Ihrem Passwort. Wer Laufwerk X: im Explorer öffnen darf, könnte die Datei mit einem Texteditor lesen. Eine alte, verschlüsselte Datei wird beim ersten Entsperren von selbst umgestellt. Jeden Tag kommt eine Kopie in den Unterordner <code>Sicherungen</code>.
@@ -2612,10 +2670,17 @@ function GUIDE(){
       <li><b>💻 Arbeitsplatz & Programm</b> – Arbeitsplatz, PC-Name, Version, „Nach Update suchen“.</li>
       <li><b>🔔 Benachrichtigungen</b> und <b>🎵 Töne & Lautstärke</b>.</li>
       <li><b>📅 Kalender & Aufgaben</b> – Feiertage, Kalenderwochen, Vorschläge für neue Einträge.</li>
-      <li><b>👥 Mitarbeiter & Arbeitsplätze</b> – Namen, Kürzel, Berufsgruppe, Bild, E-Mail. ${GCHEF}</li>
       <li><b>🧹 ${AR}</b>, <b>💊 Apothekenaufgaben</b>, <b>🗒️ Memos</b>, <b>🏖️ Urlaubsplanung</b> – einrichten. ${GCHEF}</li>
-      <li><b>👔 Chefkalender</b> – ein- und ausschalten (für alle Chef-PCs); steht ein <b>❗</b> daneben, ist er ausgeschaltet. ${GCHEF}</li>
-      <li><b>🔒 PIN & Schutz</b>, <b>💾 Speichern & Sicherung</b>.</li></ul>`, 'bereiche übersicht schriftgröße schrift größer startansicht mitarbeiter kürzel pin sicherung installation initialisierung erste einrichtung anzeige bedienung'],
+      <li><b>👔 Chef</b> – alle Einstellungen des Chefs an einem Ort (${gl('settings', 'mehr dazu')}): Mitarbeiter, Arbeitszeiten &amp; Urlaubstage, Mindestbesetzung, Ferien &amp; Feiertage, Urlaubsregeln, Notdienst-Arten, Apotheken, Kürzel, Chefkalender ein/aus &amp; Passwort, Aussehen und Daten des Chefkalenders, 🔒 PIN &amp; Schutz. ${GCHEF}</li>
+      <li><b>💾 Speichern & Sicherung</b>, <b>ℹ️ So funktioniert es</b>.</li></ul>`, 'bereiche übersicht schriftgröße schrift größer startansicht mitarbeiter kürzel pin sicherung installation initialisierung erste einrichtung anzeige bedienung'],
+    ['👔 Chef – ein Einstellungsmenü für Personal- und Chefkalender ' + GCHEF, `Seit Version 7.47 gibt es nur noch <b>ein</b> Einstellungsmenü. Alles, was der Chef einstellt, steht links unter <b>👔 Chef</b> in drei Gruppen:
+      <ul class="glist"><li><b>👔 Chef · Personal</b>: 👥 Mitarbeiter &amp; Arbeitsplätze · 🕐 Arbeitszeiten &amp; Urlaubstage · 📊 Mindestbesetzung (früher unter 🏖️ Urlaubsplanung).</li>
+      <li><b>👔 Chef · Planung</b>: 🏫 Ferien &amp; Feiertage (Reiter „Schulferien“ und „Feiertage &amp; Brauchtum“) · 📏 Urlaubs- &amp; Besetzungsregeln · 🚑 Notdienst-Arten &amp; Stunden · 🏥 Apotheken &amp; Filialen · 🎨 Kürzel &amp; Markierungen.</li>
+      <li><b>👔 Chef · Chefkalender &amp; Schutz</b>: 👔 Chefkalender (Ein/Aus, 🔐 Passwort &amp; Sicherheit, 🤝 Verbindung) · 🖌️ Aussehen des Chefkalenders · 💾 Chefkalender: Daten &amp; Sicherung · 🔒 PIN &amp; Schutz.</li></ul>
+      <ol class="gsteps"><li>Im Personalkalender oben auf ${gk('⚙️ Einstellungen')} klicken – <b>oder</b> im Chefkalender auf ⚙️. Es öffnet sich <b>dasselbe</b> Menü; aus dem Chefkalender steht oben ${gk('← Zurück zum Chefkalender')}.</li>
+      <li>Links einen Punkt unter <b>👔 Chef</b> wählen. Manche Punkte haben oben <b>Reiter</b> (z. B. 🖌️ Aussehen: „Darstellung“, „Kalenderfarben“, „Legende“) – darauf klicken.</li>
+      <li>Ändern – gespeichert wird sofort, ohne Knopf.</li></ol>
+      Seiten, die zum Chefkalender gehören, sind mit „👔 Diese Einstellungen gehören zum Chefkalender“ beschriftet und werden in dessen Datei gespeichert. Ist der Chefkalender in dieser Edge-Sitzung noch nicht entsperrt, fragt er dort einmal nach seinem Passwort. Ist er ausgeschaltet, gibt es diese Seiten nicht. Die <b>Suche</b> oben findet alle Einstellungen des Personalkalenders und die Punkte des Chefkalenders über ihren Namen und ihre Reiter (z. B. „Legende“, „Kürzel“, „Passwort“). Die Mitarbeiter-PCs sehen den Bereich 👔 Chef nicht (bzw. 👥 und 🔒 nur zum Ansehen). ${gs('min', 'Mindestbesetzung öffnen')} ${gs('chefcal', 'Chefkalender einstellen')}`, 'chef einstellungen chefkalender ein menü einstellungsmenü uniform gleich mindestbesetzung arbeitszeiten urlaubstage ferien feiertage notdienst apotheken filialen kürzel markierungen farben aussehen darstellung legende passwort sicherheit daten sicherung urlaubsregeln bundesland rundung wo ist verschoben umgezogen urlaubsplanung', true],
     ['Schrift größer machen', `⚙️ → 🖥️ Anzeige &amp; Bedienung → <b>Schriftgröße</b>. Gilt nur für diesen PC. ${gs('disp', 'Anzeige & Bedienung')}`, 'schrift größer kleiner lesen zoom'],
     ['Wo gilt eine Einstellung?', `Die kleinen Schildchen an den Überschriften zeigen es: <span class="scope">gilt nur für diesen PC</span> – nur an diesem Computer · <span class="scope wp">gilt für den Arbeitsplatz …</span> – an jedem PC dieses Arbeitsplatzes (z. B. Warenwirtschaft) · <span class="scope all">gilt für alle PCs</span> – für alle, steht in der gemeinsamen Datei auf X:. Jede Einstellung gibt es nur an <b>einer</b> Stelle; wo sie früher doppelt stand, führt jetzt ein Knopf „Öffnen ›“ dorthin.
       <br>Die Liste links zeigt unten <b>„▼ weitere Punkte“</b>, solange darunter noch Bereiche kommen. Bei der Suche stehen Treffer im <b>Namen</b> einer Einstellung oben. Unter 🧹 werden Name des Reiters und Hinweise <b>automatisch</b> gespeichert, sobald man das Feld verlässt.`, 'gilt wo schild dieser pc arbeitsplatz alle pcs doppelt liste weitere suche speichern hinweise'],
@@ -2738,6 +2803,10 @@ function toggleVacFull(){ vacFull = !vacFull; if (vacFull && !vacN) vacN = windo
 function setVacN(n){ vacN = n; render(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('dlg')?.open && ((view === 'cal' && calFull) || (view === 'vac' && vacFull))) { calFull = vacFull = false; render(); } });
 function setView(v){ if (v === 'tasks') v = 'cal';   // Aufgaben stehen seit 7.8 im Kalender
+  if (view === 'settings' && v !== 'settings' && document.getElementById('chefEmb')) return chefEmbLeave(() => setViewNow(v));   // ab 7.47: eingebettete Chefkalender-Seite erst speichern
+  setViewNow(v);
+}
+function setViewNow(v){
   if (v === 'cal' && view !== 'cal') chefFilter = 'offen';   // beim Wechsel in den Reiter immer zuerst die offenen Aufgaben
   if (v !== 'settings') { setUnlocked = false; npEdit = ''; chefSharedBack = false; } view = v; render(); window.scrollTo(0, 0); }
 /* ===== ab 7.42: 👔 Chefkalender – eigenes Programm im Ordner chef/ (nur Chef-Büro) =====
@@ -2769,7 +2838,10 @@ window.KCHEF = Object.freeze({
   copyToMain: (x, move) => chefCopyToMain(x, move),   // ab 7.46: Termin aus dem Chefkalender kopieren/verschieben
   updateMain: (id, x, move) => chefCopyUpdate(id, x, move),
   deleteMain: id => chefCopyDelete(id),
-  mainHas: id => !!(chefVis() && data.events.some(e => e.id === id && !e.chefId)),   // ab 7.46: Notdienste gemeinsam (Rückgabe: was der Chefkalender ändern soll)   // ab 7.46: Urlaub/Fortbildung aus dem Planer des Chefkalenders → Urlaubskalender
+  mainHas: id => !!(chefVis() && data.events.some(e => e.id === id && !e.chefId)),
+  openSettingsTab: tab => chefOpenTab(tab),   // ab 7.47: ⚙️ im Chefkalender öffnet DAS gemeinsame Einstellungsmenü
+  openChef: hash => chefOpenHash(hash),
+  embedSaved: () => chefEmbSaved(),
   roles: () => Object.entries(ROLES),
   activity: () => { chefAct = Date.now(); lastAct = Date.now(); },
   version: APP_VERSION });
@@ -3015,15 +3087,65 @@ function chefMinFor(iso){
 }
 let chefSharedBack = false;
 function chefOpenShared(sec){
-  if (!chefVis() || !['vac', 'team'].includes(sec)) return;
+  if (sec === 'vac') sec = 'work';   // bis 7.46 hieß das „🏖️ Urlaubsplanung“
+  if (!chefVis() || !['team', 'work', 'min', 'ferien'].includes(sec)) return;
   openSettings(sec); chefSharedBack = true; render();
 }
+/* ab 7.47: ⚙️ (oder ein Link auf eine Einstellungsseite) im Chefkalender → DAS gemeinsame Einstellungsmenü an der passenden Stelle */
+function chefOpenTab(tab){
+  if (!chefVis()) return;
+  tab = String(tab || '');
+  const sec = CHEF_TAB2SEC[tab] || 'chefcal', sub = CHEF_SUBS[sec] ? CHEF_SUBS[sec].find(x => x[0] === 'c:' + tab) : null;
+  chefEmbLeave(() => {
+    setSubTab[sec] = sub ? sub[0] : (CHEF_SUBS[sec] || [['main']])[0][0];
+    chefSharedBack = true; openSettingsNow(sec); chefSharedBack = true; render();
+  });
+}
+/* Link aus einer eingebetteten Seite auf eine andere Seite des Chefkalenders → dorthin wechseln */
+function chefOpenHash(hash){
+  if (!chefVis() || !/^#\/[a-z]+(\?[\w=&%.-]*)?$/.test(String(hash || ''))) return;
+  chefEmbLeave(() => { setView('chefcal'); setTimeout(() => { try { chefFrame && (chefFrame.contentWindow.location.hash = hash); } catch(e){} }, 50); });
+}
+/* Eine eingebettete Seite hat gespeichert → der geöffnete Chefkalender liest gleich neu (sonst erst nach bis zu 10 s) */
+function chefEmbSaved(){ try { const a = chefFrame && chefFrame.contentWindow && chefFrame.contentWindow.chefApi; if (a && a.refresh) a.refresh(); } catch(e){} }
+/* Bevor die eingebettete Seite verschwindet: Ausstehendes dort noch speichern */
+function chefEmbLeave(fn){
+  let api = null; try { const f = document.getElementById('chefEmb'); api = f && f.contentWindow && f.contentWindow.chefEmbApi; } catch(e){}
+  if (!api || !api.busy()) return fn();
+  Promise.race([api.flush(), new Promise(r => setTimeout(r, 5000))]).catch(() => {}).then(fn);
+}
+/* Reiter (Unterpunkte) eines Chef-Bereichs und die eingebettete Seite */
+function chefSubOf(k){
+  const l = (CHEF_SUBS[k] || []).filter(x => x[0] === 'main' || chefEmbOk());
+  const cur = l.find(x => x[0] === setSubTab[k]) || l[0];
+  return { l, cur };
+}
+function secChefSub(k, mainFn){
+  const { l, cur } = chefSubOf(k);
+  if (!cur) return mainFn ? mainFn() : '';
+  const bar = l.length > 1 ? `<div class="chefsubs" id="chefSubs">${l.map(x => `<button class="${x === cur ? 'active' : ''}" data-sub="${esc(x[0])}" onclick="chefSubGo('${k}', this.dataset.sub)">${x[1]}</button>`).join('')}</div>` : '';
+  if (cur[0] === 'main') return bar + (mainFn ? mainFn() : '');
+  return bar + chefEmbHtml(k + '|' + cur[0], cur[0].slice(2));
+}
+function chefSubGo(k, sub){ chefEmbLeave(() => { setSubTab[k] = sub; render(); }); }
+function chefEmbHtml(key, page){
+  const hash = page.includes('?') ? '#/' + page : '#/einstellungen?tab=' + page;
+  return `<div class="chefembw"><div class="sd chefembh">👔 Diese Einstellungen gehören zum <b>Chefkalender</b> und werden dort gespeichert (sofort, ohne Speichern-Knopf). ${chefSessionOpen() ? '' : 'Ist er in dieser Sitzung noch nicht entsperrt, fragt er hier einmal nach dem Passwort.'}</div>
+    <iframe id="chefEmb" class="chefemb" data-k="${esc(key)}" title="Einstellungen des Chefkalenders" src="chef/index.html?v=${encodeURIComponent(APP_VERSION)}&amp;embed=1${esc(hash)}"></iframe></div>`;
+}
+/* Höhe: genau der sichtbare Platz unter der Oberkante (wie die Liste links, siehe 7.24) – gescrollt wird darin */
+function fitChefEmb(){
+  const f = document.getElementById('chefEmb'); if (!f) return;
+  const zf = parseFloat(getComputedStyle(document.body).getPropertyValue('--zf')) || 1, r = f.getBoundingClientRect();
+  f.style.height = Math.max(420, (innerHeight - Math.max(r.top, 8) - 12)) / zf + 'px';
+}
+addEventListener('resize', fitChefEmb); addEventListener('scroll', fitChefEmb, { passive: true });
 function chefSharedReturn(){ chefSharedBack = false; setView('chefcal'); }
 function chefSharedBar(){
-  return chefSharedBack && chefVis() && view === 'settings' ? `<div class="chefback" id="chefBackBar"><span>👔 <b>Gemeinsame Einstellungen</b> – gelten für den Personalkalender <b>und</b> den Chefkalender (dieselbe Seite).</span><button class="btn gold" id="chefBackBtn" onclick="chefSharedReturn()">← Zurück zum Chefkalender</button></div>` : '';
+  return chefSharedBack && chefVis() && view === 'settings' ? `<div class="chefback" id="chefBackBar"><span>👔 <b>Ein Einstellungsmenü für beide Kalender</b> – die Einstellungen des Chefs stehen links unter <b>👔 Chef</b>.</span><button class="btn gold" id="chefBackBtn" onclick="chefSharedReturn()">← Zurück zum Chefkalender</button></div>` : '';
 }
 function chefSharedNote(){
-  return role === 'chef' && chefOn() ? `<div class="sharednote">🤝 <b>Gemeinsam mit dem 👔 Chefkalender:</b> Diese Einstellungen gelten für den Personal- <b>und</b> den Chefkalender. Im Chefkalender öffnet „⚙️ Einstellungen → 🤝 Gemeinsame Einstellungen“ genau diese Seite.</div>` : '';
+  return role === 'chef' && chefOn() ? `<div class="sharednote">🤝 <b>Gemeinsam mit dem 👔 Chefkalender:</b> Diese Einstellungen gelten für den Personal- <b>und</b> den Chefkalender. Es gibt nur <b>ein</b> Einstellungsmenü: ⚙️ im Chefkalender öffnet genau dieses.</div>` : '';
 }
 /* Übernahme aus der Liste zum Abhaken im Chefkalender (nur was dort angehakt wurde) */
 function chefSharedApply(plan){
@@ -8596,7 +8718,7 @@ const VAC_KINDS = { urlaub: ['🏖️', 'Urlaub'], fortb: ['🎓', 'Fortbildung'
 const VAC_PRIO = { normal: 'normal', wichtig: '❗ wichtig', dringend: '🔥 sehr wichtig – bitte schnell ansehen' };
 const VAC_ST = { neu: 'Beantragt – noch nicht angesehen', gesehen: 'Angesehen – noch nicht entschieden', ok: 'Genehmigt', teils: 'Teilweise genehmigt', no: 'Nicht genehmigt', krank: 'Krank eingetragen' };
 const VAC_MAXDAYS = 120;
-/* Ferien NRW: nur Termine, die die Ferienordnung des Schulministeriums NRW nennt – bitte mit der aktuellen Ferienordnung abgleichen, fehlende unter ⚙️ → 🏖️ ergänzen */
+/* Ferien NRW: nur Termine, die die Ferienordnung des Schulministeriums NRW nennt – bitte mit der aktuellen Ferienordnung abgleichen, fehlende unter ⚙️ → 👔 Chef → 🏫 Ferien & Feiertage ergänzen */
 /* ab 7.42: vollständige Ferienordnung NRW (Schulministerium NRW, Schuljahre 2024/25 bis 2029/30) – dieselbe Liste wie im Chefkalender (chef/js/views/events.js) */
 const VAC_FERIEN = [['Weihnachtsferien', '2024-12-23', '2025-01-06'], ['Osterferien', '2025-04-14', '2025-04-26'], ['Pfingstferien', '2025-06-10', '2025-06-10'],
   ['Sommerferien', '2025-07-14', '2025-08-26'], ['Herbstferien', '2025-10-13', '2025-10-25'], ['Weihnachtsferien', '2025-12-22', '2026-01-06'],
@@ -8715,7 +8837,7 @@ function vacFerienWarn(where){
     <button class="btn gold small" style="margin-left:6px" onclick="vacFerienGo(${jsq(m[0])})">🏫 Ferien eintragen</button></div>`;
 }
 function vacFerienGo(name){
-  openSettings('vac');
+  setSubTab.ferien = 'main'; openSettings('ferien');
   setTimeout(() => { const n = document.getElementById('vfName'); if (!n) return; const c = n.closest('.card[data-fold]'); if (c) setFold(c, false);
     if (!n.value) n.value = name || ''; setFlash(n.closest('.card') || n); n.focus(); }, 120);
 }
@@ -8990,7 +9112,7 @@ function renderVac(){
       <div class="vleg"><span class="vch s-ok k-urlaub">Genehmigt</span><span class="vch s-neu k-urlaub">Beantragt</span><span class="vch s-gesehen k-urlaub">Angesehen</span><span class="vch s-no">Nicht genehmigt</span><span class="vch s-ok k-fortb">🎓 Fortbildung</span><span class="vch s-krank k-krank">Krank</span><span class="vch k-swap">🔄 Schichttausch</span>
         <span class="vs rot">V 1/2 = zu wenig</span><span class="vs gelb">genau Mindestbesetzung</span><span class="vs gruen">genug</span><span class="sd">V = vormittags, N = nachmittags, Zahl = wie viele da sind / Mindestbesetzung. Beantragte Urlaube zählen schon als „nicht da“.</span><span class="sd vhowto">🖱️ <b>Doppelklick</b> auf einen Tag = Urlaub für diesen Tag eintragen · mit gedrückter linker Maustaste über mehrere Tage <b>ziehen</b> = ganzen Zeitraum eintragen.</span></div>
       ${chef ? vacFerienWarn() : ''}
-      ${noMin ? `<div class="sd" style="margin-top:6px">ℹ️ Die Mindestbesetzung ist noch nicht eingestellt – dann bleibt die Anzeige grau.${chef ? ' Einstellen unter <b>⚙️ → 🏖️ Urlaubsplanung</b>.' : ''}</div>` : ''}</div>
+      ${noMin ? `<div class="sd" style="margin-top:6px">ℹ️ Die Mindestbesetzung ist noch nicht eingestellt – dann bleibt die Anzeige grau.${chef ? ' Einstellen unter <b>⚙️ → 👔 Chef → 📊 Mindestbesetzung</b>.' : ''}</div>` : ''}</div>
     <div class="vlay ${vacSideClosed() ? 'vsclosed' : ''}"><div class="vmain"><div class="vmons">${mons.map(vacMonthHtml).join('')}</div>${vacDayPanel()}
       ${chef ? swChefHtml() : ''}
       ${chef ? `<details class="card mdrop" id="vacStatD"><summary><h2>📊 Statistik &amp; Urlaubstage (nur Chef-Büro)</h2><span class="sd">wer hat wie viel genehmigt bekommen – zum Anzeigen klicken</span></summary>${vacStatHtml()}</details>` : ''}</div>
@@ -9108,7 +9230,7 @@ function vacOpen(id){
   const dl = r.kind === 'krank' ? [] : vacWorkDays(r.who, r.from, r.to), okSet = new Set(r.decidedAt ? r.ok : dl), yrs = [...new Set(dl.map(d => +d.slice(0, 4)))];
   const rest = r.kind === 'urlaub' ? yrs.map(y => { const n = vacDaysOf(r.who); return n ? `Urlaubstage ${y}: ${n}, schon genehmigt ${vacUsed(r.who, y) - (r.decidedAt ? r.ok.filter(d => +d.slice(0, 4) === y).length : 0)}` : ''; }).filter(Boolean).join(' · ') : '';
   body += `<div class="vgrund"><b>Grund / Notiz des Mitarbeiters</b> <span class="sd">(nur Sie sehen das)</span><br>${r.note ? esc(r.note).replace(/\n/g, '<br>') : '<span class="sd">– keiner angegeben –</span>'}</div>
-    <div class="sd" style="margin:6px 0">Wichtigkeit: <b>${VAC_PRIO[r.prio]}</b>${rest ? '<br>' + esc(rest) : r.kind === 'urlaub' ? '<br>Urlaubstage für diese Person sind noch nicht eingestellt (⚙️ → 🏖️).' : ''}</div>`;
+    <div class="sd" style="margin:6px 0">Wichtigkeit: <b>${VAC_PRIO[r.prio]}</b>${rest ? '<br>' + esc(rest) : r.kind === 'urlaub' ? '<br>Urlaubstage für diese Person sind noch nicht eingestellt (⚙️ → 👔 Chef → 🕐 Arbeitszeiten &amp; Urlaubstage).' : ''}</div>`;
   if (r.kind !== 'krank') body += `<div class="vdays-h"><b>Welche Tage genehmigen Sie?</b> <button class="btn ghost small" onclick="vacAll(true)">Alle</button><button class="btn ghost small" onclick="vacAll(false)">Keine</button>
       <span class="sd">Häkchen = genehmigt, ohne Häkchen = nicht genehmigt</span></div><div class="vdays" id="vDays">${dl.map(d => { const o = vacStaff(d), cl = o.st[0] === 'rot' || o.st[1] === 'rot' ? 'rot' : o.st[0] === 'gelb' || o.st[1] === 'gelb' ? 'gelb' : o.st[0] === 'gruen' || o.st[1] === 'gruen' ? 'gruen' : 'none';
       return `<label class="vdr ${cl}"><input type="checkbox" data-d="${d}" ${okSet.has(d) ? 'checked' : ''}> <b>${new Date(d + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short' })} ${fmtDate(d)}</b> <span class="vs ${o.st[0]}">V ${o.pres[0]}${o.min[0] ? '/' + o.min[0] : ''}</span><span class="vs ${o.st[1]}">N ${o.pres[1]}${o.min[1] ? '/' + o.min[1] : ''}</span></label>`; }).join('')}</div>
@@ -9731,19 +9853,35 @@ function vacFerienPaste(){
 }
 function vacFerienToggle(on){ vacSetRaw(v => { v.ferienOff = !on; }); }
 function secVac(){
-  if (!vacChef()) return '<div class="card"><h2>🏖️ Urlaubsplanung</h2><p>Die Einstellungen zur Urlaubsplanung sind nur im <b>Chef-Büro</b> sichtbar.</p></div>';
+  if (!vacChef()) return '<div class="card"><h2>🏖️ Urlaubsplanung</h2><p>Diese Einstellungen sind nur im <b>Chef-Büro</b> sichtbar.</p></div>';
+  return `<div class="card"><h2>🏖️ Urlaubsplanung ${ALL}</h2>${vacFerienWarn('T')}
+    <p class="sd" style="margin-top:0">Alles hier gilt nur für das Chef-Büro. Was <b>nur das Chef-Büro</b> sieht: der Grund der Anträge, Ihre Notizen, die Urlaubstage, die Statistik und die E-Mail-Adressen. <b>Hinweis:</b> Das ist im Programm ausgeblendet, steht aber technisch in der Datendatei auf X: – eine einfache Absicherung, kein echter Schutz.</p>
+    ${srow('Benachrichtigungen', 'Ton, Fenster, Windows-Meldung bei neuen Anträgen …', `<button class="btn ghost" onclick="goSec('nc_vac')">🏖️ Benachrichtigungen einstellen</button>`)}</div>
+  <div class="card" id="vacMoved"><h2>👔 Jetzt unter „Chef“</h2>
+    <p class="sd" style="margin-top:0">Seit Version 7.47 stehen die Einstellungen für die Urlaubsplanung bei den anderen Einstellungen des Chefs (links unter <b>👔 Chef</b>) – sie gelten gleichzeitig für den 👔 Chefkalender:</p>
+    ${srow('🕐 Arbeitszeiten &amp; Urlaubstage', 'Wann arbeitet wer, in welchen Wochen, wie viele Urlaubstage', `<button class="btn ghost" data-go="work" onclick="goSec('work')">Öffnen ›</button>`)}
+    ${srow('📊 Mindestbesetzung', 'Gesamt, PTA/PKA, Apotheker; Sommer/Winter, besondere Zeiträume', `<button class="btn ghost" data-go="min" onclick="goSec('min')">Öffnen ›</button>`)}
+    ${srow('🏫 Ferien &amp; Feiertage', 'Schulferien NRW, eigene Ferien', `<button class="btn ghost" data-go="ferien" onclick="goSec('ferien')">Öffnen ›</button>`)}
+    ${srow('👥 Mitarbeiter &amp; E-Mail', 'Namen, Kürzel, Berufsgruppe, E-Mail-Adresse', `<button class="btn ghost" data-go="team" onclick="goSec('team')">Öffnen ›</button>`)}</div>`;
+}
+/* ab 7.47 (vorher unter 🏖️ Urlaubsplanung): Mindestbesetzung, Arbeitszeiten & Urlaubstage, Ferien – jetzt unter 👔 Chef */
+function secMin(){
+  if (!vacChef()) return '<div class="card"><h2>🔒 Nur im Chef-Büro</h2><p>Diese Einstellungen sind nur im <b>Chef-Büro</b> sichtbar.</p></div>';
   const v = VC(), ppl = vacPeople(), mo = (k, val) => `<select data-pref="1" onchange="vacSetSeason('${k}', this.value)">${MONTHS.map((m, i) => `<option value="${i + 1}" ${val === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select>`;
   const num = (s, wd, h, g) => { const a = g ? ((v.minR[s] || {})[wd] || {})[g] : (v.min[s] || {})[wd]; return `<input type="number" min="0" max="99" data-pref="1" class="vnum" data-s="${s}" data-wd="${wd}" data-h="${h}" data-g="${g || ''}" value="${Array.isArray(a) ? Math.max(0, Math.round(+a[h]) || 0) : 0}" onchange="vacSetMin('${s}', ${wd}, ${h}, this.value, '${g || ''}')">`; };
   const ferienAll = vacFerienAll().filter(f => !f.built || f.to >= today()).sort((a, b) => a.from < b.from ? -1 : 1);   // vergangene eingebaute Ferien nicht mehr auflisten
-  return `${chefSharedNote()}<div class="card"><h2>🏖️ Urlaubsplanung ${ALL}</h2>${vacFerienWarn('T')}
-    <p class="sd" style="margin-top:0">Alles hier gilt nur für das Chef-Büro. Was <b>nur das Chef-Büro</b> sieht: der Grund der Anträge, Ihre Notizen, die Urlaubstage, die Statistik und die E-Mail-Adressen. <b>Hinweis:</b> Das ist im Programm ausgeblendet, steht aber technisch in der Datendatei auf X: – eine einfache Absicherung, kein echter Schutz.</p>
-    ${srow('Benachrichtigungen', 'Ton, Fenster, Windows-Meldung bei neuen Anträgen …', `<button class="btn ghost" onclick="goSec('nc_vac')">🏖️ Benachrichtigungen einstellen</button>`)}</div>
-  <div class="card"><h2>👥 Mindestbesetzung ${ALL}</h2>
+  return `${chefSharedNote()}  <div class="card"><h2>👥 Mindestbesetzung ${ALL}</h2>
     <p class="sd" style="margin-top:0">Wie viele Personen müssen <b>mindestens</b> da sein? Wird das unterschritten, wird der Tag <b style="color:var(--red)">rot</b> (für alle sichtbar). <b>0</b> = keine Vorgabe. Im Winter ist meist mehr los, im Sommer weniger – deshalb getrennt.</p>
     <div class="srow"><div class="sl"><b>Sommer ist von … bis …</b><div class="sd">Alle anderen Monate zählen als Winter.</div></div><div class="sc">${mo('sumFrom', v.sumFrom)} bis ${mo('sumTo', v.sumTo)}</div></div>
     ${vacMinTab('winter', num)}${vacMinTab('sommer', num)}${vacGrpWarn()}
-    ${vacSpHtml(v)}</div>
-  <div class="card"><h2>🧑‍⚕️ Mitarbeiter: Arbeitstage und Urlaubstage ${ALL}</h2>
+    ${vacSpHtml(v)}</div>`;
+}
+function secWork(){
+  if (!vacChef()) return '<div class="card"><h2>🔒 Nur im Chef-Büro</h2><p>Diese Einstellungen sind nur im <b>Chef-Büro</b> sichtbar.</p></div>';
+  const v = VC(), ppl = vacPeople(), mo = (k, val) => `<select data-pref="1" onchange="vacSetSeason('${k}', this.value)">${MONTHS.map((m, i) => `<option value="${i + 1}" ${val === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select>`;
+  const num = (s, wd, h, g) => { const a = g ? ((v.minR[s] || {})[wd] || {})[g] : (v.min[s] || {})[wd]; return `<input type="number" min="0" max="99" data-pref="1" class="vnum" data-s="${s}" data-wd="${wd}" data-h="${h}" data-g="${g || ''}" value="${Array.isArray(a) ? Math.max(0, Math.round(+a[h]) || 0) : 0}" onchange="vacSetMin('${s}', ${wd}, ${h}, this.value, '${g || ''}')">`; };
+  const ferienAll = vacFerienAll().filter(f => !f.built || f.to >= today()).sort((a, b) => a.from < b.from ? -1 : 1);   // vergangene eingebaute Ferien nicht mehr auflisten
+  return `${chefSharedNote()}  <div class="card"><h2>🧑‍⚕️ Arbeitszeiten und Urlaubstage je Mitarbeiter ${ALL}</h2>
     <p class="sd" style="margin-top:0">Die Mitarbeiter (Name, Kürzel, <b>E-Mail-Adresse</b>) stehen unter <b>⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze</b> <button class="btn ghost small" onclick="goSec('team')">👥 Mitarbeiter &amp; E-Mail ›</button><br>Hier legen Sie fest, <b>wann</b> jemand normalerweise arbeitet (V = vormittags, N = nachmittags – danach wird „wer ist da“ gerechnet), <b>in welchen Wochen</b> – <b>für jeden Wochentag einzeln</b> (z. B. samstags nur jede 2. Woche, Montag bis Freitag jede Woche) und wie viele <b>Urlaubstage pro Jahr</b> jemand hat. Ohne Angabe gilt jede Woche Montag bis Freitag ganztags.</p>
     ${ppl.length ? ppl.map(p => { const s = vacSched(p.name); return `<div class="vperson"><div class="vpn"><b>${esc(p.name)}</b></div>
       <div class="vsch">${[0, 1, 2, 3, 4, 5].map(d => { const r = vacRhyDay(p.name, d), works = s[d][0] || s[d][1];
@@ -9753,8 +9891,14 @@ function secVac(){
           <div class="sd vrhyinfo">nächste: ${vacRhyNext(p.name, d).map(x => fmtDate(x).slice(0, 6)).join(', ')}</div>` : ''}` : ''}</div>`; }).join('')}</div>
       <div class="vpf"><label>Urlaubstage / Jahr<input type="number" min="0" max="366" data-pref="1" data-n="${esc(p.name)}" value="${vacDaysOf(p.name) || ''}" onchange="vacSetDays(this.dataset.n, this.value)" placeholder="z. B. 30"></label>
 </div></div>`; }).join('')
-      : '<div class="empty">Noch keine Mitarbeiter – bitte unter <b>⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze</b> eintragen. <button class="btn ghost small" onclick="goSec(\'team\')">Öffnen ›</button></div>'}</div>
-  <div class="card" id="vacFerCard"><h2>🏫 Ferien &amp; Feiertage ${ALL}</h2>${vacFerienWarn('S')}
+      : '<div class="empty">Noch keine Mitarbeiter – bitte unter <b>⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze</b> eintragen. <button class="btn ghost small" onclick="goSec(\'team\')">Öffnen ›</button></div>'}</div>`;
+}
+function secFerien(){
+  if (!vacChef()) return '<div class="card"><h2>🔒 Nur im Chef-Büro</h2><p>Diese Einstellungen sind nur im <b>Chef-Büro</b> sichtbar.</p></div>';
+  const v = VC(), ppl = vacPeople(), mo = (k, val) => `<select data-pref="1" onchange="vacSetSeason('${k}', this.value)">${MONTHS.map((m, i) => `<option value="${i + 1}" ${val === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select>`;
+  const num = (s, wd, h, g) => { const a = g ? ((v.minR[s] || {})[wd] || {})[g] : (v.min[s] || {})[wd]; return `<input type="number" min="0" max="99" data-pref="1" class="vnum" data-s="${s}" data-wd="${wd}" data-h="${h}" data-g="${g || ''}" value="${Array.isArray(a) ? Math.max(0, Math.round(+a[h]) || 0) : 0}" onchange="vacSetMin('${s}', ${wd}, ${h}, this.value, '${g || ''}')">`; };
+  const ferienAll = vacFerienAll().filter(f => !f.built || f.to >= today()).sort((a, b) => a.from < b.from ? -1 : 1);   // vergangene eingebaute Ferien nicht mehr auflisten
+  return `${chefSharedNote()}  <div class="card" id="vacFerCard"><h2>🏫 Schulferien ${ALL}</h2>${vacFerienWarn('S')}
     <p class="sd" style="margin-top:0"><b>Feiertage NRW</b> sind fest eingebaut (und sind keine Arbeitstage). <b>Ferien</b> erscheinen hellgelb im Kalender. Eingebaut ist die Ferienordnung des Schulministeriums NRW für die Schuljahre bis 2029/30 (dieselbe Liste wie im Chefkalender; schon vergangene Ferien stehen hier nicht mehr). Spätere Ferien bitte selbst ergänzen. Selbst eingetragene Ferien gehen vor – gleiche eingebaute werden dann nicht doppelt gezählt.</p>
     ${srow('Eingebaute Ferientermine anzeigen', 'Ausschalten, wenn Sie alle Ferien lieber selbst eintragen.', `<label class="switch"><input type="checkbox" data-pref="1" ${v.ferienOff ? '' : 'checked'} onchange="vacFerienToggle(this.checked)"><span></span></label>`)}
     ${ferienAll.map(f => `<div class="apodate"><b>${esc(f.name)}</b> ${vacRange(f.from, f.to)} ${f.built ? '<span class="badge b-for">Schulministerium NRW (eingebaut)</span>' : `<button class="btn ghost small" data-id="${esc(f.id)}" onclick="vacFerienDel(this.dataset.id)">Entfernen</button>`}</div>`).join('') || '<div class="empty">Keine Ferien eingetragen.</div>'}
@@ -9771,7 +9915,7 @@ function welcome711(){
     <li>Neuer Reiter <b>🏖️ Urlaubsplanung</b>: ein Kalender mit <b>zwei Monaten</b>. Jeder kann mit seinem <b>Kürzel</b> Urlaub oder eine Fortbildung beantragen – einen Tag, eine Woche oder mehr.</li>
     <li>Der Kalender zeigt je Tag, <b>wie viele vormittags und nachmittags da sind</b>: <span style="color:#1f7a3d"><b>grün</b></span> = genug, <span style="color:#c0392b"><b>rot</b></span> = zu wenig.</li>
     <li>Das <b>Chef-Büro</b> sieht die Anträge an der Seite, kann sie ansehen, ganz oder teilweise <b>genehmigen</b> oder ablehnen und dem Mitarbeiter per <b>E-Mail</b> (Outlook öffnet sich mit fertigem Text) Bescheid geben.</li>
-    <li>Einstellungen (nur Chef-Büro): <b>⚙️ → 🏖️ Urlaubsplanung</b>.</li></ul>`,
+    <li>Einstellungen (nur Chef-Büro): <b>⚙️ → 👔 Chef</b> (Mindestbesetzung, Arbeitszeiten &amp; Urlaubstage, Ferien).</li></ul>`,
     [['🏖️ Zur Urlaubsplanung', 'gold', () => { closeDlg(); setView('vac'); }], ['Schließen', 'ghost', closeDlg]]);
 }
 

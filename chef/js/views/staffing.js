@@ -363,7 +363,7 @@ function dayModal(ctx, iso) {
       cands.length ? h('ul.sf-cand-list', cands.map((c) => h('li',
         h('strong', c.staff.name), ` (${c.role.short || c.role.name}) – ${c.note}; hilft bei `, h('span.sf-cand-metrics', c.metrics.join(', ')),
         ' · ', c.halves.map((x) => HALF_LABEL[x]).join(' + '))))
-        : h('p.muted', 'Niemand mit passender Rolle ist an diesem Tag frei. Prüfe, ob ein Urlaub verschoben werden kann.')) : null);
+        : h('p.muted', 'Niemand mit passender Rolle ist an diesem Tag frei. Prüfen Sie, ob ein Urlaub verschoben werden kann.')) : null);
   modal({
     title: 'Besetzung ' + D.fmt(iso, { weekday: true }),
     body,
@@ -383,7 +383,7 @@ function renderTargets(root, ctx) {
   const pharmacies = state.pharmacies;
   const tp = pharmacies.some((p) => p.id === ctx.params.tp) ? ctx.params.tp : (ctx.pharmacyId !== 'all' ? ctx.pharmacyId : pharmacies[0].id);
   // ab 7.44: Soll-Besetzung der Hauptapotheke steht in den gemeinsamen Einstellungen (Kalender Apotheke → ⚙️ → 🏖️)
-  const shNote = sharedNote(ctx, 'Die Mindestbesetzung (gesamt, davon PTA/PKA, davon Apotheker – Sommer/Winter, besondere Zeiträume und Ferien)');
+  const shNote = sharedNote(ctx, 'Die Mindestbesetzung (gesamt, davon PTA/PKA, davon Apotheker – Sommer/Winter, besondere Zeiträume und Ferien)', 'min');
   if (SH.on(state) && tp === SH.mainPharmacy(state)) {
     root.append(h('section.card.sf-target-card',
       h('div.card-head', h('h2', 'Soll-Besetzung'),
@@ -700,7 +700,7 @@ function renderWhatIf(root, ctx) {
 
   const form = h('section.card.sf-wi-form',
     h('h2', 'Was wäre wenn …?'),
-    h('p.muted.sf-small', 'Probiere aus, wie sich ein Urlaub (oder eine andere Abwesenheit) auf die Besetzung auswirkt – nichts wird gespeichert, bis du auf „Eintragen“ klickst.'),
+    h('p.muted.sf-small', 'Probieren Sie aus, wie sich ein Urlaub (oder eine andere Abwesenheit) auf die Besetzung auswirkt – nichts wird gespeichert, bis Sie auf „Eintragen“ klicken.'),
     h('div.form-grid',
       field('Person', h('select.input', { onchange: (e) => ctx.setParams({ wp: e.target.value }) },
         h('option', { value: '' }, '– bitte wählen –'),
@@ -711,7 +711,7 @@ function renderWhatIf(root, ctx) {
         absenceCodes.map((c) => h('option', { value: c.id, selected: c.id === code }, `${c.id} – ${c.label}`))))));
   root.append(form);
 
-  if (!st) { root.append(emptyHint('Wähle oben eine Person und einen Zeitraum.')); return; }
+  if (!st) { root.append(emptyHint('Wählen Sie oben eine Person und einen Zeitraum.')); return; }
   const days = D.range(from, to);
   if (days.length > 92) { root.append(h('div.error-box', 'Bitte höchstens 3 Monate auf einmal prüfen.')); return; }
 

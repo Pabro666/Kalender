@@ -15,7 +15,7 @@ async def main():
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
         for pg in (chef, wawi): await pg.evaluate("lsSet('ncFine', null)")
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.46', "Version 7.38 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.47', "Version 7.38 in index.html und version.json")
 
         # ---- Liste links, Namen
         await chef.evaluate("openSettings('setup')"); await chef.wait_for_timeout(300)
@@ -140,7 +140,7 @@ async def main():
         await wawi.evaluate("setView('vac'); vacUser = null; render()"); await wawi.wait_for_timeout(300)
         check(await wawi.locator('.vferwarn').count() == 0, "Mitarbeiter-PC: kein Hinweis")
         await chef.click('#vferWarn button'); await chef.wait_for_timeout(500)
-        check(await chef.evaluate("setSec") == 'vac' and await chef.input_value('#vfName') == miss[0] and await chef.evaluate("document.activeElement.id") == 'vfName', "„Ferien eintragen“ öffnet ⚙️ → 🏖️, Name vorgeschlagen, Feld bereit")
+        check(await chef.evaluate("setSec") == 'ferien' and await chef.input_value('#vfName') == miss[0] and await chef.evaluate("document.activeElement.id") == 'vfName', "„Ferien eintragen“ öffnet ⚙️ → 🏖️, Name vorgeschlagen, Feld bereit")
         await chef.evaluate("""m => vacSetRaw(v => { v.ferien = (v.ferien || []).concat(m.map((n, i) => { const y = +n.match(/\\d{4}/)[0]; const mo = /Oster/.test(n) ? '04' : /Sommer/.test(n) ? '07' : /Herbst/.test(n) ? '10' : '12'; return { id: 'ft' + i, name: n, from: y + '-' + mo + '-20', to: y + '-' + mo + '-28' }; })); })""", miss)
         await chef.wait_for_timeout(500)
         check(await chef.evaluate("vacFerienMissing()") == [] and await chef.locator('.vferwarn').count() == 0, "Alle eingetragen → Hinweis verschwindet")

@@ -442,7 +442,7 @@ function renderBirthdays(root, ctx) {
 
   const staffNoBirthday = state.staff.filter((s) => s.active !== false && !s.birthday).length;
   if (!items.length) {
-    root.append(emptyHint(q || kind ? 'Keine Einträge für diese Auswahl.' : 'Noch keine Geburtstage. Geburtstage des Personals trägst du beim Mitarbeiter ein, alle anderen hier.',
+    root.append(emptyHint(q || kind ? 'Keine Einträge für diese Auswahl.' : 'Noch keine Geburtstage. Geburtstage des Personals tragen Sie beim Mitarbeiter ein, alle anderen hier.',
       h('button.btn.btn-primary', { onclick: () => editBirthday(ctx, null) }, '＋ Geburtstag anlegen')));
   } else if (view === 'next') {
     const soon = items.filter((b) => D.diffDays(t, b.next) <= 30);
@@ -555,7 +555,7 @@ function editBirthday(ctx, b) {
       field('Name *', f.name),
       h('div.form-grid', h('label.field', h('span.field-label', 'Datum *'), f.date, preview), field('Art', f.kind)),
       field('Notiz', f.note),
-      h('p.muted.small-note', 'Geburtstage von Mitarbeitern trägst du beim Mitarbeiter ein (inkl. Blumenwunsch) – sie erscheinen dann automatisch hier.'),
+      h('p.muted.small-note', 'Geburtstage von Mitarbeitern tragen Sie beim Mitarbeiter ein (inkl. Blumenwunsch) – sie erscheinen dann automatisch hier.'),
       err),
     actions: [
       { label: 'Abbrechen', kind: 'ghost' },
@@ -653,7 +653,7 @@ function editInfo(ctx, info) {
     to: input({ type: 'date', value: info?.to || '' }),
     staffId: select(staffOptions(ctx.state, '– keine bestimmte Person –'), info?.staffId || ''),
     pinned: checkbox('📌 Anheften (steht immer oben)', info?.pinned),
-    confidential: checkbox('🔒 Vertraulich (Text wird verdeckt, bis du draufklickst)', info?.confidential),
+    confidential: checkbox('🔒 Vertraulich (Text wird verdeckt, bis Sie daraufklicken)', info?.confidential),
   };
   modal({
     title: isNew ? 'Neue Info / Notiz' : 'Info bearbeiten',
@@ -691,7 +691,7 @@ const SCHOOL_NAMES = ['Osterferien', 'Pfingstferien', 'Sommerferien', 'Herbstfer
 function renderSchool(root, ctx) {
   const { state } = ctx;
   if (SH.on(state)) {   // ab 7.44: Ferien kommen aus den gemeinsamen Einstellungen
-    root.append(sharedNote(ctx, 'Die Schulferien (eingebaute Ferienordnung NRW und eigene Einträge)'));
+    root.append(sharedNote(ctx, 'Die Schulferien (eingebaute Ferienordnung NRW und eigene Einträge)', 'ferien'));
     const t0 = today();
     root.append(h('div.card', h('h3', 'Kommende Ferien'), h('ul', (state.schoolHolidays || []).filter((f) => f.end >= t0).slice(0, 12).map((f) => h('li', f.name + ': ' + D.fmt(f.start) + ' – ' + D.fmt(f.end))))));
     return;
@@ -805,8 +805,8 @@ function importNRW(ctx) {
     title: 'NRW-Schulferien eintragen',
     wide: true,
     body: h('div.stack',
-      ctx.state.settings.state !== 'NW' ? h('p.warn', '⚠ Dein Bundesland ist nicht NRW – diese Daten gelten nur für Nordrhein-Westfalen.') : null,
-      h('div.sf-warn', '⚠ Eingebaute Daten nach der Ferienordnung NRW (bis Schuljahr 2029/30). Bitte mit ', h('strong', 'schulministerium.nrw.de'), ' prüfen. Bewegliche Ferientage legt jede Schule selbst fest – die trägst du bei Bedarf einzeln ein. In NRW gibt es keine Winterferien; Pfingstferien sind meist nur der Dienstag nach Pfingsten.'),
+      ctx.state.settings.state !== 'NW' ? h('p.warn', '⚠ Ihr Bundesland ist nicht NRW – diese Daten gelten nur für Nordrhein-Westfalen.') : null,
+      h('div.sf-warn', '⚠ Eingebaute Daten nach der Ferienordnung NRW (bis Schuljahr 2029/30). Bitte mit ', h('strong', 'schulministerium.nrw.de'), ' prüfen. Bewegliche Ferientage legt jede Schule selbst fest – die tragen Sie bei Bedarf einzeln ein. In NRW gibt es keine Winterferien; Pfingstferien sind meist nur der Dienstag nach Pfingsten.'),
       h('div', h('span.field-label', 'Für welche Jahre?'), h('div.row.sf-years', checks.map((c) => c.el))),
       preview),
     actions: [

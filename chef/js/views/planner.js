@@ -457,7 +457,7 @@ function buildToolbar(ctx, R, state, meta) {
   const inactive = checkbox('Ausgeschiedene zeigen', ctx.params.all === '1', { onchange: (e) => ctx.setParams({ all: e.target.checked ? '1' : '' }) });
   const skip = checkbox('Bei Urlaub/Krank freie Tage überspringen', mem.skip, { onchange: (e) => { mem.skip = e.target.checked; } });
   skip.el.classList.add('pl-skip');
-  skip.el.title = 'Wenn du mehrere Tage markierst und z. B. „u“ wählst, bekommen nur Tage einen Eintrag, an denen die Person laut Wochenplan arbeitet (keine Sonntage, keine Feiertage).';
+  skip.el.title = 'Wenn Sie mehrere Tage markieren und z. B. „u“ wählen, bekommen nur Tage einen Eintrag, an denen die Person laut Wochenplan arbeitet (keine Sonntage, keine Feiertage).';
   const svSel = select([{ value: '', label: 'Besetzung: Differenz' }, { value: 'abs', label: 'Besetzung: Ist/Soll' }], ctx.params.sv || '',
     { 'aria-label': 'Anzeige der Besetzung', class: 'input-compact', onchange: (e) => ctx.setParams({ sv: e.target.value }) });
 
@@ -501,7 +501,7 @@ function buildFilterBar(ctx, state, F, p, owner) {
       h('i.cal-sw.' + f.sw, { 'aria-hidden': 'true', ...(f.id === 'mark' && markSw ? { style: markSw } : {}) }), h('span', f.label))),
     h('span.grow'),
     owner ? h('button.btn.btn-small.pl-mine' + (p === owner.id ? '.active' : ''), {
-      'aria-pressed': String(p === owner.id), title: 'Nur deine eigene Zeile, deine Dienste und Termine zeigen',
+      'aria-pressed': String(p === owner.id), title: 'Nur Ihre eigene Zeile, Ihre Dienste und Termine zeigen',
       onclick: () => ctx.setParams({ p: p === owner.id ? '' : owner.id }),
     }, 'Nur meine') : null,
     select([{ value: '', label: 'Alle Personen' }, ...people.map((s) => ({ value: s.id, label: (s.name || s.short || '?') + (s.isOwner ? ' (ich)' : '') }))], p,
@@ -534,7 +534,7 @@ function togglePaint(btn) {
   btn?.setAttribute('aria-pressed', String(mem.paintOn));
   cur.root.querySelector('.pl-palette')?.classList.toggle('hidden', !mem.paintOn);
   cur.root.querySelector('.planner-view')?.classList.toggle('painting', mem.paintOn);
-  if (mem.paintOn && mem.paintCode === null && mem.paintMark === null) toast('Malmodus: Wähle oben ein Kürzel oder eine Markierung und streiche dann über die Tage.', { timeout: 3000 });
+  if (mem.paintOn && mem.paintCode === null && mem.paintMark === null) toast('Malmodus: Wählen Sie oben ein Kürzel oder eine Markierung und streichen Sie dann über die Tage.', { timeout: 3000 });
 }
 function setPaintCode(code) {
   mem.paintCode = code;
