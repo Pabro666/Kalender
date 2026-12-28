@@ -345,7 +345,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
     out.push(`<tr class="grp" data-role="${esc(g.role.id)}"><th class="name grp-name"${g.role.color ? ` style="--rc:${esc(g.role.color)}"` : ''}>${esc(g.role.name)} <small>${g.members.length}</small></th><td class="grp-fill" colspan="${n}"></td><td class="sum s1"></td><td class="sum s2"></td><td class="sum s3"></td></tr>`);
     for (const st of g.members) {
       const nm = st.name || '(ohne Name)';
-      const ent = state.entries?.[st.id] || {};
+      const ent = E.entriesOf(state, st.id);   // ab 7.46 inkl. Urlaub aus dem Urlaubskalender
       let sv = 0, sk = 0, so = 0;
       const sub = [st.short && st.short !== nm ? st.short : '', st.active === false ? 'ausgeschieden' : '', st.endDate && st.endDate >= first && st.endDate <= lastD ? 'bis ' + D.fmt(st.endDate, { short: true }) : '', st.startDate && st.startDate >= first && st.startDate <= lastD ? 'ab ' + D.fmt(st.startDate, { short: true }) : ''].filter(Boolean).join(' · ');
       out.push(`<tr class="srow" data-s="${si}" data-name="${esc((nm + ' ' + (st.short || '')).toLowerCase())}"><th class="name pn" title="${esc(nm + ' – Mitarbeiter-Daten öffnen')}">${st.color ? `<i class="pdot" style="background:${esc(st.color)}"></i>` : ''}<span class="pn-t">${esc(nm)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</th>`);
@@ -373,6 +373,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
           inner = `<span class="cd">${esc(ds.code)}</span>`;
           cls += ' has';
           tip.push((def?.label || 'Kürzel ' + ds.code) + (ds.planned ? ` (Plan: ${ds.planned})` : ''));
+          if (ds.entry?.shared) { cls += ' shv'; tip.push('🏖️ aus dem Urlaubskalender (ändern dort; ein eigenes Kürzel hier geht vor)'); }
           if (def?.request) cls += ' rq';
           if (def?.vacation && !def.request) sv += def.vacation;
           if (def?.sick) sk += def.sick;

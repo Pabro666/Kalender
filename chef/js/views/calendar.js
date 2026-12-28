@@ -1,6 +1,7 @@
 // Kalender: Monat / Woche / Jahr / Liste – Arbeitszeiten, Abwesenheiten, Notdienste, Feiertage, Ferien,
 // Geburtstage und Termine (privat + Apotheke) in einer Ansicht. Dazu Termin- und Abwesenheits-Dialog und iCal-Export.
 // Routen-Parameter: view=month|week|year|agenda, d=YYYY-MM-DD, aus=<ausgeblendete Filter, kommagetrennt>, p=<Person>, n=<Tage in der Liste>
+import { copyBox, afterSave, afterDelete } from '../ui/copy.js';
 import { shareBox } from '../ui/share.js';
 import { h, modal, confirmDialog, toast, field, input, select, checkbox, formValues, download, num } from '../ui/dom.js';
 import { dayDetails, statusBadge } from '../ui/common.js';
@@ -149,7 +150,7 @@ function halfStatus(s, half) {
  * pred(def) entscheidet, welche Kürzel zählen (Standard: alle Abwesenheiten inkl. Anfragen).
  */
 export function absenceRuns(state, st, from, to, pred = (def) => !!def?.absent) {
-  const ent = state.entries?.[st.id] || {};
+  const ent = E.entriesOf(state, st.id);
   const days = Object.keys(ent).filter((iso) => iso >= from && iso <= to && ent[iso]?.code && pred(E.getCode(state, ent[iso].code))).sort();
   const groupKey = (def) => (def.request ? 'req' : def.vacation || def.id === 'ul' ? 'vac' : def.sick ? 'sick' : 'x_' + def.id);
   const groupLabel = { req: 'Urlaubsanfrage', vac: 'Urlaub', sick: 'Krank' };
@@ -749,6 +750,7 @@ export function openEventDialog(ctx, ev = null, defaults = {}) {
     h('div.cal-span', field('Notiz', h('textarea.input', { name: 'note', rows: 3 }, e.note || ''))),
     h('div.cal-span', priv.el),
     share.el,
+    !isNew ? copyBox(e, null) : null,   // ab 7.46
     !isNew && e.repeat && e.repeat !== 'none' ? h('p.cal-span.muted', '↻ Wiederkehrender Termin: Änderungen und Löschen gelten für alle Wiederholungen.') : null);
 
   const save = () => {
@@ -772,6 +774,7 @@ export function openEventDialog(ctx, ev = null, defaults = {}) {
       }
     }, isNew ? `Termin „${v.title}“ angelegt` : `Termin „${v.title}“ geändert`);
     toast(isNew ? 'Termin gespeichert.' : 'Termin geändert.', { type: 'success' });
+    if (!isNew) setTimeout(() => afterSave(e.id), 200);   // ab 7.46
   };
   const actions = [];
   if (!isNew) actions.push({ label: 'Löschen', kind: 'danger', onClick: async () => {
@@ -779,6 +782,7 @@ export function openEventDialog(ctx, ev = null, defaults = {}) {
     if (!ok) return false;
     ctx.store.update((dr) => { dr.events = (dr.events || []).filter((x) => x.id !== e.id); }, `Termin „${e.title}“ gelöscht`);
     toast('Termin gelöscht.', { action: { label: 'Rückgängig', run: () => ctx.store.undo() } });
+    setTimeout(() => afterDelete(e), 200);   // ab 7.46
   } });
   actions.push({ label: 'Abbrechen', kind: 'ghost' }, { label: 'Speichern', kind: 'primary', onClick: save });
   return modal({ title: isNew ? 'Neuer Termin' : 'Termin bearbeiten', body: form, actions });

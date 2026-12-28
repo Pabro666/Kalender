@@ -29,9 +29,34 @@ window.chefApi = {
   lock: () => store.security.lock(),
   flush: () => store.flushPending(),
   isLocked: () => store.needsUnlock() || !store.get(),
+  // ab 7.46: Termine aus dem Personalkalender kopieren/verschieben (mit Verknüpfung mainCopy)
+  putEvent: (x) => evFromMain(x),
+  updateEvent: (id, x) => evFromMain(x, id),
+  deleteEvent: (id) => { if (!canEdit() || !store.get().events.some((e) => e.id === id)) return false; store.update((d) => { d.events = d.events.filter((e) => e.id !== id); }, 'Termin aus dem Personalkalender gelöscht'); return true; },
+  hasEvent: (id) => !!(store.get() && !store.needsUnlock() && (store.get().events || []).some((e) => e.id === id)),
+  canEdit: () => canEdit(),
   // Für das stille Update des Hauptprogramms: nicht neu laden, solange gespeichert wird oder ein Fenster/Eingabefeld offen ist
   busy: () => store.hasPendingWrites() || !!document.querySelector('.modal-backdrop') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || ''),
 };
+function canEdit() { return !!store.get() && !store.needsUnlock() && !store.needsPassword() && !store.security.isReadOnly(); }
+const REP = ['none', 'daily', 'weekly', 'monthly', 'yearly'];
+function evFromMain(x, id) {
+  if (!canEdit() || !x || typeof x !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(x.date || '')) return null;
+  const T = (v, n) => String(v == null ? '' : v).slice(0, n), tm = (v) => (/^\d{2}:\d{2}$/.test(v || '') ? v : ''), iso = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '');
+  const o = { title: T(x.title, 120).trim() || 'Termin', date: x.date, endDate: iso(x.endDate) > x.date ? x.endDate : '', time: tm(x.time), endTime: tm(x.time) ? tm(x.endTime) : '', note: T(x.note, 2000),
+    repeat: REP.includes(x.repeat) ? x.repeat : 'none', repeatUntil: iso(x.repeatUntil), exDates: Array.isArray(x.exDates) ? x.exDates.filter(iso).slice(0, 500) : [] };
+  if (o.repeat === 'none') o.repeatUntil = '';
+  if (x.mainCopy) o.mainCopy = T(x.mainCopy, 120);
+  let out = id;
+  store.update((d) => {
+    d.events ||= [];
+    const e = id ? d.events.find((y) => y.id === id) : null;
+    if (id && !e) { out = null; return; }
+    if (e) Object.assign(e, o);
+    else { out = 'ev' + Math.random().toString(36).slice(2, 11); d.events.push({ id: out, category: 'apotheke', staffId: '', pharmacyId: '', private: false, ...o }); }
+  }, id ? 'Termin aus dem Personalkalender geändert' : 'Termin aus dem Personalkalender übernommen');
+  return out;
+}
 // Maus und Tastatur im Chefkalender zählen für das Hauptprogramm als „wird benutzt“ (stilles Update wartet dann)
 if (host && host.activity) { let t = 0; for (const ev of ['pointerdown', 'keydown', 'wheel']) document.addEventListener(ev, () => { const n = Date.now(); if (n - t > 5000) { t = n; try { host.activity(); } catch { /* egal */ } } }, { capture: true, passive: true }); }
 

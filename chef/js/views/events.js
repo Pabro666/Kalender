@@ -1,5 +1,6 @@
 // Termine & Geburtstage: Termine (mit Wiederholung), Geburtstage/Jahrestage, Infos & Notizen, Schulferien.
 // Ersetzt die Excel-Bereiche „Wichtige Termine“ (B26:E…), Geburtstage, „Wichtige Informationen“ und Schulferien (B114:D127).
+import { copyBox, afterSave, afterDelete } from '../ui/copy.js';
 import * as SH from '../core/shared.js';
 import { sharedNote } from './shared-setup.js';
 import { shareBox } from '../ui/share.js';
@@ -325,6 +326,7 @@ function editEvent(ctx, ev) {
     field('Notiz', f.note),
     f.private.el,
     f.share.el,
+    !isNew ? copyBox(ev, null) : null,   // ab 7.46
     err);
 
   modal({
@@ -352,6 +354,7 @@ function editEvent(ctx, ev) {
           else { const i = s.events.findIndex((x) => x.id === ev.id); if (i >= 0) s.events[i] = { ...s.events[i], ...out }; }
         }, isNew ? `Termin „${out.title}“ angelegt` : `Termin „${out.title}“ geändert`);
         toast(isNew ? 'Termin angelegt' : 'Termin gespeichert', { type: 'success', timeout: 1800 });
+        if (!isNew) setTimeout(() => afterSave(ev.id), 200);   // ab 7.46: verknüpfte Kopie im Personalkalender mitändern?
         return true;
       } },
     ].filter(Boolean),
@@ -364,6 +367,7 @@ async function deleteEvent(ctx, ev) {
   if (!ok) return;
   ctx.store.update((s) => { s.events = s.events.filter((x) => x.id !== ev.id); }, `Termin „${ev.title}“ gelöscht`);
   undoToast('Termin gelöscht', ctx);
+  setTimeout(() => afterDelete(ev), 200);   // ab 7.46
 }
 
 // =====================================================================================

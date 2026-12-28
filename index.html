@@ -767,6 +767,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   #chefWrap{position:fixed;inset:0;z-index:45;background:#f3f1f8;display:none}
   body.chefv #chefWrap{display:block}
   .chefback{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#1f2a44;color:#fff;border-radius:10px;padding:8px 14px;margin:0 0 10px}
+  .chefcopy{border:1px dashed #b8975a;border-radius:10px;padding:8px 12px;margin-top:10px}.chefcopy .row{margin-top:6px;gap:6px;flex-wrap:wrap}
   .sharednote{border:1px solid #b8975a;background:#faf6ec;border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:14px}
   #chefWrap iframe{border:0;width:100%;height:100%;display:block}
   body.chefv{overflow:hidden}
@@ -837,7 +838,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.45';
+const APP_VERSION = '7.46';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -2332,6 +2333,7 @@ function GUIDE(){
     ['Einen Termin ansehen', `<b>Einmal</b> auf einen Tag klicken – rechts erscheinen alle Termine dieses Tages mit Uhrzeit, Notiz und „📝 Erstellt am … vom Arbeitsplatz …“.
       <div class="gtip">💡 Fährt man mit der Maus über einen Termin im Kalender, steht dort, wer ihn wann angelegt hat.</div>`, 'ansehen tag klicken anzeigen wer erstellt'],
     ['👔 Termine aus dem Chefkalender', `Einträge mit <b>👔</b> kommen aus dem Chefkalender des Chef-Büros. Sie lassen sich ansehen und <b>abhaken</b>, aber nicht bearbeiten oder löschen – das geht nur im Chefkalender. Ändert das Chef-Büro den Termin dort, ändert er sich hier von selbst.`, 'chefkalender chef termin 👔 nicht bearbeiten abhaken'],
+    ['📋 Termin in den Chefkalender kopieren ' + GCHEF, `Im Chef-Büro steht im Fenster eines Termins (Termin anklicken) unten <b>„👔 Chefkalender“</b> mit ${gk('📋 In den Chefkalender kopieren')} und ${gk('➡️ In den Chefkalender verschieben')}. Kopieren lässt den Termin hier stehen und verknüpft beide (🔗): Ändern oder löschen Sie ihn später, fragt das Programm, ob die Kopie im Chefkalender mitgeht. Verschieben löscht ihn hier – die anderen Arbeitsplätze sehen ihn dann nicht mehr. Der Chefkalender muss dafür in dieser Sitzung entsperrt sein. ${gl('chefcal', 'Mehr im Thema Chefkalender')}`, 'kopieren verschieben chefkalender termin übertragen verknüpfung', true],
     ['Einen Eintrag im Kalender anklicken', `Jeder Eintrag in einem Kalendertag lässt sich <b>direkt anklicken</b> (der Rahmen wird beim Darüberfahren gold). Es öffnet sich ein Fenster mit allen Angaben:
       <ul class="glist"><li><b>Termin</b>: Datum, Uhrzeit, Notiz, Erinnerung, Wiederholung, wer ihn angelegt hat – mit ${gk('✏️ Bearbeiten')}, ${gk('✓ Abhaken')}, ${gk('🗑 Löschen')} und ggf. ${gk('🔗 Öffnen')}.</li>
       <li><b>Aufgabe</b> (☐): alle Angaben, ${gk('✓ Erledigt')}, ${gk('✏️ Bearbeiten')}, ${gk('🗑 Löschen')} bzw. ${gk('↩ Wieder öffnen')}.</li>
@@ -2424,6 +2426,12 @@ function GUIDE(){
     ['Wer ist verantwortlich?', `An jeder Aufgabe steht, wer verantwortlich ist. Ist die Person krank oder im Urlaub (eingetragen unter ${gl('areas', AR)}), steht dort automatisch die Vertretung. Über ${gk('👤 Nur …')} sieht jede Person nur ihre eigenen Aufgaben.`, 'verantwortlich vertretung nur meine person'],
     ['Daten eintragen und einrichten', `Notdienste, Rezeptabholungen und neue Aufgaben trägt das Chef-Büro ein – auch viele Daten auf einmal. Darf jeder Arbeitsplatz einrichten, ist das unter ⚙️ → 💊 freigegeben.
       <br><b>Apotheker:</b> Die verantwortlichen Apotheker kommen aus ⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze – jeder mit der Berufsgruppe <b>„Apotheker“</b>. Neue Apotheker also dort anlegen; Namensänderungen gelten überall mit. ${gs('apo', 'Einrichten öffnen')} ${gs('team', 'Mitarbeiter öffnen')}`, 'apotheker verantwortlich berufsgruppe mitarbeiter eintragen notdienst daten einrichten neu chef', true],
+    ['🤝 Notdienste gemeinsam mit dem Chefkalender', `Sind im 👔 Chefkalender die gemeinsamen Einstellungen verbunden, gibt es die Notdienste nur noch <b>einmal</b>: Die Notdienst-Termine hier und die Notdienste der Hauptapotheke im Chefkalender gleichen sich <b>automatisch</b> ab.
+      <ul class="glist"><li>Neuer Notdienst hier → erscheint im Chefkalender (die Art des Dienstes wird passend zum Wochentag vorgeschlagen). Neuer Notdienst im Chefkalender → erscheint hier.</li>
+      <li>Gelöscht oder auf einen anderen Tag gelegt → auf der anderen Seite ebenso.</li>
+      <li><b>Apotheker im Notdienst</b> wird mitgenommen. Wurde er auf beiden Seiten verschieden geändert, gilt der Eintrag hier bei den Apothekenaufgaben.</li>
+      <li>PTA, Fahrer, Stunden und Bezahlung bleiben nur im Chefkalender. Notdienste, die älter als 30 Tage sind, werden nicht mehr verändert.</li></ul>
+      Der Abgleich läuft, sobald der Chefkalender in dieser Sitzung entsperrt ist (und danach jede Minute).`, 'notdienst gemeinsam chefkalender abgleich synchron apotheker notdienstliste doppelt einmal', true],
   ] },
   { k: 'memo', ic: '🗒️', n: 'Memos', d: 'Memos lesen, gelesen bestätigen, suchen, Archiv, „⭐ Meine Memos“', go: 'memo', s: [
     ['Ein Memo lesen', `Im Reiter ${gk('🗒️ Memos')} <b>einmal</b> auf ein Memo klicken – es öffnet sich direkt im Programm. ${gk('📄 In Word öffnen')} lädt die Original-Datei (in Edge oben rechts auf „Datei öffnen“ klicken).
@@ -2494,6 +2502,8 @@ function GUIDE(){
       <li><b>Ebenfalls da – zählen nicht zur Besetzung</b> – z. B. Berufsgruppe „Sonstige“.</li></ul>
       Oben steht je Tageshälfte, wie viele da sind und ob die Mindestbesetzung (gesamt, davon PTA/PKA, davon Apotheker) erreicht ist. Dasselbe Fenster öffnet auch der Knopf ${gk('👥 Wer ist da? (V / N / T)')} in der Tagesansicht rechts.
       <div class="gtip">💡 Der Klick auf die Zahl wählt den Tag gleichzeitig aus. Ein Klick auf eine freie Stelle im Tag zeigt wie bisher nur die Tagesansicht.</div>`, 'wer ist da anwesend anwesenheit besetzung zahl v n t vormittags nachmittags ganztags namen klicken'],
+    ['👔 Urlaub aus dem Chefkalender ' + GCHEF, `Ist der 👔 Chefkalender mit den gemeinsamen Einstellungen verbunden, erscheint Urlaub oder Fortbildung, die der Chef dort im Planer einträgt, hier <b>automatisch als genehmigt</b> – mit dem Hinweis „👔 aus dem Chefkalender“. Solche Einträge lassen sich hier nur ansehen; ändern oder löschen im Chefkalender.
+      <br>Umgekehrt sieht der Chefkalender den Urlaub, die Anträge und Krankmeldungen von hier. <b>Krankmeldungen, die der Chef im Chefkalender einträgt, bleiben privat</b> und kommen nie hierher.`, 'chefkalender urlaub genehmigt automatisch planer krank privat übernommen 👔', true],
     ['Mindestbesetzung: gesamt, davon PTA/PKA, davon Apotheker ' + GCHEF, `Unter ⚙️ → 🏖️ Urlaubsplanung → <b>👥 Mindestbesetzung</b> gibt es je eine Tabelle für <b>Winter</b> und <b>Sommer</b>. Je Wochentag tragen Sie vormittags (V) und nachmittags (N) ein:
       <ul class="glist"><li><b>Gesamt</b> – wie viele insgesamt mindestens da sein sollen,</li><li><b>davon PTA/PKA</b> – wie viele davon PTA oder PKA sein müssen,</li><li><b>davon Apotheker</b> – wie viele davon Apotheker sein müssen.</li></ul>
       Wird <b>eine</b> dieser Vorgaben unterschritten, ist der Tag <b>rot</b> (im Fenster „Wer ist da?“ steht, was fehlt). Genau erreicht = gelb. Leer oder 0 = keine Vorgabe. Dieselben Spalten gibt es bei den besonderen Zeiträumen und Ferien (unten).
@@ -2534,6 +2544,19 @@ function GUIDE(){
       <ul class="glist"><li>Ändern oder löschen Sie den Termin im Chefkalender, ändert bzw. verschwindet er im Personalkalender <b>automatisch</b>. Häkchen weg = er verschwindet dort.</li>
       <li>Im Personalkalender trägt er 👔 und lässt sich nur ansehen und abhaken – nicht bearbeiten.</li>
       <li><b>Private</b> Termine werden nie übertragen. Erinnerungen dazu kommen nur im Chef-Büro (aus dem Chefkalender).</li></ul>`, 'termin personalkalender anzeigen übertragen teilen kalender auch im personalkalender anzeigen arbeitsplätze chef 👔', 1],
+    ['📋 Termine kopieren oder verschieben', `Einen Termin können Sie auch als <b>eigenen, bearbeitbaren</b> Termin in den anderen Kalender bringen:
+      <ul class="glist"><li><b>Chefkalender → Personalkalender:</b> Termin öffnen (bereits gespeichert) → unten ${gk('📋 In den Personalkalender kopieren')} oder ${gk('➡️ In den Personalkalender verschieben')}. Die Kopie ist ab Werk für alle Arbeitsplätze außer dem Chef-Büro und lila.</li>
+      <li><b>Personalkalender → Chefkalender:</b> im Kalender auf den Termin klicken → im Fenster unter „👔 Chefkalender“ ${gk('📋 In den Chefkalender kopieren')} oder ${gk('➡️ In den Chefkalender verschieben')}. Dafür muss der Chefkalender in dieser Sitzung entsperrt sein.</li>
+      <li><b>Kopieren</b> = in beiden Kalendern, mit 🔗 Verknüpfung. Ändern oder löschen Sie danach einen der beiden, <b>fragt das Programm</b>: „Dort auch ändern?“ bzw. „Auch dort löschen?“.</li>
+      <li><b>Verschieben</b> = nur noch im anderen Kalender, hier wird er gelöscht (mit Rückfrage).</li>
+      <li>Private Termine werden nicht kopiert. Wiederholungen, die der Chefkalender nicht kennt (z. B. „jeden 2. Dienstag“), kommen nur als erster Termin mit Hinweis in der Notiz.</li></ul>
+      Anders als „📅 Auch im Personalkalender anzeigen“ ist die Kopie ein ganz normaler Termin – mit eigener Erinnerung, bearbeitbar an den Arbeitsplätzen.`, 'kopieren verschieben übertragen termin personalkalender chefkalender verknüpfung kopie mitändern mitlöschen', 1],
+    ['🏖️ Urlaub aus dem Urlaubskalender', `Nach dem Umstieg auf die gemeinsamen Einstellungen zeigt der Planer des Chefkalenders bei verbundenen Mitarbeitern <b>automatisch</b>, was im 🏖️ Urlaubskalender steht: genehmigter Urlaub (auch halbe Tage), Fortbildung, offene Anträge (als „?“) und eingetragene Krankmeldungen.
+      <ul class="glist"><li>Solche Felder sind <b>gold umrandet</b>; der Hinweistext sagt „aus dem Urlaubskalender“. Sie zählen in Besetzung und Urlaubskonto mit.</li>
+      <li>Tragen Sie im Planer selbst ein Kürzel ein, <b>gilt Ihres</b> (z. B. eine Korrektur).</li>
+      <li>Urlaub und Fortbildung, die Sie im Planer eintragen (u, uv, un, ul, s), erscheinen im Urlaubskalender als <b>genehmigt</b> („👔 aus dem Chefkalender“, dort nur ansehen).</li>
+      <li><b>Krankmeldungen aus dem Chefkalender bleiben privat</b> – sie gehen nie in den Urlaubskalender.</li></ul>`, 'urlaub urlaubskalender planer krank privat genehmigt anträge übernehmen gold fortbildung', 1],
+    ['🚑 Notdienste gemeinsam', `Nach dem Umstieg gleichen sich die Notdienste der Hauptapotheke mit den 💊 Apothekenaufgaben „Notdienst“ ab (Datum und Apotheker; neu, verschoben, gelöscht). Oben in den Notdiensten steht dazu ein Hinweis. PTA, Fahrer, Art und Stunden bleiben nur hier. ${gl('apo', 'Mehr bei den Apothekenaufgaben')}`, 'notdienst gemeinsam apothekenaufgaben abgleich apotheker', 1],
     ['Öffnen und zurück zum Personalkalender', `<ol class="gsteps"><li>Oben auf den Reiter ${gk('👔 Chefkalender')} klicken. Die <b>ganze Ansicht</b> wechselt zum Chefkalender.</li>
       <li>Zurück geht es oben mit dem goldenen Knopf ${gk('← Personalkalender')} – Sie landen wieder dort, wo Sie vorher waren.</li></ol>
       Meldungen (Hinweisfenster unten rechts, Ton, Windows-Meldung) kommen auch, während der Chefkalender offen ist. Ein Klick auf „Ansehen“ wechselt zurück.`, 'öffnen zurück wechseln personalkalender reiter ansicht', 1],
@@ -2741,6 +2764,12 @@ window.KCHEF = Object.freeze({
   minFor: iso => (chefVis() && apoIso(iso) ? chefMinFor(iso) : null),
   openShared: sec => chefOpenShared(sec),
   applyShared: plan => chefSharedApply(plan),
+  vacFromChef: list => chefVacSync(list),
+  duties: list => chefDutySync(list),
+  copyToMain: (x, move) => chefCopyToMain(x, move),   // ab 7.46: Termin aus dem Chefkalender kopieren/verschieben
+  updateMain: (id, x, move) => chefCopyUpdate(id, x, move),
+  deleteMain: id => chefCopyDelete(id),
+  mainHas: id => !!(chefVis() && data.events.some(e => e.id === id && !e.chefId)),   // ab 7.46: Notdienste gemeinsam (Rückgabe: was der Chefkalender ändern soll)   // ab 7.46: Urlaub/Fortbildung aus dem Planer des Chefkalenders → Urlaubskalender
   roles: () => Object.entries(ROLES),
   activity: () => { chefAct = Date.now(); lastAct = Date.now(); },
   version: APP_VERSION });
@@ -2814,9 +2843,171 @@ function chefSharedSnap(){
   ppl.forEach(p => { const r = {}; for (let d = 0; d < 6; d++) { const x = vacRhyDay(p.name, d); if (x.n > 1) r[d] = { n: x.n, from: x.from }; }
     sched[p.name] = { w: vacSched(p.name), r, own: !!(isObj(v.people[p.name]) && v.people[p.name].sched) }; });
   const hasMin = ['winter', 'sommer'].some(se => [0, 1, 2, 3, 4, 5].some(d => { const a = (v.min[se] || {})[d], r = (v.minR[se] || {})[d]; return (Array.isArray(a) && (+a[0] || +a[1])) || (isObj(r) && ['pta', 'apo'].some(g => Array.isArray(r[g]) && (+r[g][0] || +r[g][1]))); }));
-  const o = { people: ppl, anyGrp: ppl.some(p => p.grp), sched, ferien: vacFerienAll().map(f => ({ name: f.name, from: f.from, to: f.to })), min: v.min, minR: v.minR, hasMin, at: (data.settings || {}).chefShared || null };
-  o.rev = strHash(JSON.stringify([o, v.minSp, v.sumFrom, v.sumTo]));
+  const o = { people: ppl, anyGrp: ppl.some(p => p.grp), sched, ferien: vacFerienAll().map(f => ({ name: f.name, from: f.from, to: f.to })), min: v.min, minR: v.minR, hasMin, at: (data.settings || {}).chefShared || null, vac: chefVacList() };
+  const nd = apoItem('notdienst');
+  o.rev = strHash(JSON.stringify([o, v.minSp, v.sumFrom, v.sumTo, nd.dates, nd.ndPh]));   // Notdienste: damit der Chefkalender gleich abgleicht
   chefShC = { d: data, t: Date.now(), v: o }; return o;
+}
+/* ab 7.46: Urlaub teilen (Krank aus dem Chefkalender bleibt privat).
+   → Chefkalender: chefVacList() = Tage aus dem Urlaubskalender {name: {Datum: Kürzel}} – genehmigter Urlaub u/uv/un, Fortbildung s, Krank k
+     (nur, was im Urlaubskalender steht), offene Anträge ? (an Arbeitstagen). Einträge, die aus dem Chefkalender kommen (fromChef), nicht.
+   ← Chefkalender: chefVacSync(liste) – Urlaub/Fortbildung, die der Chef im Planer einträgt, werden genehmigte Einträge im Urlaubskalender
+     (fromChef, Kennung 'vc' + Prüfsumme). Ändern/Löschen nur im Planer des Chefkalenders. */
+const CHEF_VWIN = [-400, 730];
+function chefVacList(){
+  const out = {}, lo = isoFromDnum(dnum(today()) + CHEF_VWIN[0]), hi = isoFromDnum(dnum(today()) + CHEF_VWIN[1]);
+  const put = (n, d, c) => { if (d < lo || d > hi) return; const o = out[n] || (out[n] = {}); if (!o[d] || o[d] === '?') o[d] = c; };
+  VC().reqs.forEach(r => {
+    if (r.fromChef || r.to < lo || r.from > hi) return;
+    const st = vacStatus(r);
+    if (r.kind === 'krank') { r.ok.forEach(d => put(r.who, d, 'k')); return; }
+    if (st === 'ok' || st === 'teils') r.ok.forEach(d => put(r.who, d, r.kind === 'fortb' ? 's' : r.half === 'v' ? 'uv' : r.half === 'n' ? 'un' : 'u'));
+    else if (st === 'neu' || st === 'gesehen') vacWorkDays(r.who, r.from, r.to).forEach(d => put(r.who, d, '?'));
+  });
+  return out;
+}
+const CHEF_VK = { u: ['urlaub', ''], uv: ['urlaub', 'v'], un: ['urlaub', 'n'], ul: ['urlaub', ''], s: ['fortb', ''] };
+function chefVacPlan(list){
+  const by = new Map(), cov = new Set();   // Tage, die schon im Urlaubskalender stehen (Antrag/Genehmigung/Krank), nicht doppelt
+  VC().reqs.forEach(r => { if (r.fromChef) return; const st = vacStatus(r); (r.kind === 'krank' || st === 'ok' || st === 'teils' ? r.ok : st === 'neu' || st === 'gesehen' ? vacDayList(r.from, r.to) : []).forEach(d => cov.add(r.who + '|' + d)); });
+  for (const x of list) { if (!isObj(x) || !apoIso(x.iso) || !CHEF_VK[x.code]) continue; const n = String(x.name || '').slice(0, 25); if (!n || badKey(n) || cov.has(n + '|' + x.iso)) continue;
+    const [kind, half] = CHEF_VK[x.code], k = n + '|' + kind + '|' + half; if (!by.has(k)) by.set(k, { n, kind, half, days: new Set() }); by.get(k).days.add(x.iso); }
+  const want = [];
+  for (const g of by.values()) {
+    const days = [...g.days].sort(); let run = [];
+    const flush = () => { if (!run.length) return; const from = run[0], to = run[run.length - 1];
+      want.push({ id: 'vc' + strHash('chefvac|' + g.n + '|' + g.kind + '|' + g.half + '|' + from), who: g.n, kind: g.kind, half: g.half, from, to, ok: run.slice() }); run = []; };
+    for (const d of days) {
+      if (run.length) { const prev = run[run.length - 1]; let gapOk = !g.half;   // halbe Tage: jeder Tag ein eigener Eintrag
+        for (let x = dnum(prev) + 1; gapOk && x < dnum(d); x++) { const iso = isoFromDnum(x); if (!(wdIdx(iso) === 6 || vacLegalHol(iso) || !vacWorks(g.n, iso))) gapOk = false; }
+        if (!gapOk) flush(); }
+      run.push(d);
+    }
+    flush();
+  }
+  return want;
+}
+function chefVacSync(list){
+  if (!chefVis() || !Array.isArray(list) || list.length > 20000) return;
+  const want = chefVacPlan(list), sig = w => strHash(JSON.stringify([w.who, w.kind, w.half, w.from, w.to, w.ok]));
+  const have = new Map(VC().reqs.filter(r => r.fromChef).map(r => [r.id, r]));
+  const wm = new Map(want.map(w => [w.id, w]));
+  if (![...wm.values()].some(w => !have.has(w.id) || have.get(w.id).chefSig !== sig(w)) && ![...have.keys()].some(k => !wm.has(k))) return;
+  const short = n => (A().people.find(p => p && p.name === n) || {}).short || '';
+  vacMut(v => {
+    const now = Date.now();
+    v.reqs = v.reqs.filter(r => !(r && r.fromChef && !wm.has(r.id)));
+    for (const w of wm.values()) {
+      const x = v.reqs.find(r => r && r.id === w.id), g = sig(w);
+      const rec = { who: w.who, short: short(w.who), kind: w.kind, from: w.from, to: w.to, ok: w.ok, no: [], ...(w.half ? { half: w.half } : {}), prio: 'normal', fromChef: true, chefSig: g };
+      if (!x) v.reqs.push({ id: w.id, ...rec, note: '', noteChef: '', noteMa: '', seenAt: now, decidedAt: now, ackAt: 0, createdAt: now, createdBy: 'Chefkalender', createdByRole: 'chef', updatedAt: now, updatedByPc: PC });
+      else if (x.chefSig !== g) { if (!w.half) delete x.half; Object.assign(x, rec, { decidedAt: now, ackAt: 0, updatedAt: now, updatedByPc: PC, lastEditBy: 'Chefkalender' }); }
+    }
+  });
+}
+/* ab 7.46: Notdienste gemeinsam – 💊 Apothekenaufgaben „Notdienst“ (Daten + Apotheker im Notdienst, ndPh) und die Notdienste der
+   Hauptapotheke im Chefkalender. Abgleich in beide Richtungen über den zuletzt gemeinsamen Stand data.apo.ndChef = {Datum: Apotheker}:
+   neu auf einer Seite → auf der anderen anlegen; auf einer Seite gelöscht (stand im gemeinsamen Stand) → auf der anderen löschen;
+   anderer Apotheker → die Seite, die geändert hat, gewinnt (beide geändert: Apothekenaufgaben). Vergangenes (älter als 30 Tage) bleibt unberührt. */
+let chefDutyBusy = false;
+function chefDutySync(list){
+  if (!chefVis() || !Array.isArray(list) || list.length > 5000) return null;
+  if (chefDutyBusy) return { busy: true };   // vorheriger Abgleich speichert noch → Chefkalender fragt gleich noch einmal
+  const lo = isoFromDnum(dnum(today()) - 30), C = new Map();
+  for (const x of list) if (isObj(x) && apoIso(x.date) && x.date >= lo && !C.has(x.date)) C.set(x.date, String(x.apo || '').slice(0, 25));
+  const nd = apoItem('notdienst'), M = new Map(nd.dates.filter(d => d >= lo).map(d => [d, String(nd.ndPh[d] || '')]));
+  const raw = isObj(data.apo) && isObj(data.apo.ndChef) ? data.apo.ndChef : null, B = new Map(raw ? Object.entries(raw).filter(([d]) => apoIso(d) && d >= lo).map(([d, v]) => [d, String(v || '')]) : []);
+  const plan = { add: [], del: [], apo: [] }, mAdd = new Map(), mDel = [], mPh = new Map(), nb = {};
+  for (const d of new Set([...C.keys(), ...M.keys(), ...B.keys()])) {
+    const inC = C.has(d), inM = M.has(d), inB = raw ? B.has(d) : false;
+    if (inC && inM) {
+      const c = C.get(d), m = M.get(d), b = B.get(d) ?? '';
+      let ph = m; if (c !== m) ph = !m ? c : !c ? m : (inB && m === b ? c : m);
+      if (ph !== c) plan.apo.push({ date: d, apo: ph }); if (ph !== m) mPh.set(d, ph); nb[d] = ph;
+    } else if (inC) { if (inB) plan.del.push(d); else { mAdd.set(d, C.get(d)); nb[d] = C.get(d); } }
+    else if (inM) { if (inB) mDel.push(d); else { plan.add.push({ date: d, apo: M.get(d) }); nb[d] = M.get(d); } }
+  }
+  const baseSame = raw && JSON.stringify(Object.entries(nb).sort()) === JSON.stringify([...B.entries()].sort());
+  if (mAdd.size || mDel.length || mPh.size || !baseSame) {
+    chefDutyBusy = true;
+    apoMut(a => {
+      const x = apoStored(a, 'notdienst'); x.dates = Array.isArray(x.dates) ? x.dates.filter(apoIso) : []; if (!isObj(x.ndPh)) x.ndPh = {};
+      mDel.forEach(d => { x.dates = x.dates.filter(y => y !== d); delete x.ndPh[d]; });
+      for (const [d, ph] of mAdd) { if (!x.dates.includes(d)) { x.dates.push(d); (x.added = isObj(x.added) ? x.added : {})[d] = today(); } if (ph) x.ndPh[d] = ph; }
+      for (const [d, ph] of mPh) { if (ph) x.ndPh[d] = ph; else delete x.ndPh[d]; }
+      x.dates.sort(); x.updatedAt = Date.now(); x.updatedByPc = PC;
+      const old = isObj(a.ndChef) ? a.ndChef : {}; a.ndChef = { ...Object.fromEntries(Object.entries(old).filter(([d]) => apoIso(d) && d < lo && d >= isoFromDnum(dnum(today()) - 400))), ...nb };
+    }).finally(() => { chefDutyBusy = false; });
+  }
+  return plan.add.length || plan.del.length || plan.apo.length ? plan : null;
+}
+/* ab 7.46: Termine zwischen Chefkalender und Personalkalender kopieren/verschieben. Kopie = eigener Termin mit Verknüpfung
+   (hier chefCopy = Kennung im Chefkalender, dort mainCopy). Bei Änderung/Löschen fragt jede Seite, ob die Kopie mitgeht. */
+function chefCopyObj(x){ const w = chefShareMap({ ...x, for: [] }); if (!w) return null; const o = { ...w.o }; delete o.color; delete o.remind; delete o.for; return o; }
+async function chefCopyToMain(x, move){
+  if (!chefVis()) return null; const o = chefCopyObj(x); if (!o) return null;
+  const id = 'e' + uid(), now = Date.now();
+  await mutate(d => { d.events.push({ id, ...o, color: 'lila', remind: +pref('defEvRem'), for: forDefault(), ...(move ? {} : { chefCopy: String(x.cid).slice(0, 100) }), createdAt: now, createdBy: myName(), createdByRole: role, updatedAt: now }); });
+  return lastSaveOk && data.events.some(e => e.id === id) ? id : null;
+}
+async function chefCopyUpdate(id, x, move){
+  if (!chefVis() || !data.events.some(e => e.id === id && !e.chefId)) return false; const o = chefCopyObj(x); if (!o) return false;
+  await mutate(d => { const e = d.events.find(y => y.id === id); if (!e) return; if (!o.rec) delete e.rec; Object.assign(e, o, { updatedAt: Date.now(), lastEditAt: Date.now(), lastEditBy: myName(), lastEditRole: role }); if (move) delete e.chefCopy; });
+  return !!lastSaveOk;
+}
+async function chefCopyDelete(id){
+  if (!chefVis()) return false;
+  await mutate(d => { d.events = d.events.filter(e => !(e.id === id && !e.chefId)); });
+  return !!lastSaveOk;
+}
+/* Richtung Personalkalender → Chefkalender: Termin im Format des Chefkalenders */
+function chefApiGet(){ try { const a = chefFrame && chefFrame.contentWindow && chefFrame.contentWindow.chefApi; return a && a.canEdit && a.canEdit() ? a : null; } catch(e){ return null; } }
+function chefXOf(e){
+  const r = e.rec, one = r && (+r.interval || 1) === 1;
+  let repeat = 'none', extra = '';
+  if (r) {
+    if (one && r.freq === 'day') repeat = 'daily';
+    else if (one && r.freq === 'week' && (!Array.isArray(r.days) || !r.days.length || (r.days.length === 1 && r.days[0] === wdIdx(e.date)))) repeat = 'weekly';
+    else if (one && r.freq === 'month' && (r.monthMode || 'date') === 'date') repeat = 'monthly';
+    else if (one && r.freq === 'year') repeat = 'yearly';
+    else extra = '\n(Wiederholung im Personalkalender: ' + recText(e) + ' – im Chefkalender nur der erste Termin)';
+  }
+  const until = repeat === 'none' ? '' : r.endType === 'until' ? r.until || '' : r.endType === 'count' ? recLastDay(e) : '';
+  return { title: e.title, date: e.date, endDate: '', time: e.allDay ? '' : e.start || '', endTime: e.allDay ? '' : e.end || '', note: String(e.note || '') + extra, repeat, repeatUntil: until, exDates: Array.isArray(e.exdates) ? e.exdates : [] };
+}
+function chefNeedOpen(){ alertBox('👔 Chefkalender nicht offen', 'Dafür muss der Chefkalender in dieser Sitzung <b>entsperrt</b> sein: oben auf den Reiter <b>„👔 Chefkalender“</b> klicken, Passwort eingeben, mit <b>„← Personalkalender“</b> zurück – dann noch einmal versuchen.'); }
+async function chefCopyFromMain(id, move){
+  const e = data.events.find(x => x.id === id); if (!e || e.chefId) return;
+  const api = chefApiGet(); if (!api) return chefNeedOpen();
+  closeDlg();
+  const go = async () => {
+    let cid = e.chefCopy && api.hasEvent(e.chefCopy) ? e.chefCopy : null;
+    if (cid) api.updateEvent(cid, { ...chefXOf(e), ...(move ? {} : { mainCopy: id }) });
+    else cid = api.putEvent({ ...chefXOf(e), ...(move ? {} : { mainCopy: id }) });
+    if (!cid) return alertBox('Nicht geklappt', 'Der Chefkalender konnte den Termin nicht übernehmen.');
+    try { await api.flush(); } catch(_) {}
+    if (move) { await mutate(d => { d.events = d.events.filter(x => x.id !== id); }); if (lastSaveOk) flash('➡️ In den Chefkalender verschoben'); }
+    else { await mutate(d => { const x = d.events.find(y => y.id === id); if (x) x.chefCopy = cid; }); if (lastSaveOk) flash('📋 In den Chefkalender kopiert'); }
+  };
+  if (move) dialog('In den Chefkalender verschieben?', `<p>„<b>${esc(e.title)}</b>“ kommt in den 👔 Chefkalender und wird hier im Personalkalender <b>gelöscht</b>. Die anderen Arbeitsplätze sehen ihn dann nicht mehr.</p>`,
+    [['Abbrechen', 'ghost', closeDlg], ['➡️ Verschieben', 'gold', () => { closeDlg(); go(); }]]);
+  else go();
+}
+function chefCopyLinked(e){ const api = e && e.chefCopy ? chefApiGet() : null; return !!(api && api.hasEvent(e.chefCopy)); }
+function chefCopyAskSave(id){
+  const e = data.events.find(x => x.id === id); if (!e || !e.chefCopy) return;
+  if (!chefCopyLinked(e)) return;
+  dialog('🔗 Kopie im Chefkalender', `<p>„<b>${esc(e.title)}</b>“ gibt es auch als Kopie im 👔 Chefkalender. Dort auch ändern?</p>`,
+    [['Nur hier', 'ghost', closeDlg], ['Auch im Chefkalender ändern', 'gold', async () => { closeDlg(); const api = chefApiGet(); if (api && api.updateEvent(e.chefCopy, { ...chefXOf(e), mainCopy: e.id })) { try { await api.flush(); } catch(_) {} flash('🔗 Kopie im Chefkalender geändert'); } }]]);
+}
+function chefCopyAskDel(e){
+  if (!e || !e.chefCopy || !chefCopyLinked(e)) return;
+  setTimeout(() => dialog('🔗 Kopie im Chefkalender', `<p>Die Kopie „<b>${esc(e.title)}</b>“ im 👔 Chefkalender auch löschen?</p>`,
+    [['Nein, behalten', 'ghost', closeDlg], ['Auch dort löschen', 'danger', async () => { closeDlg(); const api = chefApiGet(); if (api && api.deleteEvent(e.chefCopy)) { try { await api.flush(); } catch(_) {} flash('🗑 Kopie im Chefkalender gelöscht'); } }]]), 150);
+}
+function chefCopyButtons(e){
+  if (role !== 'chef' || !chefVis() || !e || e.chefId) return [];
+  return [...(chefCopyLinked(e) ? [] : [['📋 In den Chefkalender kopieren', 'ghost', () => chefCopyFromMain(e.id, false)]]), ['➡️ In den Chefkalender verschieben', 'ghost', () => chefCopyFromMain(e.id, true)]];
 }
 function chefMinFor(iso){
   const st = { closed: wdIdx(iso) === 6 || vacLegalHol(iso) }, m = (h, g) => st.closed ? 0 : vacMinInfo(iso, h, g).n;
@@ -3749,12 +3940,15 @@ function evShow(id, iso){
     ${e.link ? `<div class="evinfo">🔗 ${esc(e.link)}</div>` : ''}
     ${dn ? `<div class="donebox">✓ Erledigt – ${esc(dn.by || '')}, ${fmtDT(dn.at)}</div>` : ''}
     <div class="evinfo evmade">${createdLine(e)}</div>${chefShared(e) ? '<div class="sd" style="margin-top:6px">👔 Kommt aus dem Chefkalender: ändern und löschen nur dort (Chef-Büro). Hier können Sie ihn abhaken.</div>' : hasRec(e) ? '<div class="sd" style="margin-top:6px">„Bearbeiten“ ändert die ganze Serie. „Löschen“ fragt, ob nur dieser Tag oder die ganze Serie.</div>' : ''}</div>`;
+  const cb = chefCopyButtons(e), cbox = cb.length ? `<div class="chefcopy" id="evChefCopy"><b>👔 Chefkalender</b>${chefCopyLinked(e) ? '<div class="sd">🔗 Es gibt eine Kopie im Chefkalender. Ändern oder löschen Sie diesen Termin, werden Sie gefragt, ob die Kopie mitgeht.</div>' : ''}
+    <div class="row">${cb.map((b, i) => `<button class="btn ghost small" data-cc="${i}" id="${b[0].startsWith('📋') ? 'evCopyChef' : 'evMoveChef'}">${b[0]}</button>`).join('')}</div></div>` : '';
   if (chefShared(e)) return dialog('📅 Termin', body, [[dn ? '↩ Abhaken zurücknehmen' : '✓ Abhaken', 'ghost', () => { closeDlg(); toggleEvDone(id, iso, !dn); flash(dn ? '↩ Wieder offen' : '✓ Abgehakt'); }],
     ...(chefVis() ? [['👔 Im Chefkalender öffnen', 'ghost', () => { closeDlg(); setView('chefcal'); }]] : []), ['Schließen', 'gold', closeDlg]]);
-  dialog('📅 Termin', body, [...(e.link ? [['🔗 Öffnen', 'ghost', () => openLink(id)]] : []),
+  dialog('📅 Termin', body + cbox, [...(e.link ? [['🔗 Öffnen', 'ghost', () => openLink(id)]] : []),
     ['🗑 Löschen', 'danger', () => deleteEvent(id, iso)],
     [dn ? '↩ Abhaken zurücknehmen' : '✓ Abhaken', 'ghost', () => { closeDlg(); toggleEvDone(id, iso, !dn); flash(dn ? '↩ Wieder offen' : '✓ Abgehakt – keine Erinnerung mehr'); }],
     ['✏️ Bearbeiten', 'gold', () => editEvent(id)], ['Schließen', 'ghost', closeDlg]]);
+  document.querySelectorAll('#evChefCopy [data-cc]').forEach(b => b.onclick = () => cb[+b.dataset.cc][2]());   // ab 7.46
 }
 function tkShow(id){
   const t = data.tasks.find(x => x.id === id); if (!t) return flash('Diese Aufgabe gibt es nicht mehr');
@@ -3973,7 +4167,7 @@ function editEvent(id){
   const e = data.events.find(x => x.id === id); if (!e) return; if (chefShared(e)) return chefSharedMsg();
   dialog(hasRec(e) ? 'Terminserie bearbeiten' : 'Termin bearbeiten', eventForm(e), [['Abbrechen', 'ghost', closeDlg], ['Speichern', 'gold', () => {
     const v = readEventForm(); if (!v) return;
-    selDay = v.date; mutate(d => { const x = d.events.find(x => x.id === id); if (x) Object.assign(x, v, { updatedAt: Date.now(), lastEditAt: Date.now(), lastEditBy: myName(), lastEditRole: role }); }).then(() => { const x = data.events.find(x => x.id === id); if (lastSaveOk && x) flash(evRemInfo(x)); }); closeDlg();
+    selDay = v.date; mutate(d => { const x = d.events.find(x => x.id === id); if (x) Object.assign(x, v, { updatedAt: Date.now(), lastEditAt: Date.now(), lastEditBy: myName(), lastEditRole: role }); }).then(() => { const x = data.events.find(x => x.id === id); if (lastSaveOk && x) { flash(evRemInfo(x)); chefCopyAskSave(id); } }); closeDlg();
   }]]);
   initEventForm(e);
 }
@@ -3983,10 +4177,10 @@ function deleteEvent(id, iso){
     dialog('Wiederholten Termin löschen', `<p>„<b>${esc(e.title)}</b>“ wiederholt sich (${esc(recText(e))}).<br>Was soll gelöscht werden?</p>`,
       [['Abbrechen', 'ghost', closeDlg],
        ['Nur am ' + fmtDate(iso), 'danger', () => { mutate(d => { const x = d.events.find(x => x.id === id); if (x) { (x.exdates ||= []).push(iso); x.updatedAt = Date.now(); } }); closeDlg(); }],
-       ['Ganze Serie', 'danger', () => { mutate(d => { d.events = d.events.filter(x => x.id !== id); }); closeDlg(); }]]);
+       ['Ganze Serie', 'danger', () => { mutate(d => { d.events = d.events.filter(x => x.id !== id); }).then(() => { if (lastSaveOk) chefCopyAskDel(e); }); closeDlg(); }]]);
   } else {
     dialog('Termin löschen?', `<p>„<b>${esc(e.title)}</b>“ am ${fmtDate(e.date)} wird gelöscht.</p>`,
-      [['Abbrechen', 'ghost', closeDlg], ['Löschen', 'danger', () => { mutate(d => { d.events = d.events.filter(x => x.id !== id); }); closeDlg(); }]]);
+      [['Abbrechen', 'ghost', closeDlg], ['Löschen', 'danger', () => { mutate(d => { d.events = d.events.filter(x => x.id !== id); }).then(() => { if (lastSaveOk) chefCopyAskDel(e); }); closeDlg(); }]]);
   }
 }
 function openLink(id){
@@ -5873,6 +6067,7 @@ function apoEdit(id){
     <label class="chk" style="margin-top:10px"><input id="apoImp" type="checkbox" ${it.imp ? 'checked' : ''}> ❗ Wichtig (meldet sich deutlicher – mit dem Ton für Wichtiges)</label>
     <label class="chk" style="margin-top:6px"><input id="apoInTasks" type="checkbox" ${it.inTasks ? 'checked' : ''}> 📝 Auch bei den Aufgaben anzeigen (Reiter „Kalender &amp; Aufgaben“ → „Anstehende Aufgaben“) ${qBtn('h_apoInT')}</label>
     ${helpBox('h_apoInT', 'Ist der Haken gesetzt, steht ' + (nd ? 'jeder Notdienst' : 'diese Aufgabe') + ' zusätzlich links bei den <b>„Anstehenden Aufgaben“</b> – mit demselben Abhaken-Kästchen. Abgehakt ist sie dann überall. Die <b>Benachrichtigung kommt trotzdem nur einmal</b> (aus dem Bereich 💊 Apothekenaufgaben), nicht doppelt.')}
+    ${nd && role === 'chef' && chefOn() ? '<div class="sharednote" id="apoNdShared">🤝 <b>Gemeinsam mit dem 👔 Chefkalender:</b> Sobald dort die gemeinsamen Einstellungen verbunden sind, gleichen sich die Notdienst-Termine und der Apotheker im Notdienst automatisch mit den Notdiensten des Chefkalenders ab (neu, gelöscht, anderer Apotheker).</div>' : ''}
     <div style="margin-top:12px"><label>${nd ? '🚑 Notdienst-Termine' : '📅 Termine'} – ${nd ? 'mit Apotheker/in im Notdienst' : 'einzelne Daten'}</label><div id="apoDates"></div>
       <div class="row" style="margin-top:6px"><input id="apoAddD" type="date" style="width:auto"><button class="btn ghost small" onclick="apoAddDate()">+ Datum hinzufügen</button></div>
       <details style="margin-top:8px" id="apoBulkBox"><summary style="cursor:pointer;color:var(--navy);font-weight:600">📋 Viele Daten auf einmal eintragen (z. B. aus einer Liste kopieren)</summary>
@@ -8897,6 +9092,9 @@ function vacOpen(id){
   const r = vacGet(id); if (!r) return flash('Diesen Antrag gibt es nicht mehr');
   const chef = vacChef(), k = VAC_KINDS[r.kind], s = vacStatus(r), days = r.decidedAt || r.kind === 'krank' ? null : vacWorkDays(r.who, r.from, r.to);
   const runs = (l, cls, t) => l.length ? `<div class="vrun ${cls}"><b>${t}</b>: ${vacRuns(r.who, l).map(x => vacRange(x[0], x[1]) + ' (' + x[2] + ' Tag' + (x[2] === 1 ? '' : 'e') + ')').join(', ')}</div>` : '';
+  if (r.fromChef) return dialog('🏖️ ' + k[1] + ' – ' + (r.who || r.short), `<div class="vinfo"><div><b>${esc(r.who)}</b> · ${k[0]} ${k[1]}</div><div>Zeitraum: <b>${vacRange(r.from, r.to)}</b>${r.half ? ' · ' + vacDaysTxt(r) : ''}</div><div>${vacBadge(r)}</div></div>
+    <p class="sd">👔 Im <b>Chefkalender</b> (Planer) eingetragen. Ändern oder löschen kann ihn nur das Chef-Büro – dort im Planer.</p>`,
+    [...(chef && chefVis() ? [['👔 Im Chefkalender öffnen', 'ghost', () => { closeDlg(); setView('chefcal'); }]] : []), ['Schließen', 'gold', closeDlg]]);
   let body = `<div class="vinfo"><div><b>${esc(r.who)}</b> · ${k[0]} ${k[1]}</div><div>Zeitraum: <b>${vacRange(r.from, r.to)}</b>${r.half ? ' · ' + vacDaysTxt(r) : days ? ` · ${days.length} Arbeitstag${days.length === 1 ? '' : 'e'}` : ''}${r.swap ? ' · 🔄 aus einem Schichttausch' : ''}</div>
     <div>${vacBadge(r)}</div><div class="sd vmade">${createdLine(r)}</div></div>
     ${runs(r.ok, 'ok', r.kind === 'krank' ? 'Krank' : 'Genehmigt')}${runs(r.no, 'no', 'Nicht genehmigt')}
@@ -8925,7 +9123,7 @@ function vacOpen(id){
 }
 function vacAll(on){ document.querySelectorAll('#vDays input').forEach(c => c.checked = on); }
 async function vacDecide(id, how){
-  const r = vacGet(id); if (!r || !vacChef()) return;
+  const r = vacGet(id); if (!r || !vacChef() || r.fromChef) return;
   const boxes = [...document.querySelectorAll('#vDays input[data-d]')], dl = boxes.map(b => b.dataset.d), sel = boxes.filter(b => b.checked).map(b => b.dataset.d);
   const noteChef = (document.getElementById('vNoteChef')?.value || '').trim().slice(0, 500), noteMa = (document.getElementById('vNoteMa')?.value || '').trim().slice(0, 500), now = Date.now();
   if (how === 'ok' && !sel.length) return flash('Kein Tag ausgewählt – bitte „✕ Ablehnen“ wählen oder Tage ankreuzen');
@@ -8952,7 +9150,7 @@ function vacWithdraw(id){
   closeDlg(); vacMut(v => { const x = vacRaw(v, id); if (x && !x.decidedAt) v.reqs = v.reqs.filter(y => y !== x); }).then(() => { if (lastSaveOk) flash('↩ Antrag zurückgezogen'); });
 }
 function vacDelete(id){
-  const r = vacGet(id); if (!r || !vacChef()) return;
+  const r = vacGet(id); if (!r || !vacChef() || r.fromChef) return;
   dialog('Antrag löschen?', `<p style="margin-top:0">${VAC_KINDS[r.kind][1]} von <b>${esc(r.who)}</b> (${vacRange(r.from, r.to)}) <b>endgültig löschen</b>? Das zählt dann auch nicht mehr in der Statistik.</p>`,
     [['Abbrechen', 'ghost', () => vacOpen(id)], ['Ja, löschen', 'danger', () => { closeDlg(); vacMut(v => { v.reqs = v.reqs.filter(x => !(x && x.id === id)); }).then(() => { if (lastSaveOk) flash('🗑 Gelöscht'); }); }]]);
 }

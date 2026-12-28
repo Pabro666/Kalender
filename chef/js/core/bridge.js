@@ -1,6 +1,8 @@
 // Verbindung zum Hauptprogramm „Kalender Apotheke“: Termine und Geburtstage von heute und morgen werden dem
 // Hauptprogramm gemeldet, damit es zur richtigen Zeit erinnert (Bereich 👔 Chefkalender in den Benachrichtigungen).
 // Es wird NUR gemeldet, solange der Chefkalender entsperrt ist; gespeichert wird davon nichts auf X:.
+import { suggestType } from '../views/duties.js';
+import * as SH from './shared.js';
 import * as store from './store.js';
 import * as D from './dates.js';
 import { dayInfo } from './engine.js';
@@ -55,7 +57,47 @@ function pushShare(force) {
   try { host.share(list); } catch (e) { console.warn('Chefkalender: Termine an den Personalkalender', e); }
 }
 
+/* ab 7.46: Urlaub/Fortbildung, die der Chef im Planer einträgt, in den Urlaubskalender (Krank nie) */
+let lastVac = '';
+function pushVac(force) {
+  if (!host || typeof host.vacFromChef !== 'function' || store.needsUnlock() || store.security.isReadOnly()) return;
+  const s = store.get(); if (!s || !SH.on(s)) return;
+  const t = new Date(), iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const list = SH.ownVacList(s, iso(new Date(t.getTime() - 400 * 864e5)), iso(new Date(t.getTime() + 730 * 864e5)));
+  const sig = JSON.stringify(list);
+  if (sig === lastVac && !force) return;
+  lastVac = sig;
+  try { host.vacFromChef(list); } catch (e) { console.warn('Chefkalender: Urlaub an den Urlaubskalender', e); }
+}
+
+/* ab 7.46: Notdienste der Hauptapotheke gemeinsam mit den 💊 Apothekenaufgaben (Abgleich im Hauptprogramm, hier nur ausführen) */
+let lastDuty = '';
+function pushDuty(force) {
+  if (!host || typeof host.duties !== 'function' || store.needsUnlock() || store.security.isReadOnly()) return;
+  const s = store.get(); if (!s || !SH.on(s)) return;
+  const ph = SH.mainPharmacy(s), nameOf = (id) => { const st = id ? s.staff.find((x) => x.id === id) : null; return st ? st.shared || st.name || '' : ''; };
+  const list = (s.duties || []).filter((d) => d && d.date && (d.pharmacyId || ph) === ph).map((d) => ({ date: d.date, apo: nameOf(d.apoId) }));
+  const sig = JSON.stringify(list);
+  if (sig === lastDuty && !force) return;
+  lastDuty = sig;
+  let plan = null;
+  try { plan = host.duties(list); } catch (e) { console.warn('Chefkalender: Notdienste abgleichen', e); return; }
+  if (plan && plan.busy) { lastDuty = ''; setTimeout(() => pushDuty(true), 800); return; }
+  if (!plan || (!plan.add?.length && !plan.del?.length && !plan.apo?.length)) return;
+  const idOf = (st0, name) => { if (!name) return ''; const st = st0.staff.find((x) => x.shared === name) || st0.staff.find((x) => x.name === name); return st ? st.id : ''; };
+  store.update((d) => {
+    d.duties ||= [];
+    const del = new Set(plan.del || []);
+    if (del.size) d.duties = d.duties.filter((x) => !(x && del.has(x.date) && (x.pharmacyId || ph) === ph));
+    for (const a of plan.add || []) {
+      if (d.duties.some((x) => x && x.date === a.date && (x.pharmacyId || ph) === ph)) continue;
+      d.duties.push({ id: 'du_' + Math.random().toString(36).slice(2, 10), date: a.date, pharmacyId: ph, typeId: suggestType(d, a.date), apoId: idOf(d, a.apo), ptaId: '', driverId: '', note: '', shared: true });
+    }
+    for (const a of plan.apo || []) for (const x of d.duties) if (x && x.date === a.date && (x.pharmacyId || ph) === ph) x.apoId = idOf(d, a.apo);
+  }, 'Notdienste aus den Apothekenaufgaben übernommen');
+}
+
 if (host) {
-  store.subscribe(() => setTimeout(() => { push(); pushShare(); }, 0));
-  setInterval(() => { push(); pushShare(true); }, 60000);   // Tageswechsel; Abgleich, falls ein anderer PC etwas verändert hat
+  store.subscribe((st, meta) => setTimeout(() => { const f = !!(meta && meta.shared); push(); pushShare(); pushVac(f); pushDuty(f); }, 0));   // shared = im Hauptprogramm hat sich etwas Gemeinsames geändert
+  setInterval(() => { push(); pushShare(true); pushVac(true); pushDuty(true); }, 60000);   // Tageswechsel; Abgleich, falls ein anderer PC etwas verändert hat
 }

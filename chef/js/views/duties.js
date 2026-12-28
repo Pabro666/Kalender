@@ -1,5 +1,6 @@
 // Notdienste (#/notdienste) – ersetzt Excel G40:L55 (Notdienst Apotheker, Notdienstliste, Stundenrechnung)
 // und den Tarifauszug „NUR für PTA-Notdienste“. Unbegrenzte Liste statt 14 Zeilen, PTA und Fahrer inklusive.
+import * as SH from '../core/shared.js';
 import { h, modal, confirmDialog, toast, num, download, field, input, select } from '../ui/dom.js';
 import { statNumber, emptyHint } from '../ui/common.js';
 import * as E from '../core/engine.js';
@@ -547,6 +548,8 @@ export default {
     const list = dutiesOfYear(ctx);
     const wrap = h('div.dut-view');
     root.append(wrap);
+    if (SH.on(state)) wrap.append(h('div.shared-note.dut-shared', h('strong', '🤝 Gemeinsam mit den 💊 Apothekenaufgaben: '),
+      'Notdienste der Hauptapotheke (Datum und Apotheker) gleichen sich automatisch mit den Apothekenaufgaben „Notdienst“ im Kalender Apotheke ab – neu, verschoben, gelöscht und der Apotheker. PTA, Fahrer, Art und Stunden bleiben nur hier.'));
     const today = D.today();
     const nextDuty = (state.duties || []).filter((d) => d.date >= today && (ctx.pharmacyId === 'all' || d.pharmacyId === ctx.pharmacyId)).sort((a, b) => a.date.localeCompare(b.date))[0];
     wrap.append(h('div.page-title.dut-head',

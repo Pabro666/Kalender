@@ -75,7 +75,21 @@ export function plannedCode(state, st, iso) {
 }
 
 export function entryFor(state, staffId, iso) {
-  return state.entries?.[staffId]?.[iso] || null;
+  const e = state.entries?.[staffId]?.[iso] || null;
+  if (e && e.code) return e;
+  const sv = state.sharedVac?.[staffId]?.[iso];   // ab 7.46: Urlaub aus dem Urlaubskalender (eigene Einträge des Chefs gehen vor)
+  return sv ? { ...(e || {}), code: sv, shared: true } : e;
+}
+/** Alle Einträge einer Person: eigene + (ab 7.46) Urlaub aus dem Urlaubskalender, wo kein eigenes Kürzel steht */
+export function entriesOf(state, staffId) {
+  const own = state.entries?.[staffId] || {}, sv = state.sharedVac?.[staffId];
+  if (!sv) return own;
+  const c = cache(state); c.ents ||= new Map();
+  if (c.ents.has(staffId)) return c.ents.get(staffId);
+  const out = { ...own };
+  for (const [iso, code] of Object.entries(sv)) if (!(own[iso] && own[iso].code)) out[iso] = { ...(own[iso] || {}), code, shared: true };
+  c.ents.set(staffId, out);
+  return out;
 }
 
 const HALVES = { full: { vm: true, nm: true }, vm: { vm: true, nm: false }, nm: { vm: false, nm: true } };
@@ -281,7 +295,7 @@ export function accounts(state, st, year, asOf = D.today()) {
   const key = st.id + '|' + year + '|' + asOf;
   const c = cache(state);
   if (c.accounts.has(key)) return c.accounts.get(key);
-  const ent = state.entries?.[st.id] || {};
+  const ent = entriesOf(state, st.id);
   const res = {
     year, sick: 0, vacTaken: 0, vacPlanned: 0, vacRequested: 0, vacUnpaid: 0, overtimeCalendar: 0, overtimeExtra: 0, overtimeDuty: 0,
     vacationList: [], sickList: [], overtimeList: [], codeCounts: {},

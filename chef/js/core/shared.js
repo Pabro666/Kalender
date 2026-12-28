@@ -60,6 +60,17 @@ export function schedFrom(week, monday) {
 }
 
 const applied = new WeakMap();
+/** ab 7.46: eigene Urlaubs-/Fortbildungs-Einträge des Chefs im Planer (für den Urlaubskalender). Krank bleibt privat. */
+const VAC_CODES = new Set(['u', 'uv', 'un', 'ul', 's']);
+export function ownVacList(state, fromIso, toIso) {
+  const out = [];
+  if (!on(state)) return out;
+  for (const st of state.staff) {
+    if (!st.shared) continue;
+    for (const [iso, e] of Object.entries(state.entries?.[st.id] || {})) if (e && VAC_CODES.has(e.code) && iso >= fromIso && iso <= toIso) out.push({ name: st.shared, iso, code: e.code });
+  }
+  return out;
+}
 /** Gemeinsame Daten über den Zustand legen (im Arbeitsspeicher; gespeichert wird es mit der nächsten Änderung). true = geändert */
 export function apply(state) {
   if (!on(state)) return false;
@@ -77,6 +88,10 @@ export function apply(state) {
     st.schedules = [{ id: 'sc_shared', validFrom: '', week: weekFrom(sh.sched[p.name]), note: 'Aus den gemeinsamen Einstellungen (⚙️ → 🏖️ Urlaubsplanung)' }];
   }
   for (const st of state.staff) if (st.shared && !names.has(st.shared) && !st.sharedGone) { st.sharedGone = true; st.active = false; }   // nicht mehr in der gemeinsamen Liste
+  // ab 7.46: Urlaub/Fortbildung/Krank/offene Anträge aus dem Urlaubskalender als eigene Ebene (nicht gespeichert, eigene Kürzel gehen vor)
+  const sv = {};
+  for (const st of state.staff) if (st.shared && sh.vac && sh.vac[st.shared]) sv[st.id] = sh.vac[st.shared];
+  Object.defineProperty(state, 'sharedVac', { value: sv, enumerable: false, writable: true, configurable: true });
   state.schoolHolidays = sh.ferien.map((f) => ({ id: 'sf_' + f.from + '_' + hash(f.name), name: f.name, start: f.from, end: f.to, shared: true }));
   return true;
 }
