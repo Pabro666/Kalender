@@ -9,6 +9,7 @@ import * as E from '../core/engine.js';
 import * as D from '../core/dates.js';
 import { METRICS } from '../core/model.js';
 import { formatDuration } from '../core/duration.js';
+import { upcomingPanel, upcClosed } from '../ui/upcoming.js';
 
 // ---------- UI-Gedächtnis (überlebt das Neu-Rendern, nicht das Neuladen) ----------
 const mem = {
@@ -54,9 +55,21 @@ const isPrivateEv = (ev) => !!ev.private || ev.category === 'privat';
 /** Abwesenheits-Kürzel (Urlaub, Krank, Frei, Schule, Anfrage …)? */
 const isAbsCode = (def) => !!def && !!(def.absent || def.vacation || def.sick || def.request);
 
+// Ab 7.52 (Wunsch des Nutzers): nur noch Vormittag/Nachmittag – die Farbe zeigt aber weiter den schlimmsten Wert
+// des Halbtags (auch wenn nur PTA/PKA oder Apotheker fehlen, Hinweistext nennt alles). Dazu die Zeile „Da gesamt“.
 const STAFFING_ROWS = [
-  ['vm', 'Vormittag'], ['nm', 'Nachmittag'], ['vPta', 'V-PTA'], ['nPta', 'N-PTA'], ['vApo', 'V-Apo'], ['nApo', 'N-Apo'],
+  ['vm', 'Vormittag'], ['nm', 'Nachmittag'],
 ];
+const HALF_METRICS = { vm: ['vm', 'vPta', 'vApo'], nm: ['nm', 'nPta', 'nApo'] };
+
+/** Wie viele zählende Personen (Apotheker, PTA, PKA – Rollen mit „zählt zur Gesamtbesetzung“) sind an dem Tag da? */
+export function presentTotal(state, sd) {
+  const counts = (st) => !!E.getRole(state, st.roleId)?.inTotal;
+  const vm = sd.present.vm.filter(counts), nm = sd.present.nm.filter(counts);
+  const all = new Map();
+  for (const st of [...vm, ...nm]) all.set(st.id, st);
+  return { total: all.size, vm: vm.length, nm: nm.length, people: [...all.values()] };
+}
 
 // ---------- Zeitraum ----------
 function resolve(ctx) {
@@ -121,7 +134,7 @@ function whoWhen(targets) {
 // ---------- Ansicht ----------
 export default {
   id: 'planer',
-  title: 'Planer',
+  title: 'Arbeitsplaner',
   icon: '🗓️',
   render(root, ctx) {
     const t0 = performance.now();
@@ -209,7 +222,8 @@ export default {
         h('button.btn.btn-primary', { onclick: () => ctx.nav('personal') }, 'Mitarbeiter verwalten')));
     }
     wrap.innerHTML = buildTable(state, R, rows, groups, meta, showAbs, F);
-    view.append(wrap, buildBelow(ctx, R, state, F, evVisible, pf));
+    // Ab 7.52: rechts die Leiste „📌 Anstehende Termine“ (wie im Chefkalender)
+    view.append(h('div.pl-split' + (upcClosed() ? '.upc-closed' : ''), wrap, upcomingPanel(ctx, { onToggle: () => ctx.refresh() })), buildBelow(ctx, R, state, F, evVisible, pf));
     root.append(view);
     cur.wrap = wrap;
     cur.trs = [...wrap.querySelectorAll('tr.srow')];
@@ -415,20 +429,42 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
   for (const [mid, label] of STAFFING_ROWS) {
     const def = METRICS.find((x) => x.id === mid);
     let under = 0;
-    out.push(`<tr class="bs" data-m="${mid}"><th class="name bs-name" title="${esc(def?.label || label)}">${label}</th>`);
+    out.push(`<tr class="bs" data-m="${mid}"><th class="name bs-name" title="${esc(def?.label || label)} – Farbe: auch PTA/PKA und Apotheker zählen">${label}</th>`);
     for (let i = 0; i < n; i++) {
       const m = meta[i];
       const x = m.sd.metrics[mid];
+      // schlimmster Wert des Halbtags (gesamt, PTA/PKA, Apotheker)
+      let st = x?.status || 'none';
+      const parts = [];
+      for (const k of HALF_METRICS[mid]) {
+        const y = m.sd.metrics[k];
+        if (!y || y.soll === null || y.status === 'none' || y.status === 'closed') continue;
+        if ((E.STATUS_ORDER[y.status] ?? 0) > (E.STATUS_ORDER[st] ?? 0)) st = y.status;
+        const d = METRICS.find((z) => z.id === k);
+        parts.push(`${d?.label || k}: Ist ${y.ist} / Soll ${y.soll} → ${E.STATUS_LABEL[y.status]}`);
+      }
+      if (m.sd.closed) st = 'closed';
       let txt = '';
       if (x && x.status !== 'none' && x.status !== 'closed') {
         txt = showAbs && !compact ? `${x.ist}/${x.soll}` : x.diff > 0 ? '+' + x.diff : x.diff < 0 ? '−' + Math.abs(x.diff) : '0';
-        if (x.status === 'under') under++;
+        if (st === 'under') under++;
       }
-      const tip = x && x.soll !== null && !m.sd.closed ? `${def?.label || label} · ${D.fmt(m.iso, { weekday: true })}\nIst ${x.ist} / Soll ${x.soll} → ${E.STATUS_LABEL[x.status]}` : `${D.fmt(m.iso, { weekday: true })}: ${E.STATUS_LABEL[x?.status || 'none']}`;
-      out.push(`<td class="bc status-${x?.status || 'none'}${m.cls.includes(' td') ? ' td' : ''}${m.cls.includes(' mo') ? ' mo' : ''}" data-i="${i}" title="${esc(tip)}">${txt}</td>`);
+      const tip = parts.length && !m.sd.closed ? `${D.fmt(m.iso, { weekday: true })} · ${label}\n${parts.join('\n')}` : `${D.fmt(m.iso, { weekday: true })}: ${E.STATUS_LABEL[st]}`;
+      out.push(`<td class="bc status-${st}${m.cls.includes(' td') ? ' td' : ''}${m.cls.includes(' mo') ? ' mo' : ''}" data-i="${i}" title="${esc(tip)}">${txt}</td>`);
     }
     out.push(`<td class="sum s1"></td><td class="sum s2"></td><td class="sum s3 bs-cnt" title="Tage unterbesetzt">${under ? '▲' + under : ''}</td></tr>`);
   }
+  // Da gesamt: Personen, die an dem Tag arbeiten (zählen zur Besetzung)
+  out.push(`<tr class="bs bs-da" data-m="da"><th class="name bs-name" title="Wie viele Personen an dem Tag da sind (Apotheker, PTA, PKA – wer zur Besetzung zählt), egal ob vormittags, nachmittags oder ganztags">Da gesamt</th>`);
+  for (let i = 0; i < n; i++) {
+    const m = meta[i];
+    const pt = presentTotal(state, m.sd);
+    const off = m.sd.closed || (!pt.total && (m.wd === 6 || m.legal.length));
+    const names = pt.people.map((p) => p.short || p.name).join(', ');
+    const tip = off ? `${D.fmt(m.iso, { weekday: true })}: geschlossen` : `${D.fmt(m.iso, { weekday: true })} · ${pt.total} ${pt.total === 1 ? 'Person' : 'Personen'} da\nVormittag ${pt.vm} · Nachmittag ${pt.nm}${names ? '\n' + names : ''}`;
+    out.push(`<td class="bc bda${off ? ' status-closed' : ''}${m.cls.includes(' td') ? ' td' : ''}${m.cls.includes(' mo') ? ' mo' : ''}" data-i="${i}" title="${esc(tip)}">${off ? '' : pt.total}</td>`);
+  }
+  out.push(`<td class="sum s1"></td><td class="sum s2"></td><td class="sum s3"></td></tr>`);
   out.push('</tfoot></table>');
   return out.join('');
 }
@@ -479,7 +515,7 @@ function buildToolbar(ctx, R, state, meta) {
     h('button.btn.btn-small', { title: 'Drucken (A4 quer)', onclick: () => window.print() }, '🖨 Drucken'));
 
   return h('div.pl-toolbar',
-    h('div.pl-titlebar', h('h1', 'Planer'), h('span.pl-title', R.title), chips),
+    h('div.pl-titlebar', h('h1', 'Arbeitsplaner'), h('span.pl-title', R.title), chips),
     h('div.pl-bar', nav, h('div.grow'), tools),
     h('div.pl-bar.pl-filters', roleSel, search, svSel, inactive.el, skip.el));
 }

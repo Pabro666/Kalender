@@ -307,7 +307,7 @@ function renderGeneral(root, ctx) {
     card('Besetzungsregeln',
       explain('Diese Regeln steuern, wie die Ampel (rot/orange/grün/blau) im Planer und in der Besetzung rechnet.'),
       switchRow('An gesetzlichen Feiertagen ist die Apotheke geschlossen', s.holidaysClosed, (v) => setSetting(ctx, 'holidaysClosed', v, 'Regel Feiertage geändert'),
-        'An Feiertagen gibt es dann keine Soll-Besetzung – es wird nichts rot. Notdienste plant man separat unter „Notdienste“.'),
+        'An Feiertagen gibt es dann keine Soll-Besetzung – es wird nichts rot. Notdienste plant man separat im „Notdienstplaner“.'),
       switchRow('In den Schulferien ist Unterbesetzung am Vormittag erlaubt', s.schoolHolidayRelaxVm, (v) => setSetting(ctx, 'schoolHolidayRelaxVm', v, 'Regel Schulferien geändert'),
         'Wie in der Excel-Notiz „in Ferienzeiten Unterschreitung vormittags ok“: statt Rot wird dann Orange angezeigt.'),
       switchRow('Bei halbem Urlaub/Krank bleibt die andere Tageshälfte bestehen', s.partialAbsenceKeepsRest, (v) => setSetting(ctx, 'partialAbsenceKeepsRest', v, 'Regel Teil-Abwesenheit geändert'),
@@ -315,7 +315,7 @@ function renderGeneral(root, ctx) {
       switchRow('Urlaubsanfragen („?“) zählen schon als abwesend', s.requestCountsAsAbsent, (v) => setSetting(ctx, 'requestCountsAsAbsent', v, 'Regel Urlaubsanfragen geändert'),
         'Aus: Anfragen werden nur als Warnung angezeigt („wird knapp, wenn genehmigt“). An: die Ampel rechnet so, als wäre die Anfrage schon genehmigt.'),
       switchRow('Notdienst-Stunden automatisch als Überstunden gutschreiben', s.dutyCreditsOvertime, (v) => setSetting(ctx, 'dutyCreditsOvertime', v, 'Regel Notdienst-Stunden geändert'),
-        'Die Stunden je Notdienst-Art (z.B. „Mo–Fr ab 18:30“ = 9,5 h) werden dann bei den eingeteilten Personen unter „Urlaub & Konten“ addiert.')));
+        'Die Stunden je Notdienst-Art (z.B. „Mo–Fr ab 18:30“ = 9,5 h) werden dann bei den eingeteilten Personen unter „Überstunden & Urlaube“ addiert.')));
 }
 
 // =====================================================================================
@@ -365,7 +365,7 @@ function renderPharmacies(root, ctx) {
       h('ul.set-list',
         h('li', 'Mitarbeiter können ', h('strong', 'mehreren Apotheken'), ' zugeordnet werden (Mitarbeiter → Person bearbeiten → Apotheken). Eine davon ist die Stamm-Apotheke.'),
         h('li', 'Oben in der Kopfzeile wechseln Sie zwischen den Apotheken und ', h('strong', '„Alle Apotheken“'), '. Planer, Besetzung und Notdienste zeigen dann nur die gewählte Apotheke.'),
-        h('li', 'Eine neue Apotheke bekommt zunächst eine Kopie der Standard-Soll-Besetzung – anpassen können Sie sie unter „Besetzung“.'),
+        h('li', 'Eine neue Apotheke bekommt zunächst eine Kopie der Standard-Soll-Besetzung – anpassen können Sie sie in der „Besetzungsschnellübersicht“.'),
         h('li', 'Löschen geht nur, wenn keine Mitarbeiter und Notdienste mehr daran hängen. Alternativ können Sie eine Apotheke einfach auf „inaktiv“ setzen.'))));
 }
 
@@ -1112,7 +1112,7 @@ function renderAbout(root, ctx) {
         h('tr', h('td', 'Eigener Offline-Speicher'), h('td', 'nur Einträge, die mit ', h('code', 'chefkalender-'), ' beginnen')))),
       h('p.set-explain', '„Alle Daten löschen“ und Updates betreffen deshalb nur den Chef-Kalender – niemals Kalender oder QM.')),
     card('⌨️ Tastenkürzel',
-      h('p', 'Drücken Sie ', h('kbd', '?'), ' für die Hilfe. ', h('kbd', 'Strg'), '+', h('kbd', 'Z'), ' macht die letzte Änderung rückgängig, ', h('kbd', 'g'), ' dann ', h('kbd', 'e'), ' öffnet die Einstellungen, ', h('kbd', 'g'), ' dann ', h('kbd', 'w'), ' die Werkzeuge.')));
+      h('p', 'Drücken Sie ', h('kbd', '?'), ' für die Hilfe. ', h('kbd', 'Strg'), '+', h('kbd', 'Z'), ' macht die letzte Änderung rückgängig, ', h('kbd', 'g'), ' dann ', h('kbd', 'e'), ' öffnet die Einstellungen, ', h('kbd', 'g'), ' dann ', h('kbd', 'p'), ' den Arbeitsplaner.')));
 }
 
 // =====================================================================================

@@ -782,7 +782,7 @@ function vacationTab(ctx, d) {
         h('table.table.staff-vac-table',
           h('thead', h('tr', h('th', 'Jahr'), h('th.num', 'Berechnet'), h('th', 'Anspruch manuell'), h('th', 'Rest Vorjahr'), h('th', 'Selbsternannt'), h('th.num', 'Genommen + geplant'), h('th.num', 'Rest'))),
           h('tbody', yearRows))),
-      saved ? h('p.muted.staff-small', 'Genommen/Rest beziehen sich auf den gespeicherten Stand. ', h('a', { href: '#/konten' }, 'Zu Urlaub & Konten →')) : null));
+      saved ? h('p.muted.staff-small', 'Genommen/Rest beziehen sich auf den gespeicherten Stand. ', h('a', { href: '#/konten' }, 'Zu Überstunden & Urlaube →')) : null));
 }
 
 // ---------- Tab 4: Apotheken ----------

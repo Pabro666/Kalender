@@ -1,4 +1,4 @@
-// Kalender: Monat / Woche / Jahr / Liste – Arbeitszeiten, Abwesenheiten, Notdienste, Feiertage, Ferien,
+// Kalender: Monat / Woche / Jahr / Liste – Arbeitszeiten (Besetzung V/N), Notdienste, Feiertage, Ferien,
 // Geburtstage und Termine (privat + Apotheke) in einer Ansicht. Dazu Termin- und Abwesenheits-Dialog und iCal-Export.
 // Routen-Parameter: view=month|week|year|agenda, d=YYYY-MM-DD, aus=<ausgeblendete Filter, kommagetrennt>, p=<Person>, n=<Tage in der Liste>
 import { copyBox, afterSave, afterDelete } from '../ui/copy.js';
@@ -9,6 +9,8 @@ import * as C from '../ui/common.js';
 import * as E from '../core/engine.js';
 import * as D from '../core/dates.js';
 import { uid, METRICS } from '../core/model.js';
+import { renderEvents, renderInfos } from './events.js';
+import { upcomingPanel, upcClosed } from '../ui/upcoming.js';
 
 // ---------- Konstanten ----------
 export const CATEGORIES = [
@@ -26,7 +28,7 @@ export const REPEATS = [
   { value: 'yearly', label: 'jährlich' },
 ];
 const FILTERS = [
-  { id: 'abs', label: 'Abwesenheiten', sw: 'sw-abs' },
+  // 'abs' (Abwesenheiten) gibt es ab 7.52 nicht mehr – Urlaub und Krank stehen im Planer (Wunsch des Nutzers).
   { id: 'shift', label: 'Schichten', sw: 'sw-shift' },
   { id: 'duty', label: 'Notdienste', sw: 'sw-duty' },
   { id: 'hol', label: 'Feiertage', sw: 'sw-hol' },
@@ -37,6 +39,12 @@ const FILTERS = [
   { id: 'note', label: 'Tagesinfos', sw: 'sw-note' },
   { id: 'mark', label: 'Markierungen', sw: 'sw-mark' },
 ];
+const PAGE_TABS = [
+  { id: 'kalender', label: '📆 Kalender' },
+  { id: 'termine', label: '📌 Termine' },
+  { id: 'infos', label: '📝 Infos & Notizen' },
+];
+const upcClosedCls = () => (upcClosed() ? '.upc-closed' : '');
 const VIEWS = [
   { id: 'month', label: 'Monat' },
   { id: 'week', label: 'Woche' },
@@ -242,9 +250,24 @@ export function editDayNote(ctx, iso, anchor) {
 // ---------- Ansicht ----------
 export default {
   id: 'kalender',
-  title: 'Kalender',
+  title: 'Chefkalender',
   icon: '📆',
   render(root, ctx) {
+    // Ab 7.52: drei Reiter – 📆 Kalender, 📌 Termine (Liste, vorher unter „Termine & Geburtstage“), 📝 Infos & Notizen
+    const page = PAGE_TABS.some((t) => t.id === ctx.params.tab) ? ctx.params.tab : 'kalender';
+    const tabs = h('div.tabs.cal-pagetabs', { role: 'tablist', 'aria-label': 'Chefkalender' }, PAGE_TABS.map((t) => h('button.tab' + (t.id === page ? '.active' : ''), {
+      type: 'button', role: 'tab', 'aria-selected': String(t.id === page), 'data-tab': t.id,
+      onclick: () => ctx.setParams(t.id === 'kalender' ? { tab: '', q: '', cat: '' } : { tab: t.id, q: '', cat: '' }),
+    }, t.label)));
+    if (page !== 'kalender') {
+      root.append(h('div.page-title', h('h1', 'Chefkalender'), h('span.muted', page === 'termine' ? 'Alle Termine als Liste' : 'Infos & Notizen, die im Kalender erscheinen')), tabs);
+      const split = h('div.cal-split' + (upcClosedCls()));
+      const body = h('div.ev-body');
+      if (page === 'termine') renderEvents(body, ctx); else renderInfos(body, ctx);
+      split.append(body, upcomingPanel(ctx, { onToggle: () => ctx.refresh() }));
+      root.append(split);
+      return;
+    }
     const state = ctx.state;
     const view = VIEWS.some((v) => v.id === ctx.params.view) ? ctx.params.view : 'month';
     const d = currentDate(ctx);
@@ -268,9 +291,11 @@ export default {
     live = { go: (dir) => setD(step(dir)), today: () => setD(D.today()) };
 
     root.classList.add('cal-root');
-    root.append(toolbar(env, step), filterBar(env));
+    root.append(tabs, toolbar(env, step), filterBar(env));
     const body = h('div.cal-body');
-    root.append(body);
+    const split = h('div.cal-split' + (upcClosedCls()));
+    split.append(body, upcomingPanel(ctx, { onToggle: () => ctx.refresh() }));
+    root.append(split);
     if (view === 'month') body.append(monthView(env));
     else if (view === 'week') body.append(weekView(env));
     else if (view === 'year') body.append(yearView(env));
@@ -323,7 +348,7 @@ function filterBar(env) {
       h('i.cal-sw.' + f.sw, { 'aria-hidden': 'true' }), h('span', f.label))),
     h('span.grow'),
     owner ? h('button.btn.btn-small' + (p === owner.id ? '.active' : ''), {
-      'aria-pressed': String(p === owner.id), title: 'Nur Ihre eigenen Termine, Dienste und Abwesenheiten',
+      'aria-pressed': String(p === owner.id), title: 'Nur Ihre eigenen Termine und Dienste',
       onclick: () => ctx.setParams({ p: p === owner.id ? '' : owner.id }),
     }, 'Nur meine') : null,
     select([{ value: '', label: 'Alle Personen' }, ...people.map((s) => ({ value: s.id, label: s.name + (s.isOwner ? ' (ich)' : '') }))], p,

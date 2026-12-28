@@ -1,4 +1,5 @@
-// Termine & Geburtstage: Termine (mit Wiederholung), Geburtstage/Jahrestage, Infos & Notizen, Schulferien.
+// Geburtstage (#/termine, bis 7.51 „Termine & Geburtstage“): Geburtstage/Jahrestage; die Listen Termine und
+// Infos & Notizen stehen ab 7.52 als Reiter im Chefkalender (renderEvents/renderInfos werden von calendar.js benutzt).
 // Ersetzt die Excel-Bereiche „Wichtige Termine“ (B26:E…), Geburtstage, „Wichtige Informationen“ und Schulferien (B114:D127).
 import { copyBox, afterSave, afterDelete } from '../ui/copy.js';
 import * as SH from '../core/shared.js';
@@ -76,21 +77,26 @@ const revealed = new Set();
 
 export default {
   id: 'termine',
-  title: 'Termine & Geburtstage',
+  title: 'Geburtstage',
   icon: '🎂',
   render(root, ctx) {
-    const tab = TABS.some((t) => t.id === ctx.params.tab) ? ctx.params.tab : 'termine';
+    // Ab 7.52: „📌 Termine“ und „📝 Infos & Notizen“ sind Reiter im Chefkalender (#/kalender?tab=…), der Reiter
+    // „Schulferien“ steht im Einstellungsmenü (⚙️ → 🏫 Schulferien). Alte Links werden umgeleitet.
+    const want = ctx.params.tab;
+    if (want === 'termine' || want === 'infos') { ctx.nav('kalender', { tab: want }); return; }
+    const school = !SH.on(ctx.state); // ohne gemeinsame Einstellungen gibt es für die Schulferien sonst keine Stelle
+    if (want === 'ferien' && !school) { SH.open('ferien'); ctx.nav('termine', {}); return; }
+    const tabs = TABS.filter((t) => t.id === 'geburtstage' || (t.id === 'ferien' && school));
+    const tab = tabs.some((t) => t.id === want) ? want : 'geburtstage';
     root.append(
-      h('div.page-title', h('h1', 'Termine & Geburtstage'), h('span.muted', 'Alles, was im Kalender als Termin, Geburtstag, Info oder Ferien erscheint')),
-      h('div.tabs', { role: 'tablist' }, TABS.map((t) => h('button.tab' + (t.id === tab ? '.active' : ''), {
-        type: 'button', role: 'tab', 'aria-selected': String(t.id === tab), onclick: () => ctx.setParams({ tab: t.id, q: '', cat: '', kind: '' }),
-      }, t.label))));
+      h('div.page-title', h('h1', 'Geburtstage'), h('span.muted', 'Geburtstage und Jahrestage – Termine und Infos stehen jetzt im Chefkalender')),
+      tabs.length > 1 ? h('div.tabs', { role: 'tablist' }, tabs.map((t) => h('button.tab' + (t.id === tab ? '.active' : ''), {
+        type: 'button', role: 'tab', 'aria-selected': String(t.id === tab), onclick: () => ctx.setParams({ tab: t.id === 'geburtstage' ? '' : t.id, q: '', cat: '', kind: '' }),
+      }, t.label))) : null);
     const body = h('div.ev-body');
     root.append(body);
-    if (tab === 'termine') renderEvents(body, ctx);
-    else if (tab === 'geburtstage') renderBirthdays(body, ctx);
-    else if (tab === 'infos') renderInfos(body, ctx);
-    else renderSchool(body, ctx);
+    if (tab === 'ferien') renderSchool(body, ctx);
+    else renderBirthdays(body, ctx);
   },
 };
 
@@ -188,7 +194,7 @@ function lastOccurrence(ev) {
 
 function categoryOf(id) { return CATEGORIES.find((c) => c.id === id) || CATEGORIES[0]; }
 
-function renderEvents(root, ctx) {
+export function renderEvents(root, ctx) {
   const { state, params } = ctx;
   const t = today();
   const q = lower(params.q);
@@ -590,7 +596,7 @@ function infoStatus(info, t) {
   return 'active';
 }
 
-function renderInfos(root, ctx) {
+export function renderInfos(root, ctx) {
   const { state, params } = ctx;
   const t = today();
   const q = lower(params.q);

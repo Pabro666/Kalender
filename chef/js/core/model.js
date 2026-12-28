@@ -75,7 +75,7 @@ export const DEFAULT_DUTY_TYPES = [
 ];
 
 /**
- * Notdienst-Vergütung (Werkzeuge → Notdienst-Rechner): Regeln, wie viele Stunden ein Notdienst gutgeschrieben bekommt.
+ * Notdienst-Vergütung (Notdienstplaner → Notdienst-Vergütung): Regeln, wie viele Stunden ein Notdienst gutgeschrieben bekommt.
  * BEISPIELWERTE – keine Tarif- oder Rechtsauskunft. Bitte an Tarif/Arbeitsvertrag anpassen (alles in der App änderbar).
  * days[0..6] = Notdienst BEGINNT an Mo..So; open* = Öffnungszeit dieses Wochentags (zählt nicht, '' = geschlossen);
  * standby* = Zeitfenster, in dem nur Bereitschaft ist (über Mitternacht möglich); flat = Pauschale in Stunden statt Berechnung (null = rechnen).

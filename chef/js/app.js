@@ -14,7 +14,6 @@ import accounts from './views/accounts.js';
 import duties from './views/duties.js';
 import events from './views/events.js';
 import settings from './views/settings.js';
-import tools from './views/tools.js';
 import onboarding from './views/onboarding.js';
 import folderView from './views/folder.js';
 import lockScreen from './views/lock.js';
@@ -22,7 +21,9 @@ import { recoveryDialog, pwInput, strengthMeter } from './views/settings.js';
 import './core/bridge.js';
 import { EMBED } from './core/embed.js';
 
-export const VIEWS = [dashboard, planner, calendar, staffing, staff, accounts, duties, events, tools, settings];
+// Reihenfolge ab 7.52 (Wunsch des Nutzers): Übersicht, Arbeitsplaner, Chefkalender, Überstunden & Urlaube,
+// Besetzungsschnellübersicht, Notdienstplaner, Geburtstage, Mitarbeiter, Einstellungen. „Werkzeuge“ gibt es nicht mehr.
+export const VIEWS = [dashboard, planner, calendar, accounts, staffing, duties, events, staff, settings];
 const UI_KEY = store.STORAGE_PREFIX + 'ui_v1';
 // Eingebaut in „Kalender Apotheke“ (Reiter 👔 Chefkalender im Chef-Büro): Daten über das Hauptprogramm auf X:
 const host = store.hostApi();
@@ -399,7 +400,7 @@ function showHelp() {
     body: h('div.help',
       h('h3', 'Tastenkürzel'),
       h('table.mini-table', h('tbody',
-        [['Strg + Z', 'Rückgängig'], ['Strg + Y', 'Wiederholen'], ['g dann ü/p/k/b/m/u/n/t/e', 'Springen zu Übersicht / Planer / Kalender / Besetzung / Mitarbeiter / Urlaub & Konten / Notdienste / Termine / Einstellungen'],
+        [['Strg + Z', 'Rückgängig'], ['Strg + Y', 'Wiederholen'], ['g dann ü/p/k/u/b/n/t/m/e', 'Springen zu Übersicht / Arbeitsplaner / Chefkalender / Überstunden & Urlaube / Besetzungsschnellübersicht / Notdienstplaner / Geburtstage / Mitarbeiter / Einstellungen'],
           ['← →', 'Im Planer/Kalender: vorheriger/nächster Monat'],
           ['Planer: Buchstabe', 'Kürzel in markierte Zelle setzen (u, k, kv, ?, …)'], ['Planer: Ziffer / + / −', 'Über-/Minusstunden eintragen (z. B. 30 min, 1h, -1:15)'],
           ['Planer: Entf', 'Eintrag löschen (Plan gilt wieder)'], ['Planer: Enter', 'Kürzel-Auswahl öffnen'], ['Planer: Bild ↑/↓', 'Monat wechseln'],
@@ -428,7 +429,7 @@ document.addEventListener('keydown', (e) => {
   if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === '?') { showHelp(); return; }
   if (gPressed) {
-    const map = { ü: 'uebersicht', u: 'konten', p: 'planer', k: 'kalender', b: 'besetzung', m: 'personal', n: 'notdienste', t: 'termine', e: 'einstellungen', w: 'werkzeuge' };
+    const map = { ü: 'uebersicht', u: 'konten', p: 'planer', k: 'kalender', b: 'besetzung', m: 'personal', n: 'notdienste', t: 'termine', e: 'einstellungen' };
     if (map[e.key]) navigate(map[e.key]);
     gPressed = false;
     return;

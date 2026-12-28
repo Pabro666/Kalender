@@ -1,4 +1,6 @@
-// Werkzeuge: Kasse-Waage (Scheine/Münzen wiegen statt zählen), Urlaubsanspruch-Rechner, Datumsrechner, Notdienst-Vergütung.
+// Rechner (bis 7.51 Seite „Werkzeuge“). Ab 7.52 gibt es die Seite nicht mehr (Wunsch des Nutzers):
+// der Urlaubsanspruch-Rechner steht unter „Überstunden & Urlaube“, der Notdienst-Vergütungsrechner im Notdienstplaner.
+// Kasse-Waage und Datumsrechner wurden entfernt (ihre alten Einstellungen in settings.tools bleiben in der Datei unberührt).
 // Jeder Rechner hat einen Bereich „⚙ Anpassen“: dort legt der Chef fest, WIE gerechnet wird (gespeichert in state.settings,
 // neue Felder unter settings.tools.<rechner> bzw. settings.dutyComp – Standardwerte in js/core/model.js).
 import { h, input, select, field, num, modal, toast, confirmDialog } from '../ui/dom.js';
@@ -8,13 +10,6 @@ import { DEFAULT_TOOL_SETTINGS, DEFAULT_DUTY_COMP, normalizeToolSettings, normal
 import { dutyCredit, dutyCreditForDate, dutyOverview, fmtMin, DUTY_ROW_LABELS, ROUNDING_OPTIONS } from '../core/dutycomp.js';
 import { formatDuration, formatHoursDec, parseDuration } from '../core/duration.js';
 
-/** Standardgewichte (Gramm je Schein, Europa-Serie). 100/200 € sind Schätzungen. */
-export const DEFAULT_NOTE_WEIGHTS = { 200: 1.1, 100: 1.0, 50: 0.941, 20: 0.864, 10: 0.76, 5: 0.717 };
-const ESTIMATED = new Set(['200', '100']);
-/** Münzgewichte laut EZB (Gramm je Münze); Schlüssel in Cent */
-export const DEFAULT_COIN_WEIGHTS = { 200: 8.5, 100: 7.5, 50: 7.8, 20: 5.74, 10: 4.1, 5: 3.92, 2: 3.06, 1: 2.3 };
-const NOTES = [200, 100, 50, 20, 10, 5];
-const COINS = [200, 100, 50, 20, 10, 5, 2, 1];
 const ROUNDINGS = [
   { value: 'floor05', label: 'Auf halbe Tage abrunden (wie Excel)' },
   { value: 'nearest05', label: 'Auf halbe Tage runden' },
@@ -25,21 +20,10 @@ const ROUNDINGS = [
 
 // Eingaben überleben ein Neu-Zeichnen der Ansicht (nur bis zum Neuladen der Seite)
 const mem = {
-  notes: {}, coins: {}, showCoins: false,
-  open: { cash: false, vac: false, date: false, duty: false }, // „⚙ Anpassen“ aufgeklappt?
+  open: { vac: false, duty: false }, // „⚙ Anpassen“ aufgeklappt?
   vac: { base: null, dpw: null, months: 12, rounding: null },
-  d1: { from: '', to: '' }, d2: { from: '', to: '', sat: null }, d3: { from: '', n: 10, mode: 'cal' },
   duty: { date: '', wd: '', staffId: '' },
 };
-
-/** Rechnet Gramm in Stückzahl. Liefert {count, exact, off} – off = Abweichung vom ganzzahligen Wert in Stück. mode: round | floor */
-export function weighCount(grams, perPiece, mode = 'round') {
-  const g = Number(grams), w = Number(perPiece);
-  if (!(g > 0) || !(w > 0)) return { count: 0, exact: 0, off: 0 };
-  const exact = g / w;
-  const count = mode === 'floor' ? Math.floor(exact + 1e-9) : Math.round(exact);
-  return { count, exact, off: exact - Math.round(exact) };
-}
 
 const toolCfg = (ctx) => normalizeToolSettings(ctx.state.settings.tools);
 function saveTool(ctx, key, patch, label) {
@@ -65,163 +49,6 @@ const dec = (v) => String(v ?? '').replace('.', ',');
 const euro = (v) => v.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
 const parseNum = (s) => { const v = Number(String(s ?? '').replace(/\s/g, '').replace(',', '.')); return Number.isFinite(v) ? v : NaN; };
 
-export default {
-  id: 'werkzeuge',
-  title: 'Werkzeuge',
-  icon: '🧰',
-  render(root, ctx) {
-    root.append(
-      h('div.page-title', h('h1', 'Werkzeuge'), h('span.muted', 'Kleine Helfer für den Apothekenalltag')),
-      h('div.tools-grid',
-        cashCard(ctx),
-        h('div.tools-col', vacationCard(ctx), dateCard(ctx))),
-      dutyCard(ctx),
-      futureTiles());
-  },
-};
-
-// =====================================================================================
-// Kasse-Waage
-// =====================================================================================
-function weightsOf(ctx, key, defaults) {
-  return { ...defaults, ...(ctx.state.settings[key] || {}) };
-}
-
-function weighTable(ctx, { kind, units, weights, store, label, onChange, cfg }) {
-  const rows = [];
-  const totalEl = h('strong.tools-total-val', euro(0));
-  const countEls = {}, euroEls = {}, hintEls = {};
-  const recalc = () => {
-    let total = 0;
-    for (const u of units) {
-      const g = parseNum(store[u]);
-      const r = weighCount(g, weights[u], cfg.countMode);
-      const value = kind === 'notes' ? r.count * u : (r.count * u) / 100;
-      total += value;
-      countEls[u].textContent = g > 0 ? String(r.count) : '–';
-      euroEls[u].textContent = g > 0 ? euro(value) : '–';
-      const bad = g > 0 && Math.abs(r.off) > (Number(cfg.tolerance) || 0.25);
-      hintEls[u].textContent = g > 0 && (bad || (r.count === 0)) ? (r.count === 0 ? 'zu leicht für 1 Stück' : `≈ ${num(r.exact, 2)} Stück – bitte nachzählen`) : '';
-      hintEls[u].parentElement.classList.toggle('tools-warn-row', !!bad);
-    }
-    totalEl.textContent = euro(total);
-    onChange?.();
-  };
-  for (const u of units) {
-    const name = kind === 'notes' ? `${u} €` : u >= 100 ? `${u / 100} €` : `${u} ct`;
-    const inp = input({ type: 'text', inputmode: 'decimal', value: store[u] ?? '', placeholder: '0', 'aria-label': `Gewicht ${name} in Gramm`, class: 'tools-gram' });
-    inp.addEventListener('input', () => { store[u] = inp.value; recalc(); });
-    countEls[u] = h('td.num.tools-count');
-    euroEls[u] = h('td.num.tools-euro');
-    hintEls[u] = h('small.tools-hint');
-    rows.push(h('tr',
-      h('th', { scope: 'row' }, h('span.tools-denom.tools-denom-' + kind, name)),
-      h('td', h('div.tools-gram-wrap', inp, h('span.muted', 'g'))),
-      countEls[u], euroEls[u],
-      h('td.tools-hint-cell', hintEls[u])));
-  }
-  const table = h('div.table-wrap', h('table.table.tools-table',
-    h('thead', h('tr', h('th', label), h('th', 'Gewicht'), h('th.num', 'Stück'), h('th.num', 'Betrag'), h('th', h('span.hidden', 'Hinweis')))),
-    h('tbody', rows),
-    h('tfoot', h('tr', h('th', { colspan: 3 }, 'Summe'), h('td.num', totalEl), h('td')))));
-  recalc();
-  return { table, recalc };
-}
-
-function cashCard(ctx) {
-  const noteW = weightsOf(ctx, 'cashScale', DEFAULT_NOTE_WEIGHTS);
-  const coinW = weightsOf(ctx, 'coinScale', DEFAULT_COIN_WEIGHTS);
-  const cfg = toolCfg(ctx).cash;
-  const grand = h('strong', euro(0));
-  const onChange = () => { grand.textContent = euro(sumAll(noteW, coinW, cfg.countMode)); };
-  const notes = weighTable(ctx, { kind: 'notes', units: NOTES, weights: noteW, store: mem.notes, label: 'Schein', onChange, cfg });
-  const coins = weighTable(ctx, { kind: 'coins', units: COINS, weights: coinW, store: mem.coins, label: 'Münze', onChange, cfg });
-
-  const clear = h('button.btn.btn-small', { type: 'button', onclick: () => { mem.notes = {}; mem.coins = {}; ctx.refresh(); } }, 'Leeren');
-  const tol = input({ type: 'text', inputmode: 'decimal', value: dec(cfg.tolerance), 'aria-label': 'Warnung ab Abweichung in Stück', class: 'tools-short' });
-  tol.addEventListener('change', () => {
-    const v = parseNum(tol.value);
-    if (!(v > 0 && v < 0.5)) { toast('Bitte einen Wert zwischen 0,05 und 0,49 eingeben', { type: 'warn' }); tol.value = dec(cfg.tolerance); return; }
-    saveTool(ctx, 'cash', { tolerance: v }, 'Kasse-Waage: Warnschwelle geändert');
-  });
-  const mode = select([{ value: 'round', label: 'auf ganze Stück runden (kaufmännisch)' }, { value: 'floor', label: 'immer abrunden (vorsichtig)' }], cfg.countMode, { 'aria-label': 'Anzahl ermitteln' });
-  mode.addEventListener('change', () => saveTool(ctx, 'cash', { countMode: mode.value }, 'Kasse-Waage: Zählweise geändert'));
-  const adjust = adjustBox('cash', h('div.stack',
-    h('div.form-grid', field('Anzahl ermitteln', mode), field('Warnung ab Abweichung (Stück)', tol, 'Standard 0,25 – liegt das Ergebnis weiter als so viele Stück neben einer ganzen Zahl, erscheint „bitte nachzählen“.')),
-    h('h3', 'Gewicht je Schein'),
-    h('p.muted.tools-small', 'Am genauesten: Wiegen Sie 10 oder 100 neue Scheine und klicken Sie auf „aus Probe“.'),
-    weightEditor(ctx, 'cashScale', NOTES, noteW, DEFAULT_NOTE_WEIGHTS, (u) => `${u} €`),
-    h('h3', 'Gewicht je Münze'),
-    weightEditor(ctx, 'coinScale', COINS, coinW, DEFAULT_COIN_WEIGHTS, (u) => (u >= 100 ? `${u / 100} €` : `${u} ct`))),
-  () => ctx.store.update((s) => {
-    s.settings.cashScale = { ...DEFAULT_NOTE_WEIGHTS }; s.settings.coinScale = { ...DEFAULT_COIN_WEIGHTS };
-    s.settings.tools = normalizeToolSettings(s.settings.tools); s.settings.tools.cash = { ...DEFAULT_TOOL_SETTINGS.cash };
-  }, 'Kasse-Waage auf Standard zurückgesetzt'));
-
-  return h('section.card.tools-card.tools-cash',
-    h('div.card-head', h('h2', '⚖️ Kasse-Waage'), h('div.row', clear)),
-    h('p.tools-intro', 'Scheine wiegen statt zählen: Legen Sie jede Scheinart einzeln auf die Waage und tragen Sie das Gewicht in Gramm ein. Die Anzahl wird auf ganze Scheine gerundet.'),
-    h('p.tools-note', 'ℹ️ Die Gewichte gelten für die ', h('strong', 'neue Euro-Serie (Europa-Serie)'), '. Alte Scheine sind schwerer bzw. leichter – nicht mischen! 100 € und 200 € sind Schätzwerte (bitte einmal nachwiegen).'),
-    notes.table,
-    h('div.tools-coins-toggle',
-      h('button.btn.btn-small.btn-ghost', { type: 'button', 'aria-expanded': String(mem.showCoins), onclick: () => { mem.showCoins = !mem.showCoins; ctx.refresh(); } }, mem.showCoins ? '▾ Münzen ausblenden' : '▸ Münzen / Münzrollen auch wiegen')),
-    mem.showCoins ? h('div', h('p.tools-small.muted', 'Münzen nach Sorten getrennt wiegen. Gewichte laut Europäischer Zentralbank. Bei Münzrollen das Papier vorher abziehen (oder leere Rolle mitwiegen und abziehen).'), coins.table) : null,
-    mem.showCoins ? h('p.tools-grand', 'Scheine + Münzen: ', grand) : null,
-    formula(`Anzahl = Gewicht ÷ Gewicht je Stück, ${cfg.countMode === 'floor' ? 'immer abgerundet' : 'auf ganze Stück gerundet'}; Betrag = Anzahl × Wert. `,
-      `Weicht das Ergebnis mehr als ±${num(cfg.tolerance, 2)} Stück von einer ganzen Zahl ab, kommt der Hinweis „bitte nachzählen“.`),
-    adjust);
-}
-
-function sumAll(noteW, coinW, mode) {
-  let t = 0;
-  for (const u of NOTES) t += weighCount(parseNum(mem.notes[u]), noteW[u], mode).count * u;
-  for (const u of COINS) t += (weighCount(parseNum(mem.coins[u]), coinW[u], mode).count * u) / 100;
-  return t;
-}
-
-function weightEditor(ctx, key, units, current, defaults, name) {
-  const save = (u, v, label) => ctx.store.update((s) => { s.settings[key] = { ...defaults, ...(s.settings[key] || {}), [u]: v }; }, label);
-  return h('div.table-wrap', h('table.table.tools-wtable',
-    h('thead', h('tr', h('th', ''), h('th', 'g je Stück'), h('th', 'Standard'), h('th', h('span.hidden', 'Aktion')))),
-    h('tbody', units.map((u) => {
-      const inp = input({ type: 'text', inputmode: 'decimal', value: String(current[u]).replace('.', ','), 'aria-label': `Gewicht ${name(u)}`, class: 'tools-gram' });
-      inp.addEventListener('change', () => {
-        const v = parseNum(inp.value);
-        if (!(v > 0 && v < 50)) { toast('Bitte ein Gewicht in Gramm eingeben, z.B. 0,941', { type: 'warn' }); inp.value = String(current[u]).replace('.', ','); return; }
-        save(u, v, `Gewicht ${name(u)} geändert`);
-      });
-      const changed = Number(current[u]) !== Number(defaults[u]);
-      return h('tr',
-        h('th', { scope: 'row' }, name(u), key === 'cashScale' && ESTIMATED.has(String(u)) ? h('small.tools-est', ' Schätzung') : null),
-        h('td', inp),
-        h('td.muted', num(defaults[u], 3)),
-        h('td.nowrap',
-          h('button.btn.btn-small', { type: 'button', onclick: () => calibrate(name(u), (v) => save(u, v, `Gewicht ${name(u)} aus Probe`)) }, 'aus Probe'),
-          changed ? h('button.icon-btn', { type: 'button', title: 'Standard wiederherstellen', 'aria-label': 'Standard wiederherstellen', onclick: () => save(u, defaults[u], `Gewicht ${name(u)} zurückgesetzt`) }, '↺') : null));
-    }))));
-}
-
-function calibrate(name, onSave) {
-  const cnt = input({ type: 'number', min: 1, value: 10, autofocus: true });
-  const g = input({ type: 'text', inputmode: 'decimal', placeholder: 'z.B. 9,41' });
-  const out = h('p.tools-result');
-  const upd = () => { const c = Number(cnt.value), w = parseNum(g.value); out.textContent = c > 0 && w > 0 ? `= ${num(w / c, 4)} g je Stück` : ''; };
-  cnt.addEventListener('input', upd); g.addEventListener('input', upd);
-  modal({
-    title: `Gewicht ${name} aus Probe`,
-    body: h('div.stack', h('p.muted', 'Zählen Sie eine bekannte Anzahl ab (je mehr, desto genauer) und wiegen Sie sie.'), h('div.form-grid', field('Anzahl', cnt), field('Gewicht in Gramm', g)), out),
-    actions: [
-      { label: 'Abbrechen', kind: 'ghost' },
-      { label: 'Übernehmen', kind: 'primary', onClick: () => {
-        const c = Number(cnt.value), w = parseNum(g.value);
-        if (!(c > 0 && w > 0)) { out.textContent = 'Bitte Anzahl und Gewicht eingeben.'; return false; }
-        onSave(Math.round((w / c) * 10000) / 10000);
-        return true;
-      } },
-    ],
-  });
-}
-
 // =====================================================================================
 // Urlaubsanspruch
 // =====================================================================================
@@ -231,7 +58,7 @@ export function vacationRaw({ base, dpw, months = 12, basisDays = 6, prorate = t
   return prorate ? (full * months) / 12 : full;
 }
 
-function vacationCard(ctx) {
+export function vacationCard(ctx) {
   const cfg = toolCfg(ctx).vacation;
   const v = mem.vac;
   if (v.base === null) v.base = cfg.base;
@@ -303,123 +130,6 @@ function vacationCard(ctx) {
 }
 
 // =====================================================================================
-// Datumsrechner
-// =====================================================================================
-function isOffHoliday(state, iso, holidays) {
-  if (holidays === 'none') return false;
-  const list = E.holidaysOn(state, iso);
-  return holidays === 'legal' ? list.some((x) => x.kind === 'gesetzlich' && x.closed) : list.some((x) => x.closed);
-}
-
-/** Arbeitstage (ohne Sonntage und Feiertage; optional ohne Samstage) zwischen a und b, beide inklusive.
- *  holidays: 'closed' (alle geschlossenen Feiertage) | 'legal' (nur gesetzliche) | 'none' (Feiertage zählen mit) */
-export function workDaysBetween(state, a, b, { saturday = true, holidays = 'closed' } = {}) {
-  if (!a || !b) return { days: 0, holidays: [] };
-  if (b < a) [a, b] = [b, a];
-  let n = 0;
-  const hol = [];
-  for (const iso of D.range(a, b)) {
-    const wd = D.weekday(iso);
-    if (wd === 6 || (!saturday && wd === 5)) continue;
-    if (isOffHoliday(state, iso, holidays)) { hol.push({ iso, names: E.holidaysOn(state, iso).filter((x) => x.closed).map((x) => x.name).join(', ') }); continue; }
-    n++;
-  }
-  return { days: n, holidays: hol };
-}
-
-/** Datum + n Arbeitstage (Standard Mo–Sa ohne geschlossene Feiertage) */
-export function addWorkDays(state, from, n, { saturday = true, holidays = 'closed' } = {}) {
-  let d = from, left = Math.abs(n);
-  const step = n < 0 ? -1 : 1;
-  let guard = 0;
-  while (left > 0 && guard++ < 5000) {
-    d = D.addDays(d, step);
-    const wd = D.weekday(d);
-    if (wd === 6 || (!saturday && wd === 5) || isOffHoliday(state, d, holidays)) continue;
-    left--;
-  }
-  return d;
-}
-
-const HOLIDAY_MODES = [
-  { value: 'closed', label: 'alle Feiertage abziehen, an denen geschlossen ist' },
-  { value: 'legal', label: 'nur gesetzliche Feiertage abziehen' },
-  { value: 'none', label: 'Feiertage zählen als Arbeitstag' },
-];
-
-function dateCard(ctx) {
-  const t = D.today();
-  const { state } = ctx;
-  const cfg = toolCfg(ctx).date;
-  if (mem.d2.sat === null) mem.d2.sat = !!cfg.saturday;
-  const days = cfg.saturday ? 'Mo–Sa' : 'Mo–Fr';
-  // 1) Tage zwischen
-  const a1 = input({ type: 'date', value: mem.d1.from || t, 'aria-label': 'Von' });
-  const b1 = input({ type: 'date', value: mem.d1.to || D.addDays(t, 30), 'aria-label': 'Bis' });
-  const r1 = h('div.tools-result');
-  const c1 = () => {
-    mem.d1 = { from: a1.value, to: b1.value };
-    if (!a1.value || !b1.value) { r1.textContent = ''; return; }
-    const d = D.diffDays(a1.value, b1.value);
-    const abs = Math.abs(d);
-    const main = cfg.inclusive ? abs + 1 : abs;
-    r1.replaceChildren(h('div.tools-big', String(main), h('small', main === 1 ? ' Tag' : ' Tage')),
-      h('div.muted.tools-small', `${d < 0 ? 'rückwärts · ' : ''}${cfg.inclusive ? `ohne End-Tag: ${abs}` : `mit End-Tag: ${abs + 1}`} · ${num(abs / 7, 1)} Wochen`));
-  };
-  // 2) Arbeitstage
-  const a2 = input({ type: 'date', value: mem.d2.from || t, 'aria-label': 'Von' });
-  const b2 = input({ type: 'date', value: mem.d2.to || D.addDays(t, 30), 'aria-label': 'Bis' });
-  const sat = h('input', { type: 'checkbox', checked: mem.d2.sat });
-  const r2 = h('div.tools-result');
-  const c2 = () => {
-    mem.d2 = { from: a2.value, to: b2.value, sat: sat.checked };
-    if (!a2.value || !b2.value) { r2.textContent = ''; return; }
-    const span = Math.abs(D.diffDays(a2.value, b2.value));
-    if (span > 3700) { r2.textContent = 'Zeitraum zu groß (max. 10 Jahre).'; return; }
-    const res = workDaysBetween(state, a2.value, b2.value, { saturday: sat.checked, holidays: cfg.holidays });
-    r2.replaceChildren(h('div.tools-big', String(res.days), h('small', ' Arbeitstage')),
-      h('div.muted.tools-small', `${sat.checked ? 'Mo–Sa' : 'Mo–Fr'}, beide Tage mitgezählt, ohne Sonntage${cfg.holidays === 'none' ? ' (Feiertage zählen mit)' : cfg.holidays === 'legal' ? ' und gesetzliche Feiertage' : ' und Feiertage'}`),
-      res.holidays.length ? h('div.tools-small', 'Feiertage im Zeitraum: ', res.holidays.slice(0, 8).map((x) => `${D.fmt(x.iso, { short: true })} ${x.names}`).join(' · '), res.holidays.length > 8 ? ' …' : '') : null);
-  };
-  // 3) Datum + n
-  const a3 = input({ type: 'date', value: mem.d3.from || t, 'aria-label': 'Ausgangsdatum' });
-  const n3 = input({ type: 'number', value: mem.d3.n, step: 1, 'aria-label': 'Anzahl Tage', style: { width: '100px' } });
-  const m3 = select([{ value: 'cal', label: 'Kalendertage' }, { value: 'work', label: `Arbeitstage (${days})` }, { value: 'week', label: 'Wochen' }, { value: 'month', label: 'Monate' }], mem.d3.mode);
-  const r3 = h('div.tools-result');
-  const c3 = () => {
-    mem.d3 = { from: a3.value, n: n3.value, mode: m3.value };
-    const n = Math.trunc(Number(n3.value));
-    if (!a3.value || !Number.isFinite(n) || Math.abs(n) > 20000) { r3.textContent = ''; return; }
-    const res = m3.value === 'work' ? addWorkDays(state, a3.value, n, { saturday: cfg.saturday, holidays: cfg.holidays }) : m3.value === 'week' ? D.addDays(a3.value, n * 7) : m3.value === 'month' ? D.addMonths(a3.value, n) : D.addDays(a3.value, n);
-    const hol = E.holidaysOn(state, res);
-    r3.replaceChildren(h('div.tools-big.tools-big-date', D.fmt(res, { long: true })),
-      h('div.muted.tools-small', `KW ${D.isoWeek(res)}`, hol.length ? ' · ' + hol.map((x) => x.name).join(', ') : '', D.weekday(res) === 6 ? ' · Sonntag' : ''));
-  };
-  for (const [els, fn] of [[[a1, b1], c1], [[a2, b2, sat], c2], [[a3, n3, m3], c3]]) for (const el of els) { el.addEventListener('input', fn); el.addEventListener('change', fn); }
-  c1(); c2(); c3();
-
-  const satCfg = h('input', { type: 'checkbox', checked: !!cfg.saturday, onchange: (e) => { mem.d2.sat = e.target.checked; saveTool(ctx, 'date', { saturday: e.target.checked }, 'Datumsrechner: Samstag geändert'); } });
-  const incCfg = h('input', { type: 'checkbox', checked: !!cfg.inclusive, onchange: (e) => saveTool(ctx, 'date', { inclusive: e.target.checked }, 'Datumsrechner: End-Tag geändert') });
-  const holCfg = select(HOLIDAY_MODES, cfg.holidays, { 'aria-label': 'Feiertage' });
-  holCfg.addEventListener('change', () => saveTool(ctx, 'date', { holidays: holCfg.value }, 'Datumsrechner: Feiertage geändert'));
-  const adjust = adjustBox('date', h('div.stack',
-    h('label.check', satCfg, h('span', 'Samstag ist Arbeitstag (Vorgabe für Arbeitstage)')),
-    h('label.check', incCfg, h('span', '„Tage zwischen“: End-Tag mitzählen')),
-    field('Feiertage bei Arbeitstagen', holCfg, 'Welche Feiertage gelten, steht unter Einstellungen → Feiertage (Bundesland, Brauchtumstage).')),
-  () => { mem.d2.sat = DEFAULT_TOOL_SETTINGS.date.saturday; ctx.store.update((s) => { s.settings.tools = normalizeToolSettings(s.settings.tools); s.settings.tools.date = { ...DEFAULT_TOOL_SETTINGS.date }; }, 'Datumsrechner auf Standard zurückgesetzt'); });
-
-  return h('section.card.tools-card',
-    h('h2', '📆 Datumsrechner'),
-    h('div.tools-sub', h('h3', 'Tage zwischen zwei Daten'), h('div.row.tools-inline', a1, h('span', '→'), b1), r1),
-    h('div.tools-sub', h('h3', 'Arbeitstage zwischen zwei Daten'), h('div.row.tools-inline', a2, h('span', '→'), b2, h('label.check', sat, h('span', 'Samstag ist Arbeitstag'))), r2),
-    h('div.tools-sub', h('h3', 'Datum plus/minus'), h('div.row.tools-inline', a3, h('span', '+'), n3, m3), h('small.muted', 'Negative Zahl = zurückrechnen (z.B. −14).'), r3),
-    formula(`Tage zwischen = Enddatum − Startdatum${cfg.inclusive ? ' + 1 (End-Tag mitgezählt)' : ''}. `,
-      `Arbeitstage = ${days}, Start- und End-Tag mitgezählt, ohne Sonntage`,
-      cfg.holidays === 'none' ? '; Feiertage zählen als Arbeitstag.' : cfg.holidays === 'legal' ? ' und ohne gesetzliche Feiertage.' : ' und ohne Feiertage, an denen geschlossen ist.'),
-    adjust);
-}
-
-// =====================================================================================
 // Notdienst-Vergütung
 // =====================================================================================
 const dutyRules = (ctx) => normalizeDutyComp(ctx.state.settings.dutyComp);
@@ -439,7 +149,7 @@ function partsTable(res) {
     h('tfoot', h('tr', h('th', { colspan: 2 }, 'Gutschrift'), h('td.num.nowrap', h('strong', fmtH(res.hours)))))));
 }
 
-function dutyCard(ctx) {
+export function dutyCard(ctx) {
   const { state } = ctx;
   const R = dutyRules(ctx);
   const m = mem.duty;
@@ -647,27 +357,8 @@ function dutyTransfer(ctx, R) {
     h('h3', 'Als Stunden-Gutschrift nutzen'),
     h('p.tools-small', list.length
       ? `${list.length} ${list.length === 1 ? 'Notdienst' : 'Notdienste'} ${year} ${list.length === 1 ? 'hat' : 'haben'} noch keine eigenen Stunden. Sie können die berechnete Gutschrift dort eintragen – mit Vorschau, nichts wird ohne Bestätigung geändert.`
-      : `Alle Notdienste ${year} haben bereits eigene Stunden (oder es gibt keine). Einzelne Notdienste ändern Sie unter „Notdienste“.`),
+      : `Alle Notdienste ${year} haben bereits eigene Stunden (oder es gibt keine). Einzelne Notdienste ändern Sie im „Notdienstplaner“.`),
     h('div.row',
       h('button.btn.btn-small', { type: 'button', disabled: !list.length, onclick: open }, 'Vorschau & übernehmen …'),
       h('a.btn.btn-small.btn-ghost', { href: '#/notdienste' }, 'Zu den Notdiensten')));
-}
-
-// =====================================================================================
-// Künftige Werkzeuge
-// =====================================================================================
-function futureTiles() {
-  const ideas = [
-    ['⏱️', 'Stundenzettel', 'Arbeitszeiten erfassen und Monatssumme drucken'],
-    ['🧾', 'Inventur-Helfer', 'Zähllisten und Stichtagswerte'],
-    ['🌡️', 'Kühlschrank-Protokoll', 'Temperaturen täglich dokumentieren'],
-    ['📋', 'Übergabe-Notizen', 'Was die nächste Schicht wissen muss'],
-    ['💊', 'Rezeptur-Rechner', 'Mengen und Preise nach Arzneimittelpreisverordnung'],
-  ];
-  return h('section.tools-future',
-    h('h2', 'Demnächst – Ideen für weitere Werkzeuge'),
-    h('div.tools-tiles', ideas.map(([icon, title, text]) => h('div.tools-tile', { title: 'Noch nicht verfügbar – Idee für später' },
-      h('span.tools-tile-icon', { 'aria-hidden': 'true' }, icon),
-      h('div', h('strong', title), h('small', text)),
-      h('span.pill.tools-soon', 'geplant')))));
 }

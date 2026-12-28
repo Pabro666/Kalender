@@ -351,7 +351,7 @@ function statsCard(ctx, today) {
   const tot = { taken: sum('vacTaken'), planned: sum('vacPlanned'), rem: sum('vacRemaining'), req: sum('vacRequested'), sick: sum('sick'), ot: sum('overtime'), avail: sum('vacAvailable') };
   const asOfNote = D.ymd(today).y === year ? `Stand heute (${D.fmt(today)})` : D.ymd(today).y > year ? 'abgeschlossenes Jahr' : 'Planung (Jahr liegt in der Zukunft)';
   return h('section.card.dash-stats',
-    h('div.card-head', h('div', h('h2', `📊 Jahresstatistik ${year}`), h('div.muted.dash-sub', asOfNote)), h('a.btn.btn-small.btn-ghost', { href: '#/konten' }, 'Urlaub & Konten →')),
+    h('div.card-head', h('div', h('h2', `📊 Jahresstatistik ${year}`), h('div.muted.dash-sub', asOfNote)), h('a.btn.btn-small.btn-ghost', { href: '#/konten' }, 'Überstunden & Urlaube →')),
     h('div.stats',
       h('div.stat', h('div.stat-value', num(tot.taken)), h('div.stat-label', 'Urlaubstage genommen')),
       h('div.stat', h('div.stat-value', num(tot.planned)), h('div.stat-label', 'Urlaubstage geplant')),

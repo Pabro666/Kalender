@@ -181,15 +181,18 @@ async def main():
             if soll == 5: break
             await chef.wait_for_timeout(300)
         check(soll == 5, f"Änderung im gemeinsamen Menü gilt sofort auch im Chefkalender ({soll})")
+        # ab 7.52: kein eigener Reiter „Soll-Besetzung“/„Schulferien“ mehr im Chefkalender – nur der Weg ins gemeinsame Menü
         await f.evaluate("location.hash = '#/besetzung?tab=soll'"); await chef.wait_for_timeout(400)
-        check(await f.locator('.shared-note').count() >= 1, "Chefkalender: Soll-Besetzung zeigt den Hinweis auf die gemeinsamen Einstellungen statt eigener Tabelle")
-        await f.evaluate("location.hash = '#/termine?tab=ferien'"); await chef.wait_for_timeout(400)
-        check(await f.locator('.shared-note').count() >= 1, "Chefkalender: Schulferien kommen aus den gemeinsamen Einstellungen")
+        check(await f.locator('.sf-target-card, .sf-target-table').count() == 0 and await f.locator('.sf-minbtn').count() == 1, "Chefkalender: keine eigene Soll-Tabelle, Knopf zur gemeinsamen Mindestbesetzung")
+        await f.evaluate("location.hash = '#/termine?tab=ferien'"); await chef.wait_for_timeout(900)
+        check(await chef.evaluate("view === 'settings' && setSec === 'ferien'"), "Chefkalender: alter Link Schulferien öffnet die gemeinsamen Ferien-Einstellungen")
+        await chef.click('#chefBackBtn'); await chef.wait_for_timeout(800)
+        f = cframe(chef)
         await f.evaluate("location.hash = '#/personal?id=st_p&tab=plan'"); await chef.wait_for_timeout(400)
         check(await f.locator('.shared-note').count() >= 1, "Chefkalender: Arbeitszeit eines verbundenen Mitarbeiters → Hinweis")
 
         # ================= 7. Termin „📅 Auch im Personalkalender anzeigen“ =================
-        await f.evaluate("location.hash = '#/termine'"); await chef.wait_for_timeout(400)
+        await f.evaluate("location.hash = '#/kalender?tab=termine'"); await chef.wait_for_timeout(400)
         await f.click('button:has-text("Neuer Termin")'); await chef.wait_for_timeout(300)
         check(await f.locator('.modal input.share-main').count() == 1, "Termin-Fenster: Kästchen „📅 Auch im Personalkalender anzeigen“")
         await f.check('.modal input.share-main'); await chef.wait_for_timeout(100)

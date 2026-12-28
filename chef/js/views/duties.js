@@ -1,5 +1,6 @@
 // Notdienste (#/notdienste) – ersetzt Excel G40:L55 (Notdienst Apotheker, Notdienstliste, Stundenrechnung)
 // und den Tarifauszug „NUR für PTA-Notdienste“. Unbegrenzte Liste statt 14 Zeilen, PTA und Fahrer inklusive.
+import { dutyCard } from './tools.js';
 import * as SH from '../core/shared.js';
 import { h, modal, confirmDialog, toast, num, download, field, input, select } from '../ui/dom.js';
 import { statNumber, emptyHint } from '../ui/common.js';
@@ -439,7 +440,7 @@ function renderTypes(root, ctx) {
     h('h3', 'Überstunden'),
     h('label.check', h('input', { type: 'checkbox', checked: !!state.settings.dutyCreditsOvertime, onchange: (e) => store.update((d) => { d.settings.dutyCreditsOvertime = e.target.checked; }, e.target.checked ? 'Notdienst-Gutschrift eingeschaltet' : 'Notdienst-Gutschrift ausgeschaltet') }),
       h('span', h('b', 'Notdienst-Stunden automatisch als Überstunden gutschreiben'))),
-    h('p.muted', 'Eingeschaltet: Jede eingeteilte Person (Apotheker/in, PTA, Fahrer/in) bekommt die Stunden des Notdienstes auf ihr Überstundenkonto unter „Urlaub & Konten“ – mit Quelle „Notdienst“.'),
+    h('p.muted', 'Eingeschaltet: Jede eingeteilte Person (Apotheker/in, PTA, Fahrer/in) bekommt die Stunden des Notdienstes auf ihr Überstundenkonto unter „Überstunden & Urlaube“ – mit Quelle „Notdienst“.'),
     h('p.muted', 'Ausgeschaltet (wie in der Excel): Stunden werden nicht automatisch gebucht. Sie können sie bei Bedarf im Planer am Tag oder als Sondereintrag erfassen.'),
     h('p.warn.dut-small', 'Achtung: Nicht beides gleichzeitig – sonst zählen die Stunden doppelt.')));
 }
@@ -528,7 +529,8 @@ function renderTarif(root, ctx) {
 }
 
 // ---------- Ansicht ----------
-const TABS = [['liste', 'Liste'], ['jahr', 'Jahresübersicht'], ['stunden', 'Stunden & Einstellungen'], ['tarif', 'Tarif-Rechner']];
+// 'verguetung' ab 7.52: der Notdienst-Vergütungsrechner (vorher unter „Werkzeuge“)
+const TABS = [['liste', 'Liste'], ['jahr', 'Jahresübersicht'], ['stunden', 'Stunden & Einstellungen'], ['verguetung', 'Notdienst-Vergütung'], ['tarif', 'Tarif-Rechner']];
 
 function printView() {
   document.body.classList.add('print-notdienste');
@@ -540,7 +542,7 @@ function printView() {
 
 export default {
   id: 'notdienste',
-  title: 'Notdienste',
+  title: 'Notdienstplaner',
   icon: '🌙',
   render(root, ctx) {
     const { state, year } = ctx;
@@ -554,7 +556,7 @@ export default {
     const today = D.today();
     const nextDuty = (state.duties || []).filter((d) => d.date >= today && (ctx.pharmacyId === 'all' || d.pharmacyId === ctx.pharmacyId)).sort((a, b) => a.date.localeCompare(b.date))[0];
     wrap.append(h('div.page-title.dut-head',
-      h('h1', `Notdienste ${year}`),
+      h('h1', `Notdienstplaner ${year}`),
       h('div.section-tools.dut-noprint',
         h('button.btn.btn-primary', { onclick: () => dutyDialog(ctx) }, '+ Notdienst'),
         h('button.btn', { onclick: () => bulkDialog(ctx), title: 'Mehrere Daten auf einmal, z. B. aus dem Kammer-Plan' }, '+ Mehrere Termine'),
@@ -574,6 +576,7 @@ export default {
     if (tab === 'liste') renderList(body, ctx, list);
     else if (tab === 'jahr') renderYear(body, ctx, list);
     else if (tab === 'stunden') renderTypes(body, ctx);
+    else if (tab === 'verguetung') body.append(dutyCard(ctx));
     else renderTarif(body, ctx);
   },
 };

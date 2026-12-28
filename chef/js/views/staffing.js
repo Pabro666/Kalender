@@ -10,7 +10,7 @@ import { METRICS, DEFAULT_TARGETS } from '../core/model.js';
 
 const TABS = [
   { id: 'uebersicht', label: '🚦 Übersicht' },
-  { id: 'soll', label: '🎯 Soll-Besetzung & Regeln' },
+  { id: 'soll', label: '🎯 Soll-Besetzung' },
   { id: 'wasw', label: '🔮 Was wäre wenn …' },
 ];
 const HALF_LABEL = { vm: 'Vormittag', nm: 'Nachmittag' };
@@ -149,16 +149,24 @@ function rememberScroll(key) {
 // ---------------------------------------------------------------------------
 export default {
   id: 'besetzung',
-  title: 'Besetzung',
+  title: 'Besetzungsschnellübersicht',
   icon: '🚦',
   render(root, ctx) {
-    const tab = TABS.some((t) => t.id === ctx.params.tab) ? ctx.params.tab : 'uebersicht';
+    // Ab 7.52 (Wunsch des Nutzers): kein eigener Reiter „Soll-Besetzung & Regeln“ mehr – die Mindestbesetzung steht im
+    // Einstellungsmenü (⚙️ → 📊 Mindestbesetzung), die Regeln unter ⚙️ → Allgemein → Besetzungsregeln. Nur solange es
+    // dafür keine andere Stelle gibt (gemeinsame Einstellungen noch nicht eingerichtet oder eine zweite Apotheke), bleibt
+    // der Reiter „🎯 Soll-Besetzung“ sichtbar.
+    const sollTab = needSollTab(ctx.state);
+    const TABS_V = TABS.filter((t) => t.id !== 'soll' || sollTab);
+    const tab = TABS_V.some((t) => t.id === ctx.params.tab) ? ctx.params.tab : 'uebersicht';
     rememberScroll(tab + '|' + ctx.year + '|' + ctx.pharmacyId);
     root.append(
       h('div.page-title',
-        h('h1', 'Besetzung'),
-        h('span.muted', `${pharmacyLabel(ctx)} · ${ctx.year}`)),
-      h('div.tabs', { role: 'tablist' }, TABS.map((t) => h('button.tab' + (t.id === tab ? '.active' : ''), {
+        h('h1', 'Besetzungsschnellübersicht'),
+        h('span.muted', `${pharmacyLabel(ctx)} · ${ctx.year}`),
+        h('span.grow'),
+        h('button.btn.btn-small.sf-minbtn', { type: 'button', title: 'Mindestbesetzung (Soll) ändern', onclick: () => (SH.on(ctx.state) ? SH.open('min') : ctx.setParams({ tab: 'soll' })) }, '📊 Mindestbesetzung einstellen')),
+      h('div.tabs', { role: 'tablist' }, TABS_V.map((t) => h('button.tab' + (t.id === tab ? '.active' : ''), {
         type: 'button', role: 'tab', 'aria-selected': String(t.id === tab), onclick: () => ctx.setParams({ tab: t.id === 'uebersicht' ? '' : t.id }),
       }, t.label))));
     if (!ctx.state.staff.length) {
@@ -378,6 +386,11 @@ function dayModal(ctx, iso) {
 // ---------------------------------------------------------------------------
 // Soll-Besetzung & Regeln
 // ---------------------------------------------------------------------------
+/** Braucht es den Reiter „Soll-Besetzung“ noch? Nur ohne gemeinsame Einstellungen oder bei mehreren Apotheken. */
+function needSollTab(state) {
+  return !SH.on(state) || state.pharmacies.length > 1;
+}
+
 function renderTargets(root, ctx) {
   const { state } = ctx;
   const pharmacies = state.pharmacies;
@@ -390,7 +403,7 @@ function renderTargets(root, ctx) {
         pharmacies.length > 1 ? h('label.row', h('span.field-label', 'Apotheke'), h('select.input.input-compact', { onchange: (e) => { targetDraft = null; ctx.setParams({ tp: e.target.value }); } },
           pharmacies.map((p) => h('option', { value: p.id, selected: p.id === tp }, p.name)))) : null),
       shNote));
-    root.append(rulesCard(ctx));
+    root.append(rulesCard());
     return;
   }
   if (shNote && tp === SH.mainPharmacy(state)) root.append(shNote);
@@ -470,7 +483,7 @@ function renderTargets(root, ctx) {
       pharmacies.length > 1 ? h('button.btn.btn-small', { type: 'button', onclick: (e) => copyFromMenu(ctx, e.currentTarget, tp) }, 'Von anderer Apotheke übernehmen …') : null)));
 
   root.append(overridesCard(ctx, tp));
-  root.append(rulesCard(ctx));
+  root.append(rulesCard());
 }
 
 function confirmLeave() {
@@ -634,18 +647,12 @@ function overrideDialog(ctx, { iso = '', pid }) {
   });
 }
 
-function rulesCard(ctx) {
-  const s = ctx.state.settings;
-  const sw = (key, label, hint) => h('label.sf-rule',
-    h('input', { type: 'checkbox', checked: !!s[key], onchange: (e) => { const v = e.target.checked; ctx.store.update((d) => { d.settings[key] = v; }, 'Besetzungsregel geändert'); } }),
-    h('span', h('strong', label), h('small.muted', hint)));
+function rulesCard() {
+  // Ab 7.52 nur noch ein Verweis: die Regeln stehen genau einmal unter ⚙️ → Urlaubstage & Urlaubsregeln (Allgemein) → Besetzungsregeln.
   return h('section.card.sf-rules',
     h('h2', 'Regeln für die Berechnung'),
-    h('div.sf-rule-list',
-      sw('holidaysClosed', 'An Feiertagen geschlossen', 'Gesetzliche Feiertage haben kein Soll – sie erscheinen grau.'),
-      SH.on(ctx.state) ? null : sw('schoolHolidayRelaxVm', 'In Schulferien Unterschreitung vormittags ok', 'Wie in der Excel (F18): fehlt vormittags in den Ferien jemand, wird das orange statt rot angezeigt.'),
-      sw('partialAbsenceKeepsRest', 'Halbtags-Abwesenheit: Rest des Tages bleibt besetzt', 'Beispiel: „uv“ an einem ganzen Tag – nachmittags ist die Person trotzdem da.'),
-      sw('requestCountsAsAbsent', 'Urlaubsanfragen schon als abwesend zählen', 'Vorsichtige Planung: Anfragen (?) verringern die Besetzung schon vor der Genehmigung.')));
+    h('p.muted', 'Feiertage geschlossen, Schulferien vormittags erlaubt, halbe Abwesenheit, Urlaubsanfragen, Notdienst-Stunden: diese Regeln stellen Sie in den Einstellungen ein.'),
+    h('a.btn.btn-small', { href: '#/einstellungen?tab=allgemein' }, '⚙️ Besetzungsregeln öffnen'));
 }
 
 // ---------------------------------------------------------------------------

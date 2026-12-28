@@ -1,9 +1,10 @@
-// Urlaub & Konten (#/konten) – ersetzt die Excel-Zeilen 52–59 (Krankheitstage, Überstunden, Urlaub genommen /
+// Überstunden & Urlaube (#/konten, bis 7.51 „Urlaub & Konten“) – ersetzt die Excel-Zeilen 52–59 (Krankheitstage, Überstunden, Urlaub genommen /
 // zu nehmen, Resturlaub Vorjahr, selbsternannt, tarifl. Anspruch), die Überstunden-Sondereintragungen (X67:CF80)
 // und die Auflistungen (Zeilen 83–175) – ohne feste Listenlängen und ohne die Excel-Formelfehler.
 //
 // Routen-Parameter: id=<Mitarbeiter> (Detail), show=urlaub|stunden (Spalten der Übersicht), sort/dir (Sortierung),
 // ot=plus|minus (Filter Stundenkonto), om=01..12 (Monat Stundenkonto), vv=zeitraum (Urlaub als Zeiträume).
+import { vacationCard } from './tools.js';
 import { h, modal, confirmDialog, toast, num, signed, download, field, input, select } from '../ui/dom.js';
 import { codeChip, statNumber, emptyHint } from '../ui/common.js';
 import * as E from '../core/engine.js';
@@ -105,7 +106,7 @@ const COLS = [
   { key: 'plus', group: 's', hours: true, label: '+\u00a0Überstd.', title: 'Im Planer eingetragene Überstunden', get: (r) => r.L.plus, in: 'as' },
   { key: 'minus', group: 's', hours: true, label: '−\u00a0Minusstd.', title: 'Im Planer eingetragene Minusstunden', get: (r) => r.L.minus, in: 'as' },
   { key: 'duty', group: 's', hours: true, label: 'Notdienst', title: 'Gutgeschriebene Notdienst-Stunden (Einstellung „Notdienst-Stunden als Überstunden“)', get: (r) => r.L.duty, in: 'as' },
-  { key: 'other', group: 's', hours: true, label: 'Korr./Ausz./Abbau', title: 'Korrekturen, Auszahlungen und Freizeitausgleich (hier in „Urlaub & Konten“ gebucht)', get: (r) => r.L.correction + r.L.payout + r.L.reduce, in: 'as' },
+  { key: 'other', group: 's', hours: true, label: 'Korr./Ausz./Abbau', title: 'Korrekturen, Auszahlungen und Freizeitausgleich (hier in „Überstunden & Urlaube“ gebucht)', get: (r) => r.L.correction + r.L.payout + r.L.reduce, in: 'as' },
   { key: 'overtime', group: 's', hours: true, label: 'Saldo', title: 'Stunden-Saldo: Übertrag + Überstunden − Minusstunden + Notdienst ± Korrekturen − Auszahlung − Abbau', get: (r) => r.L.balance, in: 'as' },
   { key: 'sick', group: 'k', label: 'Krank', title: 'Krankheitstage (halbe Tage zählen 0,5)', get: (r) => r.a.sick, in: 'aus' },
 ];
@@ -163,7 +164,7 @@ function toggle(options, value, onPick, label) {
 // ---------- Export / Druck (Übersicht) ----------
 function exportOverviewCSV(ctx, rows) {
   const cols = COLS.slice(1);
-  const out = [[`Urlaub & Konten ${ctx.year}`, `Stand ${D.fmt(D.today())}`], [], ['Mitarbeiter', 'Rolle', ...cols.map((c) => c.label + (c.hours ? ' (Std.)' : ''))]];
+  const out = [[`Überstunden & Urlaube ${ctx.year}`, `Stand ${D.fmt(D.today())}`], [], ['Mitarbeiter', 'Rolle', ...cols.map((c) => c.label + (c.hours ? ' (Std.)' : ''))]];
   for (const r of rows) out.push([r.name, r.role, ...cols.map((c) => csvNum(c.get(r)))]);
   csvDownload(`chef-kalender_konten_${ctx.year}.csv`, out);
 }
@@ -338,7 +339,7 @@ function renderOverview(root, ctx) {
   }) : rows;
 
   root.append(h('div.page-title.acc-head',
-    h('h1', `Urlaub & Konten ${year}`),
+    h('h1', `Überstunden & Urlaube ${year}`),
     h('div.section-tools.acc-noprint',
       h('button.btn', { onclick: () => yearClosing(ctx), title: `Resturlaub (und auf Wunsch Stunden) ${year} nach ${year + 1} übertragen` }, '📦 Jahresabschluss'),
       h('button.btn', { onclick: () => exportOverviewCSV(ctx, sorted), title: 'Als CSV-Datei für Excel speichern' }, '⬇ CSV'),
@@ -703,7 +704,7 @@ function renderDetail(root, ctx, st) {
 
 export default {
   id: 'konten',
-  title: 'Urlaub & Konten',
+  title: 'Überstunden & Urlaube',
   icon: '🏖️',
   render(root, ctx) {
     const wrap = h('div.acc-view');
@@ -715,5 +716,9 @@ export default {
       wrap.append(h('p.warn', 'Diese Person wurde nicht gefunden.'));
     }
     renderOverview(wrap, ctx);
+    // Ab 7.52: Urlaubsanspruch-Rechner (vorher unter „Werkzeuge“), zugeklappt
+    wrap.append(h('details.card.acc-calc', { open: ctx.params.rechner === '1' ? true : null },
+      h('summary', h('strong', '🧮 Urlaubsanspruch-Rechner'), h('span.muted', ' – z. B. für Teilzeit oder Eintritt im Laufe des Jahres')),
+      h('div.acc-calc-body', vacationCard(ctx))));
   },
 };

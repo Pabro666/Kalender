@@ -308,3 +308,8 @@ textarea.input.pe-note { flex: 1; min-width: 0; width: auto; min-height: 44px; h
 
 /* ab 7.46: Urlaub aus dem Urlaubskalender (Kalender Apotheke) */
 .planner td.shv, td.shv { box-shadow: inset 0 0 0 2px #b8975a; }
+/* 7.52: Zeile „Da gesamt“ – ruhig, keine Ampelfarbe */
+.pl-table tr.bs-da > * { border-top: 1px dashed var(--border-strong); }
+.pl-table td.bc.bda { background: var(--surface-2, #f4f6fa); color: var(--text); font-weight: 700; }
+.pl-table td.bc.bda.status-closed { background: var(--st-closed-bg); color: var(--muted); }
+.pl-table tr.bs-da th.bs-name { color: var(--text); }
