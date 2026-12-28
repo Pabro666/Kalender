@@ -248,6 +248,24 @@ export default {
       scrollToDay(target, true);
     }
     mem.view = { key: R.key, ym: R.ym };
+    // ab 7.52: Sprung aus „Überstunden & Urlaube“ (#/planer?m=…&d=JJJJ-MM-TT&fs=<Mitarbeiter>) – Tag und Person
+    // markieren und hinscrollen; danach d/fs aus der Adresse nehmen, damit späteres Neuzeichnen nicht erneut springt.
+    if (/^\d{4}-\d{2}-\d{2}$/.test(ctx.params.d || '') && dayIndex(ctx.params.d) >= 0) {
+      const iso = ctx.params.d, s = Math.max(0, rows.findIndex((r) => r.id === ctx.params.fs));
+      if (rows.length) {
+        mem.focus = { sid: rows[s].id, iso };
+        markFocus();
+        jumpTo(iso);
+        setFocus({ s, d: dayIndex(iso) }, true);
+        const td = tdAt({ s, d: dayIndex(iso) });
+        if (td) { td.classList.remove('pl-jump'); void td.offsetWidth; td.classList.add('pl-jump'); }
+      }
+      try {
+        const [path, q = ''] = location.hash.split('?');
+        const sp = new URLSearchParams(q); sp.delete('d'); sp.delete('fs');
+        history.replaceState(null, '', path + (sp.toString() ? '?' + sp : ''));
+      } catch { /* egal */ }
+    }
     if (mem.refocus) { mem.refocus = false; wrap.focus({ preventScroll: true }); }
     cur.renderMs = Math.round(performance.now() - t0);
     wrap.dataset.renderMs = cur.renderMs;

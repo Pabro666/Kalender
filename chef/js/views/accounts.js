@@ -5,7 +5,8 @@
 // Routen-Parameter: id=<Mitarbeiter> (Detail), show=urlaub|stunden (Spalten der Übersicht), sort/dir (Sortierung),
 // ot=plus|minus (Filter Stundenkonto), om=01..12 (Monat Stundenkonto), vv=zeitraum (Urlaub als Zeiträume).
 import { vacationCard } from './tools.js';
-import { h, modal, confirmDialog, toast, num, signed, download, field, input, select } from '../ui/dom.js';
+import { h, modal, confirmDialog, toast, num, signed, download, field, input, select, checkbox } from '../ui/dom.js';
+import { openAbsenceDialog } from './calendar.js';
 import { codeChip, statNumber, emptyHint } from '../ui/common.js';
 import * as E from '../core/engine.js';
 import * as D from '../core/dates.js';
@@ -40,11 +41,12 @@ function hoursCell(v, tag = 'td', { sign = true, zero = '0 h' } = {}) {
   return h(tag + '.num.acc-hours' + toneOf(x), x ? fmtH(x, sign) : zero);
 }
 const WD = (iso) => D.WEEKDAYS_SHORT[D.weekday(iso)];
-const planerLink = (iso) => '#/planer?m=' + iso.slice(0, 7) + '&d=' + iso;
+/** Sprung in den Arbeitsplaner: Monat, Tag und (ab 7.52) Person werden markiert */
+const planerLink = (iso, stId) => '#/planer?m=' + iso.slice(0, 7) + '&d=' + iso + (stId ? '&fs=' + encodeURIComponent(stId) : '');
 const fileSafe = (s) => String(s || 'mitarbeiter').normalize('NFKD').replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '').toLowerCase();
 
 const VAC_STATUS = { taken: 'genommen', planned: 'geplant', request: 'beantragt', unpaid: 'ohne Berechnung' };
-const KIND_CLASS = { plus: 'plus', minus: 'minus', notdienst: 'duty', korrektur: 'corr', auszahlung: 'pay', abbau: 'reduce', uebertrag: 'carry' };
+const KIND_CLASS = { plus: 'plus', minus: 'minus', notdienst: 'duty', korrektur: 'corr', auszahlung: 'pay', abbau: 'reduce', uebertrag: 'carry', tausch: 'swap' };
 
 /** Scroll-Position beim Neuaufbau (Filterwechsel) behalten */
 function keepScroll(fn) {
@@ -95,7 +97,7 @@ const COLS = [
   { key: 'name', label: 'Mitarbeiter', get: (r) => r.name.toLowerCase(), text: true, in: 'aus' },
   { key: 'entitlement', group: 'u', label: 'Anspruch', title: 'Urlaubsanspruch im Jahr (berechnet oder manuell festgelegt)', get: (r) => r.a.entitlement, in: 'au' },
   { key: 'carryOver', group: 'u', label: 'Rest Vorjahr', title: 'Resturlaub aus dem Vorjahr', get: (r) => r.a.carryOver, in: 'au' },
-  { key: 'available', group: 'u', label: 'Verfügbar', title: 'Anspruch + Resturlaub Vorjahr', get: (r) => r.a.vacAvailable, in: 'u' },
+  { key: 'available', group: 'u', label: 'Verfügbar', title: 'Anspruch + Resturlaub Vorjahr ± Tausch mit Überstunden', get: (r) => r.a.vacAvailable, in: 'u' },
   { key: 'taken', group: 'u', label: 'Genommen', title: 'Urlaubstage bis einschließlich heute', get: (r) => r.a.vacTaken, in: 'au' },
   { key: 'planned', group: 'u', label: 'Geplant', title: 'Eingetragene Urlaubstage nach heute', get: (r) => r.a.vacPlanned, in: 'au' },
   { key: 'requested', group: 'u', label: 'Beantragt (?)', title: 'Offene Urlaubsanfragen (?) – noch nicht genehmigt', get: (r) => r.a.vacRequested, in: 'au' },
@@ -106,7 +108,7 @@ const COLS = [
   { key: 'plus', group: 's', hours: true, label: '+\u00a0Überstd.', title: 'Im Planer eingetragene Überstunden', get: (r) => r.L.plus, in: 'as' },
   { key: 'minus', group: 's', hours: true, label: '−\u00a0Minusstd.', title: 'Im Planer eingetragene Minusstunden', get: (r) => r.L.minus, in: 'as' },
   { key: 'duty', group: 's', hours: true, label: 'Notdienst', title: 'Gutgeschriebene Notdienst-Stunden (Einstellung „Notdienst-Stunden als Überstunden“)', get: (r) => r.L.duty, in: 'as' },
-  { key: 'other', group: 's', hours: true, label: 'Korr./Ausz./Abbau', title: 'Korrekturen, Auszahlungen und Freizeitausgleich (hier in „Überstunden & Urlaube“ gebucht)', get: (r) => r.L.correction + r.L.payout + r.L.reduce, in: 'as' },
+  { key: 'other', group: 's', hours: true, label: 'Korr./Ausz./Abbau', title: 'Korrekturen, Auszahlungen, Freizeitausgleich und Tausch mit Urlaub (hier in „Überstunden & Urlaube“ gebucht)', get: (r) => r.L.correction + r.L.payout + r.L.reduce + (r.L.swap || 0), in: 'as' },,
   { key: 'overtime', group: 's', hours: true, label: 'Saldo', title: 'Stunden-Saldo: Übertrag + Überstunden − Minusstunden + Notdienst ± Korrekturen − Auszahlung − Abbau', get: (r) => r.L.balance, in: 'as' },
   { key: 'sick', group: 'k', label: 'Krank', title: 'Krankheitstage (halbe Tage zählen 0,5)', get: (r) => r.a.sick, in: 'aus' },
 ];
@@ -120,17 +122,17 @@ function warningsList(ctx, rows) {
   const out = [];
   for (const { st, a, L } of rows) {
     const link = h('a', { href: `#/konten?id=${encodeURIComponent(st.id)}` }, st.name);
-    if (a.vacRemaining < 0) out.push({ tone: 'bad', el: h('span', link, ` hat ${num(-a.vacRemaining)} Urlaubstag(e) mehr eingetragen als verfügbar.`) });
-    else if (a.vacRemainingIfApproved < 0) out.push({ tone: 'warn', el: h('span', link, `: Werden alle offenen Anfragen genehmigt, fehlen ${num(-a.vacRemainingIfApproved)} Tag(e).`) });
-    if (phase === 'current' && month >= 10 && a.vacRemaining > 5) out.push({ tone: 'warn', el: h('span', link, ` hat noch ${num(a.vacRemaining)} Tage Resturlaub – das Jahr ist bald zu Ende.`) });
-    if (L.balance <= -8) out.push({ tone: 'warn', el: h('span', link, ` steht mit ${fmtH(L.balance)} im Minus.`) });
+    if (a.vacRemaining < 0) out.push({ tone: 'bad', k: 'u', el: h('span', link, ` hat ${num(-a.vacRemaining)} Urlaubstag(e) mehr eingetragen als verfügbar.`) });
+    else if (a.vacRemainingIfApproved < 0) out.push({ tone: 'warn', k: 'u', el: h('span', link, `: Werden alle offenen Anfragen genehmigt, fehlen ${num(-a.vacRemainingIfApproved)} Tag(e).`) });
+    if (phase === 'current' && month >= 10 && a.vacRemaining > 5) out.push({ tone: 'warn', k: 'u', el: h('span', link, ` hat noch ${num(a.vacRemaining)} Tage Resturlaub – das Jahr ist bald zu Ende.`) });
+    if (L.balance <= -8) out.push({ tone: 'warn', k: 's', el: h('span', link, ` steht mit ${fmtH(L.balance)} im Minus.`) });
   }
   if (phase === 'past') {
     const open = rows.filter(({ st, a }) => a.vacRemaining !== 0 && (st.vacation?.carryOver?.[year + 1] === undefined || st.vacation?.carryOver?.[year + 1] === ''));
-    if (open.length) out.push({ tone: 'info', el: h('span', `Bei ${open.length} Person(en) ist der Rest aus ${year} noch nicht als „Resturlaub Vorjahr“ in ${year + 1} eingetragen. Nutzen Sie „Jahresabschluss“.`) });
+    if (open.length) out.push({ tone: 'info', k: 'u', el: h('span', `Bei ${open.length} Person(en) ist der Rest aus ${year} noch nicht als „Resturlaub Vorjahr“ in ${year + 1} eingetragen. Nutzen Sie „Jahresabschluss“.`) });
   }
   const req = rows.reduce((s, r) => s + r.a.vacRequested, 0);
-  if (req) out.push({ tone: 'info', el: h('span', `${num(req)} Tag(e) offene Urlaubsanfragen in ${year} – genehmigen im Planer (Kürzel „?“ durch „u“ ersetzen).`) });
+  if (req) out.push({ tone: 'info', k: 'u', el: h('span', `${num(req)} Tag(e) offene Urlaubsanfragen in ${year} – genehmigen im Planer (Kürzel „?“ durch „u“ ersetzen).`) });
   return out;
 }
 
@@ -324,101 +326,378 @@ async function deleteBooking(ctx, rec) {
   toast(`${k} gelöscht.`, { action: { label: 'Rückgängig', run: () => ctx.store.undo() } });
 }
 
-// ---------- Übersicht ----------
+// ---------- Übersicht (ab 7.52: zwei Reiter „Über-/Minusstunden“ und „Urlaube“) ----------
+const PAGE_TABS = [['stunden', '⏱️ Über-/Minusstunden'], ['urlaub', '🏖️ Urlaube']];
+/** Aufgeklappte Bereiche bleiben beim Neuzeichnen (z. B. nach dem Speichern) offen – nur im Speicher */
+const openSlides = new Set();
+function slide(key, summary, body, { cls = '' } = {}) {
+  return h('details.acc-slide' + cls, {
+    open: openSlides.has(key) || null, dataset: { slide: key },
+    ontoggle: (e) => { if (e.currentTarget.open) openSlides.add(key); else openSlides.delete(key); },
+  }, h('summary', summary), h('div.acc-slide-body', body));
+}
+function tabOf(params) {
+  if (params.tab === 'urlaub' || params.tab === 'stunden') return params.tab;
+  if (params.show === 'urlaub') return 'urlaub';
+  return 'stunden';
+}
+const r4 = (v) => Math.round((Number(v) || 0) * 10000) / 10000;
+const balTone = (v) => (r4(v) > 0 ? 'pos' : r4(v) < 0 ? 'neg' : 'zero');
+const restTone = (a) => (a.vacRemaining < 0 ? 'neg' : a.vacRemaining <= 2 && a.vacAvailable > 0 ? 'low' : 'pos');
+
 function renderOverview(root, ctx) {
-  const { state, year, params } = ctx;
+  const { year, params } = ctx;
   const rows = rowsFor(ctx);
-  const show = SHOW[params.show] ? params.show : '';
-  const cols = COLS.filter((c) => c.in.includes(SHOW[show]));
-  const sortKey = cols.some((c) => c.key === params.sort) ? params.sort : null;
-  const dir = params.dir === 'desc' ? -1 : 1;
-  const sorted = sortKey ? rows.slice().sort((x, y) => {
-    const c = COLS.find((k) => k.key === sortKey);
-    const a = c.get(x), b = c.get(y);
-    return (c.text ? String(a).localeCompare(String(b), 'de') : a - b) * dir;
-  }) : rows;
+  const tab = tabOf(params);
 
   root.append(h('div.page-title.acc-head',
     h('h1', `Überstunden & Urlaube ${year}`),
     h('div.section-tools.acc-noprint',
       h('button.btn', { onclick: () => yearClosing(ctx), title: `Resturlaub (und auf Wunsch Stunden) ${year} nach ${year + 1} übertragen` }, '📦 Jahresabschluss'),
-      h('button.btn', { onclick: () => exportOverviewCSV(ctx, sorted), title: 'Als CSV-Datei für Excel speichern' }, '⬇ CSV'),
-      h('button.btn', { onclick: () => printWith('print-konten'), title: 'Übersicht drucken' }, '🖨 Drucken'))));
+      h('button.btn', { onclick: () => exportOverviewCSV(ctx, rows), title: 'Alle Zahlen als CSV-Datei für Excel speichern' }, '⬇ CSV'),
+      h('button.btn', { onclick: () => printWith('print-konten'), title: 'Diese Seite drucken' }, '🖨 Drucken'))));
+  root.append(h('div.tabs.acc-tabs.acc-noprint', { role: 'tablist' }, PAGE_TABS.map(([k, label]) => h('button.tab' + (k === tab ? '.active' : ''), {
+    type: 'button', role: 'tab', 'aria-selected': k === tab ? 'true' : 'false', dataset: { tab: k },
+    onclick: () => ctx.setParams({ tab: k, show: '' }),
+  }, label))));
 
   if (!rows.length) {
     root.append(emptyHint(`Für ${year} sind keine Mitarbeiter angelegt.`, h('button.btn.btn-primary', { onclick: () => ctx.nav('personal') }, 'Mitarbeiter anlegen')));
     return;
   }
-
-  // Kennzahlen gesamt
-  const sum = (f) => rows.reduce((s, r) => s + f(r), 0);
-  const tRem = sum((r) => r.a.vacRemaining);
-  const tReq = sum((r) => r.a.vacRequested);
-  const tBal = sum((r) => r.L.balance);
-  root.append(h('div.stats.acc-stats',
-    statNumber('Urlaub verfügbar', sum((r) => r.a.vacAvailable)),
-    statNumber('genommen + geplant', sum((r) => r.a.vacTotal)),
-    statNumber('Resturlaub', tRem, { tone: tRem < 0 ? 'bad' : '' }),
-    statNumber('beantragt (?)', tReq, { tone: tReq ? 'warn' : '' }),
-    statNumber('Überstunden (+)', fmtH(sum((r) => r.L.plusTotal)), { tone: 'good', hint: 'Alle Plus-Buchungen ohne Übertrag' }),
-    statNumber('Minusstunden (−)', fmtH(sum((r) => r.L.minusTotal)), { tone: sum((r) => r.L.minusTotal) ? 'bad' : '', hint: 'Alle Minus-Buchungen inkl. Auszahlung/Abbau' }),
-    statNumber('Stunden-Saldo gesamt', fmtH(tBal), { tone: tBal < 0 ? 'bad' : tBal > 0 ? 'good' : '' }),
-    statNumber('Krankheitstage', sum((r) => r.a.sick))));
-
-  const warns = warningsList(ctx, rows);
+  const warns = warningsList(ctx, rows).filter((w) => w.k === (tab === 'urlaub' ? 'u' : 's'));
   if (warns.length) {
     const order = { bad: 0, warn: 1, info: 2 };
     warns.sort((x, y) => order[x.tone] - order[y.tone]);
     const li = (w) => h('li.acc-w-' + w.tone, w.el);
-    const first = warns.length > 4 ? warns.slice(0, 3) : warns;
-    const rest = warns.length > 4 ? warns.slice(3) : [];
-    root.append(h('div.card.acc-warnings', h('h3', `⚠ Hinweise (${warns.length})`), h('ul', first.map(li)),
-      rest.length ? h('details.acc-more', h('summary', `${rest.length} weitere Hinweise anzeigen`), h('ul', rest.map(li))) : null));
+    root.append(slide('warn|' + tab, h('span', h('b', `⚠ Hinweise (${warns.length})`), h('span.muted', ' – zum Aufklappen')), h('ul', warns.map(li)), { cls: '.acc-warnings' }));
   }
+  if (tab === 'urlaub') renderVacTab(root, ctx, rows); else renderHoursTab(root, ctx, rows);
+}
 
-  root.append(h('div.acc-tablebar.acc-noprint',
-    toggle([['', 'Alles'], ['urlaub', 'Urlaub'], ['stunden', 'Stunden']], show, (v) => keepScroll(() => ctx.setParams({ show: v })), 'Spalten'),
-    h('span.muted.acc-tablebar-hint', 'Zeile anklicken → genaue Auflistung zum Abgleich mit dem Mitarbeiter')));
+// ----- Reiter Über-/Minusstunden -----
+function renderHoursTab(root, ctx, rows) {
+  const { state, year } = ctx;
+  const sum = (f) => rows.reduce((s, r) => s + f(r), 0);
+  const tPlus = sum((r) => r.L.plusTotal), tMinus = sum((r) => r.L.minusTotal), tBal = sum((r) => r.L.balance);
+  const nPos = rows.filter((r) => r4(r.L.balance) > 0).length, nNeg = rows.filter((r) => r4(r.L.balance) < 0).length;
+  root.append(h('div.acc-actionbar.acc-noprint',
+    h('button.btn.btn-primary.acc-add-hours', { onclick: () => hoursDialog(ctx) }, '＋ Über-/Minusstunden eintragen'),
+    h('button.btn', { onclick: () => hoursDialog(ctx, { kind: 'korrektur' }), title: 'Korrektur, Auszahlung, Freizeitausgleich oder Übertrag aus dem Vorjahr' }, '✎ Korrektur / Auszahlung …'),
+    h('span.muted', 'Eintragungen an einem Tag erscheinen sofort im Arbeitsplaner.')));
+  root.append(h('div.stats.acc-stats',
+    statNumber('Überstunden (+)', fmtH(tPlus), { tone: tPlus ? 'good' : '', hint: 'Alle Plus-Buchungen ohne Übertrag' }),
+    statNumber('Minusstunden (−)', fmtH(tMinus), { tone: tMinus ? 'bad' : '', hint: 'Alle Minus-Buchungen inkl. Auszahlung/Freizeitausgleich' }),
+    statNumber('Saldo gesamt', fmtH(tBal), { tone: tBal < 0 ? 'bad' : tBal > 0 ? 'good' : '' }),
+    statNumber('Personen im Plus', nPos, { tone: nPos ? 'good' : '' }),
+    statNumber('Personen im Minus', nNeg, { tone: nNeg ? 'bad' : '' })));
 
-  const th = (c) => {
-    const active = sortKey === c.key;
-    const next = active && dir === 1 ? 'desc' : 'asc';
-    return h('th' + (c.text ? '' : '.num') + (active ? '.acc-sorted' : '') + (c.key === 'overtime' ? '.acc-col-bal' : '') + (c.key === 'remaining' ? '.acc-col-rest' : ''), { title: c.title || '', 'aria-sort': active ? (dir === 1 ? 'ascending' : 'descending') : 'none' },
-      h('button.acc-sort', { type: 'button', onclick: () => keepScroll(() => ctx.setParams({ sort: active && dir === -1 ? '' : c.key, dir: active && dir === -1 ? '' : next })) },
-        c.label, h('span.acc-sort-ind', active ? (dir === 1 ? ' ▲' : ' ▼') : '')));
-  };
-  const cell = (c, r) => {
-    const v = c.get(r);
-    if (c.key === 'overtime') return h('td.num.acc-col-bal', h('span.acc-bal' + toneOf(Math.round(v * 10000)), v ? fmtH(v) : '0 h'));
-    if (c.hours) return hoursCell(v, 'td', { zero: '·' });
-    let cls = 'td.num';
-    if (c.key === 'remaining' || c.key === 'remainingIf') cls += v < 0 ? '.acc-neg' : c.key === 'remaining' && v <= 2 && r.a.vacAvailable > 0 ? '.acc-low' : '';
-    if (c.key === 'remaining') cls += '.acc-strong.acc-col-rest';
-    if (c.key === 'requested' && v) cls += '.acc-req';
-    const isOverride = c.key === 'entitlement' && r.st.vacation?.override?.[year] !== undefined && r.st.vacation?.override?.[year] !== '';
-    return h(cls, { title: isOverride ? 'manuell festgelegt' : null }, (c.key === 'requested' || c.key === 'sick' || c.key === 'unpaid' || c.key === 'carryOver') && !v ? '·' : num(v), isOverride ? h('sup.acc-manual', '✎') : null);
-  };
-  const groups = [];
-  for (const c of cols.slice(1)) {
-    const g = c.group;
-    if (groups.length && groups[groups.length - 1].g === g) groups[groups.length - 1].n++; else groups.push({ g, n: 1 });
-  }
-  const showBar = show === 'urlaub';
-  root.append(h('div.table-wrap.acc-table-wrap', h('table.table.acc-table' + (show ? '.acc-show-' + show : ''),
-    h('thead',
-      h('tr.acc-group-row', h('th', ''), groups.map((g) => h('th.acc-group.acc-group-' + g.g, { colSpan: g.n }, GROUP_LABEL[g.g])), showBar ? h('th') : null),
-      h('tr', cols.map(th), showBar ? h('th.acc-bar-col', 'Urlaub') : null)),
-    h('tbody', sorted.map((r) => h('tr.acc-row', {
-      tabindex: 0, title: 'Genaue Auflistung öffnen',
-      onclick: () => ctx.nav('konten', { id: r.st.id }),
-      onkeydown: (e) => { if (e.key === 'Enter') ctx.nav('konten', { id: r.st.id }); },
+  // Auf einen Blick: eine Kachel je Person (grün = Plus, rot = Minus)
+  root.append(h('section.acc-glance', h('h2.acc-h2', 'Auf einen Blick'),
+    h('div.ot-tiles', rows.map((r) => h('button.ot-tile.ot-' + balTone(r.L.balance), {
+      type: 'button', dataset: { st: r.st.id }, title: 'Auflistung aufklappen',
+      onclick: () => { openSlides.add('h|' + r.st.id); ctx.refresh(); setTimeout(() => document.querySelector(`details[data-slide="h|${CSS.escape(r.st.id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); },
     },
-    h('td.acc-name', h('span.person-label', r.st.color ? h('i.person-dot', { style: { background: r.st.color } }) : null, h('b', r.name || '(ohne Name)')), r.role ? h('small', ' ' + r.role) : null),
-    cols.slice(1).map((c) => cell(c, r)),
-    showBar ? h('td.acc-bar-col', vacBar(r.a)) : null))),
-    h('tfoot', h('tr.acc-sum', h('td', h('b', 'Summe')), cols.slice(1).map((c) => (c.hours ? hoursCell(sum(c.get)) : h('td.num', h('b', num(sum(c.get)))))), showBar ? h('td') : null)))));
-  if (showBar) root.append(barLegend());
-  root.append(h('p.muted.acc-foot', 'Urlaub und Krankheit tragen Sie im Planer ein (Kürzel u, uv, un, ul, ?, k, kv, kn, kh). Über- und Minusstunden ebenfalls im Planer am jeweiligen Tag; Korrekturen, Auszahlungen, Freizeitausgleich und Überträge buchen Sie in der Detailansicht eines Mitarbeiters.'));
+    h('span.ot-name', r.st.color ? h('i.person-dot', { style: { background: r.st.color } }) : null, r.name || '(ohne Name)', r.role ? h('small', ' ' + r.role) : null),
+    h('b.ot-bal', r4(r.L.balance) ? fmtH(r.L.balance) : '0 h'),
+    r.L.rows.length ? h('small.ot-pm', h('span.acc-plus', '+' + formatDuration(r.L.plusTotal)), ' · ', h('span.acc-minus', '−' + formatDuration(Math.abs(r.L.minusTotal))))
+      : h('small.ot-pm.muted', 'keine Einträge'))))));
+
+  // Auflistung je Person – zugeklappt
+  root.append(h('h2.acc-h2', 'Auflistung je Mitarbeiter'), h('p.muted.acc-hint', 'Zum Aufklappen auf einen Namen klicken. „Planer →“ springt genau zu diesem Tag im Arbeitsplaner.'));
+  for (const r of rows) {
+    const { st, L } = r;
+    const recOf = (row) => (row.id ? (state.overtimeExtra || []).find((x) => x.id === row.id) : null);
+    const body = [
+      breakdown(L, { compact: true }),
+      h('div.acc-slide-tools.acc-noprint',
+        h('button.btn.btn-small.btn-primary', { onclick: () => hoursDialog(ctx, { staffId: st.id }) }, '＋ Eintragen'),
+        h('button.btn.btn-small', { onclick: () => hoursDialog(ctx, { staffId: st.id, kind: 'korrektur' }) }, '✎ Korrektur / Auszahlung …'),
+        h('a.btn.btn-small.btn-ghost', { href: `#/konten?id=${encodeURIComponent(st.id)}&tab=stunden` }, 'Genaue Seite & Drucken →')),
+      L.rows.length ? h('div.acc-scroll', h('table.mini-table.acc-ledger',
+        h('thead', h('tr', h('th', 'Datum'), h('th', 'Tag'), h('th', 'Art'), h('th.num', 'Stunden'), h('th', 'Notiz'), h('th.num', 'Saldo'), h('th.acc-noprint', h('span.sr-only', 'Aktionen')))),
+        h('tbody', L.rows.map((row) => {
+          const rec = recOf(row);
+          return h('tr.acc-k-row-' + KIND_CLASS[row.kind] + (row.hours > 0 ? '.acc-row-plus' : row.hours < 0 ? '.acc-row-minus' : ''),
+            h('td.nowrap', D.fmt(row.iso)), h('td', WD(row.iso)),
+            h('td', h('span.acc-kind.acc-k-' + KIND_CLASS[row.kind], row.label)),
+            hoursCell(row.hours), h('td.acc-note', row.note || ''), hoursCell(row.balance),
+            h('td.nowrap.acc-noprint.acc-actions',
+              rec ? [h('button.icon-btn', { title: 'Bearbeiten', 'aria-label': `${row.label} vom ${D.fmt(row.iso)} bearbeiten`, onclick: () => (E.extraKind(rec) === 'tausch' ? swapDialog(ctx, st, rec) : bookingDialog(ctx, st, rec)) }, '✎'),
+                h('button.icon-btn', { title: 'Löschen', 'aria-label': `${row.label} vom ${D.fmt(row.iso)} löschen`, onclick: () => deleteBooking(ctx, rec) }, '🗑')]
+                : row.source === 'kalender' ? h('a.acc-plink', { href: planerLink(row.iso, st.id), title: 'Diesen Tag im Arbeitsplaner ansehen' }, 'Planer →')
+                  : row.source === 'notdienst' ? h('a', { href: '#/notdienste', title: 'Notdienstplaner öffnen' }, 'Notdienste →')
+                    : h('small.muted', { title: 'Automatisch aus dem Vorjahr' }, 'auto')));
+        })))) : h('p.muted', `Noch keine Über- oder Minusstunden in ${year}.`),
+    ];
+    root.append(slide('h|' + st.id, h('span.acc-sum-row',
+      h('span.acc-sum-name', st.color ? h('i.person-dot', { style: { background: st.color } }) : null, h('b', r.name || '(ohne Name)'), r.role ? h('small.muted', ' ' + r.role) : null),
+      h('small.muted.acc-sum-count', `${L.rows.length} ${L.rows.length === 1 ? 'Eintrag' : 'Einträge'}`),
+      h('span.acc-bal.acc-' + (balTone(L.balance) === 'pos' ? 'plus' : balTone(L.balance) === 'neg' ? 'minus' : 'zero'), r4(L.balance) ? fmtH(L.balance) : '0 h')), body, { cls: '.acc-person' }));
+  }
+}
+
+// ----- Reiter Urlaube -----
+const VAC_HEAD = [['Anspruch', 'Urlaubsanspruch im Jahr'], ['Vorjahr', 'Resturlaub aus dem Vorjahr'], ['Tausch', 'Getauscht mit Überstunden (+ = dazu, − = weg)'],
+  ['Verfügbar', 'So viele Tage können insgesamt genommen werden'], ['Genommen', 'bis einschließlich heute'], ['Geplant', 'eingetragen nach heute'], ['Beantragt', 'offene Anfragen (?)'], ['Rest', 'Verfügbar − genommen − geplant']];
+function renderVacTab(root, ctx, rows) {
+  const { state, store, year } = ctx;
+  const sum = (f) => rows.reduce((s, r) => s + f(r), 0);
+  const tRem = sum((r) => r.a.vacRemaining);
+  root.append(h('div.acc-actionbar.acc-noprint',
+    h('button.btn.btn-primary.acc-add-vac', { onclick: () => openAbsenceDialog(ctx, { code: 'u', from: yearPhase(year) === 'current' ? D.today() : `${year}-01-02` }) }, '＋ Urlaub eintragen'),
+    h('button.btn.acc-swap-btn', { onclick: () => swapDialog(ctx) }, '🔄 Urlaub ↔ Überstunden tauschen'),
+    h('span.muted', 'Wirkt sofort im Arbeitsplaner, im Chefkalender und im Urlaubskalender des Personals.')));
+  root.append(h('div.stats.acc-stats',
+    statNumber('Anspruch gesamt', sum((r) => r.a.entitlement)),
+    statNumber('aus dem Vorjahr', sum((r) => r.a.carryOver)),
+    statNumber('verfügbar', sum((r) => r.a.vacAvailable), { hint: 'Anspruch + Vorjahr ± Tausch' }),
+    statNumber('genommen + geplant', sum((r) => r.a.vacTotal)),
+    statNumber('beantragt (?)', sum((r) => r.a.vacRequested), { tone: sum((r) => r.a.vacRequested) ? 'warn' : '' }),
+    statNumber('Resturlaub', tRem, { tone: tRem < 0 ? 'bad' : 'good' })));
+
+  root.append(h('h2.acc-h2', 'Urlaubskonten'), h('p.muted.acc-hint', 'Grün = genug Rest, Gelb = höchstens 2 Tage, Rot = zu viel eingetragen. Zum Aufklappen auf einen Namen klicken.'));
+  root.append(h('div.acc-vhead', { 'aria-hidden': 'true' }, h('span', 'Mitarbeiter'), VAC_HEAD.map(([l, t]) => h('span.num', { title: t }, l)), h('span', '')));
+  for (const r of rows) {
+    const { st, a } = r;
+    const V = E.vacationLedger(state, st, year);
+    const tone = restTone(a);
+    const comp = computedEntitlement(state, st, year);
+    const ov = st.vacation?.override?.[year], co = st.vacation?.carryOver?.[year];
+    const setVac = (key, raw, label) => {
+      const v = parseNum(raw);
+      if (Number.isNaN(v)) { toast('Bitte eine Zahl eingeben (z. B. 2,5).', { type: 'error' }); ctx.refresh(); return; }
+      store.update((d) => {
+        const s = d.staff.find((x) => x.id === st.id);
+        s.vacation = s.vacation || {};
+        s.vacation[key] = { ...(s.vacation[key] || {}) };
+        if (v === null) delete s.vacation[key][year]; else s.vacation[key][year] = v;
+      }, `${label} ${year} (${st.name})`);
+    };
+    const numIn = (value, key, label, ph) => input({ value: value === undefined || value === null || value === '' ? '' : String(value).replace('.', ','), placeholder: ph || '', inputmode: 'decimal',
+      class: 'acc-num-input', 'aria-label': `${label} ${st.name}`, dataset: { k: key }, onchange: (e) => setVac(key, e.target.value, label) });
+    const swaps = a.swapList || [];
+    const body = [
+      h('div.acc-card-row',
+        h('div.acc-vfacts',
+          h('h4', 'So setzt sich der Urlaub zusammen'),
+          h('p.acc-calcline', `Anspruch ${num(a.entitlement)} + Vorjahr ${num(a.carryOver)}${a.vacSwap ? ` ${a.vacSwap > 0 ? '+' : '−'} Tausch ${num(Math.abs(a.vacSwap))}` : ''} = `, h('b', `${num(a.vacAvailable)} Tage verfügbar`)),
+          h('p.acc-calcline', `− genommen ${num(a.vacTaken)} − geplant ${num(a.vacPlanned)} = `, h('b.acc-rest.acc-rest-' + tone, `Rest ${num(a.vacRemaining)}`), a.vacRequested ? h('small.muted', ` (mit Anfragen: ${num(a.vacRemainingIfApproved)})`) : null),
+          vacBar(a, { large: true }), barLegend()),
+        h('div.acc-vedit.acc-noprint',
+          h('h4', 'Ändern'),
+          field('Resturlaub aus dem Vorjahr', numIn(co, 'carryOver', 'Resturlaub Vorjahr', '0'), `Übrig aus ${year - 1}. Der Jahresabschluss trägt ihn automatisch ein.`),
+          field('Anspruch manuell', numIn(ov, 'override', 'Urlaubsanspruch', num(comp)), `Leer = berechnet (${num(comp)} Tage).`))),
+      h('div.acc-slide-tools.acc-noprint',
+        h('button.btn.btn-small.btn-primary', { onclick: () => openAbsenceDialog(ctx, { code: 'u', staffId: st.id, from: yearPhase(year) === 'current' ? D.today() : `${year}-01-02` }) }, '＋ Urlaub eintragen'),
+        h('button.btn.btn-small', { onclick: () => swapDialog(ctx, st) }, '🔄 Tauschen'),
+        h('a.btn.btn-small.btn-ghost', { href: `#/konten?id=${encodeURIComponent(st.id)}&tab=urlaub` }, 'Genaue Seite & Drucken →')),
+      h('h4', `Urlaube ${year}`),
+      V.periods.length ? h('div.acc-scroll', h('table.mini-table.acc-vac',
+        h('thead', h('tr', h('th', 'Zeitraum'), h('th.num', 'Tage'), h('th', 'Kürzel'), h('th', 'Status'), h('th.num', 'Rest danach'), h('th.acc-noprint', ''))),
+        h('tbody', V.periods.map((p) => h('tr.acc-vrow-' + p.status,
+          h('td.nowrap', p.from === p.to ? `${WD(p.from)} ${D.fmt(p.from)}` : `${WD(p.from)} ${D.fmt(p.from, { short: true })} – ${WD(p.to)} ${D.fmt(p.to)}`),
+          h('td.num', p.status === 'unpaid' ? h('span', { title: 'zählt nicht' }, `${p.count} × 0`) : num(p.days)),
+          h('td', p.codes.map((c) => codeChip(state, c, { small: true }))), h('td', h('span.pill.acc-pill-' + p.status, VAC_STATUS[p.status])),
+          h('td.num.acc-strong' + (p.rest < 0 ? '.acc-neg' : ''), num(p.rest)),
+          h('td.acc-noprint', h('a.acc-plink', { href: planerLink(p.from, st.id), title: 'Im Arbeitsplaner ansehen' }, 'Planer →'))))))) : h('p.muted', `Noch kein Urlaub in ${year} eingetragen.`),
+      swaps.length ? [h('h4', '🔄 Getauscht mit Überstunden'), h('table.mini-table.acc-swaps',
+        h('thead', h('tr', h('th', 'Datum'), h('th.num', 'Urlaubstage'), h('th.num', 'Stunden'), h('th', 'Notiz'), h('th.acc-noprint', ''))),
+        h('tbody', swaps.map((x) => {
+          const rec = (state.overtimeExtra || []).find((o) => o.id === x.id);
+          return h('tr', h('td.nowrap', D.fmt(x.iso)), h('td.num' + (x.days > 0 ? '.acc-plus' : '.acc-minus'), (x.days > 0 ? '+' : '−') + num(Math.abs(x.days))),
+            hoursCell(x.hours), h('td.acc-note', x.note || ''),
+            h('td.nowrap.acc-noprint', rec ? [h('button.icon-btn', { title: 'Bearbeiten', onclick: () => swapDialog(ctx, st, rec) }, '✎'), h('button.icon-btn', { title: 'Löschen', onclick: () => deleteBooking(ctx, rec) }, '🗑')] : null));
+        })))] : null,
+    ];
+    root.append(slide('u|' + st.id, h('span.acc-vsum',
+      h('span.acc-sum-name', st.color ? h('i.person-dot', { style: { background: st.color } }) : null, h('b', r.name || '(ohne Name)'), r.role ? h('small.muted', ' ' + r.role) : null),
+      h('span.num', num(a.entitlement)), h('span.num', a.carryOver ? num(a.carryOver) : '·'),
+      h('span.num' + (a.vacSwap > 0 ? '.acc-plus' : a.vacSwap < 0 ? '.acc-minus' : ''), a.vacSwap ? (a.vacSwap > 0 ? '+' : '−') + num(Math.abs(a.vacSwap)) : '·'),
+      h('span.num', h('b', num(a.vacAvailable))), h('span.num', num(a.vacTaken)), h('span.num', num(a.vacPlanned)),
+      h('span.num' + (a.vacRequested ? '.acc-req' : ''), a.vacRequested ? num(a.vacRequested) : '·'),
+      h('span.num', h('b.acc-rest.acc-rest-' + tone, num(a.vacRemaining))),
+      h('span.acc-vsum-bar', vacBar(a))), body, { cls: '.acc-person.acc-vperson' }));
+  }
+  // Urlaubsanspruch-Rechner (vorher unter „Werkzeuge“), zugeklappt
+  root.append(h('details.card.acc-calc', { open: ctx.params.rechner === '1' ? true : null },
+    h('summary', h('strong', '🧮 Urlaubsanspruch-Rechner'), h('span.muted', ' – z. B. für Teilzeit oder Eintritt im Laufe des Jahres')),
+    h('div.acc-calc-body', vacationCard(ctx))));
+}
+
+// ----- Fenster: Über-/Minusstunden (und andere Buchungen) eintragen -----
+const H_KINDS = [['plus', '➕ Überstunden (an einem Tag)'], ['minus', '➖ Minusstunden (an einem Tag)'],
+  ['korrektur', 'Korrektur (Plus oder Minus)'], ['auszahlung', 'Auszahlung'], ['abbau', 'Freizeitausgleich'], ['uebertrag', 'Übertrag aus dem Vorjahr']];
+function hoursDialog(ctx, { staffId = '', kind = 'plus' } = {}) {
+  const state = ctx.store?.get?.() || ctx.state;
+  const { year } = ctx;
+  const people = E.staffList(state, { pharmacyId: ctx.pharmacyId, year });
+  if (!people.length) { toast('Bitte legen Sie zuerst Mitarbeiter an.', { type: 'warn' }); return; }
+  const personSel = select(people.map((s) => ({ value: s.id, label: s.name })), staffId || people[0].id, { 'aria-label': 'Mitarbeiter', class: 'hd-person' });
+  const kindSel = select(H_KINDS.map(([v, l]) => ({ value: v, label: l })), kind, { 'aria-label': 'Art', class: 'hd-kind' });
+  const defDate = yearPhase(year) === 'current' ? D.today() : `${year}-01-02`;
+  const dateIn = input({ type: 'date', value: kind === 'uebertrag' ? `${year}-01-01` : defDate, class: 'hd-date' });
+  const hoursIn = input({ placeholder: 'z. B. 1h, 30 min, 1,5h, 1:30', autocomplete: 'off', class: 'hd-hours', autofocus: true });
+  const noteIn = input({ placeholder: 'z. B. Inventur, Krankheitsvertretung …', class: 'hd-note' });
+  const addBox = checkbox('Zum vorhandenen Wert dazuzählen', true, { class: 'hd-add' });
+  const existing = h('p.hd-exist');
+  const preview = h('p.acc-preview', { 'aria-live': 'polite' });
+  const err = h('p.danger-text');
+  const isDay = () => kindSel.value === 'plus' || kindSel.value === 'minus';
+  const value = () => {
+    const v = parseDuration(hoursIn.value);
+    if (v === null) return null;
+    const k = kindSel.value;
+    if (k === 'plus') return Math.abs(v);
+    if (k === 'minus') return -Math.abs(v);
+    return E.LEDGER_KINDS[k].sign === -1 ? -Math.abs(v) : v;
+  };
+  const upd = () => {
+    const st = people.find((s) => s.id === personSel.value);
+    const cur = isDay() && dateIn.value ? Number(E.entryFor(state, st.id, dateIn.value)?.hours) || 0 : 0;
+    existing.replaceChildren();
+    addBox.el.hidden = !(isDay() && cur);
+    if (isDay() && cur) existing.append(`An diesem Tag steht im Planer schon `, h('b' + toneOf(cur), fmtH(cur)), '.');
+    const v = value();
+    const L = E.ledger(state, st, year);
+    if (hoursIn.value.trim() === '') { preview.className = 'acc-preview'; preview.textContent = `Saldo ${year} jetzt: ${fmtH(L.balance)}`; return; }
+    if (v === null) { preview.className = 'acc-preview'; preview.textContent = 'Nicht lesbar – Beispiele: 1h · 30 min · 1,5h · 1:30'; return; }
+    const change = isDay() && cur && !addBox.input.checked ? v - cur : v;
+    const after = L.balance + (dateIn.value.startsWith(String(year)) ? change : 0);
+    preview.className = 'acc-preview' + (change > 0 ? ' acc-plus' : change < 0 ? ' acc-minus' : '');
+    preview.textContent = `Wirkung: ${fmtH(change)} · Saldo ${year}: ${fmtH(L.balance)} → ${fmtH(after)}`;
+  };
+  for (const el of [personSel, kindSel, dateIn, hoursIn, addBox.input]) { el.addEventListener('input', upd); el.addEventListener('change', upd); }
+  kindSel.addEventListener('change', () => { if (kindSel.value === 'uebertrag') dateIn.value = `${year}-01-01`; upd(); });
+  upd();
+  modal({
+    title: 'Über-/Minusstunden eintragen',
+    body: h('div.stack',
+      h('div.form-grid.hd-grid', field('Mitarbeiter', personSel), field('Art', kindSel), field('Datum', dateIn), field('Stunden', hoursIn, 'Frei eingeben: 1h · 30 min · 1,5h · 1h 15min · 1:30'), field('Notiz (freiwillig)', noteIn)),
+      existing, addBox.el, preview, err,
+      h('p.muted.small', 'Über- und Minusstunden an einem Tag stehen danach im Arbeitsplaner an diesem Tag. Korrektur, Auszahlung, Freizeitausgleich und Übertrag gelten ohne festen Planer-Tag.')),
+    actions: [
+      { label: 'Abbrechen', kind: 'ghost' },
+      { label: 'Speichern', kind: 'primary', onClick: () => {
+        const st = people.find((s) => s.id === personSel.value);
+        const v = value();
+        const iso = dateIn.value;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) { err.textContent = 'Bitte ein Datum angeben.'; return false; }
+        if (v === null || !r4(v)) { err.textContent = 'Bitte eine Stundenzahl eingeben (z. B. 1h, 30 min oder 1,5h).'; hoursIn.focus(); return false; }
+        const k = kindSel.value, note = noteIn.value.trim();
+        if (isDay()) {
+          const add = addBox.input.checked;
+          ctx.store.update((d) => {
+            const ent = ((d.entries ||= {})[st.id] ||= {});
+            const e = { ...(ent[iso] || {}) };
+            const before = Number(e.hours) || 0;
+            const next = r4(add ? before + v : v);
+            if (next) e.hours = next; else delete e.hours;
+            if (note) e.note = e.note && !String(e.note).includes(note) ? `${e.note}; ${note}` : note;
+            if (Object.keys(e).length) ent[iso] = e; else delete ent[iso];
+          }, `${k === 'plus' ? 'Überstunden' : 'Minusstunden'} ${fmtH(v)} (${st.name}, ${D.fmt(iso)})`);
+        } else {
+          ctx.store.update((d) => {
+            (d.overtimeExtra ||= []).push({ id: uid('ot'), staffId: st.id, date: iso, hours: r4(v), note, kind: k });
+          }, `${E.LEDGER_KINDS[k].label} gebucht (${st.name})`);
+        }
+        toast(`${fmtH(v)} für ${st.name} gespeichert.`, { type: 'success', action: { label: 'Rückgängig', run: () => ctx.store.undo() } });
+        if (!iso.startsWith(String(year))) toast(`Hinweis: Die Eintragung zählt im Jahr ${iso.slice(0, 4)}.`, { type: 'warn' });
+        return undefined;
+      } },
+    ],
+  });
+}
+
+// ----- Fenster: Urlaub ↔ Überstunden tauschen -----
+/** Vorschlag: Wochenstunden ÷ Arbeitstage pro Woche (auf ¼ Stunde), sonst 8 Stunden */
+export function suggestHoursPerDay(st, iso) {
+  const wh = Number(st?.weeklyHours) || 0;
+  const dpw = E.workDaysPerWeek(st, iso || D.today());
+  if (wh > 0 && dpw > 0) return { hpd: Math.round((wh / dpw) * 4) / 4, why: `${num(wh)} Std./Woche ÷ ${num(dpw, 2)} Arbeitstage` };
+  return { hpd: 8, why: wh > 0 ? 'kein Wochenplan hinterlegt – Standardwert' : 'keine Wochenstunden hinterlegt – Standardwert' };
+}
+function swapDialog(ctx, stPre = null, existing = null) {
+  const state = ctx.store?.get?.() || ctx.state;
+  const { year } = ctx;
+  const people = E.staffList(state, { pharmacyId: ctx.pharmacyId, year });
+  if (!people.length) { toast('Bitte legen Sie zuerst Mitarbeiter an.', { type: 'warn' }); return; }
+  const exDays = existing ? Number(existing.vacDays) || 0 : 0;
+  const personSel = select(people.map((s) => ({ value: s.id, label: s.name })), existing?.staffId || stPre?.id || people[0].id, { 'aria-label': 'Mitarbeiter', class: 'sw-person', disabled: !!existing });
+  let dir = existing ? (exDays < 0 ? 'u2o' : 'o2u') : 'o2u';
+  const dirBtns = h('div.acc-toggle.sw-dir', { role: 'group', 'aria-label': 'Richtung' });
+  const drawDir = () => dirBtns.replaceChildren(...[['o2u', '⏱️ → 🏖️ Überstunden in Urlaubstage'], ['u2o', '🏖️ → ⏱️ Urlaubstage in Überstunden']].map(([v, l]) =>
+    h('button', { type: 'button', class: v === dir ? 'on' : '', dataset: { dir: v }, 'aria-pressed': v === dir ? 'true' : 'false', onclick: () => { dir = v; drawDir(); upd(); } }, l)));
+  const dateIn = input({ type: 'date', value: existing?.date || (yearPhase(year) === 'current' ? D.today() : `${year}-01-02`), class: 'sw-date' });
+  const daysIn = input({ value: existing ? String(Math.abs(exDays)).replace('.', ',') : '1', inputmode: 'decimal', class: 'sw-days', autofocus: true });
+  const hpdIn = input({ value: '', inputmode: 'decimal', class: 'sw-hpd' });
+  const sugg = h('small.sw-sugg');
+  const noteIn = input({ value: existing?.note || '', placeholder: 'z. B. auf Wunsch der Mitarbeiterin', class: 'sw-note' });
+  const preview = h('div.sw-preview', { 'aria-live': 'polite' });
+  const err = h('p.danger-text');
+  const stOf = () => people.find((s) => s.id === personSel.value);
+  const setSuggest = () => { const s = suggestHoursPerDay(stOf(), dateIn.value); hpdIn.value = String(s.hpd).replace('.', ','); };
+  if (existing?.hpd) hpdIn.value = String(existing.hpd).replace('.', ','); else setSuggest();
+  const resetBtn = h('button.btn.btn-small.btn-ghost.sw-reset', { type: 'button', onclick: () => { setSuggest(); upd(); } }, '↺ Vorschlag');
+  const calc = () => {
+    const days = parseNum(daysIn.value), hpd = parseNum(hpdIn.value);
+    return { days, hpd, ok: days > 0 && Math.abs(days * 2 - Math.round(days * 2)) < 1e-9 && days <= 60 && hpd > 0 && hpd <= 12 };
+  };
+  const upd = () => {
+    const st = stOf();
+    const s = suggestHoursPerDay(st, dateIn.value);
+    sugg.textContent = `Vorschlag: ${num(s.hpd, 2)} Std. je Urlaubstag (${s.why}). Sie können den Wert ändern.`;
+    const { days, hpd, ok } = calc();
+    preview.replaceChildren();
+    if (!ok) { preview.append(h('p.muted', 'Bitte Tage (in halben Schritten, z. B. 1 oder 1,5) und Stunden je Tag (bis 12) eingeben.')); return; }
+    const hours = r4(days * hpd);
+    const a = E.accounts(state, st, year), L = E.ledger(state, st, year);
+    const inYear = dateIn.value.startsWith(String(year));
+    const dV = (dir === 'o2u' ? days : -days) - (inYear ? exDays : 0);
+    const dH = (dir === 'o2u' ? -hours : hours) - (inYear && existing ? Number(existing.hours) || 0 : 0);
+    const restAfter = a.vacRemaining + (inYear ? dV : 0), balAfter = L.balance + (inYear ? dH : 0);
+    preview.append(
+      h('p', h('b', dir === 'o2u' ? `${fmtH(hours, false)} Überstunden werden zu ${num(days)} Urlaubstag(en).` : `${num(days)} Urlaubstag(e) werden zu ${fmtH(hours, false)} Überstunden.`)),
+      h('table.mini-table.sw-table', h('tbody',
+        h('tr', h('th', 'Resturlaub ' + year), h('td.num', num(a.vacRemaining)), h('td', '→'), h('td.num', h('b' + (restAfter < 0 ? '.acc-minus' : '.acc-plus'), num(restAfter)))),
+        h('tr', h('th', 'Stunden-Saldo ' + year), h('td.num', fmtH(L.balance)), h('td', '→'), h('td.num', h('b' + toneOf(r4(balAfter)), fmtH(balAfter)))))),
+      !inYear ? h('p.warn', `Hinweis: Der Tausch zählt im Jahr ${dateIn.value.slice(0, 4)}.`) : null,
+      restAfter < 0 && inYear ? h('p.warn', '⚠ Danach wäre der Resturlaub im Minus.') : null,
+      balAfter < 0 && inYear ? h('p.warn', '⚠ Danach wäre das Stundenkonto im Minus.') : null);
+  };
+  for (const el of [personSel, dateIn, daysIn, hpdIn]) { el.addEventListener('input', upd); el.addEventListener('change', upd); }
+  personSel.addEventListener('change', () => { setSuggest(); upd(); });
+  drawDir(); upd();
+  modal({
+    title: existing ? 'Tausch bearbeiten' : 'Urlaub ↔ Überstunden tauschen',
+    body: h('div.stack.sw-form',
+      field('Mitarbeiter', personSel), h('div.field', h('span.field-label', 'Was wird getauscht?'), dirBtns),
+      h('div.form-grid.sw-grid',
+        field('Urlaubstage', daysIn, 'halbe Tage möglich, z. B. 0,5'),
+        h('label.field', h('span.field-label', 'Stunden je Urlaubstag'), h('div.sw-hpdrow', hpdIn, resetBtn), sugg),
+        field('Datum', dateIn), field('Notiz (freiwillig)', noteIn)),
+      preview, err),
+    actions: [
+      { label: 'Abbrechen', kind: 'ghost' },
+      { label: existing ? 'Speichern' : '🔄 Tauschen', kind: 'primary', onClick: () => {
+        const st = stOf();
+        const { days, hpd, ok } = calc();
+        if (!ok) { err.textContent = 'Bitte gültige Werte eingeben: Tage in halben Schritten (höchstens 60), Stunden je Tag über 0 und höchstens 12.'; return false; }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateIn.value || '')) { err.textContent = 'Bitte ein Datum angeben.'; return false; }
+        const hours = r4(days * hpd);
+        const auto = `${num(days)} Urlaubstag(e) ${dir === 'o2u' ? '←' : '→'} ${fmtH(hours, false)} (${num(hpd, 2)} h je Tag)`;
+        const rec = { staffId: st.id, date: dateIn.value, kind: 'tausch', vacDays: dir === 'o2u' ? days : -days, hours: dir === 'o2u' ? -hours : hours, hpd, note: noteIn.value.trim() || auto };
+        ctx.store.update((d) => {
+          d.overtimeExtra = d.overtimeExtra || [];
+          const i = existing ? d.overtimeExtra.findIndex((x) => x.id === existing.id) : -1;
+          if (i >= 0) d.overtimeExtra[i] = { ...d.overtimeExtra[i], ...rec };
+          else d.overtimeExtra.push({ id: uid('ot'), ...rec });
+        }, `Tausch Urlaub ↔ Überstunden (${st.name})`);
+        toast(`Getauscht: ${auto}.`, { type: 'success', action: { label: 'Rückgängig', run: () => ctx.store.undo() } });
+        return undefined;
+      } },
+    ],
+  });
 }
 
 // ---------- Detail ----------
@@ -460,6 +739,7 @@ function breakdown(L, { compact = false } = {}) {
     ['corr', 'Korrektur', L.correction],
     ['pay', 'Auszahlung', L.payout],
     ['reduce', 'Freizeitausgleich', L.reduce],
+    ['swap', 'Tausch Urlaub', L.swap || 0],
   ].filter(([k, , v]) => v || (!compact && (k === 'plus' || k === 'minus')));
   return h('div.acc-breakdown',
     parts.map(([k, label, v], i) => h('span.acc-bd.acc-k-' + k, i ? h('i.acc-op', v < 0 ? '−' : '+') : null,
@@ -473,8 +753,8 @@ function exportDetailCSV(ctx, st, a, L, V) {
   out.push(['STUNDENKONTO'], ['Datum', 'Wochentag', 'Art', 'Stunden (dezimal)', 'Stunden', 'Notiz', 'Saldo (dezimal)', 'Saldo']);
   for (const r of L.rows) out.push([D.fmt(r.iso), WD(r.iso), r.label, csvNum(r.hours), fmtH(r.hours), r.note, csvNum(r.balance), fmtH(r.balance)]);
   out.push([], ['Übertrag', csvNum(L.carry)], ['Überstunden', csvNum(L.plus)], ['Minusstunden', csvNum(L.minus)], ['Notdienst', csvNum(L.duty)],
-    ['Korrektur', csvNum(L.correction)], ['Auszahlung', csvNum(L.payout)], ['Freizeitausgleich', csvNum(L.reduce)], ['Saldo', csvNum(L.balance)], []);
-  out.push(['URLAUB'], ['Anspruch', csvNum(a.entitlement)], ['Resturlaub Vorjahr', csvNum(a.carryOver)], ['Genommen', csvNum(a.vacTaken)], ['Geplant', csvNum(a.vacPlanned)],
+    ['Korrektur', csvNum(L.correction)], ['Auszahlung', csvNum(L.payout)], ['Freizeitausgleich', csvNum(L.reduce)], ['Tausch Urlaub', csvNum(L.swap || 0)], ['Saldo', csvNum(L.balance)], []);
+  out.push(['URLAUB'], ['Anspruch', csvNum(a.entitlement)], ['Resturlaub Vorjahr', csvNum(a.carryOver)], ['Tausch mit Überstunden', csvNum(a.vacSwap || 0)], ['Genommen', csvNum(a.vacTaken)], ['Geplant', csvNum(a.vacPlanned)],
     ['Beantragt', csvNum(a.vacRequested)], ['Rest', csvNum(a.vacRemaining)], [], ['Datum', 'Wochentag', 'Kürzel', 'zählt', 'Status', 'Rest danach']);
   for (const d of V.days) out.push([D.fmt(d.iso), WD(d.iso), d.code, csvNum(d.status === 'unpaid' ? 0 : d.value), VAC_STATUS[d.status], csvNum(d.rest)]);
   out.push([], ['KRANKHEITSTAGE', csvNum(a.sick)], ['Datum', 'Wochentag', 'Kürzel', 'zählt']);
@@ -544,10 +824,10 @@ function renderDetail(root, ctx, st) {
   const prev = idx > 0 ? list[idx - 1] : null;
   const next = idx >= 0 && idx < list.length - 1 ? list[idx + 1] : null;
   const role = E.getRole(state, st.roleId);
-  const keep = (p) => ({ id: p.id, ot: params.ot || '', om: params.om || '', vv: params.vv || '' });
+  const keep = (p) => ({ id: p.id, tab: params.tab || '', ot: params.ot || '', om: params.om || '', vv: params.vv || '' });
 
   root.append(h('div.acc-detail-nav.acc-noprint',
-    h('button.btn.btn-ghost', { onclick: () => ctx.nav('konten', {}) }, '← Alle Mitarbeiter'),
+    h('button.btn.btn-ghost', { onclick: () => ctx.nav('konten', params.tab ? { tab: params.tab } : {}) }, '← Alle Mitarbeiter'),
     h('div.grow'),
     h('button.btn.btn-small', { disabled: !prev, onclick: () => ctx.nav('konten', keep(prev)), title: prev ? prev.name : '', 'aria-label': 'Vorherige Person' }, '‹ ', h('span.acc-hide-s', prev ? prev.short || prev.name : 'Vorherige')),
     h('button.btn.btn-small', { disabled: !next, onclick: () => ctx.nav('konten', keep(next)), title: next ? next.name : '', 'aria-label': 'Nächste Person' }, h('span.acc-hide-s', next ? next.short || next.name : 'Nächste'), ' ›'),
@@ -563,7 +843,7 @@ function renderDetail(root, ctx, st) {
   root.append(h('div.acc-tilegroups',
     h('section.card.acc-tg.acc-tg-vac', h('h3', `🏖️ Urlaub ${year}`),
       h('div.stats',
-        statNumber('Anspruch', a.vacAvailable, { hint: `Anspruch ${num(a.entitlement)} + Rest Vorjahr ${num(a.carryOver)}` }),
+        statNumber('Anspruch', a.vacAvailable, { hint: `Anspruch ${num(a.entitlement)} + Rest Vorjahr ${num(a.carryOver)}${a.vacSwap ? ` ${a.vacSwap > 0 ? '+' : '−'} Tausch ${num(Math.abs(a.vacSwap))}` : ''}` }),
         statNumber('genommen', a.vacTaken, { hint: 'bis einschließlich ' + D.fmt(asOf) }),
         statNumber('geplant', a.vacPlanned, { hint: 'nach ' + D.fmt(asOf) }),
         a.vacRequested ? statNumber('beantragt', a.vacRequested, { tone: 'warn', hint: 'offene Anfragen (?)' }) : null,
@@ -616,9 +896,9 @@ function renderDetail(root, ctx, st) {
           h('td', h('span.acc-kind.acc-k-' + KIND_CLASS[r.kind], r.label), r.note ? h('small.acc-note-m', r.note) : null),
           hoursCell(r.hours), h('td.acc-note', r.note || ''), hoursCell(r.balance),
           h('td.nowrap.acc-noprint.acc-actions',
-            rec ? [h('button.icon-btn', { title: 'Bearbeiten', 'aria-label': `${r.label} vom ${D.fmt(r.iso)} bearbeiten`, onclick: () => bookingDialog(ctx, st, rec) }, '✎'),
+            rec ? [h('button.icon-btn', { title: 'Bearbeiten', 'aria-label': `${r.label} vom ${D.fmt(r.iso)} bearbeiten`, onclick: () => (E.extraKind(rec) === 'tausch' ? swapDialog(ctx, st, rec) : bookingDialog(ctx, st, rec)) }, '✎'),
               h('button.icon-btn', { title: 'Löschen', 'aria-label': `${r.label} vom ${D.fmt(r.iso)} löschen`, onclick: () => deleteBooking(ctx, rec) }, '🗑')]
-              : r.source === 'kalender' ? h('a', { href: planerLink(r.iso), title: 'Diesen Tag im Planer öffnen', 'aria-label': 'Im Planer öffnen' }, h('span.acc-hide-s', 'Planer '), '→')
+              : r.source === 'kalender' ? h('a', { href: planerLink(r.iso, st.id), title: 'Diesen Tag im Planer öffnen', 'aria-label': 'Im Planer öffnen' }, h('span.acc-hide-s', 'Planer '), '→')
                 : r.source === 'notdienst' ? h('a', { href: '#/notdienste', title: 'Notdienste öffnen' }, 'Notdienste →')
                   : h('small.muted', { title: 'Automatisch berechnet – abschaltbar oben' }, 'auto')));
       })),
@@ -638,13 +918,13 @@ function renderDetail(root, ctx, st) {
     ? h('table.mini-table.acc-vac',
       h('thead', h('tr', h('th', 'Zeitraum'), h('th.num', 'Tage'), h('th', 'Kürzel'), h('th', 'Status'), h('th.num', 'Rest'))),
       h('tbody', V.periods.map((p) => h('tr',
-        h('td.nowrap', h('a', { href: planerLink(p.from), title: 'Im Planer öffnen' }, p.from === p.to ? `${WD(p.from)} ${D.fmt(p.from)}` : `${D.fmt(p.from, { short: true })} – ${D.fmt(p.to)}`)),
+        h('td.nowrap', h('a', { href: planerLink(p.from, st.id), title: 'Im Planer öffnen' }, p.from === p.to ? `${WD(p.from)} ${D.fmt(p.from)}` : `${D.fmt(p.from, { short: true })} – ${D.fmt(p.to)}`)),
         h('td.num', p.status === 'unpaid' ? h('span', { title: 'zählt nicht' }, `${p.count} × 0`) : num(p.days)),
         h('td', p.codes.map((c) => codeChip(state, c, { small: true }))), h('td', pill(p.status)), h('td.num.acc-strong' + (p.rest < 0 ? '.acc-neg' : ''), num(p.rest))))))
     : h('table.mini-table.acc-vac',
       h('thead', h('tr', h('th', 'Datum'), h('th', 'Tag'), h('th', 'Kürzel'), h('th.num', 'zählt'), h('th', 'Status'), h('th.num', 'Rest'), h('th', ''))),
       h('tbody', V.days.map((d) => h('tr',
-        h('td.nowrap', h('a', { href: planerLink(d.iso), title: 'Im Planer öffnen' }, D.fmt(d.iso))), h('td', WD(d.iso)),
+        h('td.nowrap', h('a', { href: planerLink(d.iso, st.id), title: 'Im Planer öffnen' }, D.fmt(d.iso))), h('td', WD(d.iso)),
         h('td', codeChip(state, d.code, { small: true })),
         h('td.num', d.status === 'unpaid' ? '0' : num(d.value)), h('td', pill(d.status)),
         h('td.num.acc-strong' + (d.rest < 0 ? '.acc-neg' : ''), num(d.rest)), h('td', warnIcon(d.iso))))));
@@ -658,7 +938,7 @@ function renderDetail(root, ctx, st) {
     h('div.card-head', h('h3', `Krankheitstage (${num(a.sick)})`)),
     a.sickList.length ? h('div.acc-scroll', h('table.mini-table',
       h('thead', h('tr', h('th', 'Datum'), h('th', 'Tag'), h('th', 'Kürzel'), h('th.num', 'zählt'))),
-      h('tbody', a.sickList.map((v) => h('tr', h('td.nowrap', h('a', { href: planerLink(v.iso), title: 'Im Planer öffnen' }, D.fmt(v.iso))), h('td', WD(v.iso)), h('td', codeChip(state, v.code, { small: true })), h('td.num', num(v.value))))))) : h('p.muted', 'Keine Krankheitstage in diesem Jahr.'));
+      h('tbody', a.sickList.map((v) => h('tr', h('td.nowrap', h('a', { href: planerLink(v.iso, st.id), title: 'Im Planer öffnen' }, D.fmt(v.iso))), h('td', WD(v.iso)), h('td', codeChip(state, v.code, { small: true })), h('td.num', num(v.value))))))) : h('p.muted', 'Keine Krankheitstage in diesem Jahr.'));
 
   root.append(h('div.section-head.acc-section', h('h2', 'Genaue Auflistung')), otCard, h('div.acc-lists', vacCard, sickCard));
 
@@ -705,20 +985,16 @@ function renderDetail(root, ctx, st) {
 export default {
   id: 'konten',
   title: 'Überstunden & Urlaube',
-  icon: '🏖️',
+  icon: '⏱️',
   render(root, ctx) {
     const wrap = h('div.acc-view');
     root.append(wrap);
-    const id = ctx.params.id;
+    const id = ctx.params.id || ctx.params.staff; // staff: alter Link aus der Übersicht
     if (id) {
       const st = E.getStaff(ctx.state, id);
       if (st) { renderDetail(wrap, ctx, st); return; }
       wrap.append(h('p.warn', 'Diese Person wurde nicht gefunden.'));
     }
     renderOverview(wrap, ctx);
-    // Ab 7.52: Urlaubsanspruch-Rechner (vorher unter „Werkzeuge“), zugeklappt
-    wrap.append(h('details.card.acc-calc', { open: ctx.params.rechner === '1' ? true : null },
-      h('summary', h('strong', '🧮 Urlaubsanspruch-Rechner'), h('span.muted', ' – z. B. für Teilzeit oder Eintritt im Laufe des Jahres')),
-      h('div.acc-calc-body', vacationCard(ctx))));
   },
 };

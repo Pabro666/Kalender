@@ -55,7 +55,7 @@ async def main():
         await chef.set_viewport_size({'width': 1600, 'height': 1000})
         ferrs = []
         chef.on('console', lambda m: ferrs.append(m.text) if m.type == 'error' and 'chef/' in (m.location or {}).get('url', '') else None)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.52', "Version 7.52")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.53', "Version 7.52")
 
         # Ein Arbeitstag (Mo–Fr, kein Feiertag) in der Zukunft, im selben Monat wie möglich
         W = await chef.evaluate("(() => { const o = []; for (let i = 1; o.length < 10 && i < 90; i++) { const d = isoFromDnum(dnum(today()) + i); if (wdIdx(d) < 5 && !vacLegalHol(d)) o.push(d); } return o; })()")
@@ -225,7 +225,7 @@ async def main():
         await go(f, chef, '#/notdienste?tab=verguetung', 900)
         check(await f.evaluate("[...document.querySelectorAll('main .tabs .tab')].some(t => t.textContent === 'Notdienst-Vergütung') && !!document.querySelector('.dut-body .tools-duty-result, .dut-body section')"), "Notdienstplaner: Reiter „Notdienst-Vergütung“ mit dem Rechner")
         check(await f.evaluate("document.querySelector('h1').textContent.startsWith('Notdienstplaner')"), "Überschrift Notdienstplaner")
-        await go(f, chef, '#/konten', 900)
+        await go(f, chef, '#/konten?tab=urlaub', 900)
         check(await f.evaluate("document.querySelector('h1').textContent.startsWith('Überstunden & Urlaube')"), "Überschrift Überstunden & Urlaube")
         check(await f.evaluate("!!document.querySelector('details.acc-calc') && !document.querySelector('details.acc-calc').open"), "Urlaubsanspruch-Rechner zugeklappt vorhanden")
         await f.locator('details.acc-calc > summary').click(); await chef.wait_for_timeout(300)

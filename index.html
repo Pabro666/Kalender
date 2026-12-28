@@ -934,7 +934,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.52';
+const APP_VERSION = '7.53';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -2780,7 +2780,7 @@ function GUIDE(){
       <ol class="gsteps"><li><b>🏠 Übersicht</b> – das Wichtigste auf einen Blick.</li>
       <li><b>🗓️ Arbeitsplaner</b> – der Dienstplan (früher „Planer“), unten die Besetzung je Tag.</li>
       <li><b>📆 Chefkalender</b> – Monat/Woche/Jahr/Liste, dazu die Reiter <b>📌 Termine</b> (alle Termine als Liste) und <b>📝 Infos &amp; Notizen</b>.</li>
-      <li><b>🏖️ Überstunden &amp; Urlaube</b> – Urlaubs- und Stundenkonten (früher „Urlaub &amp; Konten“), unten der <b>🧮 Urlaubsanspruch-Rechner</b> (zum Aufklappen).</li>
+      <li><b>⏱️ Überstunden &amp; Urlaube</b> – zwei Reiter: <b>⏱️ Über-/Minusstunden</b> und <b>🏖️ Urlaube</b> (früher „Urlaub &amp; Konten“); im Reiter Urlaube unten der <b>🧮 Urlaubsanspruch-Rechner</b> (zum Aufklappen).</li>
       <li><b>🚦 Besetzungsschnellübersicht</b> – früher „Besetzung“: Ampel fürs ganze Jahr und „Was wäre wenn …“.</li>
       <li><b>🌙 Notdienstplaner</b> – früher „Notdienste“, mit dem Reiter <b>Notdienst-Vergütung</b> (Rechner für die gutgeschriebenen Stunden).</li>
       <li><b>🎂 Geburtstage</b>, <b>👥 Mitarbeiter</b>, <b>⚙️ Einstellungen</b>.</li></ol>
@@ -2791,6 +2791,24 @@ function GUIDE(){
       Die früheren Extra-Zeilen V-PTA, N-PTA, V-Apo und N-Apo gibt es nicht mehr. Klick auf ein Feld zeigt den Tag genau.`, 'arbeitsplaner planer besetzung fehlen da gesamt anwesend wie viele personen minus plus vormittag nachmittag pta apo apotheker rot', 1],
     ['📆 Chefkalender: Besetzung statt Urlaub und Krank', `Im Kalender (Monat, Woche, Jahr, Liste) stehen <b>keine großen Urlaubs- und Krankheits-Einträge</b> mehr – dafür gibt es den Arbeitsplaner. Sie sehen je Tag die <b>Besetzung Vormittag (VM) und Nachmittag (NM)</b> als Ist/Soll mit Ampelfarbe, in der Woche zusätzlich, wer da ist. Abwesenheiten tragen Sie weiter mit ${gk('+ Abwesenheit')} oder im Arbeitsplaner ein; im Tagesfenster (Klick auf einen Tag) steht weiterhin, wer fehlt.
       <br>Oben drei Reiter: <b>📆 Kalender</b>, <b>📌 Termine</b> (alle Termine als Liste mit Suche, früher unter „Termine &amp; Geburtstage“) und <b>📝 Infos &amp; Notizen</b>.`, 'chefkalender kalender urlaub krank abwesenheit ausgeblendet besetzung vormittag nachmittag vm nm reiter termine infos notizen liste', 1],
+    ['⏱️ Über-/Minusstunden eintragen und ansehen', `Unter <b>⏱️ Überstunden &amp; Urlaube</b> → Reiter <b>⏱️ Über-/Minusstunden</b>:
+      <ol class="gsteps"><li><b>Eintragen:</b> ${gk('＋ Über-/Minusstunden eintragen')} – Mitarbeiter, Art (➕ Überstunden oder ➖ Minusstunden), Datum und Stunden wählen (z. B. „1h“, „30 min“, „1,5h“ oder „1:30“). Unten steht gleich, wie sich der Saldo ändert. Steht an dem Tag schon etwas, können Sie es dazuzählen oder ersetzen.</li>
+      <li><b>Wirkt sofort:</b> Die Stunden stehen danach im <b>Arbeitsplaner</b> an diesem Tag – es ist derselbe Eintrag wie im Planer.</li>
+      <li><b>Korrektur, Auszahlung, Freizeitausgleich, Übertrag aus dem Vorjahr:</b> ${gk('✎ Korrektur / Auszahlung …')} – das gilt ohne festen Planer-Tag.</li>
+      <li><b>Auf einen Blick:</b> je Mitarbeiter eine Kachel mit dem Saldo – <b>grün</b> = Plus, <b>rot</b> = Minus, grau = 0.</li>
+      <li><b>Auflistung:</b> darunter je Mitarbeiter ein zugeklappter Bereich. Klick auf den Namen (oder auf die Kachel) klappt ihn auf: alle Einträge mit Datum, Art, Stunden und laufendem Saldo. ${gk('Planer →')} springt in den Arbeitsplaner genau zu diesem Tag – Tag und Person sind dort gold markiert.</li></ol>
+      Für die ausführliche Seite zum Drucken mit Unterschrift: im aufgeklappten Bereich ${gk('Genaue Seite &amp; Drucken →')}.`, 'überstunden minusstunden über-/minusstunden stunden eintragen saldo plus minus grün rot kachel auflistung planer springen arbeitsplaner korrektur auszahlung freizeitausgleich übertrag stundenkonto', 1],
+    ['🏖️ Urlaube: Rest, Anspruch, Vorjahr', `Unter <b>⏱️ Überstunden &amp; Urlaube</b> → Reiter <b>🏖️ Urlaube</b> steht je Mitarbeiter eine Zeile: Anspruch, aus dem Vorjahr, Tausch, <b>verfügbar</b> (so viele Tage können insgesamt genommen werden), genommen, geplant, beantragt und <b>Rest</b>.
+      <ul class="glist"><li><b>Farben beim Rest:</b> grün = genug, gelb = höchstens 2 Tage, rot = mehr eingetragen als verfügbar.</li>
+      <li><b>Urlaub eintragen:</b> ${gk('＋ Urlaub eintragen')} – Person, Kürzel und Zeitraum wählen. Der Urlaub steht sofort im <b>Arbeitsplaner</b>, wirkt auf die Besetzung im <b>Chefkalender</b> und erscheint (bei verbundenen Mitarbeitern) im <b>Urlaubskalender des Personals</b>.</li>
+      <li><b>Aufklappen</b> (Klick auf den Namen): so setzt sich der Urlaub zusammen, Felder für <b>Resturlaub aus dem Vorjahr</b> und <b>Anspruch manuell</b>, alle Urlaube des Jahres mit Status und Rest danach, ${gk('Planer →')} je Zeitraum.</li>
+      <li><b>🧮 Urlaubsanspruch-Rechner</b> ganz unten zum Aufklappen.</li></ul>`, 'urlaub urlaube resturlaub rest anspruch vorjahr verfügbar genommen geplant beantragt grün gelb rot urlaub eintragen urlaubskalender planer rechner', 1],
+    ['🔄 Urlaub ↔ Überstunden tauschen', `Im Reiter <b>🏖️ Urlaube</b>: ${gk('🔄 Urlaub ↔ Überstunden tauschen')} (oder im aufgeklappten Bereich eines Mitarbeiters ${gk('🔄 Tauschen')}).
+      <ol class="gsteps"><li>Mitarbeiter und Richtung wählen: <b>Überstunden in Urlaubstage</b> oder <b>Urlaubstage in Überstunden</b>.</li>
+      <li>Urlaubstage eingeben (halbe Tage möglich, z. B. 0,5).</li>
+      <li><b>Stunden je Urlaubstag:</b> Das Programm schlägt einen Wert vor (Wochenstunden ÷ Arbeitstage pro Woche aus dem Wochenplan; fehlen die Wochenstunden, 8 Stunden). Sie können ihn ändern; ${gk('↺ Vorschlag')} stellt ihn zurück.</li>
+      <li>Die Vorschau zeigt Resturlaub und Stunden-Saldo vorher und nachher. ${gk('🔄 Tauschen')} speichert.</li></ol>
+      Der Tausch steht danach im Urlaubskonto (Spalte „Tausch“) und im Stundenkonto („Tausch Urlaub“). Bearbeiten ✎ oder löschen 🗑 im aufgeklappten Bereich unter „🔄 Getauscht mit Überstunden“.`, 'tausch tauschen urlaub gegen überstunden überstunden gegen urlaub umwandeln stunden je urlaubstag vorschlag urlaubstag wert', 1],
     ['📌 Anstehende Termine (rechte Leiste)', `Rechts im <b>Chefkalender</b> und im <b>Arbeitsplaner</b> steht die Leiste <b>„📌 Anstehende Termine“</b>: alle Termine der nächsten 30 Tage, sortiert nach „Heute“, „Diese Woche“ und „Später“. Bei Serien (z. B. jede Woche) steht jeder Tag einzeln.
       <ol class="gsteps"><li><b>Abhaken:</b> auf das Kästchen links klicken – der Termin wandert nach unten unter „✓ Abgehakt“. Bei Serien gilt der Haken nur für diesen einen Tag. Noch einmal klicken nimmt den Haken zurück.</li>
       <li><b>Bearbeiten:</b> auf den Termin oder auf ✎ klicken – das Termin-Fenster öffnet sich.</li>

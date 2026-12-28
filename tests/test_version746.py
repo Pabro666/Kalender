@@ -49,7 +49,7 @@ async def main():
         hv = await open_pc(b, 'http://pc3.localhost:8765', 'HV', errs)
         ferrs = []
         chef.on('console', lambda m: ferrs.append(m.text) if m.type == 'error' and 'chef/' in (m.location or {}).get('url', '') else None)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.52', "Version 7.46")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.53', "Version 7.46")
 
         # Arbeitstage ab morgen (Mo–Fr, kein Feiertag)
         W = await chef.evaluate("(() => { const o = []; for (let i = 1; o.length < 12 && i < 90; i++) { const d = isoFromDnum(dnum(today()) + i); if (wdIdx(d) < 5 && !vacLegalHol(d)) o.push(d); } return o; })()")
