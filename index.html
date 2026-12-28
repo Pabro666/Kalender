@@ -768,6 +768,15 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   body.chefv #chefWrap{display:block}
   .chefback{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#1f2a44;color:#fff;border-radius:10px;padding:8px 14px;margin:0 0 10px}
   .chefsubs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.chefsubs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit;font-size:14px;color:var(--navy)}
+  /* ab 7.48: Vorschläge mit Freigabe */
+  .prophint{background:#fbf6ea;border:1px solid var(--gold);border-radius:10px;padding:9px 12px;margin:0 0 10px;line-height:1.5}
+  .b-wait{background:#fdf1d6;color:#8a5a00;border:1px dashed #d6a84a}
+  .propwait{color:#8a5a00 !important;font-weight:700}
+  .proptab{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}.proptab th,.proptab td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;white-space:pre-wrap}
+  .proptab th{background:#f3f5f9}.proptab tr.pdiff td{background:#fff7e0}.proptab tr.pdiff td:last-child{font-weight:700}
+  .propst{border-radius:8px;padding:7px 10px;margin:6px 0;background:#f3f5f9}.propst.s-open{background:#fdf1d6}.propst.s-ok{background:#e3f4e6}.propst.s-no{background:#fde8e8}
+  .propmine{border:2px dashed #d6a84a}.proprow{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.proprow:first-of-type{border-top:0}
+  .proprow.s-ok b{color:#1d6b33}.proprow.s-no b{color:var(--red)}
   .chefsubs button.active{background:var(--navy);color:#fff;border-color:var(--navy)}.chefsubs button:hover:not(.active){border-color:var(--gold)}
   .chefembw{margin:0}.chefembh{margin:0 0 8px}.chefemb{display:block;width:100%;height:600px;border:0;background:transparent}
   .chefcopy{border:1px dashed #b8975a;border-radius:10px;padding:8px 12px;margin-top:10px}.chefcopy .row{margin-top:6px;gap:6px;flex-wrap:wrap}
@@ -841,7 +850,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.47';
+const APP_VERSION = '7.48';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -945,6 +954,15 @@ function cleanData(d){
   } else if (d.areas != null) delete d.areas;
   if (isObj(d.apo) && d.apo.items != null) { d.apo.items = objList(d.apo.items); d.apo.items.forEach((x, i) => { idFix(x, i); if (x.dates != null) x.dates = Array.isArray(x.dates) ? x.dates.filter(y => typeof y === 'string' && ISO_OK.test(y)) : []; }); }
   if (isObj(d.memos) && d.memos.items != null) { d.memos.items = objList(d.memos.items); d.memos.items.forEach(idFix); }
+  // ab 7.48: Vorschläge der Mitarbeiter (entschiedene werden nach PROP_KEEP Tagen entfernt)
+  if (d.props != null) { const cut = Date.now() - PROP_KEEP * 864e5;
+    d.props = objList(d.props).filter(p => (p.kind === 'area' || p.kind === 'memo') && isObj(p.item) && (p.state === 'open' || !(typeof p.decidedAt === 'number' && p.decidedAt < cut)));
+    d.props.forEach((p, i) => { idFix(p, i); txtFix(p, ['title', 'note', 'who', 'pcName', 'decidedBy']); if (!PROP_STATES.includes(p.state)) p.state = 'no';
+      if (p.target != null && (typeof p.target !== 'string' || !ID_OK.test(p.target))) p.target = '';
+      if (p.taskId != null && (typeof p.taskId !== 'string' || !ID_OK.test(p.taskId))) delete p.taskId;
+      if (!ROLES[p.role]) p.role = 'wawi'; if (typeof p.at !== 'number' || !isFinite(p.at)) p.at = 0;
+      if (p.kind === 'memo' && p.item.file != null && (typeof p.item.file !== 'string' || !PROP_FILE_OK.test(p.item.file))) p.item.file = '';
+      if (p.item.mid != null && (typeof p.item.mid !== 'string' || !ID_OK.test(p.item.mid))) delete p.item.mid; }); }
   if (isObj(d.vac)) ['reqs', 'swaps', 'ferien', 'minSp'].forEach(k => { if (d.vac[k] != null) { d.vac[k] = objList(d.vac[k]); d.vac[k].forEach(idFix); } });
   // ab 7.41: Meldungen, Chat-Lesestand und geöffnete Memos je Arbeitsplatz
   if (d.inbox != null) { if (!isObj(d.inbox)) d.inbox = {}; Object.keys(d.inbox).forEach(r => { if (!ROLES[r] || !Array.isArray(d.inbox[r])) { delete d.inbox[r]; return; }
@@ -1231,14 +1249,18 @@ const NTYPES = [
   ['apoDone', '✅ Apothekenaufgabe abgehakt', 'Wenn an einem anderen Arbeitsplatz eine Apothekenaufgabe abgehakt wird.', 'an', 'aus'],
   ['memoNew', '🗒️ Neue Memos', 'Wenn an einem anderen Arbeitsplatz ein Memo hochgeladen (oder aus dem Archiv geholt) wird.', 'an', 'an'],
   ['memoRead', '✓ Memo gelesen', 'Wenn jemand an einem anderen Arbeitsplatz mit seinem Kürzel bestätigt, ein Memo gelesen zu haben.', 'an', 'aus'],
+  ['memoProp', '✋ Memo-Vorschlag entschieden', 'Wenn das Chef-Büro ein Memo, das dieser Arbeitsplatz vorgeschlagen hat, freigibt oder ablehnt.', 'an', 'an'],
   ['vacNew', '🏖️ Neue Urlaubsanträge', 'Wenn an einem anderen Arbeitsplatz Urlaub oder eine Fortbildung beantragt wird.', 'an', 'aus'],
   ['vacDec', '✅ Urlaub entschieden', 'Wenn das Chef-Büro einen Antrag genehmigt, teilweise genehmigt oder ablehnt.', 'aus', 'an'],
+  ['arProp', '✋ Vorschlag entschieden', 'Wenn das Chef-Büro eine Aufgabe, die dieser Arbeitsplatz vorgeschlagen hat, freigibt oder ablehnt.', 'an', 'an'],
   ['areasChg', '✏️ Arbeitsbereiche geändert', 'Wenn ein anderer Arbeitsplatz (meist das Chef-Büro) Aufgaben oder Hinweise der Arbeitsbereiche neu einrichtet oder ändert.', 'aus', 'an'],
   ['vacSwap', '🔄 Tauschanfragen und Schichttausch', 'Mitarbeiter: neue Tauschanfragen, Gegenvorschläge und Antworten. Chef-Büro: jeder vereinbarte Schichtwechsel.', 'an', 'an'],
   ['chefEv', '👔 Termine im Chefkalender', '15 Minuten vor einem Termin mit Uhrzeit, ganztägige Termine morgens ab 8 Uhr.', 'an', 'aus'],
   ['chefBd', '🎂 Geburtstage im Chefkalender', 'Morgens ab 8 Uhr am Geburtstag (Mitarbeiter und weitere Geburtstage aus dem Chefkalender).', 'an', 'aus'] ];
 /* Ausführliche Erklärungen zu den Arten (Fragezeichen) */
 const NT_HELP = {
+  arProp: 'Nur für Arbeitsplätze, die unter ⚙️ → 🧹 etwas <b>vorschlagen</b> dürfen (ab 7.48): Sobald das Chef-Büro Ihren Vorschlag freigibt oder ablehnt, kommt diese Meldung – bei „Abgelehnt“ mit der Begründung. Das Chef-Büro selbst bekommt für jeden Vorschlag eine <b>Aufgabe</b> „✋ Freigabe: …“ (Meldung „📝 Neue Aufgaben“).',
+  memoProp: 'Nur für Arbeitsplätze, die unter ⚙️ → 🗒️ Memos <b>vorschlagen</b> dürfen (ab 7.48): Sobald das Chef-Büro Ihr Memo freigibt oder ablehnt, kommt diese Meldung – bei „Abgelehnt“ mit der Begründung. Ein freigegebenes neues Memo meldet sich zusätzlich bei allen als „🗒️ Neues Memo“.',
   chefEv: 'Kommt nur im <b>Chef-Büro</b> und nur, solange der Chefkalender an diesem PC <b>entsperrt</b> ist (das Passwort wird einmal nach dem Start gefragt). Termine mit Uhrzeit melden sich 15 Minuten vorher, ganztägige morgens ab 8 Uhr. Die Meldung steht nur an diesem PC unter der Glocke – sie wird <b>nicht</b> in die gemeinsame Datei auf X: geschrieben, damit niemand sonst den Termin lesen kann.',
   chefBd: 'Geburtstage aus dem Chefkalender (Mitarbeiter mit Geburtsdatum und weitere Geburtstage) melden sich am Tag morgens ab 8 Uhr – nur im Chef-Büro, nur solange der Chefkalender entsperrt ist und nur an diesem PC.',
   remEv: 'Wie früh erinnert wird, legen Sie <b>beim Termin</b> fest („Erinnerung: 15 Minuten vorher“ usw.). Termine, die nur für einen anderen Arbeitsplatz eingetragen sind, erinnern hier nie. Abgehakte Termine erinnern nicht mehr.',
@@ -1274,11 +1296,11 @@ const NCATS = [
     what: 'Erinnerungen an fällige Aufgaben, neue, geänderte und erledigte Aufgaben', imp: 'Aufgaben mit Priorität „❗ Wichtig“ (oder mit dem Wort „wichtig“ im Text)' },
   { k: 'cal', ic: '📅', name: 'Kalender & Termine', tone: 'tonTermin', types: ['remEv', 'ev'], rep: true,
     what: 'Erinnerungen an Termine sowie neue, geänderte und gelöschte Termine', imp: 'Termine, die als „❗ Wichtig“ markiert sind (oder „wichtig“ im Text haben)' },
-  { k: 'areas', ic: '🧹', name: 'Arbeitsbereiche', tone: 'tonAreas', types: ['areas', 'areasDl', 'areasChg'],
+  { k: 'areas', ic: '🧹', name: 'Arbeitsbereiche', tone: 'tonAreas', types: ['areas', 'areasDl', 'areasChg', 'arProp'],
     what: 'Aufgaben, die mit einem neuen Zeitraum anstehen, Deadlines und Änderungen an den Arbeitsbereichen', imp: 'Aufgaben, die unter ⚙️ → 🧹 als „❗ besonders wichtig“ markiert sind' },
   { k: 'apo', ic: '💊', name: 'Apothekenaufgaben', tone: 'tonApo', types: ['remApo', 'apoChg', 'apoDone'], rep: true,
     what: 'Erinnerungen an Rezeptabholung, Notdienst, Notdienstbestellung und weitere Apothekenaufgaben', imp: 'Notdienste mit Bestellung und alle Apothekenaufgaben, die als „❗ Wichtig“ markiert sind' },
-  { k: 'memo', ic: '🗒️', name: 'Memos', tone: 'tonMemo', types: ['memoNew', 'memoRead'],
+  { k: 'memo', ic: '🗒️', name: 'Memos', tone: 'tonMemo', types: ['memoNew', 'memoRead', 'memoProp'],
     what: 'neue Memos und Lesebestätigungen', imp: 'Memos, die beim Hochladen als „❗ Wichtig“ markiert wurden' },
   { k: 'vac', ic: '🏖️', name: 'Urlaubsplanung', tone: 'tonVac', types: ['vacNew', 'vacDec', 'vacSwap'],
     what: 'neue Urlaubsanträge (Chef-Büro), Entscheidungen und Schichttausch', imp: 'Anträge, die mit „🔥 sehr wichtig – bitte schnell ansehen“ gestellt wurden' },
@@ -1594,9 +1616,9 @@ const SEC_HELP = {
   notif: 'Hier stellen Sie ein, <b>ob</b> und <b>wie</b> sich das Programm meldet: Ton, Hinweisfenster im Programm, Windows-Meldung und rote Zahl. Jeder Bereich (Aufgaben, Termine, Chat …) hat eine eigene Seite – links unter „🔔 Benachrichtigungen“. Die Einstellungen gelten für den ganzen <b>Arbeitsplatz</b>, also für jeden PC, der so eingerichtet ist.',
   tone: 'Welcher Ton für Termine, Aufgaben, Chat usw. erklingt, wie laut und ob Erinnerungen wiederholt klingeln. Mit „▶ Anhören“ können Sie jeden Ton vorher probieren.',
   cal: 'Wie der Kalender aussieht (Monat oder Liste, Kalenderwochen, Schriftgröße) und welche Vorschläge neue Termine und Aufgaben bekommen (Erinnerung, Farbe, für welchen Arbeitsplatz).',
-  areas: 'Der Reiter mit den wiederkehrenden Arbeiten (z. B. Putzen, Ordner prüfen): Aufgaben anlegen, wer in welchem Monat zuständig ist, Tagesplan, Hinweise und Import aus einer Datei. Einrichten kann nur das Chef-Büro.',
+  areas: 'Der Reiter mit den wiederkehrenden Arbeiten (z. B. Putzen, Ordner prüfen): Aufgaben anlegen, wer in welchem Monat zuständig ist, Tagesplan, Hinweise und Import aus einer Datei. Einrichten kann nur das Chef-Büro. Ab 7.48 können Sie hier einstellen, dass Mitarbeiter Aufgaben vorschlagen dürfen – sie gelten erst nach Ihrer Freigabe.',
   apo: 'Rezeptabholung, Notdienst mit automatischer Notdienstbestellung, eigene Apothekenaufgaben, verantwortliche Apotheker und Verantwortungsbereiche.',
-  memo: 'Wer Memos hochladen und archivieren darf und wie Sie alte Memos (Word-Dateien) übernehmen.',
+  memo: 'Wer Memos hochladen und archivieren darf, ob Mitarbeiter Memos vorschlagen dürfen (mit Freigabe durch das Chef-Büro) und wie Sie alte Memos (Word-Dateien) übernehmen.',
   vac: 'Was in der Urlaubsplanung nur das Chef-Büro sieht und die Benachrichtigungen. <b>Mindestbesetzung, Arbeitszeiten &amp; Urlaubstage und Ferien</b> stehen seit Version 7.47 links unter <b>👔 Chef</b> – sie gelten gleichzeitig für den Chefkalender. Nur im Chef-Büro sichtbar.',
   team: 'Alle Mitarbeiter an <b>einer</b> Stelle: Name, Kürzel, Berufsgruppe (Apotheker, PTA, PKA, Sonstige) und ein kleines Bild. Diese Liste wird überall benutzt: Arbeitsbereiche, Memos (Gelesen-Kürzel), Apothekenaufgaben (Abhaken) und Urlaubsplanung (Namensabfrage). Dazu die Arbeitsplätze mit ihren Bildern.',
   pin: 'Eine PIN schützt das Chef-Büro (und auf Wunsch die Einstellungen) vor versehentlichen Änderungen. Sie ist ein Komfortschutz, keine echte Sicherheit.',
@@ -1622,7 +1644,7 @@ const SEC_FN = () => ({ setup: secSetup, disp: secDisp, notif: secNotif, tone: s
   c_kuerzel: () => secChefSub('c_kuerzel'), chefcal: () => secChefSub('chefcal', secChefCal), c_aussehen: () => secChefSub('c_aussehen'), c_daten: () => secChefSub('c_daten') });
 const CHEF_ONLY = ['vac', 'chefcal', 'work', 'min', 'ferien'];
 const setVis = x => x[0].startsWith('c_') || x[0] === 'vacrules' ? chefEmbOk() : !CHEF_ONLY.includes(x[0]) || role === 'chef';   // nur das Chef-Büro richtet das ein; Seiten des Chefkalenders nur, wenn er eingeschaltet ist
-function chefEmbOk(){ return role === 'chef' && chefOn() && !!connected; }
+function chefEmbOk(){ return role === 'chef' && chefOn(); }
 function secTitle(k){
   if (k.startsWith('nc_')) { const c = ncat(k.slice(3)); return c ? [c.ic, 'Benachrichtigungen: ' + catName(c), 'Wann und wie sich „' + catName(c) + '“ meldet: Ton, Fenster, Windows-Meldung, Glocke, rote Zahl'] : null; }
   const x = SET_SECS.find(y => y[0] === k); return x ? [x[1], x[0] === 'areas' ? areasName() : x[2], x[3]] : null;
@@ -2444,6 +2466,12 @@ function GUIDE(){
     ['Wiederkehrende Aufgaben', `Für Aufgaben, die regelmäßig anfallen (z. B. „jeden Montag Retouren“): ${gk('🔁 Wiederkehrend …')} öffnet ein Fenster mit Titel, Start und Wiederholung (wie bei ${gl('cal', 'Terminen')}). Das Programm legt die Aufgabe dann an jedem passenden Tag automatisch an.
       <br>Im Kalender erscheinen kommende Fälligkeiten gestrichelt mit 🔁. Beenden fragt, ob offene Aufgaben bleiben oder gelöscht werden.`, 'wiederkehrend wiederholen serie regelmäßig automatisch jede woche beenden'],
     ['Aufgaben aus einer Datei', `${gk('📥 Aus Datei …')} übernimmt viele Termine auf einmal als Aufgaben – z. B. einen Abfuhrkalender (.ics), eine passende .json-Datei oder einfach Text mit Daten. Vor dem Speichern sieht man eine Vorschau und kann abwählen; schon Eingetragenes wird nicht doppelt angelegt.`, 'datei importieren ics abfuhr tonne viele auf einmal übernehmen'],
+    ['✋ Vorschläge freigeben oder ablehnen ' + GCHEF, `Dürfen Mitarbeiter Aufgaben der ${AR} oder Memos vorschlagen (⚙️ → 🧹 bzw. ⚙️ → 🗒️: <b>„✋ Mitarbeiter dürfen vorschlagen (mit Freigabe)“</b>), bekommt das Chef-Büro für jeden Vorschlag eine <b>Aufgabe</b> „✋ Freigabe: …“ (fällig sofort, mit Meldung „📝 Neue Aufgabe“).
+      <ol class="gsteps"><li>Bei der Aufgabe auf ${gk('✋ Prüfen &amp; freigeben')} klicken (oder die Aufgabe im Kalender anklicken).</li>
+      <li>Das Fenster zeigt <b>Bisher</b> und <b>Vorgeschlagen</b> nebeneinander; geänderte Zeilen sind gelb. Bei Memos öffnet ${gk('📄 Memo ansehen')} die vorgeschlagene Word-Datei.</li>
+      <li>Bei Bedarf eine <b>Begründung / Nachricht</b> eintragen (bei „Ablehnen“ empfohlen).</li>
+      <li>${gk('✓ Freigeben')} übernimmt den Vorschlag sofort für alle, ${gk('✕ Ablehnen')} verwirft ihn (eine vorgeschlagene Word-Datei wird gelöscht).</li></ol>
+      Die Aufgabe ist danach automatisch erledigt (mit „✓ Freigegeben“ bzw. „✕ Abgelehnt“), und der Arbeitsplatz, der vorgeschlagen hat, bekommt eine Meldung. Von Hand abhaken oder löschen lässt sich eine offene Freigabe-Aufgabe nicht – erst entscheiden. An der Aufgabe bzw. am Memo steht so lange ${gk('✋ Vorschlag prüfen')}. Nach der Freigabe können Sie alles wie gewohnt selbst weiter ändern.`, 'vorschlag freigabe freigeben ablehnen genehmigen mitarbeiter prüfen vorher nachher aufgabe chef arbeitsbereiche memo begründung'],
   ] },
   { k: 'chat', ic: '💬', n: 'Team-Chat', d: 'Kurze Nachrichten an alle oder an einen Arbeitsplatz', go: 'cal', s: [
     ['Eine Nachricht schreiben', `Der Team-Chat steht im Reiter ${gk(GV.cal)} <b>unter dem Kalender</b> (oder oben über ${gk('💬 Chat')}).
@@ -2473,7 +2501,12 @@ function GUIDE(){
     ['Wer ist zuständig? Nur meine Aufgaben sehen', `Wer zuständig ist, steht an jeder Aufgabe. Das ergibt sich aus der Monats-Zuteilung, die das Chef-Büro einrichtet.
       <br>Über die Auswahl der <b>Mitarbeiter</b> oben im Reiter sieht jede Person nur die eigenen Aufgaben.`, 'zuständig wer mitarbeiter filter meine aufgaben zuteilung'],
     ['Krank oder Urlaub – wer vertritt?', `Fehlt jemand, oben bei ${gk('🤒 Krank / Urlaub eintragen')} die Person und den Zeitraum wählen. Dann übernimmt automatisch die Person, die die Aufgabe im nächsten Monat hätte – das steht als „Vertretung“ an der Aufgabe. Ganz oben erscheint eine Leiste, wer fehlt.`, 'krank urlaub abwesend fehlt vertretung vertreten'],
-    ['Aufgaben einrichten ' + GCHEF, `Neue Aufgaben, Zeiträume, Nummern, Deadlines und die Monats-Zuteilung stellt das Chef-Büro unter ⚙️ → 🧹 ein. ${gs('areas', 'Einrichten öffnen')}`, 'einrichten neue aufgabe anlegen zuteilung nummer deadline chef', true],
+    ['✋ Aufgaben vorschlagen (mit Freigabe)', `Hat das Chef-Büro unter ⚙️ → 🧹 <b>„✋ Mitarbeiter dürfen vorschlagen (mit Freigabe)“</b> eingeschaltet, können HV, Warenwirtschaft und Backoffice selbst Aufgaben vorschlagen:
+      <ul class="glist"><li><b>Neue Aufgabe:</b> oben im Reiter ${gk('✋ ＋ Aufgabe vorschlagen')} klicken, ausfüllen wie im Chef-Büro (Überschrift, Wie oft?, Zu bearbeiten durch …), bei Bedarf den eigenen Namen bei „Vorgeschlagen von“ wählen, dann ${gk('✋ Vorschlag senden')}.</li>
+      <li><b>Aufgabe ändern:</b> bei der Aufgabe auf ${gk('✋ Änderung vorschlagen')} (bei den täglichen Aufgaben das kleine ✋) klicken, ändern, ${gk('✋ Vorschlag senden')}.</li></ul>
+      Bis das Chef-Büro freigibt, sehen die anderen eine neue Aufgabe <b>nicht</b>; bei einer Änderung gilt weiter der bisherige Stand. An der Aufgabe steht für Ihren Arbeitsplatz „⏳ Änderung wartet auf Freigabe“, oben die Karte <b>„✋ Ihre Vorschläge“</b> (ansehen, zurückziehen). Ist entschieden, kommt eine Meldung (bei „Abgelehnt“ mit Begründung). <b>Reihenfolge, Pausieren und Löschen</b> bleiben beim Chef-Büro.
+      <br>Freigeben: siehe ${gl('tasks', 'Vorschläge freigeben oder ablehnen')}.`, 'vorschlag vorschlagen freigabe freigeben mitarbeiter neue aufgabe ändern bearbeiten wartet genehmigen zurückziehen'],
+    ['Aufgaben einrichten ' + GCHEF, `Neue Aufgaben, Zeiträume, Nummern, Deadlines und die Monats-Zuteilung stellt das Chef-Büro unter ⚙️ → 🧹 ein. Ob Mitarbeiter Aufgaben <b>vorschlagen</b> dürfen (mit Freigabe), stellen Sie dort mit „✋ Mitarbeiter dürfen vorschlagen“ ein. ${gs('areas', 'Einrichten öffnen')}`, 'einrichten neue aufgabe anlegen zuteilung nummer deadline chef', true],
   ] },
   { k: 'apo', ic: '💊', n: 'Apothekenaufgaben', d: 'Rezeptabholung, Notdienst und Notdienstbestellung – abhaken mit Kürzel', go: 'apo', s: [
     ['Was steht hier?', `Feste Termine der Apotheke mit Pflicht zum Abhaken: <b>📄 Rezeptabholung</b>, <b>🚑 Notdienst</b> und weitere Aufgaben. Zu jedem Notdienst gibt es automatisch eine <b>Notdienstbestellung</b> am letzten Werktag davor (Wochenende und Feiertage werden übersprungen).
@@ -2514,6 +2547,11 @@ function GUIDE(){
       Geht das Fenster versehentlich zu, ist nichts verloren: Beim nächsten ${gk('✍️ Memo schreiben')} steht oben ${gk('✍️ Weiterschreiben')}.
       <br><b>Später ändern:</b> das Memo öffnen und unten auf ${gk('✍️ Inhalt bearbeiten')} klicken (nur bei Memos, die hier geschrieben wurden; hochgeladene Word-Dateien ändern Sie in Word und laden sie neu hoch). Wer schreiben darf, ist wie beim Hochladen eingestellt (⚙️ → 🗒️).`, 'memo schreiben editor neu erstellen vorlage dienstanweisung info an alle neue regelung word datei bild tabelle farbe fett inhalt bearbeiten ändern entwurf', true],
     ['Memos hochladen und verwalten ' + GCHEF, `${gk('➕ Memo hochladen (Word-Datei)')} – Word-Datei wählen, Überschrift und Datum prüfen, speichern. ✏️ ändert, 🗄️ archiviert, 🗑 löscht. Unter ⚙️ → 🗒️ lassen sich auch alte Memos übernehmen. ${gs('memo', 'Memo-Einstellungen')}`, 'hochladen neues memo word verwalten archivieren löschen chef', true],
+    ['✋ Memos vorschlagen (mit Freigabe)', `Hat das Chef-Büro unter ⚙️ → 🗒️ <b>„✋ Mitarbeiter dürfen vorschlagen (mit Freigabe)“</b> eingeschaltet, können HV, Warenwirtschaft und Backoffice Memos vorschlagen:
+      <ul class="glist"><li><b>Neues Memo:</b> oben ${gk('✋ ✍️ Memo schreiben (Vorschlag)')} oder ${gk('✋ ➕ Memo hochladen (Vorschlag)')} – wie gewohnt schreiben bzw. die Word-Datei wählen, bei Bedarf den eigenen Namen bei „Vorgeschlagen von“ wählen, dann ${gk('✋ Vorschlag senden')}.</li>
+      <li><b>Memo ändern:</b> das Memo öffnen und unten ${gk('✋ Änderung vorschlagen')} (Überschrift, Datum, 📌, ❗) bzw. bei hier geschriebenen Memos ${gk('✋ Inhalt ändern (Vorschlag)')} klicken.</li></ul>
+      Bis das Chef-Büro freigibt, sehen die anderen das neue Memo <b>nicht</b>; bei einer Änderung bleibt das bisherige Memo unverändert (auch die Word-Datei). Ihr Arbeitsplatz sieht oben die Karte <b>„✋ Ihre Vorschläge“</b> mit „⏳ wartet auf Freigabe“; dort können Sie einen Vorschlag auch ansehen oder zurückziehen. Ist entschieden, kommt eine Meldung (bei „Abgelehnt“ mit Begründung) – mit ${gk('✓ Gelesen')} verschwindet sie aus der Karte. Archivieren und Löschen bleiben beim Chef-Büro.
+      <br>Freigeben: siehe ${gl('tasks', 'Vorschläge freigeben oder ablehnen')}.`, 'vorschlag vorschlagen freigabe freigeben mitarbeiter memo hochladen schreiben ändern wartet genehmigen zurückziehen'],
   ] },
   { k: 'vac', ic: '🏖️', n: 'Urlaubsplanung', d: 'Urlaub oder Fortbildung beantragen, Besetzung sehen, Entscheidungen, Schichttausch', go: 'vac', s: [
     ['Anmelden mit dem eigenen Namen', `Beim Öffnen des Reiters ${gk('🏖️ Urlaubsplanung')} fragt das Programm <b>„Wer sind Sie?“</b> – auf den eigenen Namen tippen. Oben steht dann Ihr Name, ${gk('Wechseln')} wählt einen anderen.`, 'anmelden wer sind sie name wechseln'],
@@ -3304,7 +3342,7 @@ function createdLine(x){
 }
 function createdTip(x){ return createdLine(x).replace(/<br>/g, ' · ').replace(/<[^>]+>/g, ''); }   // für Hinweistexte (title)
 function roleOf(t){ return ROLES[t.createdByRole] ? t.createdByRole : (t.createdBy === ROLES.wawi ? 'wawi' : 'chef'); }
-function canEdit(t){ return role === 'chef' || roleOf(t) !== 'chef'; }
+function canEdit(t){ return role === 'chef' || (roleOf(t) !== 'chef' && !t.prop); }   // ab 7.48: Freigabe-Aufgaben (t.prop) verwaltet nur das Chef-Büro
 /* Für welche Arbeitsplätze gilt ein Eintrag? Leer = für alle. Nicht für diesen PC: ausgegraut, ohne Benachrichtigung. */
 function forList(x){ return x && Array.isArray(x.for) ? x.for.filter(r => ROLES[r]) : []; }
 function forMe(x){ const f = forList(x); return !f.length || f.length >= Object.keys(ROLES).length || f.includes(role); }
@@ -3419,7 +3457,12 @@ function taskCard(t, forChef){
   if (forChef && t.seenAt && !done) meta.push('Gesehen: ' + fmtDT(t.seenAt));
   const doneBox = done ? `<div class="donebox">✓ Erledigt am ${fmtDT(t.doneAt)}${t.doneBy ? ' von <b>' + esc(t.doneBy) + '</b>' : ''}${t.doneNote ? '<br>Bemerkung: ' + esc(t.doneNote) : ''}</div>` : '';
   let actions = '';
-  if (forChef) {
+  if (t.prop) {   // ab 7.48: Freigabe eines Vorschlags
+    const pp = propGet(t.prop);
+    actions = !pp ? (forChef ? `<button class="btn danger small" onclick="deleteTask('${t.id}')">Löschen</button>` : '')
+      : role === 'chef' && pp.state === 'open' ? `<button class="btn gold proprev" onclick="propShow(${jsq(t.prop)})">✋ Prüfen &amp; freigeben</button>`
+      : `<button class="btn ghost small" onclick="propShow(${jsq(t.prop)})">Ansehen</button>${forChef && done ? `<button class="btn danger small" onclick="deleteTask('${t.id}')">Löschen</button>` : ''}`;
+  } else if (forChef) {
     actions = done
       ? `<button class="btn ghost small" onclick="reopenTask('${t.id}')">Wieder öffnen</button><button class="btn danger small" onclick="deleteTask('${t.id}')">Löschen</button>`
       : `<button class="btn green small" onclick="markDone('${t.id}')">✓ Erledigt</button><button class="btn ghost small" onclick="editTask('${t.id}')">Bearbeiten</button><button class="btn danger small" onclick="deleteTask('${t.id}')">Löschen</button>`;
@@ -3590,6 +3633,7 @@ function addTask(p){
 }
 function editTask(id){
   const t = data.tasks.find(x => x.id === id); if (!t) return;
+  if (t.prop && propGet(t.prop)) return propShow(t.prop);
   if (!canEdit(t)) return;
   dialog('Aufgabe bearbeiten', taskFields('e', t),
     [['Abbrechen', 'ghost', closeDlg], ['Speichern', 'gold', () => {
@@ -3600,12 +3644,13 @@ function editTask(id){
 }
 function deleteTask(id){
   const t = data.tasks.find(x => x.id === id); if (!t || !canEdit(t)) return;
+  if (t.prop && t.status !== 'erledigt' && (propGet(t.prop) || {}).state === 'open') return propShow(t.prop);   // erst entscheiden
   const grp = t.importId && t.status !== 'erledigt' ? data.tasks.filter(x => x.importId === t.importId && x.status !== 'erledigt') : [];
   const many = grp.length > 1 && (role === 'chef' || grp.every(canEdit));
   dialog('Aufgabe löschen?', `<p>„<b>${esc(t.title)}</b>“ wird endgültig gelöscht.</p>${many ? `<p>Diese Aufgabe stammt aus der Datei „<b>${esc(t.importName || '')}</b>“. Daraus sind noch <b>${grp.length}</b> Aufgaben offen.</p>` : ''}`,
     [['Abbrechen', 'ghost', closeDlg], ...(many ? [['Alle ' + grp.length + ' aus dieser Datei löschen', 'danger', () => deleteImport(t.importId)]] : []), [many ? 'Nur diese löschen' : 'Löschen', 'danger', () => { mutate(d => { d.tasks = d.tasks.filter(x => x.id !== id); }); closeDlg(); }]]);
 }
-function reopenTask(id){ const now = Date.now(); mutate(d => { const x = d.tasks.find(x => x.id === id); if (x) { x.status = 'offen'; delete x.doneAt; delete x.doneBy; delete x.doneNote; x.updatedAt = now; x.lastEditBy = myName(); x.lastEditAt = now; } }); }
+function reopenTask(id){ const tt = data.tasks.find(x => x.id === id); if (tt && tt.prop && propGet(tt.prop)) return propShow(tt.prop); const now = Date.now(); mutate(d => { const x = d.tasks.find(x => x.id === id); if (x) { x.status = 'offen'; delete x.doneAt; delete x.doneBy; delete x.doneNote; x.updatedAt = now; x.lastEditBy = myName(); x.lastEditAt = now; } }); }
 /* Nach dem Speichern einer Aufgabe: Wann kommt die Erinnerung an diesem PC – oder warum nicht? */
 function taskRemInfo(t){
   if (!t.due) return '✓ Aufgabe gespeichert – ohne Fälligkeitsdatum, daher ohne Erinnerung';
@@ -3619,6 +3664,7 @@ function taskRemInfo(t){
 }
 function markDone(id){
   const t = data.tasks.find(x => x.id === id); if (!t) return;
+  if (t.prop && propGet(t.prop)) return propShow(t.prop);   // ab 7.48: erledigt wird sie durch Freigeben/Ablehnen
   dialog('Aufgabe erledigt', `
     <p style="margin-top:0"><b>${esc(t.title)}</b></p>
     <label>Erledigt von (Name oder Kürzel)</label><input id="dName" value="${esc(lsGet('name') || '')}">
@@ -4074,6 +4120,7 @@ function evShow(id, iso){
 }
 function tkShow(id){
   const t = data.tasks.find(x => x.id === id); if (!t) return flash('Diese Aufgabe gibt es nicht mehr');
+  if (t.prop && propGet(t.prop)) return propShow(t.prop);   // ab 7.48: Freigabe-Aufgabe → gleich Vorher/Nachher
   const done = t.status === 'erledigt', chef = role === 'chef', ed = chef || canEdit(t), btn = [];
   if (ed) btn.push(['🗑 Löschen', 'danger', () => deleteTask(id)]);
   if (done && ed) btn.push(['↩ Wieder öffnen', 'ghost', () => { closeDlg(); reopenTask(id); }]);
@@ -4636,8 +4683,9 @@ function renderAreas(){
       <option value="">👥 Alle Mitarbeiter</option>${names.map(n => `<option value="${esc(n)}" ${n === who ? 'selected' : ''}>👤 Nur ${esc(n)}</option>`).join('')}</select>
     <select id="arAbsSel" data-pref="1" onchange="arAbsPick(this)" title="Fehlende Mitarbeiter (krank / Urlaub) eintragen – ihre Aufgaben übernimmt automatisch eine Vertretung">
       <option value="">🤒 Krank / Urlaub …</option>${names.map(n => `<option value="${esc(n)}">${esc(n)} fehlt …</option>`).join('')}<option value="*">✏️ Anderen Namen eintragen …</option></select>
-    ${chef ? `<button class="btn ghost" onclick="openSettings('areas')">⚙️ Einrichten</button>` : ''}</div>
+    ${chef ? `<button class="btn ghost" onclick="openSettings('areas')">⚙️ Einrichten</button>` : arCanProp() ? `<button class="btn gold" id="arPropNew" onclick="arEdit()" title="Das Chef-Büro gibt die Aufgabe frei">✋ ＋ Aufgabe vorschlagen</button>` : ''}</div>
   ${arAbsBar()}
+  ${propMineHtml('area')}
   <div class="sub" style="margin-top:8px">
     <button class="${arFilter === 'offen' ? 'active' : ''}" onclick="arFilter='offen';render()">Noch offen (${rows.filter(r => r.st !== 'done' && r.st !== 'need').length})</button>
     <button class="${arFilter === 'erledigt' ? 'active' : ''}" onclick="arFilter='erledigt';render()">Erledigt (${rows.filter(r => r.st === 'done').length})</button>
@@ -4760,7 +4808,7 @@ function arCard(r){
       <div class="am">${meta.filter(Boolean).map(x => x.startsWith('<span') ? x : `<span>${x}</span>`).join('')}</div>
       <div class="lk">${it.desc ? `<button class="linkbtn" onclick="arMore('${id}')">${open ? '▲ Weniger anzeigen' : 'ℹ️ Genauere Informationen'}</button>` : ''}
         ${it.freq !== 'need' ? `<button class="linkbtn" onclick="arAhead('${id}')">⏭ Im Voraus abhaken …</button>` : ''}
-        ${role === 'chef' ? `<button class="linkbtn" onclick="arEdit('${id}')">✏️ Bearbeiten</button>` : ''}</div>
+        ${role === 'chef' ? `<button class="linkbtn" onclick="arEdit('${id}')">✏️ Bearbeiten</button>` : arCanProp() ? `<button class="linkbtn arprop" onclick="arEdit('${id}')">✋ Änderung vorschlagen</button>` : ''}${arWaitBadge(id)}</div>
       ${open && it.desc ? `<div class="more">${esc(it.desc)}</div>` : ''}</div></div>`;
 }
 function arCk(r){
@@ -4785,7 +4833,7 @@ function arDayRow(r){
   return `<div class="ad ${r.st} ${imp ? 'imp' : ''}" data-ar="${id}">${arCk(r)}<span class="anum" title="Nummer ${r.num || ''} – Reihenfolge ändern unter ⚙️ → 🧹">${r.num || ''}</span>
     <div class="adm"><span class="adt">${esc(it.title)}</span>${st}${dn}${it.short ? `<span class="ads" title="${esc(it.short)}">${esc(it.short)}</span>` : ''}</div>
     <span class="adw" title="Zu bearbeiten durch">${who ? '👤 ' + who : ''}</span>
-    <span class="adb">${it.desc ? `<button class="linkbtn" title="${open ? 'Weniger anzeigen' : 'Genauere Informationen'}" onclick="arMore('${id}')">${open ? '▲' : 'ℹ️'}</button>` : ''}${role === 'chef' ? `<button class="linkbtn" title="Bearbeiten" onclick="arEdit('${id}')">✏️</button>` : ''}</span></div>
+    <span class="adb">${it.desc ? `<button class="linkbtn" title="${open ? 'Weniger anzeigen' : 'Genauere Informationen'}" onclick="arMore('${id}')">${open ? '▲' : 'ℹ️'}</button>` : ''}${role === 'chef' ? `<button class="linkbtn" title="Bearbeiten" onclick="arEdit('${id}')">✏️</button>` : arCanProp() ? `<button class="linkbtn arprop" title="Änderung vorschlagen (das Chef-Büro gibt sie frei)" onclick="arEdit('${id}')">✋</button>` : ''}${arWaitBadge(id, 1)}</span></div>
     ${open && it.desc ? `<div class="admore">${esc(it.desc)}</div>` : ''}`;
 }
 function arMore(id){ arOpen.has(id) ? arOpen.delete(id) : arOpen.add(id); render(); }
@@ -4837,8 +4885,8 @@ function arPeopleOpts(v){
 function secAreas(){
   const a = A(), chef = role === 'chef', mi = new Date().getMonth();
   const ask = srow('Kürzel beim Abhaken abfragen', 'Steht jetzt unter 🖥️ Anzeige &amp; Bedienung (gilt für ' + esc(areasName()) + ' und Apothekenaufgaben).', `<button class="btn ghost" onclick="goSec('disp')">🖥️ Öffnen ›</button>`);
-  if (!chef) return `<div class="card"><h2>🧹 ${esc(areasName())}</h2>${ask}
-    <p class="sd">Aufgaben, Mitarbeiter und die Monats-Zuteilung richtet das <b>Chef-Büro</b> ein.</p></div>`;
+  if (!chef) return `<div class="card"><h2>🧹 ${esc(areasName())}</h2>${ask}${propSwitchRow('area')}
+    <p class="sd">Aufgaben, Mitarbeiter und die Monats-Zuteilung richtet das <b>Chef-Büro</b> ein.${arCanProp() ? ' Sie können im Reiter <b>' + esc(areasName()) + '</b> Aufgaben und Änderungen <b>vorschlagen</b> (✋).' : ''}</p></div>`;
   const rowsN = a.rotCycle === 12 ? 12 : 3;
   const rowLabel = r => rowsN === 12 ? MONTHS[r] : [r, r + 3, r + 6, r + 9].map(i => MON3[i]).join(' / ');
   const isCur = r => rowsN === 12 ? r === mi : mi % 3 === r;
@@ -4848,6 +4896,7 @@ function secAreas(){
     ${srow('Neuer Zeitraum beginnt um', 'Ab dieser Uhrzeit erscheinen die Aufgaben des neuen Tages / der neuen Woche / des neuen Monats.', `<select id="arHourSel" data-pref="1" onchange="arMut(a => { a.hour = +this.value; }).then(() => flash('✓ Gespeichert – gilt für alle PCs'))">${[0, 5, 6, 7, 8, 9, 10].map(h => `<option value="${h}" ${h === a.hour ? 'selected' : ''}>${h === 0 ? 'Mitternacht' : h + ':00 Uhr'}</option>`).join('')}</select>`, 'h_arh',
       'Beispiel bei 8 Uhr: Eine wöchentliche Aufgabe erscheint jeden <b>Montag um 8 Uhr</b>. Wird sie am Donnerstag abgehakt, erscheint sie erst am folgenden Montag um 8 Uhr wieder offen. Monatliche Aufgaben erscheinen am 1. um 8 Uhr, halbmonatliche am 1. und am 15.')}
     ${ask}
+    ${propSwitchRow('area')}
     <div style="margin-top:10px"><label>📌 Hinweise oben auf der Seite (z. B. „Bei Abwesenheit der PKA zu erledigen …“)</label><textarea id="arNotesIn" data-pref="1" style="min-height:90px" onchange="const v = this.value.trim(); arMut(a => { a.notes = v; }).then(() => flash('✓ Hinweise gespeichert – gilt für alle PCs'))">${esc(a.notes)}</textarea>
       <div class="sd" style="margin-top:4px">Wird automatisch gespeichert, sobald Sie das Feld verlassen (irgendwo daneben klicken).</div></div>
   </div>
@@ -4871,7 +4920,7 @@ function secAreas(){
       return list.length ? `<h3 class="arlh">${sl} <span class="sd">(${act})</span></h3>` + list.map(it => { const n = nums[it.id]; return `<div class="arl ${it.off ? 'off' : ''}" data-arl="${it.id}">
       <input class="numin" type="number" min="1" max="${act}" data-pref="1" value="${n || ''}" ${it.off ? 'disabled placeholder="–" title="Pausiert – ohne Nummer"' : 'title="Nummer eintippen, um die Aufgabe nach oben oder unten zu schieben"'} onchange="arSetNum('${it.id}', this.value)" onkeydown="if(event.key==='Enter')this.blur()">
       <div class="mv"><button class="btn ghost" title="Eine Nummer nach oben" ${n > 1 ? '' : 'disabled'} onclick="arMove('${it.id}', -1)">▲</button><button class="btn ghost" title="Eine Nummer nach unten" ${n && n < act ? '' : 'disabled'} onclick="arMove('${it.id}', 1)">▼</button></div>
-      <div class="b"><b>${esc(it.title)}</b>${it.off ? ' <span class="badge b-later">pausiert</span>' : ''}${arImp(it) ? ' <span class="badge b-hoch">❗ Wichtig</span>' : ''}${arDlLabel(it) ? ` <span class="badge b-dl">⏳ ${esc(arDlLabel(it))}</span>` : ''}
+      <div class="b"><b>${esc(it.title)}</b>${arWaitBadge(it.id)}${it.off ? ' <span class="badge b-later">pausiert</span>' : ''}${arImp(it) ? ' <span class="badge b-hoch">❗ Wichtig</span>' : ''}${arDlLabel(it) ? ` <span class="badge b-dl">⏳ ${esc(arDlLabel(it))}</span>` : ''}
         <div class="sd" style="margin:0">${esc(arWhenText(it))} · ${esc(arAssignText(it))}</div></div>
       <button class="btn ghost small impq ${it.imp ? 'on' : ''}" title="${it.imp ? 'Nicht mehr als wichtig markieren' : 'Als besonders wichtig markieren'}" onclick="arToggleImp('${it.id}')">❗</button>
       <button class="btn ghost small" onclick="arEdit('${it.id}')">Bearbeiten</button><button class="btn danger small" onclick="arDel('${it.id}')">Löschen</button></div>`; }).join('') : ''; }).join(''); })() : '<div class="empty">Noch keine Aufgaben.</div>'}
@@ -4968,11 +5017,14 @@ function arPlanGrid(it){
   return `<div class="grid g2">${tbl('odd', 'Ungerader Monat (Jan, Mär, Mai …)')}${tbl('even', 'Gerader Monat (Feb, Apr, Jun …)')}</div>`;
 }
 function arEdit(id){
-  if (role !== 'chef') return;
+  const prop = role !== 'chef';   // ab 7.48: Mitarbeiter schlagen vor (Freigabe durch das Chef-Büro)
+  if (prop && !arCanProp()) return;
   const it = id ? arItem(id) : { freq: 'weekly', assign: 'group', group: A().groups[0], days: [] };
   if (!it) return;
-  const a = A(), days = arDays(it);
-  dialog(id ? 'Aufgabe bearbeiten' : 'Neue Aufgabe', `
+  const a = A(), days = arDays(it), waits = id ? propOpenFor('area', id) : [];
+  dialog(prop ? (id ? '✋ Änderung vorschlagen' : '✋ Neue Aufgabe vorschlagen') : id ? 'Aufgabe bearbeiten' : 'Neue Aufgabe', `
+    ${prop ? propHint('area') : ''}
+    ${waits.length ? `<div class="warn">⏳ Für diese Aufgabe wartet schon ${waits.length === 1 ? 'ein Vorschlag' : waits.length + ' Vorschläge'} auf Freigabe.</div>` : ''}
     <div class="hint">Bitte keine Patientennamen oder Gesundheitsdaten eintragen.</div>
     <div class="grid g3"><div><label>Überschrift *</label><input id="arT" value="${esc(it.title || '')}" maxlength="120" placeholder="z. B. Vermietungsordner checken"></div>
       <div><label>Zeitaufwand</label><input id="arMin" value="${esc(it.mins || '')}" maxlength="30" placeholder="z. B. 20 min"></div>
@@ -4992,14 +5044,15 @@ function arEdit(id){
     </div>
     <div id="arPlanBox" style="margin-top:10px">${arPlanGrid(it)}<p class="sd">Gilt für Montag bis Freitag. Leer bzw. „–“ = niemand eingeteilt.</p></div>
     <div class="grid g3" style="margin-top:12px">
-      <div><label>Nummer (Reihenfolge)</label><input id="arNum" type="number" min="1" value="${id ? arNums()[id] || '' : ''}" placeholder="${id ? '–' : 'automatisch: ans Ende'}">
+      <div ${prop ? 'style="display:none"' : ''}><label>Nummer (Reihenfolge)</label><input id="arNum" type="number" min="1" value="${id ? arNums()[id] || '' : ''}" placeholder="${id ? '–' : 'automatisch: ans Ende'}">
         <div class="sd" style="margin:4px 0 0">1 = steht ganz oben in ihrem Abschnitt (z. B. „Täglich“). Die anderen rutschen automatisch weiter.</div></div>
       <div id="arDlBox"><label>⏳ Deadline – bis wann muss es erledigt sein?</label><select id="arDl">${AR_DL.map(([k, l]) => `<option value="${k}" ${String(it.dl ?? '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <div class="sd" style="margin:4px 0 0">Gezählt ab dem Tag, an dem die Aufgabe erscheint. Fällt die Deadline auf einen Sonntag oder Feiertag, gilt der nächste Werktag. Angezeigt wird z. B. „⏳ Deadline: Morgen (Freitag)“.</div></div>
       <div><label>Wichtigkeit</label><label class="chk" style="padding:8px 0"><input type="checkbox" id="arImp" ${it.imp ? 'checked' : ''}> <span>❗ <b>Besonders wichtig</b> – steht oben, ist rot markiert und meldet sich mit dem Ton für Wichtiges</span></label></div>
     </div>
-    <label class="chk" style="margin-top:12px"><input type="checkbox" id="arOff" ${it.off ? 'checked' : ''}> Pausiert (erscheint vorerst nicht)</label>`,
-    [['Abbrechen', 'ghost', closeDlg], ['Speichern', 'gold', () => arSaveItem(id)]], true);
+    <label class="chk" style="margin-top:12px${prop ? ';display:none' : ''}"><input type="checkbox" id="arOff" ${it.off ? 'checked' : ''}> Pausiert (erscheint vorerst nicht)</label>
+    ${prop ? propWhoSel(lsGet('arWho') || '') + '<p class="sd">Reihenfolge, Pausieren und Löschen bleiben beim Chef-Büro.</p>' : ''}`,
+    [['Abbrechen', 'ghost', closeDlg], [prop ? '✋ Vorschlag senden' : 'Speichern', 'gold', () => arSaveItem(id)]], true);
   arVis();
   setTimeout(() => document.getElementById('arT')?.focus(), 50);
 }
@@ -5026,6 +5079,16 @@ function arSaveItem(id){
   if ((freq === 'wdays' || freq === 'daily') && !v.days.length) return alertBox('Tage fehlen', 'Bitte mindestens einen Wochentag ankreuzen.');
   if (assign === 'plan') v.plan = { odd: [0, 1, 2, 3, 4].map(d => [0, 1].map(h => $(`pl_odd_${d}_${h}`).value)), even: [0, 1, 2, 3, 4].map(d => [0, 1].map(h => $(`pl_even_${d}_${h}`).value)) };
   const now = Date.now();
+  if (role !== 'chef') {   // ab 7.48: nur als Vorschlag speichern
+    if (!arCanProp()) return;
+    const cur = id ? arItem(id) : null; if (id && !cur) return alertBox('Aufgabe nicht mehr da', 'Diese Aufgabe wurde inzwischen gelöscht.');
+    delete v.off;
+    const nz = x => x == null || x === '' || x === false || (Array.isArray(x) && !x.length) ? '' : JSON.stringify(x);
+    if (cur && AR_HKEYS.every(k => nz(cur[k]) === nz(k in v ? v[k] : cur[k]))) return flash('Sie haben nichts geändert');
+    const who = propWhoVal(); closeDlg();
+    propSubmit({ kind: 'area', op: id ? 'edit' : 'new', target: id || '', title, item: v, base: cur ? arItemHash(cur) : '', who }).then(ok => { if (ok) render(); });
+    return;
+  }
   closeDlg();
   arMut(a => {
     const x = id && a.items.find(y => y.id === id);
@@ -5671,7 +5734,7 @@ function takeSnapshot(d){
   d.events.forEach(e => { if (evSees(e)) s.ev[e.id] = { u: e.updatedAt || 0, t: e.title, d: e.date, f: forList(e) }; });   // private Chef-Termine merken sich andere PCs gar nicht erst
   d.tasks.forEach(t => s.tk[t.id] = { u: t.updatedAt || 0, s: t.status, t: t.title, f: forList(t) });
   lsSet('snap', JSON.stringify(s));
-  apoSnap(d); memoSnap(d); vacSnap(d); arSnap(d);
+  apoSnap(d); memoSnap(d); vacSnap(d); arSnap(d); propSnap(d);
 }
 function detectChanges(d){
   if (!role) return;
@@ -5713,6 +5776,7 @@ function detectChanges(d){
   try { out.push(...apoDetect(d)); } catch(e){ console.error(e); }
   try { out.push(...arDetect(d)); } catch(e){ console.error(e); }
   try { out.push(...memoDetect(d)); } catch(e){ console.error(e); }
+  try { out.push(...propDetect(d)); } catch(e){ console.error(e); }
   try { out.push(...vacDetect(d)); } catch(e){ console.error(e); }
   takeSnapshot(d);
   const all = out.filter(x => wants(x[4]) && catLevelOk(x[3].cat, x[3].imp, x[3].chef));   // was dieser Arbeitsplatz gemeldet haben möchte
@@ -7227,7 +7291,7 @@ async function memoOpen(id, q){
     ${words.length ? '<div class="mhits" id="memHits">🔎 Suche wird markiert …</div>' : ''}
     <div id="memNote"></div><div class="dzoom" id="memZoom" hidden>Ansicht: <button class="btn ghost small" onclick="memoZoom(-1)" title="Kleiner">−</button><b id="memZv">100 %</b><button class="btn ghost small" onclick="memoZoom(1)" title="Größer">＋</button><button class="btn ghost small" id="memZfit" onclick="memoZoom(0)" title="Die ganze Seitenbreite passt ins Fenster">↔ Ganze Breite</button></div>
     <div class="docview"><div class="docpage" id="memDoc" data-id="${esc(m.id)}"><div class="empty">⏳ Das Memo wird geöffnet …</div></div></div>`,
-    [...(memoCanEdit() && m.made === 'editor' && m.ext === 'docx' ? [['✍️ Inhalt bearbeiten', 'ghost', () => { closeDlg(); memoWriteOpen(id); }]] : []), ...(memoCanEdit() ? [['✏️ Bearbeiten', 'ghost', () => memoEdit(id)]] : []), ['📄 In Word öffnen', 'ghost', () => memoDownload(id)], ['Schließen', 'gold', closeDlg]], true);
+    [...((memoCanEdit() || memoCanProp()) && m.made === 'editor' && m.ext === 'docx' ? [[memoCanEdit() ? '✍️ Inhalt bearbeiten' : '✋ Inhalt ändern (Vorschlag)', 'ghost', () => { closeDlg(); memoWriteOpen(id); }]] : []), ...(memoCanEdit() ? [['✏️ Bearbeiten', 'ghost', () => memoEdit(id)]] : memoCanProp() ? [['✋ Änderung vorschlagen', 'ghost', () => memoEdit(id)]] : []), ['📄 In Word öffnen', 'ghost', () => memoDownload(id)], ['Schließen', 'gold', closeDlg]], true);
   document.getElementById('dlg').classList.add('memo');
   if (view === 'memo') render();   // „Neu“ und Zahl am Reiter sofort weg
   let html, docOk = false, rr = null;
@@ -7903,7 +7967,7 @@ function memoCard(m, ed, seen){
   const r = memoReadInfo(m), nu = !seen.has(m.id);
   return `<div class="mcard ${m.imp ? 'imp' : ''}" data-id="${esc(m.id)}" onclick="memoOpen(this.dataset.id)" title="Zum Öffnen klicken">
     <div class="mthumb">${memoThumb(m)}${nu ? '<span class="mnew">Neu</span>' : ''}</div>${memoFavBtn(m.id)}
-    <div class="mtitle">${m.imp ? '❗ ' : ''}${esc(m.title)}</div>
+    <div class="mtitle">${m.imp ? '❗ ' : ''}${esc(m.title)}</div>${memoWaitBadge(m.id)}
     <div class="mdate">Erstellt: ${fmtDate(m.date)}${m.perm ? '' : `<br><span>archiviert am ${fmtDate(memoArchDay(m))}</span>`}</div>
     <div class="mrd ${r.total && r.n === r.total ? 'all' : ''}">${r.total ? `✓ ${r.n} / ${r.total} gelesen` : r.all ? `✓ ${r.all} gelesen` : '✓ noch niemand gelesen'}</div>
     ${ed ? `<div class="mact" onclick="event.stopPropagation()"><button class="btn ghost small" data-id="${esc(m.id)}" onclick="memoEdit(this.dataset.id)" title="Überschrift, Datum, dauerhaft …">✏️</button><button class="btn ghost small" data-id="${esc(m.id)}" onclick="memoArchive(this.dataset.id)" title="Ins Archiv">🗄️</button><button class="btn danger small" data-id="${esc(m.id)}" onclick="memoDelete(this.dataset.id)" title="Löschen">🗑</button></div>` : ''}
@@ -7925,10 +7989,11 @@ function renderMemo(){
   const grid = l => `<div class="mgrid">${l.map(m => memoCard(m, ed, seen)).join('')}</div>`;
   const me = memoMe();
   app().innerHTML = `<div class="memo-page"><div class="mlay ${memoSideClosed() ? 'msclosed' : ''}"><div class="mmain">
-    <div class="card mhead"><div class="mhrow"><h2>🗒️ Memos</h2>${me ? `<span class="vwho" id="memWho">${personImgHtml(me, 26)} <b>${esc(me.name)}</b> <button class="btn ghost small" onclick="memoLogout()">Wechseln</button></span>` : `<button class="btn ghost" id="memLoginBtn" onclick="lsSet('memoSideClosed', null); render()" title="Mit Ihrem Namen anmelden, um sich Memos zu merken">👤 Anmelden · ⭐ Meine Memos</button>`}${ed ? '<button class="btn gold" id="memWriteBtn" onclick="memoWriteOpen()" title="Ein neues Memo direkt hier schreiben – es entsteht eine Word-Datei">✍️ Memo schreiben</button><button class="btn gold" id="memUpBtn" onclick="memoNew()">➕ Memo hochladen (Word-Datei)</button>' : ''}</div>
+    <div class="card mhead"><div class="mhrow"><h2>🗒️ Memos</h2>${me ? `<span class="vwho" id="memWho">${personImgHtml(me, 26)} <b>${esc(me.name)}</b> <button class="btn ghost small" onclick="memoLogout()">Wechseln</button></span>` : `<button class="btn ghost" id="memLoginBtn" onclick="lsSet('memoSideClosed', null); render()" title="Mit Ihrem Namen anmelden, um sich Memos zu merken">👤 Anmelden · ⭐ Meine Memos</button>`}${ed ? '<button class="btn gold" id="memWriteBtn" onclick="memoWriteOpen()" title="Ein neues Memo direkt hier schreiben – es entsteht eine Word-Datei">✍️ Memo schreiben</button><button class="btn gold" id="memUpBtn" onclick="memoNew()">➕ Memo hochladen (Word-Datei)</button>' : memoCanProp() ? '<button class="btn gold" id="memPropWrite" onclick="memoWriteOpen()" title="Das Chef-Büro gibt das Memo frei">✋ ✍️ Memo schreiben (Vorschlag)</button><button class="btn gold" id="memPropUp" onclick="memoNew()" title="Das Chef-Büro gibt das Memo frei">✋ ➕ Memo hochladen (Vorschlag)</button>' : ''}</div>
       <p class="sd" style="margin:6px 0 0">Einmal auf ein Memo klicken = öffnen. Nach dem Lesen bitte mit Ihrem <b>Kürzel</b> bestätigen. ${memoMonths() ? 'Memos kommen ' + memoMonthsTxt() + ' nach dem Erstellungsdatum automatisch ins Archiv (ganz unten)' : 'Memos kommen nur von Hand ins Archiv (ganz unten)'} – <b>dauerhafte Memos nie</b>.${ed ? '' : ' Hochladen und Archivieren macht das Chef-Büro.'}</p>
       ${memoSearchBar()}</div>
     <div id="memSRes">${memoResHtml()}</div>
+    ${propMineHtml('memo')}
     <div class="card mperm" id="memPerm"><h2>📌 Dauerhafte Memos (${perm.length})</h2><p class="sd" style="margin-top:-6px">Langfristig wichtig – werden nie automatisch archiviert.</p>
       ${perm.length ? grid(perm) : '<div class="empty">Noch keine dauerhaften Memos.' + (ed ? ' Beim Hochladen oder über ✏️ „📌 Dauerhaftes Memo“ ankreuzen.' : '') + '</div>'}</div>
     <div class="card" id="memCur"><h2>🗒️ Aktuelle Memos (${cur.length})</h2>
@@ -7943,13 +8008,14 @@ function renderMemo(){
 
 /* ---------- Hochladen ---------- */
 function memoNew(){
-  if (!memoCanEdit()) return alertBox('Nur im Chef-Büro', 'Memos lädt das <b>Chef-Büro</b> hoch.');
+  const prop = !memoCanEdit() && memoCanProp();
+  if (!memoCanEdit() && !prop) return alertBox('Nur im Chef-Büro', 'Memos lädt das <b>Chef-Büro</b> hoch.');
   if (demo) return alertBox('Probemodus', 'Im Probemodus können keine Dateien gespeichert werden.');
   memoUp = null;
-  dialog('🗒️ Memo hochladen', `<p style="margin-top:0">Wählen Sie eine <b>Word-Datei</b> (.docx oder .doc). Sie wird im Ordner <b>„Memos“</b> neben der Datendatei auf X: gespeichert. Keine Patientennamen oder Gesundheitsdaten.</p>
+  dialog(prop ? '✋ Memo vorschlagen (hochladen)' : '🗒️ Memo hochladen', `${prop ? propHint('memo') : ''}<p style="margin-top:0">Wählen Sie eine <b>Word-Datei</b> (.docx oder .doc). Sie wird im Ordner <b>„Memos“</b> neben der Datendatei auf X: gespeichert. Keine Patientennamen oder Gesundheitsdaten.</p>
     <label>1. Word-Datei auswählen</label><input type="file" id="memFile" accept=".docx,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" onchange="memoPick(this.files[0])">
-    <div id="memUpBody"></div>`,
-    [['Abbrechen', 'ghost', () => { memoUp = null; closeDlg(); }], ['✓ Memo speichern', 'gold', memoSaveNew]], true);
+    <div id="memUpBody"></div>${prop ? propWhoSel(memoUser) : ''}`,
+    [['Abbrechen', 'ghost', () => { memoUp = null; closeDlg(); }], [prop ? '✋ Vorschlag senden' : '✓ Memo speichern', 'gold', memoSaveNew]], true);
 }
 async function memoPick(f){
   const box = document.getElementById('memUpBody'); if (!box || !f) return;
@@ -7987,11 +8053,19 @@ async function memoSaveNew(){
   const t = document.getElementById('memTitle'), title = (t?.value || '').trim().slice(0, 120); if (!title) { t?.focus(); return flash('Bitte eine Überschrift eingeben'); }
   const dv = document.getElementById('memDate')?.value, date = apoIso(dv) ? dv : today(), perm = !!document.getElementById('memUpPerm')?.checked, imp = !!document.getElementById('memUpImp')?.checked;
   const id = 'm' + uid(), file = memoFileName(date, title, id, u.ext);
+  const prop = !memoCanEdit(); if (prop && !memoCanProp()) return;
+  const who = prop ? propWhoVal() : '';
   memoBusy = true; flash('⏳ Memo wird gespeichert …');
   try { await memoWrite(file, u.u8); }
   catch(e){ memoBusy = false; console.error(e); return alertBox('Speichern hat nicht geklappt', 'Die Word-Datei konnte nicht im Ordner „Memos“ gespeichert werden. Ist das Laufwerk X: erreichbar?<br><br><small>' + esc(e.message || e) + '</small>'); }
   memoUp = null; closeDlg();
   const now = Date.now();
+  if (prop) {   // ab 7.48: Vorschlag – das Memo erscheint erst nach der Freigabe
+    const ok = await propSubmit({ kind: 'memo', op: 'new', title, who, item: { mid: id, title, file, name: u.name, size: u.size, ext: u.ext, date, perm, imp, prev: u.prev } });
+    memoBusy = false;
+    if (!ok) { try { await (await memoDir()).removeEntry(file); } catch(e){} return; }
+    memoTxtPut(file + '|' + u.size, u.u8); render(); return;
+  }
   await memoMut(m => { m.items.push({ id, title, file, name: u.name, size: u.size, ext: u.ext, date, perm, imp, arch: null, reads: {}, prev: u.prev,
     createdAt: now, createdBy: myName(), createdByRole: role, updatedAt: now, updatedByPc: PC }); });
   memoBusy = false;
@@ -8281,12 +8355,13 @@ function memoTplHtml(k, from){
   return '<p><br></p>';
 }
 function memoWriteOpen(id){
-  if (!memoCanEdit()) return alertBox('Nur im Chef-Büro', 'Memos schreibt das <b>Chef-Büro</b> (oder alle, wenn das unter ⚙️ → 🗒️ so eingestellt ist).');
+  const prop = !memoCanEdit() && memoCanProp();
+  if (!memoCanEdit() && !prop) return alertBox('Nur im Chef-Büro', 'Memos schreibt das <b>Chef-Büro</b> (oder alle, wenn das unter ⚙️ → 🗒️ so eingestellt ist).');
   if (demo) return alertBox('Probemodus', 'Im Probemodus können keine Dateien gespeichert werden.');
   const m = id ? memoGet(id) : null; if (id && !m) return;
-  medSt = { id: id || '', tpl: '', srcOk: true };
+  medSt = { id: id || '', tpl: '', srcOk: true, prop };
   const dr = !id && memoDraftGet();
-  dialog(id ? '✍️ Memo bearbeiten' : '✍️ Memo schreiben', `
+  dialog(prop ? (id ? '✋ Memo ändern (Vorschlag)' : '✋ Memo schreiben (Vorschlag)') : id ? '✍️ Memo bearbeiten' : '✍️ Memo schreiben', `${prop ? propHint('memo') : ''}
     ${dr ? `<div class="mdocnote" id="medDraft">📝 Hier ist noch ein <b>nicht gespeichertes Memo</b> vom ${esc(fmtDT(dr.at))}${dr.title ? ` („${esc(dr.title)}“)` : ''}.
       <button class="btn small gold" id="medDraftGo" onclick="memoDraftUse()">✍️ Weiterschreiben</button> <button class="btn small ghost" onclick="memoDraftDrop()">Verwerfen</button></div>` : ''}
     <div class="medtop"><div style="flex:2;min-width:220px"><label>Überschrift * (so steht das Memo in der Übersicht)</label><input id="medTitle" maxlength="120" value="${esc(m ? m.title : '')}" oninput="memoDraftLater()"></div>
@@ -8316,8 +8391,8 @@ function memoWriteOpen(id){
         <span id="medTblIn" hidden>· In der Tabelle: <button class="btn small ghost" onclick="medTbl('row')">＋ Zeile</button><button class="btn small ghost" onclick="medTbl('col')">＋ Spalte</button><button class="btn small ghost" onclick="medTbl('-row')">− Zeile</button><button class="btn small ghost" onclick="medTbl('-col')">− Spalte</button></span></div>
     </div>
     <div class="medwrap"><div id="medEd" class="medpage" contenteditable="true" spellcheck="true" lang="de"><div class="empty">⏳ …</div></div></div>
-    <div class="sd" style="margin-top:6px">Es entsteht eine echte <b>Word-Datei</b> im Ordner „Memos“ auf X: – sie lässt sich auch mit „📄 In Word öffnen“ ansehen und drucken. Text aus Word oder E-Mails können Sie einfach hineinkopieren (Strg+V). <b>Keine Patientennamen oder Gesundheitsdaten.</b></div>`,
-    [['Abbrechen', 'ghost', closeDlg], [id ? '✓ Änderungen speichern' : '✓ Memo speichern', 'gold', memoWriteSave]], true);
+    <div class="sd" style="margin-top:6px">Es entsteht eine echte <b>Word-Datei</b> im Ordner „Memos“ auf X: – sie lässt sich auch mit „📄 In Word öffnen“ ansehen und drucken. Text aus Word oder E-Mails können Sie einfach hineinkopieren (Strg+V). <b>Keine Patientennamen oder Gesundheitsdaten.</b></div>${prop ? propWhoSel(memoUser) : ''}`,
+    [['Abbrechen', 'ghost', closeDlg], [prop ? '✋ Vorschlag senden' : id ? '✓ Änderungen speichern' : '✓ Memo speichern', 'gold', memoWriteSave]], true);
   document.getElementById('dlg').classList.add('medit');
   const ed = document.getElementById('medEd');
   ed.addEventListener('paste', medPaste); ed.addEventListener('drop', medDrop);
@@ -8505,11 +8580,23 @@ async function memoWriteSave(){
   if (u8.length > MEMO_MAX) return alertBox('Memo zu groß', `Die Word-Datei wäre ${(u8.length / 1048576).toFixed(1)} MB groß (höchstens ${MEMO_MAX / 1048576} MB). Bitte weniger oder kleinere Bilder verwenden.`);
   const now = Date.now(), old = medSt.id ? memoGet(medSt.id) : null;
   if (medSt.id && !old) return alertBox('Memo nicht mehr da', 'Dieses Memo wurde inzwischen gelöscht.');
-  const id = old ? old.id : 'm' + uid(), file = old && old.ext === 'docx' ? old.file : memoFileName(date, title, id, 'docx');
+  const prop = !!medSt.prop; if (prop && !memoCanProp()) return;
+  // ab 7.48: Vorschlag ändert nie die bisherige Datei – die neue Fassung bekommt einen eigenen Dateinamen
+  const id = old ? old.id : 'm' + uid(), file = old && old.ext === 'docx' && !prop ? old.file : memoFileName(date, title, prop && old ? 'm' + uid() : id, 'docx');
+  const who = prop ? propWhoVal() : '';
   memoBusy = true; flash('⏳ Memo wird gespeichert …');
   try { await memoWrite(file, u8); }
   catch(e){ memoBusy = false; console.error(e); return alertBox('Speichern hat nicht geklappt', 'Die Word-Datei konnte nicht im Ordner „Memos“ gespeichert werden. Ist das Laufwerk X: erreichbar?<br><br><small>' + esc(e.message || e) + '</small>'); }
   const was = medSt; medSt = null; closeDlg();
+  if (prop) {
+    const item = { title, date, perm, imp, file, ext: 'docx', size: u8.length, prev, made: 'editor', name: memoSlug(title) + '.docx' };
+    if (!old) Object.assign(item, { mid: id, tpl: was.tpl || '' });
+    const ok = await propSubmit({ kind: 'memo', op: old ? 'edit' : 'new', target: old ? old.id : '', title, who, item, base: old ? memoBase(old) : '' });
+    memoBusy = false;
+    if (!ok) { try { await (await memoDir()).removeEntry(file); } catch(e){} return; }
+    if (!old) lsSet('memoDraft', null);
+    memoTxtPut(file + '|' + u8.length, u8); render(); return;
+  }
   if (old) {
     const ok = old.file + '|' + old.size, cv = memoCache.get(ok); if (cv) (cv.urls || []).forEach(u => URL.revokeObjectURL(u)); memoCache.delete(ok);
     if (memoTxt.has(ok)) { memoTxtSet(ok, null); memoTxtSave(); }
@@ -8530,6 +8617,7 @@ async function memoWriteSave(){
 /* ---------- Bearbeiten, archivieren, zurückholen, löschen ---------- */
 function memoEdit(id){
   const m = memoGet(id); if (!m) return;
+  if (!memoCanEdit() && memoCanProp()) return memoPropEdit(id);
   if (!memoCanEdit()) return alertBox('Nur im Chef-Büro', 'Memos verwaltet das <b>Chef-Büro</b>.');
   const arch = memoArchived(m);
   dialog('✏️ Memo bearbeiten', `<label>Überschrift *</label><input id="memETitle" maxlength="120" value="${esc(m.title)}">
@@ -8545,6 +8633,30 @@ function memoEdit(id){
       memoMut(mm => { const x = memoRaw(mm, id); if (x) Object.assign(x, { title, date, perm, imp, updatedAt: now, updatedByPc: PC, lastEditBy: myName() }); })
         .then(() => { if (lastSaveOk) flash('✓ Gespeichert: ' + title); });
     }]], true);
+}
+/* ab 7.48: Überschrift, Datum, dauerhaft, wichtig als Vorschlag ändern (Archivieren und Löschen bleiben beim Chef-Büro) */
+function memoPropEdit(id){
+  const m = memoGet(id); if (!m || !memoCanProp()) return;
+  const waits = propOpenFor('memo', id);
+  dialog('✋ Änderung vorschlagen', `${propHint('memo')}${waits.length ? `<div class="warn">⏳ Für dieses Memo wartet schon ${waits.length === 1 ? 'ein Vorschlag' : waits.length + ' Vorschläge'} auf Freigabe.</div>` : ''}
+    <label>Überschrift *</label><input id="memETitle" maxlength="120" value="${esc(m.title)}">
+    <div class="grid g2" style="margin-top:10px"><div><label>Erstellungsdatum</label><input id="memEDate" type="date" value="${esc(m.date)}"></div>
+      <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding-bottom:6px"><label class="chk"><input id="memEPerm" type="checkbox" ${m.perm ? 'checked' : ''}> 📌 Dauerhaftes Memo (nie automatisch archivieren)</label>
+        <label class="chk"><input id="memEImp" type="checkbox" ${m.imp ? 'checked' : ''}> ❗ Wichtig</label></div></div>
+    ${m.made === 'editor' && m.ext === 'docx' ? '<p class="sd">Den <b>Text</b> ändern Sie im geöffneten Memo mit „✋ Inhalt ändern (Vorschlag)“.</p>' : ''}${propWhoSel(memoUser)}
+    <p class="sd">Archivieren und Löschen bleiben beim Chef-Büro.</p>`,
+    [['Abbrechen', 'ghost', closeDlg], ['✋ Vorschlag senden', 'gold', () => {
+      const title = document.getElementById('memETitle').value.trim().slice(0, 120); if (!title) return flash('Bitte eine Überschrift eingeben');
+      const dv = document.getElementById('memEDate').value, date = apoIso(dv) ? dv : m.date, perm = document.getElementById('memEPerm').checked, imp = document.getElementById('memEImp').checked;
+      if (title === m.title && date === m.date && perm === !!m.perm && imp === !!m.imp) return flash('Sie haben nichts geändert');
+      const who = propWhoVal(); closeDlg();
+      propSubmit({ kind: 'memo', op: 'edit', target: id, title, who, item: { title, date, perm, imp }, base: memoBase(m) }).then(ok => { if (ok) render(); });
+    }]], true);
+}
+function memoWaitBadge(id){
+  const l = propOpenFor('memo', id); if (!l.length) return '';
+  if (role === 'chef') return `<button class="linkbtn propwait" onclick="event.stopPropagation(); propShow(${jsq(l[0].id)})">✋ Vorschlag prüfen</button>`;
+  return l.some(p => p.role === role) ? '<span class="badge b-wait" title="Ihre vorgeschlagene Änderung muss das Chef-Büro noch freigeben">⏳ Änderung wartet auf Freigabe</span>' : '';
 }
 function memoArchive(id){
   const m = memoGet(id); if (!m || !memoCanEdit()) return;
@@ -8580,6 +8692,7 @@ function secMemo(){
     <p class="sd" style="margin-top:0">${n} Memos gespeichert, davon ${na} im Archiv. Die Word-Dateien liegen im Ordner <b>„${MEMO_DIR}“</b> neben der Datendatei (Laufwerk X:).</p>
     ${srow('Wer darf Memos verwalten? ' + ALL, 'Hochladen, bearbeiten, archivieren, aus dem Archiv holen und löschen. Öffnen und „Gelesen“ bestätigen darf jeder Arbeitsplatz.',
       chef ? `<select id="memEditAll" data-pref="1" onchange="memoSetEditAll(this.value==='1')"><option value="0" ${mm.editAll ? '' : 'selected'}>Nur das Chef-Büro</option><option value="1" ${mm.editAll ? 'selected' : ''}>Alle Arbeitsplätze</option></select>` : `<b>${mm.editAll ? 'Alle Arbeitsplätze' : 'Nur das Chef-Büro'}</b>`)}
+    ${propSwitchRow('memo')}
     ${srow('Automatisch archivieren nach ' + ALL, memoMonths() ? `Memos kommen <b>${memoMonthsTxt()} nach dem Erstellungsdatum</b> ins Archiv (holt man eines zurück, zählt die Zeit ab diesem Tag neu). <b>📌 Dauerhafte Memos</b> nie.` : 'Memos kommen <b>nie automatisch</b> ins Archiv – nur, wenn jemand auf „🗄️ Archivieren“ klickt.',
       ed ? `<select id="memArchM" data-pref="1" onchange="memoSetArchM(this.value)">${MEMO_ARCH_OPTS.map(([v, l]) => `<option value="${v}" ${v === memoMonths() ? 'selected' : ''}>${l}</option>`).join('')}</select>` : '<b>' + (memoMonths() ? memoMonthsTxt() : 'nie') + '</b>', 'h_memArchM',
       'Ändern Sie die Zeit, gilt sie sofort für <b>alle</b> Memos, auch für die schon vorhandenen: Bei „1 Monat“ wandern ältere Memos gleich ins Archiv, bei einer längeren Zeit kommen Memos aus dem automatischen Archiv wieder nach oben. Von Hand archivierte Memos bleiben im Archiv. Es wird nichts gelöscht.')}
@@ -8679,6 +8792,205 @@ async function memoImpSave(){
 }
 
 /* ---------- Meldungen (Bereich 🗒️ in NCATS) ---------- */
+/* ===== ab 7.48: Vorschläge der Mitarbeiter mit Freigabe durch das Chef-Büro (Arbeitsbereiche und Memos) =====
+   Einschalten je Bereich (nur Chef-Büro): data.areas.propOn bzw. data.memos.propOn – gilt für alle anderen Arbeitsplätze.
+   Ein Vorschlag (neu oder ändern) kommt NICHT direkt in die Arbeitsbereiche/Memos, sondern nach data.props (nur Ergänzung):
+   {id ('p…'), kind: area|memo, op: new|edit, target (Kennung bei „ändern“), title, item (vorgeschlagene Werte), base (Stand beim Vorschlagen),
+    who (Name, freiwillig), role, pc, pcName, at, state: open|ok|no|back, decidedAt, decidedBy, note (Begründung für den Arbeitsplatz), ack, taskId}.
+   Zu jedem Vorschlag gibt es eine Aufgabe nur für das Chef-Büro (t.prop = Kennung) – „✋ Prüfen & freigeben“ öffnet propShow.
+   Memos: die Word-Datei liegt schon im Ordner „Memos“ (eigener Dateiname); abgelehnt/zurückgezogen wird sie wieder gelöscht.
+   Bis zur Freigabe sehen die anderen nichts davon; bei „ändern“ gilt bis dahin der alte Stand. Entschiedene Vorschläge werden nach PROP_KEEP Tagen entfernt. */
+const PROP_KEEP = 60, PROP_STATES = ['open', 'ok', 'no', 'back'], PROP_FILE_OK = /^[\w.\-]{1,200}$/;
+const PROP_MEMO_KEYS = ['title', 'date', 'perm', 'imp', 'file', 'name', 'size', 'ext', 'prev', 'made', 'tpl', 'mid'];
+function propPick(p){   // nur bekannte Felder übernehmen
+  const keys = p.kind === 'area' ? AR_HKEYS.filter(k => k !== 'off') : PROP_MEMO_KEYS, v = {};
+  keys.forEach(k => { if (Object.prototype.hasOwnProperty.call(p.item, k)) v[k] = p.item[k]; });
+  if (p.kind === 'area') { txtFix(v, ['title', 'short', 'desc', 'mins', 'no', 'group', 'person']); if (!v.title) v.title = p.title || 'Aufgabe'; }
+  else { txtFix(v, ['title', 'name']); if (v.ext !== 'doc') v.ext = 'docx'; if (v.date != null && !apoIso(v.date)) delete v.date; v.perm = !!v.perm; v.imp = !!v.imp; }
+  return v;
+}
+function PR(d){ d = d || data; return Array.isArray(d.props) ? d.props.filter(p => isObj(p) && p.id && (p.kind === 'area' || p.kind === 'memo') && isObj(p.item)) : []; }
+function propGet(id){ return PR().find(p => p.id === id); }
+function arCanProp(){ return role !== 'chef' && !!(data.areas && data.areas.propOn); }
+function memoCanProp(){ return !memoCanEdit() && !!(data.memos && data.memos.propOn); }
+function propOpenFor(kind, target){ return PR().filter(p => p.kind === kind && p.state === 'open' && (target ? p.target === target : true)); }
+function propKindName(p){ return p.kind === 'area' ? areasName() : 'Memos'; }
+function propWhat(p){ return (p.op === 'new' ? (p.kind === 'area' ? 'Neue Aufgabe' : 'Neues Memo') : (p.kind === 'area' ? 'Aufgabe ändern' : 'Memo ändern')) + ' „' + (p.title || '') + '“'; }
+function propFrom(p){ return (p.who ? p.who + ' · ' : '') + 'Arbeitsplatz ' + (ROLES[p.role] || p.role || '?') + (p.pcName ? ' (PC „' + p.pcName + '“)' : ''); }
+/* Auswahl „Vorgeschlagen von“ (freiwillig) – Namen aus 👥 */
+function propWhoSel(def){
+  const names = [...new Set(A().people.map(p => p.name).filter(Boolean))];
+  return `<div style="margin-top:10px"><label>✋ Vorgeschlagen von (freiwillig)</label><select id="propWho"><option value="">– ohne Namen (nur Arbeitsplatz ${esc(ROLES[role] || '')}) –</option>${names.map(n => `<option value="${esc(n)}" ${n === def ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`;
+}
+function propWhoVal(){ const s = document.getElementById('propWho'); return s ? String(s.value || '').slice(0, 60) : ''; }
+/* ab 7.48: Hinweis an einer Aufgabe der Arbeitsbereiche, wenn dazu ein Vorschlag wartet */
+function arWaitBadge(id, small){
+  const l = propOpenFor('area', id); if (!l.length) return '';
+  if (role === 'chef') return `<button class="linkbtn propwait" onclick="propShow(${jsq(l[0].id)})" title="Ein Arbeitsplatz hat eine Änderung vorgeschlagen">${small ? '✋' : '✋ Vorschlag prüfen'}</button>`;
+  return l.some(p => p.role === role) ? `<span class="badge b-wait" title="Ihre vorgeschlagene Änderung muss das Chef-Büro noch freigeben">⏳${small ? '' : ' Änderung wartet auf Freigabe'}</span>` : '';
+}
+/* Schalter unter ⚙️ → 🧹 bzw. ⚙️ → 🗒️ (nur das Chef-Büro ändert ihn; gilt für alle anderen Arbeitsplätze) */
+function propSetOn(kind, on){
+  if (role !== 'chef') return;
+  const f = kind === 'area' ? arMut : memoMut;
+  f(x => { if (on) x.propOn = true; else delete x.propOn; }).then(() => { if (lastSaveOk) flash(on ? '✓ Mitarbeiter dürfen jetzt vorschlagen' : '✓ Vorschläge ausgeschaltet'); });
+}
+function propSwitchRow(kind){
+  const on = kind === 'area' ? !!(data.areas && data.areas.propOn) : !!(data.memos && data.memos.propOn), chef = role === 'chef';
+  const n = PR().filter(p => p.kind === kind && p.state === 'open').length;
+  const what = kind === 'area' ? 'neue Aufgaben vorschlagen und bestehende Aufgaben ändern' : 'neue Memos hochladen oder schreiben und bestehende Memos ändern';
+  return srow('✋ Mitarbeiter dürfen vorschlagen (mit Freigabe) ' + ALL, `HV, Warenwirtschaft und Backoffice dürfen ${what}. Es gilt erst, wenn das <b>Chef-Büro</b> es freigegeben hat – dafür bekommt es eine <b>Aufgabe im Kalender</b> „✋ Freigabe: …“.${n ? ` <b>Zurzeit warten ${n === 1 ? '1 Vorschlag' : n + ' Vorschläge'}.</b>` : ''}${kind === 'memo' && MM().editAll ? ' <b>Hinweis:</b> Zurzeit dürfen ohnehin alle Arbeitsplätze Memos verwalten (ohne Freigabe).' : ''}`,
+    chef ? `<select id="${kind === 'area' ? 'arPropOn' : 'memPropOn'}" data-pref="1" onchange="propSetOn('${kind}', this.value === '1')"><option value="0" ${on ? '' : 'selected'}>Nein – nur das Chef-Büro</option><option value="1" ${on ? 'selected' : ''}>Ja – mit Freigabe durch das Chef-Büro</option></select>` : `<b>${on ? 'Ja, mit Freigabe' : 'Nein'}</b>`,
+    'h_prop_' + kind, 'So läuft es ab: 1. Ein Mitarbeiter klickt auf <b>„✋ … vorschlagen“</b>. 2. Bis zur Freigabe sehen die anderen <b>nichts</b> davon; bei einer Änderung gilt weiter der bisherige Stand. Der Arbeitsplatz sieht „⏳ wartet auf Freigabe“. 3. Das Chef-Büro bekommt eine Aufgabe <b>„✋ Freigabe: …“</b> (fällig sofort). Ein Klick auf <b>„✋ Prüfen &amp; freigeben“</b> zeigt Bisher und Neu nebeneinander. 4. <b>✓ Freigeben</b> übernimmt den Vorschlag, <b>✕ Ablehnen</b> verwirft ihn (mit Begründung). Die Aufgabe ist danach automatisch erledigt, und der Arbeitsplatz bekommt eine Meldung. <b>Löschen, Archivieren, Pausieren und die Reihenfolge</b> bleiben immer beim Chef-Büro.');
+}
+function propHint(kind){ return `<div class="prophint">✋ <b>Vorschlag:</b> ${kind === 'area' ? 'Die Aufgabe' : 'Das Memo'} erscheint erst, wenn das <b>Chef-Büro</b> es freigegeben hat. Bei einer Änderung gilt bis dahin der bisherige Stand. Das Chef-Büro bekommt dafür eine Aufgabe im Kalender.</div>`; }
+/* Vorschlag speichern: Vorschlag + Aufgabe für das Chef-Büro in EINEM Speichern */
+async function propSubmit(p){
+  const now = Date.now(), id = 'p' + uid(), taskId = 'tp' + id.slice(1);
+  const rec = { id, kind: p.kind, op: p.op, target: p.target || '', title: String(p.title || '').slice(0, 120), item: p.item, base: p.base || '', who: p.who || '',
+    role, pc: PC, pcName: myName(), at: now, state: 'open', taskId };
+  const desc = (p.op === 'new' ? 'Neuer Vorschlag' : 'Änderungsvorschlag') + ' für ' + (p.kind === 'area' ? '🧹 ' + areasName() : '🗒️ Memos') + '\nVon: ' + propFrom(rec) + '\nBitte ansehen und freigeben oder ablehnen (Knopf „✋ Prüfen & freigeben“).';
+  await mutate(d => {
+    d.props = Array.isArray(d.props) ? d.props : []; d.props.push(rec);
+    d.tasks.push({ id: taskId, title: '✋ Freigabe: ' + propWhat(rec), desc, due: today(), prio: 'normal', status: 'offen', remind: -1, for: ['chef'], prop: id,
+      createdAt: now, createdBy: myName(), createdByRole: role, updatedAt: now });
+  });
+  if (lastSaveOk) flash('✋ Vorschlag gesendet – das Chef-Büro muss ihn noch freigeben');
+  return lastSaveOk;
+}
+/* Werte für die Gegenüberstellung vorher / nachher */
+function propRows(p){
+  if (p.kind === 'area') {
+    const cur = p.op === 'edit' ? arItem(p.target) : null, nx = Object.assign({}, cur || {}, p.item);
+    const f = x => x ? [['Überschrift', x.title], ['Kurz erklärt', x.short], ['Genaue Anleitung', x.desc], ['Wie oft?', arWhenText(x)], ['Zu bearbeiten durch', arAssignText(x)],
+      ['Zeitaufwand', x.mins], ['Anleitungs-Nr.', x.no], ['❗ Wichtig', x.imp ? 'ja' : 'nein'], ['⏳ Deadline', arDlLabel(x) || '–']] : null;
+    return { cur: cur ? f(cur) : null, nx: f(nx), gone: p.op === 'edit' && !cur, changed: !!cur && arItemHash(cur) !== p.base };
+  }
+  const cur = p.op === 'edit' ? memoGet(p.target) : null, nx = Object.assign({}, cur || {}, p.item);
+  const f = x => [['Überschrift', x.title], ['Erstellungsdatum', x.date ? fmtDate(x.date) : ''], ['📌 Dauerhaft', x.perm ? 'ja' : 'nein'], ['❗ Wichtig', x.imp ? 'ja' : 'nein'],
+    ['Inhalt', p.item.file ? (p.op === 'new' ? 'Word-Datei „' + (x.name || x.file) + '“' : '✏️ geändert (neue Fassung)') : 'unverändert']];
+  return { cur: cur ? f(cur).slice(0, 4) : null, nx: f(nx), gone: p.op === 'edit' && !cur, changed: !!cur && memoBase(cur) !== p.base };
+}
+function memoBase(m){ return JSON.stringify([m.title, m.date, !!m.perm, !!m.imp, m.file, m.size]); }
+function propTable(p){
+  const r = propRows(p), cur = r.cur || [];
+  return `<table class="proptab"><tr><th></th>${r.cur ? '<th>Bisher</th>' : ''}<th>${p.op === 'new' ? 'Vorschlag' : 'Vorgeschlagen'}</th></tr>
+    ${r.nx.map(([k, v], i) => { const old = cur[i] ? cur[i][1] : undefined, diff = r.cur && String(old ?? '') !== String(v ?? '');
+      return `<tr class="${diff ? 'pdiff' : ''}"><td><b>${esc(k)}</b></td>${r.cur ? `<td>${esc(old ?? '') || '–'}</td>` : ''}<td>${esc(v ?? '') || '–'}</td></tr>`; }).join('')}</table>`;
+}
+/* Fenster für das Chef-Büro (aus der Aufgabe) – und zum Ansehen für den Arbeitsplatz */
+function propShow(id){
+  const p = propGet(id); if (!p) return alertBox('Vorschlag nicht mehr da', 'Dieser Vorschlag wurde inzwischen entfernt.');
+  const chef = role === 'chef', r = propRows(p), open = p.state === 'open';
+  const st = { open: '⏳ Wartet auf Freigabe', ok: '✓ Freigegeben', no: '✕ Abgelehnt', back: '↩ Zurückgezogen' }[p.state] || '';
+  const body = `<p style="margin-top:0"><b>${esc(propWhat(p))}</b><br><span class="sd">${p.kind === 'area' ? '🧹 ' + esc(areasName()) : '🗒️ Memos'} · von ${esc(propFrom(p))} · ${esc(fmtDT(p.at))}</span></p>
+    <div class="propst s-${esc(p.state)}">${st}${p.decidedAt ? ' am ' + esc(fmtDT(p.decidedAt)) + (p.decidedBy ? ' (' + esc(p.decidedBy) + ')' : '') : ''}${p.note ? '<br>Begründung: „' + esc(p.note) + '“' : ''}</div>
+    ${r.gone ? '<div class="warn">⚠️ Die Aufgabe bzw. das Memo gibt es inzwischen nicht mehr – der Vorschlag kann nur noch abgelehnt werden.</div>' : ''}
+    ${r.changed && open ? '<div class="warn">⚠️ Seit dem Vorschlag wurde der bisherige Stand geändert. Beim Freigeben gelten die vorgeschlagenen Werte (die Spalte „Bisher“ zeigt den jetzigen Stand).</div>' : ''}
+    ${propTable(p)}
+    ${p.kind === 'memo' && p.item.file ? `<button class="btn ghost" id="propView" style="margin-top:8px" onclick="propMemoView('${esc(p.id)}')">📄 ${p.op === 'new' ? 'Memo ansehen' : 'Neue Fassung ansehen'}</button>` : ''}
+    ${chef && open ? `<div style="margin-top:12px"><label>Begründung / Nachricht an den Arbeitsplatz (freiwillig, bei „Ablehnen“ empfohlen)</label><textarea id="propNote" maxlength="500" style="min-height:60px"></textarea></div>
+      <p class="sd">Nach dem Freigeben können Sie die Aufgabe bzw. das Memo wie gewohnt selbst weiter bearbeiten.</p>` : ''}`;
+  const btns = chef && open ? [['Abbrechen', 'ghost', closeDlg], ['✕ Ablehnen', 'danger', () => propDecide(p.id, false)], ...(r.gone ? [] : [['✓ Freigeben', 'green', () => propDecide(p.id, true)]])]
+    : !chef && open && p.role === role ? [['↩ Vorschlag zurückziehen', 'danger', () => propWithdraw(p.id)], ['Schließen', 'ghost', closeDlg]] : [['Schließen', 'ghost', closeDlg]];
+  dialog('✋ Vorschlag ' + (chef && open ? 'prüfen' : 'ansehen'), body, btns, true);
+}
+/* Vorgeschlagene Word-Datei ansehen (noch nicht in den Memos) */
+async function propMemoView(id){
+  const p = propGet(id); if (!p || !p.item.file) return;
+  const m = { id: 'prop', file: p.item.file, size: p.item.size || 0, title: p.title };
+  dialog('🗒️ Vorschlag: ' + p.title, `<div class="docview"><div class="docpage" id="memDoc" data-id="prop"><div class="empty">⏳ Wird geöffnet …</div></div></div>`,
+    [['← Zurück zum Vorschlag', 'gold', () => propShow(id)]], true);
+  document.getElementById('dlg').classList.add('memo');
+  let html = '', rr = null;
+  try { rr = await memoRender(m); html = rr.docErr ? `<div class="mdocmsg">📄 Ältere Word-Datei (.doc) – kann hier nicht angezeigt werden.</div>` : (rr.html || '').trim() || '<div class="mdocmsg">Das Dokument ist leer.</div>'; }
+  catch(e){ html = `<div class="mdocmsg warn">Die Datei konnte nicht geöffnet werden.<br><small>${esc(e.message || e)}</small></div>`; rr = null; }
+  const el = document.getElementById('memDoc'); if (!el || el.dataset.id !== 'prop') return;
+  el.innerHTML = html; if (rr && rr.page && !rr.docErr) memoDocLayout(el, rr);
+}
+async function propRmFile(f){ if (!f || !PROP_FILE_OK.test(f) || MM().items.some(m => m.file === f)) return; try { await (await memoDir()).removeEntry(f); } catch(e){ if (!e || e.name !== 'NotFoundError') console.warn('Datei nicht gelöscht', e); } }
+/* Chef-Büro: freigeben oder ablehnen – Vorschlag, Arbeitsbereiche/Memos und die Aufgabe in EINEM Speichern */
+async function propDecide(id, ok){
+  if (role !== 'chef') return;
+  const note = (document.getElementById('propNote')?.value || '').trim().slice(0, 500), now = Date.now();
+  let res = '', oldFile = '', newFile = '';
+  closeDlg();
+  await mutate(d => {
+    const p = (Array.isArray(d.props) ? d.props : []).find(x => isObj(x) && x.id === id);
+    if (!p || p.state !== 'open') { res = 'gone'; return; }
+    let apply = ok;
+    if (ok && p.kind === 'area') {
+      const a = d.areas && typeof d.areas === 'object' ? d.areas : (d.areas = {}); a.items ||= [];
+      const v = propPick(p);
+      if (p.op === 'edit') { const x = a.items.find(y => y && y.id === p.target); if (!x) apply = false; else { Object.assign(x, v, { updatedAt: now }); if (x.assign !== 'plan') delete x.plan; } }
+      else { const nid = 'a' + uid(); a.items.push({ id: nid, ...v, order: a.items.reduce((m, y) => Math.max(m, (y && y.order) || 0), 0) + 1, createdAt: now, updatedAt: now, createdBy: p.who || p.pcName || '', prop: p.id }); arPlace(a, nid, 0); }
+      if (apply) { a.editPc = PC; a.editRole = role; a.editAt = now; }
+    }
+    if (ok && p.kind === 'memo') {
+      const mm = d.memos && typeof d.memos === 'object' ? d.memos : (d.memos = {}); mm.items = Array.isArray(mm.items) ? mm.items : [];
+      const v = propPick(p);
+      if (p.op === 'new' && (!v.file || !v.date)) { res = 'gone'; return; }
+      if (p.op === 'edit') {
+        const x = mm.items.find(y => y && y.id === p.target);
+        if (!x) apply = false;
+        else { if (v.file && v.file !== x.file) { oldFile = x.file; v.contentAt = now; } delete v.mid; Object.assign(x, v, { updatedAt: now, updatedByPc: PC, lastEditBy: p.who || p.pcName || '' }); }
+      } else {
+        const mid = v.mid && ID_OK.test(v.mid) ? v.mid : 'm' + uid(); delete v.mid;
+        mm.items.push({ ...v, id: mid, arch: null, reads: {}, createdAt: now, createdBy: p.who || p.pcName || '', createdByRole: p.role, updatedAt: now, updatedByPc: PC, prop: p.id });
+      }
+    }
+    if (ok && !apply) { res = 'gone'; return; }
+    if (!ok && p.kind === 'memo' && p.item.file) newFile = p.item.file;
+    Object.assign(p, { state: ok ? 'ok' : 'no', decidedAt: now, decidedBy: myName(), note });
+    const t = d.tasks.find(x => x.id === p.taskId || x.prop === p.id);
+    if (t) Object.assign(t, { status: 'erledigt', doneBy: myName(), doneAt: now, doneNote: (ok ? '✓ Freigegeben' : '✕ Abgelehnt') + (note ? ': ' + note : ''), updatedAt: now });
+    res = ok ? 'ok' : 'no';
+  });
+  if (!lastSaveOk) return;
+  if (res === 'gone') return alertBox('Nicht möglich', 'Der Vorschlag ist schon entschieden, oder die Aufgabe bzw. das Memo gibt es nicht mehr. Bitte lehnen Sie ihn in diesem Fall ab.');
+  if (oldFile) await propRmFile(oldFile);   // alte Fassung des Memos wird nicht mehr gebraucht
+  if (newFile) await propRmFile(newFile);   // abgelehnte Word-Datei weg
+  flash(res === 'ok' ? '✓ Freigegeben – jetzt für alle sichtbar' : '✕ Abgelehnt – der Arbeitsplatz bekommt eine Meldung');
+}
+/* Arbeitsplatz: eigenen, noch offenen Vorschlag zurückziehen (Aufgabe des Chef-Büros verschwindet) */
+async function propWithdraw(id){
+  const p = propGet(id); if (!p || p.state !== 'open' || p.role !== role) return;
+  closeDlg(); const now = Date.now(); let f = '';
+  await mutate(d => { const x = (d.props || []).find(y => isObj(y) && y.id === id); if (!x || x.state !== 'open') return;
+    Object.assign(x, { state: 'back', decidedAt: now, ack: true }); if (x.kind === 'memo' && x.item && x.item.file) f = x.item.file;
+    d.tasks = d.tasks.filter(t => t.id !== x.taskId && t.prop !== x.id); });
+  if (!lastSaveOk) return;
+  if (f) await propRmFile(f);
+  flash('↩ Vorschlag zurückgezogen');
+}
+function propAck(id){ mutate(d => { const x = (d.props || []).find(y => isObj(y) && y.id === id); if (x) x.ack = true; }); }
+/* Karte „✋ Ihre Vorschläge“ (Arbeitsbereiche bzw. Memos) für diesen Arbeitsplatz: offene und noch nicht gelesene Entscheidungen */
+function propMineHtml(kind){
+  if (role === 'chef') return '';
+  const l = PR().filter(p => p.kind === kind && p.role === role && (p.state === 'open' || ((p.state === 'ok' || p.state === 'no') && !p.ack))).sort((a, b) => b.at - a.at);
+  const can = kind === 'area' ? arCanProp() : memoCanProp();
+  if (!l.length && !can) return '';
+  return `<div class="card propmine" id="propMine_${kind}"><h2>✋ Ihre Vorschläge</h2>
+    ${l.length ? l.map(p => `<div class="proprow s-${esc(p.state)}" data-prop="${esc(p.id)}"><div style="flex:1;min-width:0"><b>${esc(propWhat(p))}</b>
+      <div class="sd" style="margin:0">${p.state === 'open' ? '⏳ wartet auf Freigabe durch das Chef-Büro' : p.state === 'ok' ? '✓ freigegeben' : '✕ abgelehnt'}${p.note ? ' – „' + esc(p.note) + '“' : ''} · ${esc(fmtDT(p.decidedAt || p.at))}${p.who ? ' · ' + esc(p.who) : ''}</div></div>
+      <button class="btn ghost small" onclick="propShow(${jsq(p.id)})">Ansehen</button>${p.state === 'open' ? '' : `<button class="btn ghost small propack" onclick="propAck(${jsq(p.id)})">✓ Gelesen</button>`}</div>`).join('')
+      : `<div class="sd">Sie können ${kind === 'area' ? 'neue Aufgaben und Änderungen' : 'neue Memos und Änderungen'} vorschlagen. Sie erscheinen, sobald das Chef-Büro sie freigegeben hat.</div>`}</div>`;
+}
+/* Meldung an den Arbeitsplatz, der vorgeschlagen hat, sobald das Chef-Büro entschieden hat */
+function propSnap(d){ const s = {}; PR(d).forEach(p => s[p.id] = p.state); lsSet('propSnap', JSON.stringify(s)); }
+function propDetect(d){
+  let s = null; try { s = JSON.parse(lsGet('propSnap') || 'null'); } catch(e){}
+  if (!s || typeof s !== 'object') { propSnap(d); return []; }
+  const out = [];
+  PR(d).forEach(p => {
+    if (p.role !== role || role === 'chef' || (p.state !== 'ok' && p.state !== 'no') || s[p.id] === p.state || p.ack) return;
+    const cat = p.kind === 'area' ? 'areas' : 'memo';
+    out.push([(p.state === 'ok' ? '✓ Vorschlag freigegeben: ' : '✕ Vorschlag abgelehnt: ') + (p.title || ''), propWhat(p) + (p.note ? '\nBegründung: ' + p.note : '') + (p.state === 'ok' ? '\nJetzt für alle sichtbar.' : ''),
+      { view: p.kind === 'area' ? 'areas' : 'memo' }, { cat, imp: false, chef: true }, p.kind === 'area' ? 'arProp' : 'memoProp']);
+  });
+  propSnap(d);
+  return out;
+}
 function memoSnap(d){
   const m = d && d.memos && typeof d.memos === 'object' ? d.memos : {}, s = { it: {}, rd: {} };
   (Array.isArray(m.items) ? m.items : []).forEach(x => { if (!x || !x.id || !x.file) return; const n = memoNorm(x); s.it[n.id] = { u: x.updatedAt || 0, a: memoArchived(n) ? 1 : 0, b: n.back };
