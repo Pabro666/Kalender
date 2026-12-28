@@ -248,7 +248,7 @@ function yearClosing(ctx) {
 }
 
 // ---------- Buchungen ohne Planer (Korrektur, Auszahlung, Freizeitausgleich, Übertrag) ----------
-const MANUAL_KINDS = Object.entries(E.LEDGER_KINDS).filter(([, k]) => k.manual);
+const MANUAL_KINDS = Object.entries(E.LEDGER_KINDS).filter(([, k]) => k.manual && !k.auto);
 
 function bookingDialog(ctx, st, existing, presetKind) {
   const { store, year } = ctx;

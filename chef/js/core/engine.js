@@ -299,6 +299,7 @@ export function accounts(state, st, year, asOf = D.today()) {
   const res = {
     year, sick: 0, vacTaken: 0, vacPlanned: 0, vacRequested: 0, vacUnpaid: 0, overtimeCalendar: 0, overtimeExtra: 0, overtimeDuty: 0,
     vacationList: [], sickList: [], overtimeList: [], codeCounts: {},
+    vacSwap: 0, swapList: [],   // ab 7.52: Urlaubstage aus dem Tausch mit Überstunden (+/−)
   };
   const prefix = String(year);
   for (const [iso, e] of Object.entries(ent)) {
@@ -319,6 +320,11 @@ export function accounts(state, st, year, asOf = D.today()) {
   for (const x of state.overtimeExtra || []) {
     if (x.staffId === st.id && String(x.date || '').startsWith(prefix)) {
       res.overtimeExtra += Number(x.hours) || 0;
+      if (extraKind(x) === 'tausch') {
+        const vd = Number(x.vacDays) || 0;
+        res.vacSwap += vd;
+        res.swapList.push({ iso: x.date, days: vd, hours: Number(x.hours) || 0, hpd: Number(x.hpd) || 0, note: x.note || '', id: x.id });
+      }
       res.overtimeList.push({ iso: x.date, hours: Number(x.hours) || 0, note: x.note || '', source: 'sonder', id: x.id, kind: extraKind(x) });
     }
   }
@@ -338,7 +344,7 @@ export function accounts(state, st, year, asOf = D.today()) {
   res.carryOver = Number(st.vacation?.carryOver?.[year]) || 0;
   res.selfDeclared = Number(st.vacation?.selfDeclared?.[year]) || 0;
   res.vacTotal = res.vacTaken + res.vacPlanned;
-  res.vacAvailable = res.entitlement + res.carryOver;
+  res.vacAvailable = res.entitlement + res.carryOver + res.vacSwap;
   res.vacRemaining = res.vacAvailable - res.vacTotal; // Excel: Anspruch − genommen + Resturlaub Vorjahr
   res.vacRemainingIfApproved = res.vacRemaining - res.vacRequested;
   // Automatischer Übertrag aus dem Vorjahr (nur wenn eingeschaltet und kein eigener Übertrag gebucht ist)
@@ -362,6 +368,9 @@ export const LEDGER_KINDS = {
   auszahlung: { label: 'Auszahlung', short: 'A', manual: true, sign: -1, hint: 'ausgezahlte Stunden – werden abgezogen' },
   abbau: { label: 'Freizeitausgleich', short: 'F', manual: true, sign: -1, hint: 'Abbau durch freie Zeit – wird abgezogen' },
   uebertrag: { label: 'Übertrag Vorjahr', short: 'Ü', manual: true, sign: 0, hint: 'Saldo aus dem Vorjahr (Plus oder Minus)' },
+  // ab 7.52: Tausch Überstunden ↔ Urlaub (Überstunden & Urlaube → 🌴 Urlaube). Die Buchung trägt zusätzlich vacDays
+  // (+ = Urlaubstage dazu, − = Urlaubstage weg). auto: nicht im Fenster „Stunden buchen“ wählbar.
+  tausch: { label: 'Tausch Urlaub', short: 'T', manual: true, auto: true, sign: 0, hint: 'Überstunden gegen Urlaubstage getauscht (oder umgekehrt)' },
 };
 
 /** Art einer Sondereintragung (alte Einträge ohne `kind`: Jahresabschluss-Überträge → 'uebertrag', sonst 'korrektur') */
@@ -431,7 +440,7 @@ export function ledger(state, st, year, asOf = D.today()) {
     year, rows,
     carry: byKind.uebertrag, carryAuto: a.overtimeCarryAuto,
     plus: byKind.plus, minus: byKind.minus, duty: byKind.notdienst,
-    correction: byKind.korrektur, payout: byKind.auszahlung, reduce: byKind.abbau,
+    correction: byKind.korrektur, payout: byKind.auszahlung, reduce: byKind.abbau, swap: byKind.tausch,
     plusTotal, minusTotal, balance: run, balanceAsOf, byKind, byMonth,
   };
 }
