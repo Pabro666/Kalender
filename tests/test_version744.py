@@ -188,8 +188,15 @@ async def main():
         check(await chef.evaluate("view === 'settings' && setSec === 'ferien'"), "Chefkalender: alter Link Schulferien öffnet die gemeinsamen Ferien-Einstellungen")
         await chef.click('#chefBackBtn'); await chef.wait_for_timeout(800)
         f = cframe(chef)
-        await f.evaluate("location.hash = '#/personal?id=st_p&tab=plan'"); await chef.wait_for_timeout(400)
-        check(await f.locator('.shared-note').count() >= 1, "Chefkalender: Arbeitszeit eines verbundenen Mitarbeiters → Hinweis")
+        await f.evaluate("location.hash = '#/personal?id=st_p&tab=plan'"); await chef.wait_for_timeout(1800)
+        # ab 7.54: die Mitarbeiter-Seite des Chefkalenders steht nur noch eingebettet unter ⚙️ → 👥
+        ef = next((x for x in chef.frames if 'embed=1' in x.url and '#/personal' in x.url), None)
+        n = 0
+        if ef:
+            try: n = await ef.locator('.shared-note').count()
+            except Exception: n = 0
+        check(n >= 1, "Chefkalender: Arbeitszeit eines verbundenen Mitarbeiters → Hinweis")
+        await chef.click('#chefBackBtn'); await chef.wait_for_timeout(800); f = cframe(chef)
 
         # ================= 7. Termin „📅 Auch im Personalkalender anzeigen“ =================
         await f.evaluate("location.hash = '#/kalender?tab=termine'"); await chef.wait_for_timeout(400)

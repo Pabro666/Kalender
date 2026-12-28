@@ -55,7 +55,7 @@ async def main():
         await chef.set_viewport_size({'width': 1600, 'height': 1000})
         ferrs = []
         chef.on('console', lambda m: ferrs.append(m.text) if m.type == 'error' and 'chef/' in (m.location or {}).get('url', '') else None)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.53', "Version 7.52")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.54', "Version 7.52")
 
         # Ein Arbeitstag (Mo–Fr, kein Feiertag) in der Zukunft, im selben Monat wie möglich
         W = await chef.evaluate("(() => { const o = []; for (let i = 1; o.length < 10 && i < 90; i++) { const d = isoFromDnum(dnum(today()) + i); if (wdIdx(d) < 5 && !vacLegalHol(d)) o.push(d); } return o; })()")
@@ -89,10 +89,10 @@ async def main():
 
         # ================= 1. Reihenfolge links =================
         nav = await f.evaluate("[...document.querySelectorAll('nav.sidebar a')].map(a => a.getAttribute('href') + '|' + a.textContent.trim())")
-        want = ['#/uebersicht', '#/planer', '#/kalender', '#/konten', '#/besetzung', '#/notdienste', '#/termine', '#/personal', '#/einstellungen']
+        want = ['#/uebersicht', '#/planer', '#/kalender', '#/konten', '#/besetzung', '#/notdienste', '#/einstellungen']   # ab 7.54 ohne Geburtstage/Mitarbeiter
         check([x.split('|')[0] for x in nav] == want, f"Reihenfolge links wie gewünscht {[x.split('|')[0] for x in nav]}")
         labels = [x.split('|')[1] for x in nav]
-        for w in ['Übersicht', 'Arbeitsplaner', 'Chefkalender', 'Überstunden & Urlaube', 'Besetzungsschnellübersicht', 'Notdienstplaner', 'Geburtstage', 'Mitarbeiter', 'Einstellungen']:
+        for w in ['Übersicht', 'Arbeitsplaner', 'Chefkalender', 'Überstunden & Urlaube', 'Besetzungsschnellübersicht', 'Notdienstplaner', 'Einstellungen']:
             check(any(w in l for l in labels), f"Menüpunkt „{w}“ vorhanden")
         check(not any('Werkzeuge' in l for l in labels), "Werkzeuge gibt es nicht mehr")
         await go(f, chef, '#/werkzeuge')
@@ -154,8 +154,15 @@ async def main():
         check(await f.evaluate("location.hash.startsWith('#/kalender') && location.hash.includes('tab=termine')"), "Alter Link #/termine?tab=termine → Chefkalender, Reiter Termine")
         await go(f, chef, '#/termine?tab=infos', 800)
         check(await f.evaluate("location.hash.startsWith('#/kalender') && location.hash.includes('tab=infos')"), "Alter Link Infos → Chefkalender, Reiter Infos")
-        await go(f, chef, '#/termine', 800)
-        check(await f.evaluate("document.querySelector('h1')?.textContent === 'Geburtstage' && !document.querySelector('.ev-body .tabs, main .tabs')"), "Geburtstage: eigene Seite ohne Termine-/Infos-/Ferien-Reiter")
+        await go(f, chef, '#/termine', 1500)
+        # ab 7.54: die Geburtstage stehen unter ⚙️ → 👥 (eingebettet)
+        ef = next((x for x in chef.frames if 'embed=1' in x.url and '#/termine' in x.url), None)
+        ok = False
+        if ef:
+            try: ok = await ef.evaluate("document.querySelector('h1')?.textContent === 'Geburtstage' && !document.querySelector('main .tabs')")
+            except Exception: ok = False
+        check(await chef.evaluate("view === 'settings' && setSec === 'team'") and ok, "Geburtstage: eigene Seite ohne Termine-/Infos-/Ferien-Reiter (jetzt unter ⚙️ → 👥)")
+        await chef.click('#chefBackBtn'); await chef.wait_for_timeout(800); f = cframe(chef)
 
         # ================= 5. Leiste „Anstehende Termine“ =================
         T = await f.evaluate("(async () => (await import('./js/core/dates.js')).today())()")

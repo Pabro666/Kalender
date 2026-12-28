@@ -187,7 +187,7 @@ export default {
       return h('section.ob-preview',
         h('div.card',
           h('div.card-head', h('h2', `Vorschau: ${ui.fileName}`), h('span.pill', `Jahr ${year}`)),
-          h('p.muted', 'So würde der Chef-Kalender Ihre Daten übernehmen. Es wird noch nichts gespeichert. Alles lässt sich später unter „Mitarbeiter“ und „Einstellungen“ ändern.'),
+          h('p.muted', 'So würde der Chef-Kalender Ihre Daten übernehmen. Es wird noch nichts gespeichert. Alles lässt sich später unter ⚙️ → 👔 Chef · Personal → 👥 Mitarbeiter und in den Einstellungen ändern.'),
           h('div.ob-cols',
             h('div',
               h('h3', '✓ Übernommen'),
@@ -229,7 +229,7 @@ export default {
           const roleId = roleOf(role);
           s.staff.push(newStaff({ id: uid('st'), name: name.trim(), short: name.trim().slice(0, 3), roleId, sortOrder: i, pharmacyIds: [ph], homePharmacyId: ph, canDoDuty: roleId === 'apo' }));
         });
-        finish(s, 'Los geht’s! Legen Sie jetzt unter „Mitarbeiter“ die Wochenpläne an.');
+        finish(s, 'Los geht’s! Legen Sie jetzt unter ⚙️ → 👔 Chef · Personal → 👥 Mitarbeiter die Wochenpläne an.');
       };
       return h('section.card.ob-wizard',
         h('h2', 'Neu einrichten'),

@@ -118,6 +118,14 @@ export default {
   title: 'Mitarbeiter',
   icon: '👥',
   render(root, ctx) {
+    // ab 7.54: aus ⚙️ → 👥 („👔 Chef-Daten“ bei einer Person) kommt der Name der gemeinsamen Person
+    if (ctx.params.shared && !ctx.params.id) {
+      const st = ctx.state.staff.find((x) => x.shared === ctx.params.shared);
+      if (st) {
+        ctx.params.id = st.id; delete ctx.params.shared;
+        try { history.replaceState(null, '', '#/personal?id=' + encodeURIComponent(st.id)); } catch { /* egal */ }
+      }
+    }
     if (ctx.params.id) {
       rememberScroll('detail|' + ctx.params.id + '|' + (ctx.params.tab || ''));
       renderDetail(root, ctx);

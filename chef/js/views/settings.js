@@ -381,7 +381,7 @@ function addPharmacy(ctx) {
     title: 'Apotheke anlegen',
     body: h('div.stack',
       h('div.form-grid', field('Name *', name), field('Kürzel', short), field('Farbe', color)),
-      explain('Die neue Apotheke bekommt eine Kopie der Standard-Soll-Besetzung. Danach ordnen Sie unter „Mitarbeiter“ zu, wer dort arbeitet.'),
+      explain('Die neue Apotheke bekommt eine Kopie der Standard-Soll-Besetzung. Danach ordnen Sie unter ⚙️ → 👔 Chef · Personal → 👥 Mitarbeiter (👔 Nur für den Chef → 🏥 Apotheken) zu, wer dort arbeitet.'),
       err),
     actions: [
       { label: 'Abbrechen', kind: 'ghost' },
@@ -1224,7 +1224,7 @@ function appearancePreview(ctx) {
   return h('div.set-preview-app', { 'aria-hidden': 'true' },
     h('div.set-pv-top', h('span.set-pv-brand', h('img', { src: 'icons/icon.svg', alt: '', width: 18, height: 18 }), 'Chef-Kalender', h('i')), h('span.set-pv-pill', '✓ gespeichert')),
     h('div.set-pv-body',
-      h('div.set-pv-side', h('span.active', '🗓 Planer'), h('span', '👥 Mitarbeiter'), h('span', '⚙️ Einstellungen')),
+      h('div.set-pv-side', h('span.active', '🗓 Planer'), h('span', '📆 Chefkalender'), h('span', '⚙️ Einstellungen')),
       h('div.set-pv-main',
         h('div.set-pv-tabs', h('span.active', 'Monat'), h('span', 'Woche'), h('span', 'Jahr')),
         h('p', `Hallo ${name}! So sieht der Chef-Kalender aus.`),

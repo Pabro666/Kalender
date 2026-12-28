@@ -85,7 +85,7 @@ export default {
     const want = ctx.params.tab;
     if (want === 'termine' || want === 'infos') { ctx.nav('kalender', { tab: want }); return; }
     const school = !SH.on(ctx.state); // ohne gemeinsame Einstellungen gibt es für die Schulferien sonst keine Stelle
-    if (want === 'ferien' && !school) { SH.open('ferien'); ctx.nav('termine', {}); return; }
+    if (want === 'ferien' && !school) { SH.open('ferien'); ctx.nav('kalender', {}); return; }   // ab 7.54: nicht mehr #/termine (das führt jetzt zu ⚙️ → 👥)
     const tabs = TABS.filter((t) => t.id === 'geburtstage' || (t.id === 'ferien' && school));
     const tab = tabs.some((t) => t.id === want) ? want : 'geburtstage';
     root.append(

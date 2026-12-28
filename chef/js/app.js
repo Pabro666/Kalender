@@ -20,10 +20,14 @@ import lockScreen from './views/lock.js';
 import { recoveryDialog, pwInput, strengthMeter } from './views/settings.js';
 import './core/bridge.js';
 import { EMBED } from './core/embed.js';
+import * as SH from './core/shared.js';
 
 // Reihenfolge ab 7.52 (Wunsch des Nutzers): Übersicht, Arbeitsplaner, Chefkalender, Überstunden & Urlaube,
 // Besetzungsschnellübersicht, Notdienstplaner, Geburtstage, Mitarbeiter, Einstellungen. „Werkzeuge“ gibt es nicht mehr.
 export const VIEWS = [dashboard, planner, calendar, accounts, staffing, duties, events, staff, settings];
+// ab 7.54 (Schritt 3, Wunsch des Nutzers): „Mitarbeiter“ und „Geburtstage“ stehen nicht mehr im Menü. Die Seiten gibt es weiter,
+// aber nur eingebettet im gemeinsamen Einstellungsmenü (⚙️ → 👔 Chef · Personal → 👥); Links dorthin leitet routeGuard um.
+const NAV_HIDDEN = new Set(['personal', 'termine']);
 const UI_KEY = store.STORAGE_PREFIX + 'ui_v1';
 // Eingebaut in „Kalender Apotheke“ (Reiter 👔 Chefkalender im Chef-Büro): Daten über das Hauptprogramm auf X:
 const host = store.hostApi();
@@ -156,7 +160,7 @@ function renderHeader() {
 }
 
 function renderNav() {
-  clear(nav).append(h('ul', VIEWS.map((v) => h('li', h('a' + (route.view === v.id ? '.active' : ''), { href: '#/' + v.id, 'aria-current': route.view === v.id ? 'page' : null },
+  clear(nav).append(h('ul', VIEWS.filter((v) => !NAV_HIDDEN.has(v.id)).map((v) => h('li', h('a' + (route.view === v.id ? '.active' : ''), { href: '#/' + v.id, 'aria-current': route.view === v.id ? 'page' : null },
     h('span.nav-icon', { 'aria-hidden': 'true' }, v.icon), h('span.nav-label', v.title))))));
   const reminder = backupReminder();
   if (reminder) nav.append(reminder);
@@ -268,17 +272,27 @@ function buildEmbedShell() {
   root.append(main);
 }
 /* ab 7.47: Es gibt nur EIN Einstellungsmenü (im Kalender Apotheke). Welche Chefkalender-Seite gehört wohin? */
-function hostSettings(tab) { try { if (host && host.openSettingsTab) { host.openSettingsTab(tab || ''); return true; } } catch (e) { console.warn(e); } return false; }
-const EMBED_OK = (r) => r.view === 'einstellungen' || (r.view === 'notdienste' && r.params.tab === 'stunden');
+function hostSettings(tab, page) { try { if (host && host.openSettingsTab) { host.openSettingsTab(tab || '', page || ''); return true; } } catch (e) { console.warn(e); } return false; }
+/** ab 7.54: Mitarbeiter-Seite und Geburtstage gehören ins gemeinsame Menü (⚙️ → 👔 Chef · Personal → 👥) */
+const teamPage = (r) => (r.view === 'personal' ? (!r.params.id && !r.params.shared && SH.on(store.get()) ? 'team' : 'personal') : r.view === 'termine' && (!r.params.tab || r.params.tab === 'geburtstage') ? 'geburtstage' : null);
+const pageOf = (r) => r.view + (Object.keys(r.params).length ? '?' + new URLSearchParams(r.params) : '');
+const EMBED_OK = (r) => r.view === 'einstellungen' || (r.view === 'notdienste' && r.params.tab === 'stunden') || r.view === 'personal' || r.view === 'termine';
+const EMBED_VIEW = parseHash().view;   // eingebettet: innerhalb der Mitarbeiter-/Geburtstage-Seite darf geblättert werden
 let lastHash = location.hash || '#/uebersicht';
 const EMBED_HASH = location.hash;   // die eine Seite, die diese eingebettete Ansicht zeigt
 function routeGuard() {
   if (!host) return false;
   if (EMBED) {
-    if (EMBED_OK(route) && location.hash === EMBED_HASH) { lastHash = location.hash; return false; }
+    if (EMBED_OK(route) && (location.hash === EMBED_HASH || (route.view === EMBED_VIEW && (route.view === 'personal' || route.view === 'termine')))) { lastHash = location.hash; return false; }
     history.replaceState(null, '', lastHash); const want = route; route = parseHash();
     if (want.view === 'einstellungen') { hostSettings(want.params.tab || ''); return true; }   // andere Einstellungsseite → passender Punkt im gemeinsamen Menü
+    if (teamPage(want)) { hostSettings(teamPage(want), pageOf(want)); return true; }   // ab 7.54: Mitarbeiter/Geburtstage → ⚙️ → 👥
     try { if (host.openChef) host.openChef('#/' + want.view + (Object.keys(want.params).length ? '?' + new URLSearchParams(want.params) : '')); } catch (e) { console.warn(e); }
+    return true;
+  }
+  const tp = teamPage(route);
+  if (tp && hostSettings(tp, pageOf(route))) {
+    history.replaceState(null, '', lastHash && !/^#\/?(einstellungen|personal|termine)/.test(lastHash) ? lastHash : '#/uebersicht'); route = parseHash();
     return true;
   }
   if (route.view === 'einstellungen' && hostSettings(route.params.tab)) {
@@ -400,7 +414,7 @@ function showHelp() {
     body: h('div.help',
       h('h3', 'Tastenkürzel'),
       h('table.mini-table', h('tbody',
-        [['Strg + Z', 'Rückgängig'], ['Strg + Y', 'Wiederholen'], ['g dann ü/p/k/u/b/n/t/m/e', 'Springen zu Übersicht / Arbeitsplaner / Chefkalender / Überstunden & Urlaube / Besetzungsschnellübersicht / Notdienstplaner / Geburtstage / Mitarbeiter / Einstellungen'],
+        [['Strg + Z', 'Rückgängig'], ['Strg + Y', 'Wiederholen'], ['g dann ü/p/k/u/b/n/e', 'Springen zu Übersicht / Arbeitsplaner / Chefkalender / Überstunden & Urlaube / Besetzungsschnellübersicht / Notdienstplaner / Einstellungen'],
           ['← →', 'Im Planer/Kalender: vorheriger/nächster Monat'],
           ['Planer: Buchstabe', 'Kürzel in markierte Zelle setzen (u, k, kv, ?, …)'], ['Planer: Ziffer / + / −', 'Über-/Minusstunden eintragen (z. B. 30 min, 1h, -1:15)'],
           ['Planer: Entf', 'Eintrag löschen (Plan gilt wieder)'], ['Planer: Enter', 'Kürzel-Auswahl öffnen'], ['Planer: Bild ↑/↓', 'Monat wechseln'],
@@ -429,7 +443,7 @@ document.addEventListener('keydown', (e) => {
   if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === '?') { showHelp(); return; }
   if (gPressed) {
-    const map = { ü: 'uebersicht', u: 'konten', p: 'planer', k: 'kalender', b: 'besetzung', m: 'personal', n: 'notdienste', t: 'termine', e: 'einstellungen' };
+    const map = { ü: 'uebersicht', u: 'konten', p: 'planer', k: 'kalender', b: 'besetzung', n: 'notdienste', e: 'einstellungen' };
     if (map[e.key]) navigate(map[e.key]);
     gPressed = false;
     return;
@@ -511,6 +525,7 @@ async function start() {
   lastSettingsYear = store.get()?.settings?.year ?? null;
   route = parseHash();
   if (!EMBED && route.view === 'einstellungen') { lastHash = '#/uebersicht'; routeGuard(); }
+  if (!EMBED && teamPage(route)) { history.replaceState(null, '', '#/uebersicht'); route = parseHash(); lastHash = location.hash; }   // ab 7.54: alte Startseite „Mitarbeiter“/„Geburtstage“
   applyTheme();
   try { await decideFolderGate(); } catch (e) { console.warn('Datenordner', e); folderGate = null; }
   applyTheme();

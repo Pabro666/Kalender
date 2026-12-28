@@ -395,7 +395,7 @@ export async function importExcel(arrayBuffer, currentState = null, opts = {}) {
   people.forEach((p, i) => {
     const gk = normName(p.group);
     let roleId = ROLE_MAP[gk] || ROLE_MAP[gk.split(' ')[0]];
-    if (!roleId) { roleId = 'pta'; warnings.push(`Gruppe „${p.group || '(leer)'}“ bei ${p.name} ist unbekannt – als PTA übernommen. Bitte unter Mitarbeiter prüfen.`); }
+    if (!roleId) { roleId = 'pta'; warnings.push(`Gruppe „${p.group || '(leer)'}“ bei ${p.name} ist unbekannt – als PTA übernommen. Bitte unter ⚙️ → 👔 Chef · Personal → 👥 Mitarbeiter prüfen.`); }
     const week = emptyWeek();
     p.codes.forEach((raw, d) => {
       const { rule, problem } = parseWeekCode(raw, year);
@@ -834,7 +834,7 @@ export async function importExcel(arrayBuffer, currentState = null, opts = {}) {
         if (/^[xy]$/i.test(n)) continue;
         const st = find(n);
         if (st) { st.canDoDuty = true; aliasToStaff.set(normName(n), st); canDo++; }
-        else warnings.push(`Notdienst-Apotheker „${n}“ passt zu keinem Namen im Wochenplan – bitte unter Mitarbeiter „Notdienst möglich“ setzen.`);
+        else warnings.push(`Notdienst-Apotheker „${n}“ passt zu keinem Namen im Wochenplan – bitte unter ⚙️ → 👔 Chef · Personal → 👥 Mitarbeiter (👔 Nur für den Chef) „Notdienstfähig“ setzen.`);
       }
     }
     if (!canDo) for (const st of staff) if (st.roleId === 'apo') st.canDoDuty = true;

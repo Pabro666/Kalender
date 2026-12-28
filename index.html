@@ -934,7 +934,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.53';
+const APP_VERSION = '7.54';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1682,6 +1682,9 @@ function themesVis(){ return SET_THEMES.filter(t => themeSecs(t).length); }
 /* ab 7.47: EIN Einstellungsmenü für Personal- und Chefkalender. Seiten des Chefkalenders laufen hier als eingebettete Seite
    (chef/index.html?embed=1), manche Bereiche haben Unterpunkte (Reiter oben). 'main' = Seite dieses Programms, 'c:…' = Seite des Chefkalenders. */
 const CHEF_SUBS = {
+  // ab 7.54: Mitarbeiter NUR hier (Wunsch des Nutzers) – die Angaben, die nur der Chef sieht (Geburtstag, Notizen, Wünsche, Wochenstunden,
+  // Eintritt/Austritt, Urlaubsanspruch, Apotheken …), und die weiteren Geburtstage stehen im Chefkalender und werden hier eingebettet.
+  team: [['main', '👥 Mitarbeiter & Arbeitsplätze'], ['c:personal', '👔 Nur für den Chef: Geburtstag, Notizen, Vertrag'], ['c:termine?tab=geburtstage', '🎂 Weitere Geburtstage']],
   ferien: [['main', '🏫 Schulferien'], ['c:feiertage', '🎉 Feiertage & Brauchtum']],
   vacrules: [['c:allgemein', '📏 Regeln']],
   c_notdienst: [['c:notdienste?tab=stunden', '🚑 Notdienst-Arten']],
@@ -1693,9 +1696,10 @@ const CHEF_SUBS = {
   c_daten: [['c:daten', '💾 Daten & Sicherung'], ['c:ueber', 'ℹ️ Über']],
 };
 /* Seite im Chefkalender → Bereich hier (für Links und ⚙️ im Chefkalender) */
-const CHEF_TAB2SEC = { allgemein: 'vacrules', feiertage: 'ferien', apotheken: 'c_apotheken', kuerzel: 'c_kuerzel', markierungen: 'c_aussehen', sicherheit: 'c_sicher', gemeinsam: 'chefcal',
+const CHEF_TAB2SEC = { team: 'team', personal: 'team', geburtstage: 'team', allgemein: 'vacrules', feiertage: 'ferien', apotheken: 'c_apotheken', kuerzel: 'c_kuerzel', markierungen: 'c_aussehen', sicherheit: 'c_sicher', gemeinsam: 'chefcal',
   darstellung: 'c_aussehen', kalenderfarben: 'c_aussehen', legende: 'c_aussehen', daten: 'c_daten', ueber: 'c_daten' };
 let setSubTab = {};
+let setSubPage = {};   // ab 7.54: genaue Seite im eingebetteten Chefkalender (z. B. 'personal?id=…'), gilt bis zum nächsten Reiterwechsel
 const SEC_HELP = {
   rights: 'Hier steht an <b>einer</b> Stelle, wer was darf: wer Memos und Apothekenaufgaben verwaltet und ob Mitarbeiter Aufgaben der Arbeitsbereiche und Memos <b>vorschlagen</b> dürfen (sie gelten dann erst nach Ihrer Freigabe). Ändern kann das nur das Chef-Büro; die anderen Arbeitsplätze sehen hier, was gilt.',
   c_sicher: 'Das <b>Passwort des 👔 Chefkalenders</b>: ändern, neuen Wiederherstellungscode erzeugen, Nur-Lesen-Zugang und sofort sperren. Das Passwort wird an jedem Chef-PC nur einmal nach dem Start gefragt.',
@@ -1719,7 +1723,7 @@ const SEC_HELP = {
   apo: 'Rezeptabholung, Notdienst mit automatischer Notdienstbestellung, eigene Apothekenaufgaben, verantwortliche Apotheker und Verantwortungsbereiche. <b>Wer einrichten darf</b>, steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
   memo: 'Wann Memos automatisch ins Archiv kommen und wie Sie alte Memos (Word-Dateien) übernehmen. <b>Wer Memos verwalten oder vorschlagen darf</b>, steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
   vac: 'Die Einstellungen der Urlaubsplanung stehen unter 👔 Chef · Personal (Arbeitszeiten, Mindestbesetzung) und 👔 Chef · Planung (Ferien).',
-  team: 'Alle Mitarbeiter an <b>einer</b> Stelle: Name, Kürzel, Berufsgruppe (Apotheker, PTA, PKA, Sonstige) und ein kleines Bild. Diese Liste wird überall benutzt: Arbeitsbereiche, Memos (Gelesen-Kürzel), Apothekenaufgaben (Abhaken) und Urlaubsplanung (Namensabfrage). Dazu die Arbeitsplätze mit ihren Bildern.',
+  team: 'Alle Mitarbeiter an <b>einer</b> Stelle: Name, Kürzel, Berufsgruppe (Apotheker, PTA, PKA, Sonstige) und ein kleines Bild. Im Chef-Büro (mit Chefkalender) zusätzlich die Reiter <b>„👔 Nur für den Chef“</b> (Geburtstag, Notizen, Wünsche, Wochenstunden, Eintritt/Austritt, Urlaubsanspruch – sieht nur das Chef-Büro) und <b>„🎂 Weitere Geburtstage“</b>. Diese Liste wird überall benutzt: Arbeitsbereiche, Memos (Gelesen-Kürzel), Apothekenaufgaben (Abhaken) und Urlaubsplanung (Namensabfrage). Dazu die Arbeitsplätze mit ihren Bildern.',
   pin: 'Eine PIN schützt das Chef-Büro (und auf Wunsch die Einstellungen) vor versehentlichen Änderungen. Sie ist ein Komfortschutz, keine echte Sicherheit.',
   save: 'Gespeichert wird <b>automatisch</b> bei jeder Änderung. Hier legen Sie zusätzlich Sicherungskopien an, laden die Daten herunter oder holen eine ältere Sicherung zurück (nur Chef-Büro).',
   info: 'Die ausführliche <b>Anleitung</b> mit Suche, die Hilfe zu den Knöpfen oben und eine kurze Erklärung: wie die PCs zusammenarbeiten, wo die Daten liegen.', };
@@ -1738,7 +1742,7 @@ function sw(k){ return `<label class="switch" title="Ein / Aus"><input type="che
 function sel(k, opts){ return `<select id="p_${k}" data-pref="1" onchange="setPref('${k}', this.value)">${opts.map(([v, l]) => `<option value="${v}" ${String(ep(k)) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`; }
 const ONLY = '<span class="scope">gilt nur für diesen PC</span>', ALL = '<span class="scope all">gilt für alle PCs</span>';
 
-const SEC_FN = () => ({ setup: secSetup, disp: secDisp, notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, apo: secApo, memo: secMemo, vac: secVac, team: secTeam, pin: secPin, save: secSave, pc: secPc, info: secInfo,
+const SEC_FN = () => ({ setup: secSetup, disp: secDisp, notif: secNotif, tone: secTone, cal: secCal, areas: secAreas, apo: secApo, memo: secMemo, vac: secVac, team: () => secChefSub('team', secTeam), pin: secPin, save: secSave, pc: secPc, info: secInfo,
   work: secWork, min: secMin, ferien: () => secChefSub('ferien', secFerien), vacrules: () => secChefSub('vacrules'), c_notdienst: () => secChefSub('c_notdienst'), c_apotheken: () => secChefSub('c_apotheken'),
   c_kuerzel: () => secChefSub('c_kuerzel'), chefcal: () => secChefSub('chefcal', secChefCal), c_sicher: () => secChefSub('c_sicher'), rights: secRights, c_aussehen: () => secChefSub('c_aussehen'), c_daten: () => secChefSub('c_daten') });
 const CHEF_ONLY = ['vac', 'chefcal', 'work', 'min', 'ferien'];
@@ -1814,7 +1818,7 @@ function renderSettings(){
   const t = secTitle(sec[0]), hk = 'hs_' + (nc ? 'nc' : sec[0]);
   const navH = setNavHtml(themeOf(sec[0]), sec[0]);
   const emb = document.getElementById('chefEmb'), sub = CHEF_SUBS[sec[0]] ? chefSubOf(sec[0]).cur : null;
-  if (emb && sub && emb.dataset.k === sec[0] + '|' + sub[0] && document.querySelector('#setBody .chefsubs, #setBody .chefembw') && document.querySelector('.set-nav')) {
+  if (emb && sub && emb.dataset.k === chefEmbKey(sec[0], sub) && document.querySelector('#setBody .chefsubs, #setBody .chefembw') && document.querySelector('.set-nav')) {
     // ab 7.47: eingebettete Chefkalender-Seite NICHT neu laden (z. B. beim Abgleich alle 10 s) – nur die Liste links auffrischen
     const q = document.activeElement && document.activeElement.id === 'setQ';
     document.querySelector('.set-nav').outerHTML = navH; if (q) { const x = document.getElementById('setQ'); x.focus(); x.setSelectionRange(x.value.length, x.value.length); }
@@ -1922,10 +1926,11 @@ function secTeam(){
       <td><select data-pref="1" title="Berufsgruppe" onchange="arPersonGrp(${i}, this.value)">${AR_GRPS.map(g => `<option value="${g[0]}" ${grpOf(p) === g[0] ? 'selected' : ''}>${g[1]}</option>`).join('')}</select></td>
       <td><input type="email" data-pref="1" class="tmmail" value="${esc(vacMailRaw(p.name))}" maxlength="120" placeholder="name@beispiel.de" title="E-Mail-Adresse (für die Mail bei Urlaubs-Entscheidungen)" onchange="arPersonMail(${i}, this.value)"></td>
       <td class="nw"><button class="btn ghost small" title="Bild für ${esc(p.name)} wählen" onclick="arPersonImg(${i})">🖼️ Bild</button>${imgOk(p.img) ? `<button class="btn ghost small" title="Bild entfernen" onclick="arPersonImgDel(${i})">✕</button>` : ''}</td>
+      ${chefEmbOk() ? `<td class="nw"><button class="btn ghost small tmchef" data-name="${esc(p.name)}" title="Geburtstag, Notizen, Wünsche, Wochenstunden, Eintritt/Austritt, Urlaubsanspruch – sieht nur das Chef-Büro" onclick="chefTeamOpen(this.dataset.name)">👔 Nur für den Chef ›</button></td>` : ''}
       <td><button class="btn danger small" title="${esc(p.name)} aus der Liste entfernen" onclick="arPersonDel(${i})">🗑</button></td></tr>`
     : `<tr><td class="tmimg">${personImgHtml(p, 36)}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.short || '')}</td><td>${esc(AR_GRPS.find(g => g[0] === grpOf(p))[1])}</td></tr>`;
   const groups = AR_GRPS.map(g => [g, ppl.map((p, i) => [p, i]).filter(([p]) => p && p.name && grpOf(p) === g[0])]).filter(([, l]) => l.length);
-  const head = `<tr><th style="width:52px"></th><th>Name</th><th style="width:110px">Kürzel</th><th style="width:150px">Berufsgruppe</th>${chef ? '<th style="min-width:190px">E-Mail <span class="sd">(nur Chef-Büro)</span></th><th style="width:140px">Bild</th><th style="width:56px"></th>' : ''}</tr>`;
+  const head = `<tr><th style="width:52px"></th><th>Name</th><th style="width:110px">Kürzel</th><th style="width:150px">Berufsgruppe</th>${chef ? '<th style="min-width:190px">E-Mail <span class="sd">(nur Chef-Büro)</span></th><th style="width:140px">Bild</th>' + (chefEmbOk() ? '<th style="width:170px">👔 Geburtstag, Notizen <span class="sd">(nur Chef-Büro)</span></th>' : '') + '<th style="width:56px"></th>' : ''}</tr>`;
   const pplCard = `<div class="card"><h2>👥 Mitarbeiter (${ppl.filter(p => p && p.name).length}) ${ALL} ${qBtn('h_arp')}</h2>
     ${helpBox('h_arp', '<b>Name</b>: am besten Vor- und Nachname (z. B. „Anna Beispiel“) – er erscheint in der Urlaubsplanung und bei der Namensabfrage.<br><b>Kürzel</b>: 2–3 Buchstaben (z. B. „AB“) – erscheint als Knopf beim Abhaken und bei „Memo gelesen“.<br><b>Berufsgruppe</b>: Apotheker, PTA, PKA oder Sonstige – danach ist die Namensabfrage in der Urlaubsplanung sortiert, damit man sich schnell findet.<br><b>Bild</b>: ein kleines Foto oder Symbol; ohne Bild erscheinen die Anfangsbuchstaben.<br><br>Wird ein Name geändert, ändert er sich automatisch auch in der Monats-Zuteilung, im Tagesplan, bei fest zugeordneten Aufgaben und in der Urlaubsplanung.')}
     ${chef ? '' : '<p class="sd" style="margin-top:0">🔒 Ändern kann nur das <b>Chef-Büro</b>.</p>'}
@@ -2774,7 +2779,7 @@ function GUIDE(){
       <br>Mindestbesetzung, Wochenplan, Urlaubstage, Ferien und der <b>Rhythmus je Wochentag</b> (z. B. „samstags nur jede 2. Woche“) stehen unter ⚙️ → <b>👔 Chef</b> (📊 Mindestbesetzung, 🕐 Arbeitszeiten &amp; Urlaubstage, 🏫 Ferien &amp; Feiertage). ${gs('work', 'Arbeitszeiten öffnen')} ${gs('min', 'Mindestbesetzung öffnen')}`, 'entscheiden genehmigen ablehnen chef mail email rhythmus wochenplan mindestbesetzung urlaubstage ferien samstag jede zweite woche sortieren filtern filter reihenfolge wichtig rot orange unterbesetzt mitarbeiter anfrage zeitpunkt eingereicht urlaubsbeginn', true],
   ] },
   { k: 'chefcal', ic: '👔', n: 'Chefkalender', d: 'Nur Chef-Büro: Personal-, Urlaubs- und Notdienstplanung mit Passwort – öffnen, zurück, ein- und ausschalten', s: [
-    ['Was ist der Chefkalender?', `Der <b>Chefkalender</b> ist ein eigenes Programm für die Planung des Chefs: Arbeitsplaner (Dienstplan), Chefkalender mit Terminen, Überstunden &amp; Urlaube, Besetzungsschnellübersicht, Notdienstplaner, Geburtstage und Mitarbeiter. Er ist im Kalender Apotheke eingebaut und steht <b>nur im Chef-Büro</b> zur Verfügung – die anderen Arbeitsplätze sehen ihn nie.
+    ['Was ist der Chefkalender?', `Der <b>Chefkalender</b> ist ein eigenes Programm für die Planung des Chefs: Arbeitsplaner (Dienstplan), Chefkalender mit Terminen, Überstunden &amp; Urlaube, Besetzungsschnellübersicht und Notdienstplaner. Die Mitarbeiter (mit Geburtstag und Notizen, die nur der Chef sieht) und die weiteren Geburtstage stehen seit Version 7.54 unter ⚙️ → 👔 Chef · Personal → 👥. Er ist im Kalender Apotheke eingebaut und steht <b>nur im Chef-Büro</b> zur Verfügung – die anderen Arbeitsplätze sehen ihn nie.
       <div class="gtip">💡 Der normale Kalender heißt im Chefkalender <b>„Personalkalender“</b>. Was im Chefkalender steht, sieht niemand sonst – außer Termine, bei denen Sie ausdrücklich „📅 Auch im Personalkalender anzeigen“ anhaken. Mitarbeiter, Arbeitszeiten, Mindestbesetzung und Ferien pflegen Sie für beide Kalender gemeinsam (siehe „🤝 Gemeinsame Einstellungen“).</div>`, 'chefkalender chef kalender zusatzkalender personalkalender planer dienstplan', 1],
     ['🧭 Die Menüpunkte links', `Links im Chefkalender stehen die Menüpunkte in dieser Reihenfolge (seit Version 7.52):
       <ol class="gsteps"><li><b>🏠 Übersicht</b> – das Wichtigste auf einen Blick.</li>
@@ -2783,7 +2788,8 @@ function GUIDE(){
       <li><b>⏱️ Überstunden &amp; Urlaube</b> – zwei Reiter: <b>⏱️ Über-/Minusstunden</b> und <b>🏖️ Urlaube</b> (früher „Urlaub &amp; Konten“); im Reiter Urlaube unten der <b>🧮 Urlaubsanspruch-Rechner</b> (zum Aufklappen).</li>
       <li><b>🚦 Besetzungsschnellübersicht</b> – früher „Besetzung“: Ampel fürs ganze Jahr und „Was wäre wenn …“.</li>
       <li><b>🌙 Notdienstplaner</b> – früher „Notdienste“, mit dem Reiter <b>Notdienst-Vergütung</b> (Rechner für die gutgeschriebenen Stunden).</li>
-      <li><b>🎂 Geburtstage</b>, <b>👥 Mitarbeiter</b>, <b>⚙️ Einstellungen</b>.</li></ol>
+      <li><b>⚙️ Einstellungen</b>.</li></ol>
+      <div class="gtip">👥 Die Menüpunkte <b>„Mitarbeiter“</b> und <b>„Geburtstage“</b> gibt es im Chefkalender seit Version 7.54 nicht mehr. Alles dazu steht unter ⚙️ → 👔 Chef · Personal → <b>👥 Mitarbeiter &amp; Arbeitsplätze</b> (siehe „👥 Mitarbeiter: nur noch unter ⚙️ → 👥“). ${gs('team', 'Mitarbeiter öffnen')}</div>
       <div class="gtip">💡 Die Seite <b>„Werkzeuge“ gibt es nicht mehr</b>: Der Urlaubsanspruch-Rechner steht jetzt unter „Überstunden &amp; Urlaube“, der Notdienst-Vergütungsrechner im Notdienstplaner. Kasse-Waage und Datumsrechner wurden entfernt. Den Reiter „Soll-Besetzung“ gibt es nicht mehr – die Mindestbesetzung stellen Sie unter ⚙️ → 👔 Chef · Personal → 📊 Mindestbesetzung ein (Knopf ${gk('📊 Mindestbesetzung einstellen')} in der Besetzungsschnellübersicht). ${gs('min', 'Mindestbesetzung öffnen')}</div>`, 'menü menüpunkte links reihenfolge navigation werkzeuge rechner kasse waage datumsrechner urlaubsrechner urlaubsanspruch notdienst vergütung soll besetzung umbenannt planer arbeitsplaner besetzungsschnellübersicht notdienstplaner überstunden urlaube konten', 1],
     ['🗓️ Arbeitsplaner: Besetzung und „Da gesamt“', `Unter dem Dienstplan stehen für jeden Tag drei Zeilen:
       <ul class="glist"><li><b>Vormittag</b> und <b>Nachmittag</b>: wie viele Personen fehlen (<b>−1</b>) oder zu viel da sind (<b>+1</b>); <b>0</b> = genau besetzt. Die <b>Farbe</b> berücksichtigt auch PTA/PKA und Apotheker: Fehlt z. B. nur der Apotheker, ist das Feld trotzdem <b>rot</b>. Mit der Maus auf das Feld zeigen – der Hinweis nennt gesamt, PTA/PKA und Apotheker einzeln.</li>
@@ -2809,6 +2815,12 @@ function GUIDE(){
       <li><b>Stunden je Urlaubstag:</b> Das Programm schlägt einen Wert vor (Wochenstunden ÷ Arbeitstage pro Woche aus dem Wochenplan; fehlen die Wochenstunden, 8 Stunden). Sie können ihn ändern; ${gk('↺ Vorschlag')} stellt ihn zurück.</li>
       <li>Die Vorschau zeigt Resturlaub und Stunden-Saldo vorher und nachher. ${gk('🔄 Tauschen')} speichert.</li></ol>
       Der Tausch steht danach im Urlaubskonto (Spalte „Tausch“) und im Stundenkonto („Tausch Urlaub“). Bearbeiten ✎ oder löschen 🗑 im aufgeklappten Bereich unter „🔄 Getauscht mit Überstunden“.`, 'tausch tauschen urlaub gegen überstunden überstunden gegen urlaub umwandeln stunden je urlaubstag vorschlag urlaubstag wert', 1],
+    ['👥 Mitarbeiter: nur noch unter ⚙️ → 👥', `Seit Version 7.54 werden die Mitarbeiter <b>nur noch an einer Stelle</b> gepflegt: ⚙️ Einstellungen → <b>👔 Chef · Personal</b> → <b>👥 Mitarbeiter &amp; Arbeitsplätze</b>. Oben stehen drei Reiter:
+      <ol class="gsteps"><li><b>👥 Mitarbeiter &amp; Arbeitsplätze</b> – Name, Kürzel, Berufsgruppe, E-Mail, Bild; ${gk('Neuen Mitarbeiter hinzufügen')}. Das gilt für den Personal- <b>und</b> den Chefkalender.</li>
+      <li><b>👔 Nur für den Chef: Geburtstag, Notizen, Vertrag</b> – alle Mitarbeiter des Chefkalenders. Klicken Sie eine Person an: <b>Geburtstag</b>, <b>Wünsche</b> (z. B. Blumen), <b>Notizen</b>, Wochenstunden, Eintritt/Austritt, Farbe, Notdienstfähig, Urlaubsanspruch und Apotheken. Speichern mit ${gk('💾 Speichern')}. Schneller geht es in der Liste im ersten Reiter: Knopf ${gk('👔 Nur für den Chef ›')} in der Zeile der Person.</li>
+      <li><b>🎂 Weitere Geburtstage</b> – Geburtstage und Jahrestage von Familie, Freunden, Kunden … (früher der Menüpunkt „Geburtstage“).</li></ol>
+      Diese Angaben sieht <b>nur das Chef-Büro</b> – die anderen Arbeitsplätze sehen weder den Knopf noch die Reiter. Alle bisherigen Daten (Geburtstage, Notizen, Wochenpläne, Urlaubskonten, Planer-Einträge) sind unverändert erhalten; Links im Chefkalender (z. B. ein Klick auf einen Namen im Arbeitsplaner oder „Mitarbeiter anlegen“) führen jetzt automatisch hierher.
+      <div class="gtip">💡 Arbeitszeiten und Urlaubstage stehen weiter unter ${gs('work', '🕐 Arbeitszeiten &amp; Urlaubstage')}, die Mindestbesetzung unter ${gs('min', '📊 Mindestbesetzung')}.</div>`, 'mitarbeiter geburtstag geburtstage notizen wünsche blumen chef personal wochenstunden eintritt austritt vertrag urlaubsanspruch apotheken nur chef menüpunkt weg umgezogen 7.54 jahrestage', 1],
     ['📌 Anstehende Termine (rechte Leiste)', `Rechts im <b>Chefkalender</b> und im <b>Arbeitsplaner</b> steht die Leiste <b>„📌 Anstehende Termine“</b>: alle Termine der nächsten 30 Tage, sortiert nach „Heute“, „Diese Woche“ und „Später“. Bei Serien (z. B. jede Woche) steht jeder Tag einzeln.
       <ol class="gsteps"><li><b>Abhaken:</b> auf das Kästchen links klicken – der Termin wandert nach unten unter „✓ Abgehakt“. Bei Serien gilt der Haken nur für diesen einen Tag. Noch einmal klicken nimmt den Haken zurück.</li>
       <li><b>Bearbeiten:</b> auf den Termin oder auf ✎ klicken – das Termin-Fenster öffnet sich.</li>
@@ -2819,7 +2831,7 @@ function GUIDE(){
       <ol class="gsteps"><li>Im Chefkalender auf ⚙️ <b>Einstellungen</b> klicken – es öffnet sich <b>dasselbe Einstellungsmenü</b> wie im Personalkalender (oben mit dem Knopf ${gk('← Zurück zum Chefkalender')}).</li>
       <li>Links unter <b>👔 Chef</b>: 👥 Mitarbeiter &amp; Arbeitsplätze, 🕐 Arbeitszeiten &amp; Urlaubstage, 📊 Mindestbesetzung, 🏫 Ferien &amp; Feiertage.</li>
       <li>Änderungen gelten sofort in beiden Kalendern.</li></ol>
-      Im Chefkalender stehen an den alten Stellen (Wochenplan eines Mitarbeiters) Hinweise mit einem Knopf dorthin; die früheren Reiter „Soll-Besetzung“ und „Schulferien“ gibt es dort nicht mehr. <b>Nur im Chefkalender</b> bleiben: Geburtstage, Notizen, Urlaubskonten und der Planer. ${gs('min', 'Mindestbesetzung öffnen')}`, 'gemeinsame einstellungen gemeinsam ein menü einstellungsmenü uniform mitarbeiter arbeitszeiten mindestbesetzung ferien chefkalender personalkalender gleich', 1],
+      Im Chefkalender stehen an den alten Stellen (Wochenplan eines Mitarbeiters) Hinweise mit einem Knopf dorthin; die früheren Reiter „Soll-Besetzung“ und „Schulferien“ gibt es dort nicht mehr. <b>Nur das Chef-Büro</b> sieht: Geburtstage, Notizen, Wünsche, Wochenstunden, Urlaubskonten und den Planer (Geburtstag und Notizen unter ⚙️ → 👥 → „👔 Nur für den Chef“). ${gs('min', 'Mindestbesetzung öffnen')}`, 'gemeinsame einstellungen gemeinsam ein menü einstellungsmenü uniform mitarbeiter arbeitszeiten mindestbesetzung ferien chefkalender personalkalender gleich', 1],
     ['Umstieg: Unterschiede prüfen (Liste zum Abhaken)', `Beim ersten Mal zeigt ⚙️ → 👔 Chef → 👔 Chefkalender → Reiter <b>🤝 Verbindung mit dem Personalkalender</b> den Knopf ${gk('🤝 Unterschiede prüfen und verbinden …')}. Die Liste zeigt alles, was in den beiden Kalendern unterschiedlich ist:
       <ul class="glist"><li><b>Mitarbeiter in beiden</b> (gleicher Name oder gleiches Kürzel): bei unterschiedlichen Arbeitszeiten wählen Sie, welche gelten sollen; eine abweichende Berufsgruppe kann übernommen werden.</li>
       <li><b>Nur im Chefkalender</b>: angehakte kommen in die gemeinsame Mitarbeiter-Liste.</li>
@@ -2922,7 +2934,7 @@ function GUIDE(){
     ['Schrift größer machen', `⚙️ → 🖥️ Anzeige &amp; Bedienung → <b>Schriftgröße</b>. Gilt nur für diesen PC. ${gs('disp', 'Anzeige & Bedienung')}`, 'schrift größer kleiner lesen zoom'],
     ['Wo gilt eine Einstellung?', `Die kleinen Schildchen an den Überschriften zeigen es: <span class="scope">gilt nur für diesen PC</span> – nur an diesem Computer · <span class="scope wp">gilt für den Arbeitsplatz …</span> – an jedem PC dieses Arbeitsplatzes (z. B. Warenwirtschaft) · <span class="scope all">gilt für alle PCs</span> – für alle, steht in der gemeinsamen Datei auf X:. Jede Einstellung gibt es nur an <b>einer</b> Stelle.
       <br>Die Liste links zeigt unten <b>„▼ weitere Punkte“</b>, solange darunter noch Punkte kommen. Bei der Suche stehen Treffer im <b>Namen</b> einer Einstellung oben. Unter 🧹 werden Name des Reiters und Hinweise <b>automatisch</b> gespeichert, sobald man das Feld verlässt.`, 'gilt wo schild dieser pc arbeitsplatz alle pcs doppelt liste weitere suche speichern hinweise'],
-    ['Neue Mitarbeiter ' + GCHEF, `Unter ⚙️ → 👥 Mitarbeiter & Arbeitsplätze: ${gk('Neuen Mitarbeiter hinzufügen')}, Name, Kürzel und Berufsgruppe eintragen, auf Wunsch ein Bild. Wird ein Name geändert, ändert er sich überall mit (Urlaub, Memos, ${AR}). ${gs('team', 'Mitarbeiter öffnen')}`, 'mitarbeiter neu hinzufügen kürzel bild name ändern chef', true],
+    ['Neue Mitarbeiter ' + GCHEF, `Unter ⚙️ → 👥 Mitarbeiter & Arbeitsplätze: ${gk('Neuen Mitarbeiter hinzufügen')}, Name, Kürzel und Berufsgruppe eintragen, auf Wunsch ein Bild. Wird ein Name geändert, ändert er sich überall mit (Urlaub, Memos, ${AR}, Chefkalender). Geburtstag und Notizen (nur fürs Chef-Büro) über ${gk('👔 Nur für den Chef ›')} in der Zeile der Person. ${gs('team', 'Mitarbeiter öffnen')}`, 'mitarbeiter neu hinzufügen kürzel bild name ändern chef geburtstag notizen', true],
   ] },
   { k: 'help', ic: '🛟', n: 'Probleme & Fragen', d: 'Roter Punkt, „Verbinden“, keine Erinnerung, Updates, Datenschutz', s: [
     ['Oben ist der Punkt rot / „Verbinden“ erscheint', `Das Programm erreicht das Laufwerk X: nicht. Nach einem Neustart fragt Edge manchmal noch einmal um Erlaubnis: auf ${gk('Verbinden')} klicken und erlauben. Ist X: gar nicht erreichbar (Netzwerk), bitte den Dienstleister fragen.`, 'rot punkt verbinden verbindung x laufwerk ordner erlaubnis neustart'],
@@ -3077,7 +3089,7 @@ window.KCHEF = Object.freeze({
   updateMain: (id, x, move) => chefCopyUpdate(id, x, move),
   deleteMain: id => chefCopyDelete(id),
   mainHas: id => !!(chefVis() && data.events.some(e => e.id === id && !e.chefId)),
-  openSettingsTab: tab => chefOpenTab(tab),   // ab 7.47: ⚙️ im Chefkalender öffnet DAS gemeinsame Einstellungsmenü
+  openSettingsTab: (tab, page) => chefOpenTab(tab, page),   // ab 7.47: ⚙️ im Chefkalender öffnet DAS gemeinsame Einstellungsmenü
   openChef: hash => chefOpenHash(hash),
   embedSaved: () => chefEmbSaved(),
   roles: () => Object.entries(ROLES),
@@ -3327,15 +3339,17 @@ let chefSharedBack = false;
 function chefOpenShared(sec){
   if (sec === 'vac') sec = 'work';   // bis 7.46 hieß das „🏖️ Urlaubsplanung“
   if (!chefVis() || !['team', 'work', 'min', 'ferien'].includes(sec)) return;
+  setSubTab[sec] = 'main'; setSubPage[sec] = '';   // ab 7.54: immer die Seite dieses Programms (z. B. 👥 mit „Neuen Mitarbeiter hinzufügen“)
   openSettings(sec); chefSharedBack = true; render();
 }
 /* ab 7.47: ⚙️ (oder ein Link auf eine Einstellungsseite) im Chefkalender → DAS gemeinsame Einstellungsmenü an der passenden Stelle */
-function chefOpenTab(tab){
+function chefOpenTab(tab, page){
   if (!chefVis()) return;
   tab = String(tab || '');
-  const sec = CHEF_TAB2SEC[tab] || 'chefcal', sub = CHEF_SUBS[sec] ? CHEF_SUBS[sec].find(x => x[0] === 'c:' + tab) : null;
+  const sec = CHEF_TAB2SEC[tab] || 'chefcal', sub = CHEF_SUBS[sec] ? CHEF_SUBS[sec].find(x => x[0] === 'c:' + tab || (tab === 'geburtstage' && x[0].startsWith('c:termine'))) : null;
   chefEmbLeave(() => {
     setSubTab[sec] = sub ? sub[0] : (CHEF_SUBS[sec] || [['main']])[0][0];
+    setSubPage[sec] = sub && page && /^[a-z]+(\?[\w=&%.-]*)?$/.test(String(page)) && String(page).split('?')[0] === sub[0].slice(2).split('?')[0] ? String(page) : '';
     chefSharedBack = true; openSettingsNow(sec); chefSharedBack = true; render();
   });
 }
@@ -3363,12 +3377,24 @@ function secChefSub(k, mainFn){
   if (!cur) return mainFn ? mainFn() : '';
   const bar = l.length > 1 ? `<div class="chefsubs" id="chefSubs">${l.map(x => `<button class="${x === cur ? 'active' : ''}" data-sub="${esc(x[0])}" onclick="chefSubGo('${k}', this.dataset.sub)">${x[1]}</button>`).join('')}</div>` : '';
   if (cur[0] === 'main') return bar + (mainFn ? mainFn() : '');
-  return bar + chefEmbHtml(k + '|' + cur[0], cur[0].slice(2));
+  return bar + chefEmbHtml(chefEmbKey(k, cur), chefEmbPage(k, cur));
 }
-function chefSubGo(k, sub){ chefEmbLeave(() => { setSubTab[k] = sub; render(); }); }
+/* ab 7.54: genaue Seite (setSubPage) und Kennung der eingebetteten Seite – gleiche Kennung = beim Neuzeichnen nicht neu laden */
+function chefEmbPage(k, cur){ return setSubPage[k] && setSubPage[k].split('?')[0] === cur[0].slice(2).split('?')[0] ? setSubPage[k] : cur[0].slice(2); }
+function chefEmbKey(k, cur){ const pg = chefEmbPage(k, cur); return k + '|' + cur[0] + (pg !== cur[0].slice(2) ? '|' + pg : ''); }
+function chefSubGo(k, sub){ chefEmbLeave(() => { setSubTab[k] = sub; setSubPage[k] = ''; render(); }); }
+/* ab 7.54: 👥 → „👔“ bei einer Person: ihre Angaben, die nur der Chef sieht (eingebettet aus dem Chefkalender) */
+function chefTeamOpen(name){
+  if (!chefEmbOk()) return;
+  chefEmbLeave(() => { setSubTab.team = 'c:personal'; setSubPage.team = 'personal?shared=' + encodeURIComponent(name); render(); window.scrollTo(0, 0); });
+}
 function chefEmbHtml(key, page){
-  const hash = page.includes('?') ? '#/' + page : '#/einstellungen?tab=' + page;
-  return `<div class="chefembw"><div class="sd chefembh">👔 Diese Einstellungen gehören zum <b>Chefkalender</b> und werden dort gespeichert (sofort, ohne Speichern-Knopf). ${chefSessionOpen() ? '' : 'Ist er in dieser Sitzung noch nicht entsperrt, fragt er hier einmal nach dem Passwort.'}</div>
+  const view = page.split('?')[0], isPage = page.includes('?') || view === 'personal' || view === 'termine';
+  const hash = isPage ? '#/' + page : '#/einstellungen?tab=' + page;
+  const how = view === 'personal' ? '<b>Nur das Chef-Büro</b> sieht diese Angaben. Gespeichert wird mit dem Knopf „💾 Speichern“.'
+    : view === 'termine' ? 'Diese Geburtstage sieht <b>nur das Chef-Büro</b> (Familie, Freunde, Kunden …). Die Geburtstage der Mitarbeiter stehen bei der Person unter „👔 Nur für den Chef“.'
+      : 'Diese Einstellungen gehören zum <b>Chefkalender</b> und werden dort gespeichert (sofort, ohne Speichern-Knopf).';
+  return `<div class="chefembw"><div class="sd chefembh">👔 ${how} ${chefSessionOpen() ? '' : 'Ist er in dieser Sitzung noch nicht entsperrt, fragt er hier einmal nach dem Passwort.'}</div>
     <iframe id="chefEmb" class="chefemb" data-k="${esc(key)}" title="Einstellungen des Chefkalenders" src="chef/index.html?v=${encodeURIComponent(APP_VERSION)}&amp;embed=1${esc(hash)}"></iframe></div>`;
 }
 /* Höhe: genau der sichtbare Platz unter der Oberkante (wie die Liste links, siehe 7.24) – gescrollt wird darin */
