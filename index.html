@@ -837,7 +837,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.44';
+const APP_VERSION = '7.45';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -2389,7 +2389,8 @@ function GUIDE(){
   { k: 'chat', ic: '💬', n: 'Team-Chat', d: 'Kurze Nachrichten an alle oder an einen Arbeitsplatz', go: 'cal', s: [
     ['Eine Nachricht schreiben', `Der Team-Chat steht im Reiter ${gk(GV.cal)} <b>unter dem Kalender</b> (oder oben über ${gk('💬 Chat')}).
       <ol class="gsteps"><li>Unten ins Feld schreiben.</li><li>Bei <b>„An“</b> wählen: alle oder ein bestimmter Arbeitsplatz.</li><li><b>Enter</b> oder ${gk('Senden ➤')} drücken. Neue Zeile: <b>Umschalt + Enter</b>.</li></ol>
-      <ul class="glist"><li>😊 fügt Emojis ein.</li><li>❗ markiert die Nachricht als wichtig (kommt deutlicher an). Das Wort „wichtig“ macht das automatisch.</li><li>Eigene Nachrichten lassen sich löschen.</li></ul>`, 'chat nachricht schreiben senden emoji wichtig an arbeitsplatz'],
+      <ul class="glist"><li>😊 fügt Emojis ein.</li><li>❗ markiert die Nachricht als wichtig (kommt deutlicher an). Das Wort „wichtig“ macht das automatisch.</li><li>Eigene Nachrichten lassen sich löschen.</li></ul>
+      <div class="gtip">🎯 Ist bei „An“ ein Arbeitsplatz gewählt (z. B. HV), meldet sich die Nachricht <b>nur dort</b> – auch wenn sie wichtig ist. Andere Arbeitsplätze (z. B. Backoffice) bekommen keine Meldung; sie sehen die Nachricht nur blass im Chat. Nachrichten vom eigenen Arbeitsplatz (auch von einem anderen PC) melden sich nie.</div>`, 'chat nachricht schreiben senden emoji wichtig an arbeitsplatz nur empfänger meldung andere arbeitsplätze backoffice hv'],
     ['Ungelesene Nachrichten (rote Zahl am 💬)', `Die rote Zahl am ${gk('💬 Chat')} zählt Nachrichten von einem <b>anderen Arbeitsplatz</b> an alle oder an Ihren Arbeitsplatz, die noch niemand an Ihrem Arbeitsplatz gelesen hat.
       <ul class="glist"><li>Sie gilt <b>je Arbeitsplatz</b>, nicht je PC: Liest die HV den Chat an einem PC, ist die Zahl an allen HV-PCs weg (beim nächsten Abgleich, nach spätestens etwa 10 Sekunden).</li>
       <li>Schreibt das Chef-Büro an die HV und wechselt man danach am selben PC zur HV, ist die Nachricht dort neu.</li>
@@ -4796,6 +4797,7 @@ let chatOlder = false, chatArc = null, chatArcMonthsCache = null, chatEmo = fals
 function chatList(){ return Array.isArray(data.chat) ? data.chat.filter(m => m && m.id && m.text) : []; }
 function chatSet(k){ try { return new Set(JSON.parse(lsGet(k) || '[]')); } catch(e){ return new Set(); } }
 function chatSave(k, set, keep){ lsSet(k, JSON.stringify([...set].filter(id => !keep || keep.has(id)))); }
+function chatAlertFor(m){ return m.role ? chatForRole(m) : m.to ? m.to === role : chatForMe(m); }   // ab 7.45: nur Empfänger; eigener Arbeitsplatz nie (wie die rote Zahl seit 7.41)
 function chatForMe(m){ return !m.to || m.to === role || m.role === role || m.pc === PC; }
 /* ab 7.41: ungelesen je ARBEITSPLATZ – Nachrichten von einem anderen Arbeitsplatz an alle oder an diesen (auch vom selben PC geschrieben).
    Gelesen-Stand gemeinsam: data.settings.chatSeen[Arbeitsplatz] = { t: neueste gelesene Nachricht, ids: gelesene der letzten CHAT_SKEW vor t }
@@ -4834,7 +4836,9 @@ function chatDetect(d){
   const known = chatSet('chatKnown'), fresh = list.filter(m => !known.has(m.id) && m.pc !== PC && (!chatSeenOf(role, d) || chatForRole(m)));
   if (!fresh.length && known.size === ids.size && [...known].every(id => ids.has(id))) return;
   chatSave('chatKnown', ids);
-  const mine = fresh.filter(chatForMe);
+  /* ab 7.45 (Wunsch des Nutzers): Nachrichten mit Empfänger melden sich NUR beim Empfänger-Arbeitsplatz – auch wenn sie wichtig sind.
+     Nachrichten vom eigenen Arbeitsplatz (auch von einem anderen PC) melden sich nie. */
+  const mine = fresh.filter(chatAlertFor);
   if (mine.length && !chatSeenOf(role, d)) { const un = chatSet('chatUnread'); mine.forEach(m => un.add(m.id)); chatSave('chatUnread', un, ids); }   // nur bis zum ersten gemeinsamen Stand
   chatAlert(mine.filter(m => Date.now() - m.at < 12 * 3600000).sort((a, b) => a.at - b.at));
   updateChatBtn();
