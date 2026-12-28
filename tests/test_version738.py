@@ -15,7 +15,7 @@ async def main():
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
         for pg in (chef, wawi): await pg.evaluate("lsSet('ncFine', null)")
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.42', "Version 7.38 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.43', "Version 7.38 in index.html und version.json")
 
         # ---- Liste links, Namen
         await chef.evaluate("openSettings('setup')"); await chef.wait_for_timeout(300)
@@ -128,7 +128,9 @@ async def main():
         check(r['settings'].get('areasName') == 'Putzplan Test' and r['areas'].get('notes') == 'Testhinweis für alle', "Name und Hinweise werden beim Verlassen des Feldes gespeichert")
         await chef.fill('#arNameIn', 'Arbeitsbereiche'); await chef.press('#arNameIn', 'Tab'); await chef.wait_for_timeout(400)
 
-        # ---- Ferien fehlen
+        # ---- Ferien fehlen (ab 7.43 sind alle Ferien bis 2030 eingebaut → für die Prüfung die eingebauten ausschalten)
+        check(await chef.evaluate("vacFerienMissing()") == [], "Eingebaute Ferienordnung vollständig: keine Warnung")
+        await chef.evaluate("vacSetRaw(v => { v.ferienOff = true; })"); await chef.wait_for_timeout(400)
         miss = await chef.evaluate("vacFerienMissing()")
         check(len(miss) >= 1, f"Fehlende Ferien erkannt: {miss}")
         await chef.evaluate("setView('vac')"); await chef.wait_for_timeout(400)
@@ -142,6 +144,7 @@ async def main():
         await chef.evaluate("""m => vacSetRaw(v => { v.ferien = (v.ferien || []).concat(m.map((n, i) => { const y = +n.match(/\\d{4}/)[0]; const mo = /Oster/.test(n) ? '04' : /Sommer/.test(n) ? '07' : /Herbst/.test(n) ? '10' : '12'; return { id: 'ft' + i, name: n, from: y + '-' + mo + '-20', to: y + '-' + mo + '-28' }; })); })""", miss)
         await chef.wait_for_timeout(500)
         check(await chef.evaluate("vacFerienMissing()") == [] and await chef.locator('.vferwarn').count() == 0, "Alle eingetragen → Hinweis verschwindet")
+        await chef.evaluate("vacSetRaw(v => { v.ferienOff = false; v.ferien = (v.ferien || []).filter(f => !/^ft/.test(f.id)); })"); await chef.wait_for_timeout(400)
 
         # ---- Apotheker aus 👥 (einmalige Übernahme)
         d = await chef.evaluate("JSON.parse(JSON.stringify(data))")

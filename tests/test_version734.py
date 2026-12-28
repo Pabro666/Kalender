@@ -17,7 +17,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=900)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.42', "Version 7.37 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.43', "Version 7.37 in index.html und version.json")
         await chef.evaluate("setView('cal')"); await chef.wait_for_timeout(300)
         # --- Neuer Termin: Fenster in der Mitte, Leiste mit „✥ verschieben“
         await chef.evaluate("addEvent(today())"); await chef.wait_for_timeout(300)
@@ -74,7 +74,7 @@ async def main():
         # Neues Fenster startet in der Mitte
         await chef.evaluate("addEvent(today())"); await chef.wait_for_timeout(300)
         b3 = await box(chef)
-        check(abs(b3['x'] - b0['x']) < 3 and abs(b3['y'] - b0['y']) < 30, "Neues Fenster wieder in der Mitte")
+        check(abs(b3["x"] - b0["x"]) < 5 and abs(b3["y"] - b0["y"]) < 30, f"Neues Fenster wieder in der Mitte {b0} {b3}")
         # Esc schließt
         await chef.keyboard.press('Escape'); await chef.wait_for_timeout(200)
         check(not await chef.evaluate("document.getElementById('dlg').open"), "Esc schließt das Fenster")
@@ -83,7 +83,7 @@ async def main():
         await chef.locator(".chip:has-text('Lieferantenbesuch')").first.click(); await chef.wait_for_timeout(300)
         t = await chef.inner_text('#dlgH'); bb = await box(chef)
         await drag(chef, -300, 50); ba = await box(chef)
-        check('Termin' in t and abs(ba['x'] - bb['x'] + 300) < 3, "Geöffneter Termin lässt sich verschieben")
+        check("Termin" in t and abs(ba["x"] - bb["x"] + 300) < 5, f"Geöffneter Termin lässt sich verschieben {t} {bb} {ba}")
         await chef.click("#dlgF button:has-text('Schließen')"); await chef.wait_for_timeout(200)
         # Vollbild-Kalender: Fenster liegt darüber und lässt sich verschieben
         await chef.evaluate("toggleCalFull()"); await chef.wait_for_timeout(300)

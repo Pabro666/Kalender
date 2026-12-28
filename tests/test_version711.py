@@ -24,7 +24,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.42', "Version 7.37 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.43', "Version 7.37 in index.html und version.json")
         await chef.click(".tab[data-view=cal]"); await chef.wait_for_timeout(300)
         bx = await chef.evaluate("(()=>{const l=[...document.querySelectorAll('.cal-head .navpair button')].map(b=>b.getBoundingClientRect());return l.length==2?[l[0].right,l[1].left,l[0].left<l[1].left]:null})()")
         check(bx and bx[2] and 0 <= bx[1]-bx[0] <= 12, f"Kalender: Pfeile ‹ › direkt nebeneinander {bx}")
@@ -273,7 +273,7 @@ async def main():
         check(await chef.evaluate("[vacFerien('2027-03-25'), vacFerien('2027-05-18'), vacFerien('2027-05-19')]") == [['Osterferien'], ['Pfingstferien'], []], "Viele Ferien auf einmal eingefügt (auch kurzes Jahr, einzelner Tag)")
         check('unlesbar ohne datum' in await chef.inner_text("#dlgB"), "Nicht lesbare Zeile wird genannt"); await chef.evaluate("closeDlg()")
         await chef.click(".apodate:has-text('Herbstferien') button"); await chef.wait_for_timeout(400)
-        check(await chef.evaluate("vacFerien('2027-10-30')") == [], "Ferien entfernt")
+        check(await chef.evaluate("[vacFerien('2027-10-30'), VC().ferien.some(f => /Herbst/.test(f.name))]") == [['Herbstferien'], False], "Eigene Ferien entfernt (ab 7.43 gelten dann wieder die eingebauten amtlichen Herbstferien)")
         await chef.evaluate("vacFerienToggle(false)"); await chef.wait_for_timeout(400)
         check(await chef.evaluate("vacFerien('2027-07-20')") == [] and await chef.evaluate("vacFerien('2027-03-25')") == ['Osterferien'], "Eingebaute Ferien abschaltbar, eigene bleiben")
         await chef.evaluate("vacFerienToggle(true)"); await chef.wait_for_timeout(300)

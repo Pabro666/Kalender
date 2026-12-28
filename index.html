@@ -829,7 +829,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.42';
+const APP_VERSION = '7.43';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -2327,7 +2327,7 @@ function GUIDE(){
       <ul class="glist"><li><b>Termin</b>: Datum, Uhrzeit, Notiz, Erinnerung, Wiederholung, wer ihn angelegt hat – mit ${gk('✏️ Bearbeiten')}, ${gk('✓ Abhaken')}, ${gk('🗑 Löschen')} und ggf. ${gk('🔗 Öffnen')}.</li>
       <li><b>Aufgabe</b> (☐): alle Angaben, ${gk('✓ Erledigt')}, ${gk('✏️ Bearbeiten')}, ${gk('🗑 Löschen')} bzw. ${gk('↩ Wieder öffnen')}.</li>
       <li><b>Wiederkehrende Aufgabe</b> (🔁) und <b>Apothekenaufgabe</b> (💊): ansehen, abhaken, bearbeiten (wer es darf).</li></ul>
-      Gleichzeitig wird der Tag rechts angezeigt. Ein <b>Doppelklick auf eine freie Stelle</b> des Tages trägt weiterhin einen neuen Termin ein.`, 'eintrag anklicken termin öffnen klicken bearbeiten ansehen sichten abhaken löschen aufgabe kalender'],
+      Gleichzeitig wird der Tag rechts angezeigt. Ein <b>Doppelklick auf eine freie Stelle</b> des Tages trägt weiterhin einen neuen Termin ein. Ein Doppelklick auf einen Eintrag öffnet ihn nur – der zweite Klick löst im Fenster keinen Knopf aus (z. B. nicht versehentlich „✓ Abhaken“).`, 'eintrag anklicken termin öffnen klicken bearbeiten ansehen sichten abhaken löschen aufgabe kalender'],
     ['Einen Termin eintragen', `<ol class="gsteps"><li><b>Doppelklick</b> auf den Tag – oder den Tag anklicken und rechts auf ${gk('+ Termin eintragen')}.</li>
       <li><b>Titel</b> eingeben, z. B. „Lieferung Großhandel“.</li>
       <li><b>Ganztägig</b> ankreuzen oder Uhrzeit <b>von/bis</b> eintragen.</li>
@@ -2484,10 +2484,10 @@ function GUIDE(){
       <li>Oben einen <b>Namen</b> vergeben (z. B. „Erkältungszeit“) und in der Tabelle die Mindestbesetzung je Wochentag eintragen. <b>Leeres Feld</b> = wie sonst (Sommer/Winter), <b>0</b> = keine Vorgabe. ${gk('⤵ Normale Werte übernehmen')} füllt die Tabelle mit den normalen Zahlen zum Abändern.</li>
       <li>Mit dem Haken <b>„aktiv“</b> lässt sich ein Eintrag ausschalten, ohne ihn zu löschen; ${gk('🗑️ Entfernen')} löscht ihn.</li></ul>
       <b>Überschneidungen:</b> Ferien gehen vor eigenen Zeiträumen, diese vor Sommer/Winter. Bei mehreren gleicher Art gilt der <b>obere</b> (mit ▲▼ verschieben). In der Tagesansicht des Urlaubskalenders steht dann z. B. „Mindestbesetzung 3 – Sommerferien“. ${gs('vac', 'Urlaubsplanung einstellen')}`, 'mindestbesetzung besetzung zeitraum zeiträume ferien sommerferien weihnachtsferien winter sommer besonders weniger personen minimum erkältungszeit'],
-    ['Ferien eintragen (Warnung „Ferien fehlen“) ' + GCHEF, `Fehlen für dieses oder das nächste Jahr Oster-, Sommer-, Herbst- oder Weihnachtsferien, zeigt das Chef-Büro oben in der Urlaubsplanung und unter ⚙️ → 🏖️ einen gelben Hinweis <b>„🏫 Ferien fehlen: …“</b>. Ferien, die schon vorbei sind, zählen nicht.
+    ['Ferien eintragen (Warnung „Ferien fehlen“) ' + GCHEF, `Fehlen für dieses oder das nächste Jahr Oster-, Sommer-, Herbst- oder Weihnachtsferien, zeigt das Chef-Büro oben in der Urlaubsplanung und unter ⚙️ → 🏖️ einen gelben Hinweis <b>„🏫 Ferien fehlen: …“</b>. Ferien, die schon vorbei sind, zählen nicht. <b>Eingebaut</b> ist die ganze Ferienordnung des Schulministeriums NRW bis zu den Sommerferien 2030 (dieselbe wie im Chefkalender) – der Hinweis erscheint deshalb erst wieder, wenn danach Termine fehlen oder Sie die eingebauten Ferien ausschalten. Selbst eingetragene Ferien gehen vor: Gleiche eingebaute Ferien werden dann nicht doppelt angezeigt.
       <ol class="gsteps"><li>Auf ${gk('🏫 Ferien eintragen')} klicken – es öffnet sich ⚙️ → 🏖️ bei <b>„🏫 Ferien &amp; Feiertage“</b>, der Name ist schon vorgeschlagen.</li>
       <li><b>Von</b> und <b>Bis</b> eintragen (aus der Ferienordnung des Schulministeriums NRW) und ${gk('+ Hinzufügen')} klicken. Viele Ferien auf einmal gehen mit „Viele auf einmal einfügen“.</li></ol>
-      Danach verschwindet der Hinweis. Die Mindestbesetzung „in den Ferien“ (siehe oben) gilt automatisch auch für die neu eingetragenen Ferien. ${gs('vac', 'Urlaubsplanung einstellen')}`, 'ferien fehlen warnung eintragen schulferien osterferien sommerferien herbstferien weihnachtsferien nächstes jahr', true],
+      Danach verschwindet der Hinweis. Die Mindestbesetzung „in den Ferien“ (siehe oben) gilt automatisch auch für die neu eingetragenen Ferien. ${gs('vac', 'Urlaubsplanung einstellen')}`, 'ferien fehlen warnung eintragen schulferien osterferien sommerferien herbstferien weihnachtsferien nächstes jahr eingebaut ferienordnung schulministerium doppelt', true],
     ['Anträge entscheiden ' + GCHEF, `Antrag anklicken: ganz oder an einzelnen Tagen <b>genehmigen</b> oder <b>ablehnen</b>, eine Nachricht an den Mitarbeiter schreiben und auf Wunsch eine <b>E-Mail</b> öffnen. Grund und private Notizen sieht nur das Chef-Büro.
       <br><b>Reihenfolge:</b> Unter „🔔 Noch zu bearbeiten“ stehen die <b>wichtigsten</b> Anträge oben („🔥 sehr wichtig“, dann „❗ wichtig“, dann normal), bei gleicher Wichtigkeit der <b>früher eingereichte</b> zuerst.
       <br><b>Farben:</b> <b>Rot</b> sind nur offene Anträge, die als „wichtig“ oder „sehr wichtig“ markiert sind. Würde ein Antrag die Mindestbesetzung unterschreiten, steht ein <b>oranges Schild</b> „⚠️ Unterbesetzt an N Tagen“ dabei.
@@ -8261,8 +8261,16 @@ const VAC_PRIO = { normal: 'normal', wichtig: '❗ wichtig', dringend: '🔥 seh
 const VAC_ST = { neu: 'Beantragt – noch nicht angesehen', gesehen: 'Angesehen – noch nicht entschieden', ok: 'Genehmigt', teils: 'Teilweise genehmigt', no: 'Nicht genehmigt', krank: 'Krank eingetragen' };
 const VAC_MAXDAYS = 120;
 /* Ferien NRW: nur Termine, die die Ferienordnung des Schulministeriums NRW nennt – bitte mit der aktuellen Ferienordnung abgleichen, fehlende unter ⚙️ → 🏖️ ergänzen */
-const VAC_FERIEN = [['b1', 'Sommerferien', '2027-07-19', '2027-08-31'], ['b2', 'Weihnachtsferien', '2027-12-24', '2028-01-08'], ['b3', 'Osterferien', '2028-04-10', '2028-04-22'],
-  ['b4', 'Sommerferien', '2028-07-10', '2028-08-22'], ['b5', 'Herbstferien', '2028-10-23', '2028-11-04']].map(x => ({ id: x[0], name: x[1], from: x[2], to: x[3], built: true }));
+/* ab 7.42: vollständige Ferienordnung NRW (Schulministerium NRW, Schuljahre 2024/25 bis 2029/30) – dieselbe Liste wie im Chefkalender (chef/js/views/events.js) */
+const VAC_FERIEN = [['Weihnachtsferien', '2024-12-23', '2025-01-06'], ['Osterferien', '2025-04-14', '2025-04-26'], ['Pfingstferien', '2025-06-10', '2025-06-10'],
+  ['Sommerferien', '2025-07-14', '2025-08-26'], ['Herbstferien', '2025-10-13', '2025-10-25'], ['Weihnachtsferien', '2025-12-22', '2026-01-06'],
+  ['Osterferien', '2026-03-30', '2026-04-11'], ['Pfingstferien', '2026-05-26', '2026-05-26'], ['Sommerferien', '2026-07-20', '2026-09-01'],
+  ['Herbstferien', '2026-10-17', '2026-10-31'], ['Weihnachtsferien', '2026-12-23', '2027-01-06'], ['Osterferien', '2027-03-22', '2027-04-03'],
+  ['Pfingstferien', '2027-05-18', '2027-05-18'], ['Sommerferien', '2027-07-19', '2027-08-31'], ['Herbstferien', '2027-10-23', '2027-11-06'],
+  ['Weihnachtsferien', '2027-12-24', '2028-01-08'], ['Osterferien', '2028-04-10', '2028-04-22'], ['Sommerferien', '2028-07-10', '2028-08-22'],
+  ['Herbstferien', '2028-10-23', '2028-11-04'], ['Weihnachtsferien', '2028-12-21', '2029-01-05'], ['Osterferien', '2029-03-26', '2029-04-07'],
+  ['Pfingstferien', '2029-05-22', '2029-05-22'], ['Sommerferien', '2029-07-02', '2029-08-14'], ['Herbstferien', '2029-10-15', '2029-10-27'],
+  ['Weihnachtsferien', '2029-12-20', '2030-01-04'], ['Osterferien', '2030-04-15', '2030-04-27'], ['Sommerferien', '2030-06-24', '2030-08-06']].map(x => ({ id: 'b' + x[1], name: x[0], from: x[1], to: x[2], built: true }));
 let vacMonth = firstOfMonth(new Date()), vacSel = '', vacYear = new Date().getFullYear(), vacDraft = null;
 
 /* ---------- Daten ---------- */
@@ -8352,7 +8360,8 @@ function vacSpList(v){
 }
 /* Ferien-Name ohne Jahreszahl, Groß/klein egal: „Sommerferien 2027“ = „sommerferien“ */
 function vacFerKey(n){ return memoFoldN(String(n || '').replace(/\d+/g, ' ')).replace(/[^a-z]+/g, ' ').trim(); }
-function vacFerienAll(){ const v = VC(); return (v.ferienOff ? [] : VAC_FERIEN).concat(v.ferien); }
+function vacFerienAll(){ const v = VC(), own = v.ferien;   // ab 7.42: selbst eingetragene Ferien haben Vorrang – eingebaute gleiche Ferien (gleicher Name, überschneidend) fallen dann weg, nichts doppelt
+  return (v.ferienOff ? [] : VAC_FERIEN.filter(f => !own.some(o => vacFerKey(o.name) === vacFerKey(f.name) && o.from <= f.to && f.from <= o.to))).concat(own); }
 /* ab 7.38: Fehlen Ferien für dieses oder nächstes Jahr? (nur, was noch nicht vorbei ist; Pfingstferien sind in NRW oft nur ein Tag und zählen nicht) */
 const VAC_FER_KINDS = [['osterferien', 'Osterferien', '04-30'], ['sommerferien', 'Sommerferien', '08-31'], ['herbstferien', 'Herbstferien', '11-10'], ['weihnachtsferien', 'Weihnachtsferien', '+01-10']];
 function vacFerienMissing(){
@@ -8392,8 +8401,7 @@ function vacMinInfo(iso, half){
   return { n: num(m && m[wd]), src: se === 'sommer' ? 'Sommer' : 'Winter', sp: null };
 }
 function vacFerien(iso){
-  const v = VC(), l = (v.ferienOff ? [] : VAC_FERIEN).concat(v.ferien);
-  return l.filter(f => f.from <= iso && iso <= f.to).map(f => f.name);
+  return vacFerienAll().filter(f => f.from <= iso && iso <= f.to).map(f => f.name);
 }
 /* Wer fehlt an diesem Tag? Map Name → { r (Antrag), s ('ok'|'neu'|'gesehen'|'krank'|'abs') }; offene Anträge zählen schon als „voraussichtlich weg“ */
 function vacAway(iso, extra){
@@ -9328,7 +9336,7 @@ function secVac(){
   if (!vacChef()) return '<div class="card"><h2>🏖️ Urlaubsplanung</h2><p>Die Einstellungen zur Urlaubsplanung sind nur im <b>Chef-Büro</b> sichtbar.</p></div>';
   const v = VC(), ppl = vacPeople(), mo = (k, val) => `<select data-pref="1" onchange="vacSetSeason('${k}', this.value)">${MONTHS.map((m, i) => `<option value="${i + 1}" ${val === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select>`;
   const num = (s, wd, h) => { const a = (v.min[s] || {})[wd]; return `<input type="number" min="0" max="99" data-pref="1" class="vnum" value="${Array.isArray(a) ? Math.max(0, Math.round(+a[h]) || 0) : 0}" onchange="vacSetMin('${s}', ${wd}, ${h}, this.value)">`; };
-  const ferienAll = (v.ferienOff ? [] : VAC_FERIEN).concat(v.ferien).sort((a, b) => a.from < b.from ? -1 : 1);
+  const ferienAll = vacFerienAll().filter(f => !f.built || f.to >= today()).sort((a, b) => a.from < b.from ? -1 : 1);   // vergangene eingebaute Ferien nicht mehr auflisten
   return `<div class="card"><h2>🏖️ Urlaubsplanung ${ALL}</h2>${vacFerienWarn('T')}
     <p class="sd" style="margin-top:0">Alles hier gilt nur für das Chef-Büro. Was <b>nur das Chef-Büro</b> sieht: der Grund der Anträge, Ihre Notizen, die Urlaubstage, die Statistik und die E-Mail-Adressen. <b>Hinweis:</b> Das ist im Programm ausgeblendet, steht aber technisch in der Datendatei auf X: – eine einfache Absicherung, kein echter Schutz.</p>
     ${srow('Benachrichtigungen', 'Ton, Fenster, Windows-Meldung bei neuen Anträgen …', `<button class="btn ghost" onclick="goSec('nc_vac')">🏖️ Benachrichtigungen einstellen</button>`)}</div>
@@ -9350,7 +9358,7 @@ function secVac(){
 </div></div>`; }).join('')
       : '<div class="empty">Noch keine Mitarbeiter – bitte unter <b>⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze</b> eintragen. <button class="btn ghost small" onclick="goSec(\'team\')">Öffnen ›</button></div>'}</div>
   <div class="card" id="vacFerCard"><h2>🏫 Ferien &amp; Feiertage ${ALL}</h2>${vacFerienWarn('S')}
-    <p class="sd" style="margin-top:0"><b>Feiertage NRW</b> sind fest eingebaut (und sind keine Arbeitstage). <b>Ferien</b> erscheinen hellgelb im Kalender. Eingebaut sind nur die Termine, die die Ferienordnung des Schulministeriums NRW nennt – <b>bitte mit der aktuellen Ferienordnung abgleichen und fehlende selbst ergänzen</b> (Ostern, Herbst usw.).</p>
+    <p class="sd" style="margin-top:0"><b>Feiertage NRW</b> sind fest eingebaut (und sind keine Arbeitstage). <b>Ferien</b> erscheinen hellgelb im Kalender. Eingebaut ist die Ferienordnung des Schulministeriums NRW für die Schuljahre bis 2029/30 (dieselbe Liste wie im Chefkalender; schon vergangene Ferien stehen hier nicht mehr). Spätere Ferien bitte selbst ergänzen. Selbst eingetragene Ferien gehen vor – gleiche eingebaute werden dann nicht doppelt gezählt.</p>
     ${srow('Eingebaute Ferientermine anzeigen', 'Ausschalten, wenn Sie alle Ferien lieber selbst eintragen.', `<label class="switch"><input type="checkbox" data-pref="1" ${v.ferienOff ? '' : 'checked'} onchange="vacFerienToggle(this.checked)"><span></span></label>`)}
     ${ferienAll.map(f => `<div class="apodate"><b>${esc(f.name)}</b> ${vacRange(f.from, f.to)} ${f.built ? '<span class="badge b-for">Schulministerium NRW (eingebaut)</span>' : `<button class="btn ghost small" data-id="${esc(f.id)}" onclick="vacFerienDel(this.dataset.id)">Entfernen</button>`}</div>`).join('') || '<div class="empty">Keine Ferien eingetragen.</div>'}
     <h3 style="margin:14px 0 6px">Ferien hinzufügen</h3>
@@ -9412,6 +9420,11 @@ function welcome77(){
 
 /* ---------- Dialog-Hilfen ---------- */
 let dlgActions = [];
+/* ab 7.43: Doppelklick auf einen Eintrag – der erste Klick öffnet das Fenster, der zweite darf dort keinen Knopf treffen (sonst wurde z. B. „✓ Abhaken“ ausgelöst) */
+let dlgOpenAt = 0;
+['click', 'mouseup', 'dblclick'].forEach(t => document.addEventListener(t, e => {
+  if (e.detail >= 2 && Date.now() - dlgOpenAt < 600 && e.target.closest && e.target.closest('#dlg')) { e.preventDefault(); e.stopPropagation(); }
+}, true));
 function dialog(title, body, buttons, wide){
   const dl = document.getElementById('dlg');
   dl.classList.toggle('wide', !!wide); dl.classList.remove('memo', 'medit');
@@ -9420,7 +9433,7 @@ function dialog(title, body, buttons, wide){
   document.getElementById('dlgB').innerHTML = body;
   dlgActions = buttons.map(b => b[2]);
   document.getElementById('dlgF').innerHTML = buttons.map((b, i) => `<button class="btn ${b[1]}" onclick="dlgActions[${i}]()">${b[0]}</button>`).join('');
-  if (!dl.open) { dl.style.translate = ''; dlgPos = [0, 0]; dl.show(); document.getElementById('dlgShade').classList.add('on'); }   // jedes neue Fenster startet in der Mitte
+  if (!dl.open) { dl.style.translate = ''; dlgPos = [0, 0]; dl.show(); document.getElementById('dlgShade').classList.add('on'); dlgOpenAt = Date.now(); }   // jedes neue Fenster startet in der Mitte
 }
 function closeDlg(){ const dl = document.getElementById('dlg'); if (dl.open) dl.close(); }
 /* ab 7.34: Fenster an der oberen Leiste verschieben wie bei Windows. Der Kalender dahinter bleibt sichtbar; bedienen lassen sich dort nur
