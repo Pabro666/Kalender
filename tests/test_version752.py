@@ -55,7 +55,7 @@ async def main():
         await chef.set_viewport_size({'width': 1600, 'height': 1000})
         ferrs = []
         chef.on('console', lambda m: ferrs.append(m.text) if m.type == 'error' and 'chef/' in (m.location or {}).get('url', '') else None)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.55', "Version 7.52")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.56', "Version 7.52")
 
         # Ein Arbeitstag (Mo–Fr, kein Feiertag) in der Zukunft, im selben Monat wie möglich
         W = await chef.evaluate("(() => { const o = []; for (let i = 1; o.length < 10 && i < 90; i++) { const d = isoFromDnum(dnum(today()) + i); if (wdIdx(d) < 5 && !vacLegalHol(d)) o.push(d); } return o; })()")
@@ -248,6 +248,6 @@ async def main():
         check(not ferrs, f"Keine Fehler im Chefkalender {ferrs[:3]}")
         check(not errs, f"Keine Fehler {errs[:3]}")
         await b.close()
-    print('alles OK')
+    print('\nERGEBNIS:', 'FEHLER' if check.failed else 'alles OK')
 
 asyncio.run(main())

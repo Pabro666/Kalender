@@ -63,7 +63,7 @@ async def main():
         await chef.set_viewport_size({'width': 1600, 'height': 1000})
         ferrs = []
         chef.on('console', lambda m: ferrs.append(m.text) if m.type == 'error' and 'chef/' in (m.location or {}).get('url', '') else None)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.55', "Version 7.54")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.56', "Version 7.54")
 
         await chef.evaluate("""async () => { await mutate(x => {
           x.areas ||= {}; x.areas.people = [{name: 'Anna Apo', short: 'AA', grp: 'apo'}, {name: 'Pia Pta', short: 'PP', grp: 'pta'}, {name: 'Karl Pka', short: 'KP', grp: 'pka'}];
@@ -198,6 +198,6 @@ async def main():
         check(not ferrs, f"Keine Fehler im Chefkalender {ferrs[:3]}")
         check(not errs, f"Keine Fehler {errs[:3]}")
         await b.close()
-    print('alles OK')
+    print('\nERGEBNIS:', 'FEHLER' if check.failed else 'alles OK')
 
 asyncio.run(main())

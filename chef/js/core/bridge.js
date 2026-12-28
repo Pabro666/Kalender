@@ -6,7 +6,7 @@ import { suggestType } from '../views/duties.js';
 import * as SH from './shared.js';
 import * as store from './store.js';
 import * as D from './dates.js';
-import { dayInfo, accounts } from './engine.js';
+import { dayInfo, accounts, getCode } from './engine.js';
 
 const host = store.hostApi();
 let last = '';
@@ -119,7 +119,31 @@ function pushDays(force) {
   try { host.vacDays(out); } catch (e) { console.warn('Chefkalender: Urlaubstage an den Urlaubskalender', e); }
 }
 
+/* ab 7.56: Wer ist an welchen GANZEN Tagen nicht da (Urlaub, Krank, Frei, Schule …) – ohne Grund – an das Hauptprogramm,
+   damit dort bei den 🧹 Arbeitsbereichen automatisch die Vertretung zuständig ist (Wunsch des Nutzers; halbe Tage zählen als „da“).
+   Nur verbundene Mitarbeiter, nur eigene Einträge des Chefkalenders, von vor 7 Tagen bis 400 Tage voraus. */
+let lastAbs = '';
+function pushAbs(force) {
+  if (!host || typeof host.absent !== 'function' || store.needsUnlock()) return;
+  const s = store.get(); if (!s || !SH.on(s)) return;
+  const t = D.today(), from = D.addDays(t, -7), to = D.addDays(t, 400), out = {};
+  for (const st of s.staff) {
+    if (!st.shared || st.sharedGone) continue;
+    const days = [];
+    for (const [iso, e] of Object.entries(s.entries?.[st.id] || {})) {
+      if (!e || !e.code || iso < from || iso > to) continue;
+      const c = getCode(s, e.code);
+      if (c && c.absent === 'full' && !c.request && c.vacation !== 0.5 && c.sick !== 0.5) days.push(iso);
+    }
+    if (days.length) out[st.shared] = days.sort();
+  }
+  const sig = JSON.stringify(out);
+  if (sig === lastAbs && !force) return;
+  lastAbs = sig;
+  try { host.absent(out); } catch (e) { console.warn('Chefkalender: Fehltage an die Arbeitsbereiche', e); }
+}
+
 if (host && !EMBED) {
-  store.subscribe((st, meta) => setTimeout(() => { const f = !!(meta && meta.shared); push(); pushShare(); pushVac(f); pushDuty(f); pushDays(f); }, 0));   // shared = im Hauptprogramm hat sich etwas Gemeinsames geändert
-  setInterval(() => { push(); pushShare(true); pushVac(true); pushDuty(true); pushDays(true); }, 60000);   // Tageswechsel; Abgleich, falls ein anderer PC etwas verändert hat
+  store.subscribe((st, meta) => setTimeout(() => { const f = !!(meta && meta.shared); push(); pushShare(); pushVac(f); pushDuty(f); pushDays(f); pushAbs(f); }, 0));   // shared = im Hauptprogramm hat sich etwas Gemeinsames geändert
+  setInterval(() => { push(); pushShare(true); pushVac(true); pushDuty(true); pushDays(true); pushAbs(true); }, 60000);   // Tageswechsel; Abgleich, falls ein anderer PC etwas verändert hat
 }
