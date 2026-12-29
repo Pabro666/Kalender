@@ -290,6 +290,7 @@ export function cellDialog(o) {
   const saveBtn = () => dlgEl?.querySelector('.cd-save');
   const actions = [
     ...(!multi ? [{ label: '🗑 Eintrag löschen', kind: 'ghost', onClick: () => ({ action: 'clear', what: 'all' }) }] : []),
+    ...(!multi && o.onRef ? [{ label: '📝 In Monatsnotiz verweisen', kind: 'ghost', onClick: () => ({ action: 'ref' }) }] : []),   // ab 7.67
     { label: 'Abbrechen', kind: 'ghost', value: undefined },
     { label: '💾 Speichern', kind: 'primary', onClick: () => { const p = buildPatch(); if (!p) return false; return { action: 'save', patch: p }; } },
   ];
@@ -305,6 +306,7 @@ export function cellDialog(o) {
     const btns = dlgEl.querySelectorAll('.modal-actions .btn');
     btns[btns.length - 1]?.classList.add('cd-save');
     if (!multi) btns[0]?.classList.add('cd-del');
+    dlgEl.querySelector('.modal-actions .btn:nth-child(2)')?.classList.toggle('cd-ref', !multi && !!o.onRef);
     if (o.focus === 'hours') { hIn.focus(); hIn.setSelectionRange(hIn.value.length, hIn.value.length); }
     else (dlgEl.querySelector('.cd-modes [aria-pressed="true"]') || dlgEl.querySelector('.cd-qrow [aria-pressed="true"]') || dlgEl.querySelector('.cd-modes .cd-opt'))?.focus();
   }, 40);

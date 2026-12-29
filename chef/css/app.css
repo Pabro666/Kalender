@@ -454,3 +454,41 @@ html.embed .lock { min-height: 100vh; background: transparent; }
 /* ab 7.66: Schnellauswahl wählt nur aus – Hinweis und Speichern-Knopf hervorheben */
 .cd-info.cd-pick { background: #ecfdf3; border-left: 4px solid #16a34a; padding: 7px 10px; border-radius: 6px; color: #14532d; font-weight: 600; }
 .cd-modal .cd-save.cd-save-hint { box-shadow: 0 0 0 3px rgba(22, 163, 74, .45); }
+
+/* ---------- ab 7.67: Monatsnotiz wie in Word (ui/month-note.js) ---------- */
+.mn-box { border: 1px solid var(--border); border-radius: var(--radius-s, 8px); background: var(--surface); overflow: hidden; }
+.mn-box:focus-within { border-color: var(--focus); box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus) 20%, transparent); }
+.mn-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; padding: 4px 6px; border-bottom: 1px solid var(--border); background: var(--surface-2, #f6f7f9); }
+.mn-b { min-width: 28px; height: 28px; padding: 0 7px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--text); cursor: pointer; font-size: 13px; }
+.mn-b:hover { background: var(--surface); border-color: var(--border); }
+.mn-b[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); }
+.mn-b b, .mn-b i, .mn-b u { font-size: 14px; }
+.mn-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+.mn-lbl { font-size: 11px; color: var(--muted); margin-right: 2px; }
+.mn-sws { display: inline-flex; gap: 2px; }
+.mn-sw { width: 22px; height: 22px; border-radius: 5px; border: 1px solid var(--border); cursor: pointer; padding: 0; font-weight: 800; font-size: 13px; background: var(--surface); }
+.mn-sw.mn-hl { font-size: 10px; color: var(--muted); }
+.mn-sw:hover { transform: scale(1.12); }
+.mn-ed { min-height: 110px; max-height: 420px; overflow: auto; padding: 8px 12px; outline: none; line-height: 1.5; font-size: 14px; color: var(--text); white-space: normal; }
+.mn-compact .mn-ed { min-height: 80px; }
+.mn-ed:empty::before { content: attr(data-ph); color: var(--muted); pointer-events: none; }
+.mn-ed p, .mn-ed div { margin: 0 0 2px; }
+.mn-ed ul, .mn-ed ol { margin: 2px 0 4px; padding-left: 22px; }
+.mn-ref { display: inline-block; padding: 0 6px; margin: 0 2px; border-radius: 10px; background: color-mix(in srgb, var(--navy) 9%, transparent); border: 1px solid color-mix(in srgb, var(--navy) 25%, transparent);
+  color: var(--navy); text-decoration: none; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; user-select: none; }
+[data-theme="dark"] .mn-ref { color: var(--gold); border-color: var(--gold); }
+.mn-ref:hover { background: var(--gold-soft); border-color: var(--gold); }
+.mn-ref.mn-flash { animation: mnFlash 2.4s ease-out 1; }
+@keyframes mnFlash { 0%, 40% { background: #fde047; box-shadow: 0 0 0 4px #fde047; } 100% { box-shadow: 0 0 0 0 transparent; } }
+/* Chefkalender: Monatsnotiz als Karte */
+.cal-mn { margin-bottom: 10px; }
+section.cal-mn { padding: 12px 14px; border-left: 4px solid var(--gold); }
+.cal-mn-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.cal-mn-head h2 { margin: 0; font-size: 1.1rem; }
+.cal-mn-hint { display: block; margin-top: 6px; }
+.cal-mn-empty { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px dashed var(--border); border-radius: var(--radius-s, 8px); color: var(--muted); }
+.cal-mn-fold { padding: 8px 12px; border-left: 4px solid var(--gold); }
+.cal-mn-fold summary { cursor: pointer; }
+.cal-mn-fold[open] summary { margin-bottom: 8px; }
+.cal-mn-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+@media print { .mn-bar { display: none; } .mn-ed { max-height: none; } .cal-mn-new, .cal-mn-plan { display: none; } }

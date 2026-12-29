@@ -70,6 +70,11 @@ textarea { border: 0 !important; resize: none !important; overflow: hidden !impo
 .pl-below small { display: none; }
 .pl-note { min-height: 0 !important; height: auto; font-size: 9pt; padding: 0 !important; }
 .pl-month-list ul { max-height: none !important; overflow: visible; font-size: 8.5pt; }
-.pl-note::placeholder { color: transparent; }
-.pl-note-card:has(.pl-note:placeholder-shown) { display: none; }
-.pl-below:has(.pl-note:placeholder-shown) { grid-template-columns: 1fr; }
+.pl-note .mn-bar { display: none !important; }
+.pl-note .mn-ed { border: 0 !important; padding: 0 !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; }
+.pl-note .mn-ed:empty::before { content: none !important; }
+.mn-ref { border: 0 !important; background: none !important; padding: 0 !important; }
+.pl-note-card:has(.mn-ed:empty) { display: none; }
+.pl-below:has(.mn-ed:empty) { grid-template-columns: 1fr; }
+.mnr, .pl-bigmon .pl-bm-b { display: none !important; }
+.pl-bigmon { display: none !important; }

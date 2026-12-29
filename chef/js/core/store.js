@@ -69,7 +69,7 @@ let lastRev = null;
 if (typeof window !== 'undefined' && SH.available()) setInterval(() => {
   if (!state || !SH.on(state)) return;
   const r = SH.rev(); if (r === lastRev) return;
-  if (document.querySelector('.modal-backdrop') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return;
+  if (document.querySelector('.modal-backdrop') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable) return;
   lastRev = r; emit({ label: 'Gemeinsame Einstellungen', silent: true, shared: true });
 }, 2000);
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
@@ -279,6 +279,7 @@ export function hasPendingWrites() { return pending.length > 0 || saving; }
 /** Neuer Stand eines anderen Chef-PCs? (läuft alle 10 Sekunden, nur wenn nichts zu speichern ist) */
 export async function poll() {
   if (!sec.ok || !sec.vault || pending.length || saving || saveTimer) return false;
+  if (typeof document !== 'undefined' && document.activeElement?.isContentEditable) return false;   // ab 7.67: beim Schreiben in der Monatsnotiz nicht neu zeichnen
   try {
     const g = await statFile();
     if (!g || (g.mod === base.mod && g.size === base.size)) return false;

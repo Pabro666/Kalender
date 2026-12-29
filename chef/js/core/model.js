@@ -252,6 +252,7 @@ export function emptyState() {
     infos: [],
     // Monatsnotizen: {'2028-05': 'Text'}
     monthNotes: {},
+    monthNotesRich: {},   // ab 7.67: {JJJJ-MM: {html, text}} – formatierte Fassung von monthNotes (gilt nur, solange text gleich ist)
     // ab 7.63: 📘 Arbeitsanweisungen Chef – Ordner und Dokumente (die Dateien liegen auf X: in „Chef-Kalender/Arbeitsanweisungen“)
     // folders: [{id, name, parent ('' = oberste Ebene), at}]
     // docs: [{id, title, folder, file, ext (docx|doc|pdf|png|jpg|gif|webp), size, name (Originalname), made ('editor'|'upload'), createdAt, updatedAt}]
@@ -346,6 +347,7 @@ export function migrate(s) {
   out.entries = out.entries || {};
   out.targetOverrides = out.targetOverrides || {};
   out.monthNotes = out.monthNotes || {};
+  if (!out.monthNotesRich || typeof out.monthNotesRich !== 'object' || Array.isArray(out.monthNotesRich)) out.monthNotesRich = {};
   out.dayNotes = out.dayNotes || {};
   out.instr = normalizeInstr(out.instr);
   out.settings.appearance = { ...base.settings.appearance, ...(out.settings.appearance || {}) };

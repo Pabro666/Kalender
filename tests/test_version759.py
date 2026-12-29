@@ -40,7 +40,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         pg = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         await pg.set_viewport_size({'width': 1600, 'height': 1000})
-        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.66', "Version 7.59")
+        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.67', "Version 7.59")
         await pg.evaluate("""async () => { const now = Date.now(); await mutate(x => {
           x.areas ||= {}; x.areas.people = [{name: 'Anna Beispiel', short: 'AB', grp: 'apo', mail: 'anna@example.org'}, {name: 'Paula Muster', short: 'PM', grp: 'apo'}, {name: 'Clara Quelle', short: 'CQ', grp: 'pta'}];
           x.vac ||= {}; const all = {}; for (let i = 0; i < 6; i++) all[i] = [1, 1];
@@ -62,7 +62,7 @@ async def main():
         f = await wait_fr(pg, '.topbar .back-personal')
         await f.evaluate("location.hash = '#/planer?m=2027-01'"); await pg.wait_for_timeout(800)
         await f.select_option('.topbar select[aria-label="Jahr"]', '2027'); await pg.wait_for_timeout(1200)
-        check('Januar 2027' in await f.locator('.pl-title').inner_text(), "Planer zeigt Januar 2027")
+        check('Januar 2027' in await f.locator('.pl-title').text_content(), "Planer zeigt Januar 2027")
 
         # 1. Spalten U / K / Ü weg, Raster breiter
         check(await f.locator('.pl-table .sum').count() == 0, "Spalten U / K / Ü entfernt")
@@ -106,11 +106,11 @@ async def main():
 
         # 4. Im Planer zeigen (auch aus einem anderen Jahr heraus)
         await f.select_option('.topbar select[aria-label="Jahr"]', '2026'); await pg.wait_for_timeout(1200)
-        check('2026' in await f.locator('.pl-title').inner_text(), "Planer auf 2026 umgestellt")
+        check('2026' in await f.locator('.pl-title').text_content(), "Planer auf 2026 umgestellt")
         await f.click('.plv-row[data-id="va"] .plv-jump'); await pg.wait_for_timeout(1200)
         kf = await f.evaluate("(() => { const td = document.querySelector('td.c.kf'); if (!td) return null; return [td.closest('tr').querySelector('th.pn').textContent, td.cellIndex]; })()")
         check(kf and 'Anna Beispiel' in kf[0] and kf[1] == 11, f"„Im Planer zeigen“ springt zu Person und Tag {kf}")
-        check('Januar 2027' in await f.locator('.pl-title').inner_text(), "… und stellt dabei das Jahr um")
+        check('Januar 2027' in await f.locator('.pl-title').text_content(), "… und stellt dabei das Jahr um")
         check(await f.locator('.pl-vac').evaluate("e => e.open"), "Feld bleibt aufgeklappt")
 
         # 5. Öffnen → dasselbe Fenster des Urlaubskalenders, einzelne Tage, Genehmigen, E-Mail

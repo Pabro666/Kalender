@@ -1,6 +1,7 @@
 // Kalender: Monat / Woche / Jahr / Liste – Arbeitszeiten (Besetzung V/N), Notdienste, Feiertage, Ferien,
 // Geburtstage und Termine (privat + Apotheke) in einer Ansicht. Dazu Termin- und Abwesenheits-Dialog und iCal-Export.
 // Routen-Parameter: view=month|week|year|agenda, d=YYYY-MM-DD, aus=<ausgeblendete Filter, kommagetrennt>, p=<Person>, n=<Tage in der Liste>
+import { richNote, noteHtml, monthName } from '../ui/month-note.js';
 import { copyBox, afterSave, afterDelete } from '../ui/copy.js';
 import { shareBox } from '../ui/share.js';
 import { extraBox, applyExtra, checklistView } from '../ui/evextra.js';
@@ -300,12 +301,38 @@ export default {
     split.append(body, upcomingPanel(ctx, { onToggle: () => ctx.refresh() }));
     root.append(split);
     if (view === 'month') body.append(monthView(env));
-    else if (view === 'week') body.append(weekView(env));
-    else if (view === 'year') body.append(yearView(env));
-    else body.append(agendaView(env));
+    else {
+      // ab 7.67: in Woche, Jahr und Liste die Monatsnotiz zum Aufklappen
+      body.append(monthNoteCard(env, d.slice(0, 7), false));
+      if (view === 'week') body.append(weekView(env));
+      else if (view === 'year') body.append(yearView(env));
+      else body.append(agendaView(env));
+    }
     root.append(legend(env));
   },
 };
+
+// ---------- ab 7.67 (Wunsch des Nutzers): Monatsnotiz als große Karte, dieselbe Notiz wie im Arbeitsplaner ----------
+let mnWrite = '';   // Monat, für den „＋ Monatsnotiz schreiben“ geklickt wurde (nur im Speicher)
+function monthNoteCard(env, ym, open) {
+  const { ctx, state } = env;
+  const has = !!noteHtml(state, ym);
+  const name = monthName(ym);
+  const editor = () => richNote({ state, store: ctx.store, ym, placeholder: `Wichtige Informationen für ${name} …`,
+    onRef: (r) => ctx.nav('planer', { m: r.iso.slice(0, 7), d: r.iso, fs: r.sid || '' }), focusEnd: mnWrite === ym && !has });
+  const hint = h('small.muted.cal-mn-hint', 'Dieselbe Notiz wie im Arbeitsplaner · wird beim Verlassen des Feldes gespeichert · Klick auf 📍 springt in den Planer.');
+  const plan = h('button.btn.btn-small.btn-ghost.cal-mn-plan', { type: 'button', title: 'Diesen Monat im Arbeitsplaner öffnen', onclick: () => ctx.nav('planer', { m: ym }) }, '🗓️ Im Planer öffnen');
+  if (!open) {
+    const det = h('details.card.cal-mn.cal-mn-fold', h('summary', h('strong', `📝 Monatsnotiz ${name}`), has ? h('span.muted', ' – ' + (state.monthNotes?.[ym] || '').split('\n')[0].slice(0, 80)) : h('span.muted', ' – noch leer')));
+    det.addEventListener('toggle', () => { if (det.open && !det.querySelector('.mn-box')) det.append(editor(), h('div.cal-mn-foot', hint, plan)); }, { once: false });
+    return det;
+  }
+  if (!has && mnWrite !== ym) {
+    return h('div.cal-mn.cal-mn-empty', h('span', `📝 Monatsnotiz ${name}`),
+      h('button.btn.btn-small.cal-mn-new', { type: 'button', onclick: () => { mnWrite = ym; ctx.refresh ? ctx.refresh() : ctx.setParams({}); } }, '＋ Monatsnotiz schreiben'));
+  }
+  return h('section.card.cal-mn', h('div.cal-mn-head', h('h2', `📝 Monatsnotiz ${name}`), plan), editor(), hint);
+}
 
 function titleFor(view, d) {
   const { y, m } = D.ymd(d);
@@ -445,8 +472,7 @@ function monthView(env) {
     }
     grid.append(row);
   }
-  const note = state.monthNotes?.[first.slice(0, 7)];
-  return h('div', note ? h('div.cal-monthnote', h('strong', '📝 Monatsnotiz: '), note) : null, grid);
+  return h('div', monthNoteCard(env, first.slice(0, 7), true), grid);
 }
 
 function monthCell(env, iso, inMonth, today) {

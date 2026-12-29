@@ -1,5 +1,6 @@
 // Übersicht (Startseite): Besetzung heute/morgen, Warnungen, offene Urlaubsanfragen, nächste 14 Tage,
 // Jahresstatistik, angeheftete Infos und Monatsnotiz.
+import { richNote } from '../ui/month-note.js';
 import { h, toast, confirmDialog, num, signed } from '../ui/dom.js';
 import { statusBadge } from '../ui/common.js';
 import * as E from '../core/engine.js';
@@ -321,15 +322,10 @@ function infosCard(ctx, today) {
   const list = (state.infos || []).filter((i) => (i.pinned && (!i.to || i.to >= today)) || ((i.from || i.to) && D.within(today, i.from, i.to)));
   const seen = new Set();
   const infos = list.filter((i) => !seen.has(i.id) && seen.add(i.id));
-  const note = h('textarea.input.dash-note', {
-    'aria-label': 'Monatsnotiz', placeholder: 'Notizen für ' + D.MONTHS[D.ymd(today).m - 1] + ' …', rows: 4,
-    onchange: (e) => {
-      const v = e.target.value;
-      if ((state.monthNotes?.[ym] || '') === v) return;
-      ctx.store.update((dr) => { dr.monthNotes ||= {}; if (v.trim()) dr.monthNotes[ym] = v; else delete dr.monthNotes[ym]; }, 'Monatsnotiz geändert');
-      toast('Monatsnotiz gespeichert.', { type: 'success', timeout: 1500 });
-    },
-  }, state.monthNotes?.[ym] || '');
+  // ab 7.67: dieselbe formatierbare Monatsnotiz wie im Planer und im Chefkalender
+  const note = richNote({ state, store: ctx.store, ym, placeholder: 'Notizen für ' + D.MONTHS[D.ymd(today).m - 1] + ' …', compact: true,
+    onRef: (r) => ctx.nav('planer', { m: r.iso.slice(0, 7), d: r.iso, fs: r.sid || '' }) });
+  note.classList.add('dash-note');
   return h('section.card.dash-infos',
     h('div.card-head', h('h2', '📌 Infos & Notizen')),
     infos.length ? h('ul.dash-ilist', infos.map((i) => h('li' + (i.pinned ? '.is-pinned' : ''),
@@ -337,7 +333,7 @@ function infosCard(ctx, today) {
       h('span', i.text, (i.from || i.to) ? h('small.muted', ` (${i.from ? 'ab ' + D.fmt(i.from) : ''}${i.from && i.to ? ' ' : ''}${i.to ? 'bis ' + D.fmt(i.to) : ''})`) : null,
         i.staffId && E.getStaff(state, i.staffId) ? h('small.muted', ' · ' + E.getStaff(state, i.staffId).name) : null))))
       : h('p.muted', 'Keine angehefteten Infos.'),
-    h('label.field.dash-notefield', h('span.field-label', `Monatsnotiz ${D.MONTHS[D.ymd(today).m - 1]} ${D.ymd(today).y}`), note,
+    h('div.field.dash-notefield', h('span.field-label', `📝 Monatsnotiz ${D.MONTHS[D.ymd(today).m - 1]} ${D.ymd(today).y}`), note,
       h('small.field-hint', 'Wird automatisch gespeichert, sobald Sie das Feld verlassen.')));
 }
 

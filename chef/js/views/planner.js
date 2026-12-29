@@ -13,6 +13,7 @@ import { upcomingPanel, upcClosed } from '../ui/upcoming.js';
 import { cellDialog } from '../ui/cell-dialog.js';
 import { dutyColor, dutyText } from '../core/dutycolor.js';
 import { openEventDialog } from './calendar.js';
+import { richNote, noteRefs, insertRef, flashRef, focusEnd, monthName } from '../ui/month-note.js';
 
 // ---------- UI-Gedächtnis (überlebt das Neu-Rendern, nicht das Neuladen) ----------
 const mem = {
@@ -143,7 +144,7 @@ function foldToggle(roleId) {
   if (f.has(roleId)) f.delete(roleId); else f.add(roleId);
   try { localStorage.setItem(FOLD_KEY, JSON.stringify([...f])); } catch { /* egal */ }
   applySearch();
-  markCross(); markJump(); markSaved();
+  markCross(); markJump(); markSaved(); markRefs();
 }
 /**
  * ab 7.65 (Wunsch des Nutzers): Fahrt nicht ersetzt? Je Vormittag/Nachmittag: weniger Fahrer da, als laut Wochenplan eingeteilt sind.
@@ -303,6 +304,7 @@ export default {
     markCross();
     markJump();
     markSaved();
+    markRefs();
 
     // Ereignisse (delegiert)
     wrap.addEventListener('pointerdown', onPointerDown);
@@ -766,7 +768,12 @@ function buildToolbar(ctx, R, state, meta) {
     h('button.btn.btn-small', { title: 'Drucken (A4 quer)', onclick: () => window.print() }, '🖨 Drucken'));
 
   return h('div.pl-toolbar',
-    h('div.pl-titlebar', h('h1', 'Arbeitsplaner'), h('span.pl-title', R.title), chips),
+    h('div.pl-titlebar', h('h1', 'Arbeitsplaner'), chips),
+    // ab 7.67 (Wunsch des Nutzers): groß und deutlich, welcher Monat gerade angezeigt wird
+    h('div.pl-bigmon', { role: 'group', 'aria-label': 'Angezeigter Zeitraum' },
+      h('button.pl-bm-b', { type: 'button', 'aria-label': 'Zurück', title: 'Zurück (Bild ↑)', onclick: () => goMonth(ctx, R, -1) }, '‹'),
+      h('span.pl-title', { 'aria-live': 'polite' }, R.title),
+      h('button.pl-bm-b', { type: 'button', 'aria-label': 'Weiter', title: 'Weiter (Bild ↓)', onclick: () => goMonth(ctx, R, 1) }, '›')),
     h('div.pl-bar', nav, h('div.grow'), tools),
     h('div.pl-bar.pl-filters', roleSel, search, svSel, inactive.el, skip.el));
 }
@@ -871,16 +878,12 @@ function buildLegend(state) {
 // ---------- Unter dem Raster: Monatsnotiz + Ereignisse ----------
 function buildBelow(ctx, R, state, F, evVisible, pf) {
   const key = R.ym;
-  const ta = h('textarea.input.pl-note', {
-    rows: 4, placeholder: 'Wichtige Informationen / Termine für diesen Monat (z. B. Inventur, Urlaubssperre, Besprechungen) …',
-    'aria-label': 'Monatsnotiz',
-    onchange: (e) => {
-      const v = e.target.value;
-      if ((state.monthNotes?.[key] || '') === v) return;
-      ctx.store.update((d) => { d.monthNotes ||= {}; if (v.trim()) d.monthNotes[key] = v; else delete d.monthNotes[key]; }, `Monatsnotiz ${D.MONTHS[R.m0]} geändert`);
-    },
-  });
-  ta.value = state.monthNotes?.[key] || '';
+  // ab 7.67: Monatsnotiz wie in Word (fett, Farbe, Textmarker, Listen) mit Verweisen auf Felder/Tage (ui/month-note.js)
+  const ta = richNote({ state, store: ctx.store, ym: key, placeholder: 'Wichtige Informationen / Termine für diesen Monat (z. B. Inventur, Urlaubssperre, Besprechungen) …',
+    onRef: (r) => gotoRef(r) });
+  ta.classList.add('pl-note');
+  const nf = mem.noteFocus;
+  if (nf && nf.ym === key) { mem.noteFocus = null; setTimeout(() => { ta.scrollIntoView({ block: 'center' }); flashRef(ta, nf.iso, nf.sid); if (nf.end) focusEnd(ta.mnEd); }, 60); }
   const first = key + '-01';
   const n = D.daysInMonth(R.y, R.m0);
   // Monatsliste unter denselben Filtern wie das Raster
@@ -899,7 +902,7 @@ function buildBelow(ctx, R, state, F, evVisible, pf) {
   items.sort((a, b) => (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : dnFirst(a) - dnFirst(b)));
   const icon = { holiday: '🎉', birthday: '🎂', event: '📌', duty: '🌙', daynote: '📝' };
   return h('div.pl-below',
-    h('div.card.pl-note-card', h('h3', `Monatsnotiz ${D.MONTHS[R.m0]} ${R.y}`), ta, h('small', 'Wird beim Verlassen des Feldes gespeichert und mitgedruckt.')),
+    h('div.card.pl-note-card', h('h3', `📝 Monatsnotiz ${D.MONTHS[R.m0]} ${R.y}`), ta, h('small', 'Wird beim Verlassen des Feldes gespeichert und mitgedruckt. Verweis einfügen: Doppelklick auf ein Feld → „📝 In Monatsnotiz verweisen“ (ganzer Tag: Zeile „Info“ anklicken). Klick auf 📍 springt zur Stelle im Planer.')),
     h('div.card.pl-month-list', h('h3', `Im ${D.MONTHS[R.m0]}`),
       items.length ? h('ul', items.map((x) => h('li.pl-ml-' + x.type, x.type === 'daynote' ? {
         tabindex: '0', role: 'button', title: 'Tagesinfo bearbeiten',
@@ -980,6 +983,53 @@ function markCross() {
  * ab 7.65 (Wunsch des Nutzers): Sprung in den Planer (von überall, #/planer?d=JJJJ-MM-TT[&fs=Mitarbeiter]) – der Tag ist markiert wie eine
  * angeklickte Spalte, eine bestimmte Zelle zusätzlich. Verschwindet beim nächsten Klick irgendwo (mem.jump).
  */
+// ---------- ab 7.67: Verweise zwischen Planer und Monatsnotiz ----------
+/** 📝 an Feldern/Tagen, auf die eine Monatsnotiz verweist (alle Monate des angezeigten Zeitraums) */
+function markRefs() {
+  if (!cur?.wrap) return;
+  for (const el of cur.wrap.querySelectorAll('.mnr')) el.remove();
+  for (const el of cur.wrap.querySelectorAll('.has-ref')) el.classList.remove('has-ref');
+  const yms = [...new Set(cur.meta.map((m) => m.iso.slice(0, 7)))];
+  const dateRow = cur.wrap.querySelector('tr.r-date');
+  for (const ym of yms) {
+    for (const r of noteRefs(cur.state, ym)) {
+      const d = dayIndex(r.iso); if (d < 0) continue;
+      let td;
+      if (r.sid) { const s = cur.rows.findIndex((x) => x.id === r.sid); if (s < 0) continue; td = cur.trs[s]?.cells[d + 1]; }
+      else td = dateRow?.cells[d + 1];
+      if (!td || td.querySelector('.mnr')) continue;
+      td.classList.add('has-ref');
+      td.append(h('span.mnr', { dataset: { d: r.iso, s: r.sid }, title: `Verweis in der Monatsnotiz ${monthName(ym)}: ${r.label.replace(/^📍\s*/, '')} – klicken zum Ansehen`, 'aria-label': 'Verweis in der Monatsnotiz ansehen' }, '📝'));
+    }
+  }
+}
+/** Verweis auf ein Feld (st) bzw. einen ganzen Tag (st = null) in die Monatsnotiz des Tages einfügen und dorthin springen */
+function addRef(iso, st) {
+  if (!cur) return;
+  const { ctx } = cur, ym = iso.slice(0, 7);
+  const sid = st?.id || '', other = ym !== cur.R.ym;
+  mem.noteFocus = { ym, iso, sid, end: true };   // vor dem Speichern setzen: das Neuzeichnen danach benutzt ihn
+  const isNew = insertRef(ctx.store, ctx.store.get?.() || cur.state, ym, iso, st);
+  toast(isNew ? `Verweis in die Monatsnotiz ${monthName(ym)} eingefügt – schreiben Sie Ihren Text dahinter.` : 'Diesen Verweis gibt es in der Monatsnotiz schon.', { type: isNew ? 'success' : 'info', timeout: 3500 });
+  if (!isNew) mem.noteFocus = { ym, iso, sid, end: false };
+  if (other) ctx.setParams({ m: ym, mode: '' });
+  else if (!isNew) { mem.noteFocus = null; const box = cur.root.querySelector('.pl-note'); if (box) { box.scrollIntoView({ block: 'center' }); flashRef(box, iso, sid); } }
+}
+/** 📝 im Planer angeklickt → Monatsnotiz zeigen und den Verweis gelb hervorheben */
+function showRef(iso, sid) {
+  if (!cur) return;
+  const ym = iso.slice(0, 7);
+  if (ym === cur.R.ym) { const box = cur.root.querySelector('.pl-note'); if (box) { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); flashRef(box, iso, sid); } return; }
+  mem.noteFocus = { ym, iso, sid, end: false };
+  cur.ctx.setParams({ m: ym, mode: '' });
+}
+/** 📍 in der Monatsnotiz angeklickt → im Planer zu Tag (und Feld) springen und markieren */
+function gotoRef(r) {
+  if (!cur) return;
+  const ym = r.iso.slice(0, 7);
+  cur.ctx.setParams(ym === cur.R.ym || dayIndex(r.iso) >= 0 ? { d: r.iso, fs: r.sid || '' } : { m: ym, mode: '', d: r.iso, fs: r.sid || '' });
+}
+
 function markJump() {
   if (!cur?.wrap) return;
   for (const el of cur.wrap.querySelectorAll('.jc, .jx')) el.classList.remove('jc', 'jx');
@@ -1138,6 +1188,8 @@ function selOr(cell) {
 
 function onClick(e) {
   const t = e.target;
+  const ref = t.closest('.mnr');   // ab 7.67: 📝 am Feld/Tag → Stelle in der Monatsnotiz
+  if (ref) { e.preventDefault(); showRef(ref.dataset.d, ref.dataset.s || ''); return; }
   // ab 7.60: Gruppe im Planer nach oben/unten
   const gm = t.closest('.grp-mv button');
   if (gm) { moveGroup(gm.dataset.role, Number(gm.dataset.mv)); return; }
@@ -1158,7 +1210,7 @@ function onClick(e) {
   const mon = t.closest('th.mon');
   if (mon) { cur.ctx.setParams({ m: mon.dataset.ym, mode: '' }); return; }
   const dn = t.closest('td.nh');
-  if (dn) { const i = Number(dn.dataset.i); if (cur.meta[i]) editDayNote(cur.state, cur.ctx.store, cur.meta[i].iso, dn); return; }
+  if (dn) { const i = Number(dn.dataset.i); if (cur.meta[i]) editDayNote(cur.state, cur.ctx.store, cur.meta[i].iso, dn, { onRef: () => addRef(cur.meta[i].iso, null) }); return; }
   const evc = t.closest('td.eh');   // ab 7.65: Ereignisse des Tages als Liste
   if (evc) { const i = Number(evc.dataset.i); if (cur.meta[i]) eventsPopover(evc, i); return; }
   const info = t.closest('td.ah, td.bc');
@@ -1214,7 +1266,7 @@ function dayPopover(anchor, iso) {
   const extra = [];
   for (const d of info.duties) extra.push(h('p.pl-pop-duty', '🌙 Notdienst: ', dutyNames(state, d)));
   for (const b of info.birthdays) if (b.wishes) extra.push(h('p.muted', `🎁 ${b.name}: ${b.wishes}`));
-  popover(anchor, h('div.pl-day-pop', dayDetails(state, iso, cur.pid, { onEditNote: () => editDayNote(state, cur.ctx.store, iso, anchor) }), extra));
+  popover(anchor, h('div.pl-day-pop', dayDetails(state, iso, cur.pid, { onEditNote: () => editDayNote(state, cur.ctx.store, iso, anchor, { onRef: () => addRef(iso, null) }) }), extra));
 }
 
 // ---------- Picker / Bearbeiten ----------
@@ -1256,11 +1308,13 @@ function openPicker(cells, anchor, { focus = null, initial = null } = {}) {
     state, cells, title, sub, focus, initial, pharmacy,
     entryOf: (c) => E.entryFor(state, c.st.id, c.iso),
     plannedOf: (c) => E.plannedCode(state, c.st, c.iso),
+    onRef: !multi,
     skip: multi ? { value: mem.skip, onChange: (v) => { mem.skip = v; const g = cur?.root?.querySelector('.pl-skip input'); if (g) g.checked = v; } } : null,
   }).then((r) => {
     if (!cur) return;
     mem.refocus = true;
     if (r?.action === 'save') applyPatch(keep, r.patch);
+    else if (r?.action === 'ref') { clearSel(); addRef(keep[0].iso, keep[0].st); return; }
     else if (r?.action === 'clear') clearCells(keep, r.what);
     else clearSel();
     requestAnimationFrame(() => cur?.wrap?.focus({ preventScroll: true }));

@@ -56,7 +56,7 @@ if (!EMBED) window.chefApi = {
   // (danach zeigt der Planer, was im Urlaubskalender steht: genehmigt = Urlaub, abgelehnt = Wochenplan). Terminname/Notiz bleiben.
   clearReq: (name, days) => clearReq(name, days),
   // Für das stille Update des Hauptprogramms: nicht neu laden, solange gespeichert wird oder ein Fenster/Eingabefeld offen ist
-  busy: () => store.hasPendingWrites() || !!document.querySelector('.modal-backdrop') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || ''),
+  busy: () => store.hasPendingWrites() || !!document.querySelector('.modal-backdrop') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || !!document.activeElement?.isContentEditable,
 };
 /* Welche Buchungen zählen beim Abgleich je Tag? Über-/Minusstunden des Arbeitsplaners, Notdienst-Gutschrift und Korrekturen –
    nicht Auszahlung, Freizeitausgleich, Übertrag und Tausch (das sind keine gearbeiteten Stunden eines Tages). */

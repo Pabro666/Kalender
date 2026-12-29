@@ -268,7 +268,7 @@ export function entryEditor(cfg) {
  * Strg+Enter speichert, Esc bricht ab. Leerer Text löscht die Tagesinfo.
  * Rückgabe: Promise → neuer Text ('' = gelöscht) oder undefined (abgebrochen/unverändert).
  */
-export function editDayNote(state, store, iso, anchor = null) {
+export function editDayNote(state, store, iso, anchor = null, opt = {}) {
   const curText = () => ((store.get?.() || state).dayNotes?.[iso] || '');
   const old = curText();
   const ta = h('textarea.input.day-note-input', { rows: 3, maxlength: 300, placeholder: 'z. B. Inventur, Chef im Urlaub, Lieferung kommt später …', 'aria-label': 'Tagesinfo' });
@@ -302,6 +302,7 @@ export function editDayNote(state, store, iso, anchor = null) {
       h('div.day-note-actions',
         old ? h('button.btn.btn-small.btn-danger', { type: 'button', onclick: () => save('') }, 'Löschen') : null,
         h('span.grow'),
+        opt.onRef ? h('button.btn.btn-small.btn-ghost.dn-ref', { type: 'button', title: 'Einen Verweis auf diesen Tag in die Monatsnotiz einfügen (ab 7.67)', onclick: () => { closePopover(); finish(undefined); opt.onRef(); } }, '📝 In Monatsnotiz verweisen') : null,
         h('button.btn.btn-small.btn-ghost', { type: 'button', onclick: () => { closePopover(); finish(undefined); } }, 'Abbrechen'),
         h('button.btn.btn-small.btn-primary', { type: 'button', onclick: () => save(ta.value) }, 'Speichern')));
     ta.addEventListener('keydown', (e) => {
