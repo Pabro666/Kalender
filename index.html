@@ -902,6 +902,23 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .hrs-pwrow{gap:8px}.hrs-pwrow input{max-width:260px}
   .vdays{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}.vdays .vdaysold{flex-basis:100%;color:#8a5a00}
   /* ab 7.56: Arbeitsbereiche – 🧭 Zuständigkeiten und Einteilen per Ziehen */
+  /* ab 7.61: 🧭 Zuständigkeiten nach Wochentagen */
+  .zu-wrap{overflow-x:auto;margin:8px 0}.zu-tab{border-collapse:separate;border-spacing:0;min-width:100%;font-size:14px}
+  .zu-tab th,.zu-tab td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:5px 4px;text-align:center;vertical-align:middle}
+  .zu-tab thead th{background:#f3f5f9;font-weight:700}.zu-tab thead tr:first-child th{border-top:1px solid var(--line)}.zu-tab tr>*:first-child{border-left:1px solid var(--line)}
+  .zu-tab th.zu-d{font-size:14px}.zu-tab th.zu-h{font-size:12px;font-weight:600;color:#5a6478}
+  .zu-tab .cur{background:#fff6d6}.zu-tab thead th.cur{background:#f3e2b0}.zu-tab td.zu-free{background:repeating-linear-gradient(45deg,#f4f5f7,#f4f5f7 6px,#eceef2 6px,#eceef2 12px)}
+  .zu-tab th.zu-it,.zu-tab th.zu-c0{text-align:left;min-width:130px;padding-left:8px;position:sticky;left:0;z-index:1;background:#fff}.zu-tab thead th.zu-c0{background:#f3f5f9}
+  .zu-tab th.zu-it{cursor:pointer;border-left:6px solid var(--navy)}.zu-tab th.zu-it:hover{text-decoration:underline}.zu-tab th.zu-it:focus-visible{outline:3px solid var(--gold)}
+  .zu-tab.zu-plan th.zu-it{cursor:default}.zu-tab.zu-plan th.zu-it:hover{text-decoration:none}
+  .zu-n{display:inline-block;padding:2px 7px;border-radius:10px;background:#eef1f7;font-weight:600;font-size:13px;line-height:1.25;max-width:110px;overflow-wrap:anywhere}.zu-n small,.zu-c small{display:block;font-weight:400;font-size:11px;color:#5a6478}
+  .zu-n.me{outline:3px solid var(--gold);background:#fff3d1}.zu-sub{background:#e7f0ff;color:#1d4ed8}.zu-open{background:#fde8e8;color:#b42318}
+  .zu-e{color:#a0a7b4}.zu-warn{margin:6px 0}.zu-leg{margin:4px 0 8px}
+  .zu-c{all:unset;cursor:pointer;display:block;min-width:56px;min-height:28px;border-radius:8px;padding:3px 4px}.zu-c:hover{background:#f3e2b0}.zu-c:focus-visible{outline:3px solid var(--gold)}
+  .zu-sw{display:inline-block;border-radius:6px;padding:2px 9px;border-left:5px solid var(--navy);background:#f3f5f9;font-weight:600;margin:1px 2px}
+  .zu-sw.arcol{border-left-color:transparent}.zu-pt{margin:8px 0}.zu-mrow{padding:5px 0;border-bottom:1px solid var(--line)}.zu-mrow.cur{background:#fff6d6}
+  .zu-l .b{flex:1}.zx-tok{display:inline-block;min-width:28px;text-align:center;background:#eef1f7;border-radius:6px;padding:1px 6px}
+  @media print{.zu-c{min-height:0}.rsp-nav,#zuSetBtn{display:none}}
   .rsp-nav{gap:6px;align-items:center;flex-wrap:nowrap}.rsp-nav input{width:auto}
   .rsp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:10px}
   .rsp-p{margin:0;padding:12px}.rsp-p h3{margin:0 0 8px;display:flex;align-items:center;gap:8px;font-size:16px}.rsp-p.me{border:2px solid var(--gold)}
@@ -990,7 +1007,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.60';
+const APP_VERSION = '7.61';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1104,6 +1121,7 @@ function cleanData(d){
       if (p.kind === 'memo' && p.item.file != null && (typeof p.item.file !== 'string' || !PROP_FILE_OK.test(p.item.file))) p.item.file = '';
       if (p.item.mid != null && (typeof p.item.mid !== 'string' || !ID_OK.test(p.item.mid))) delete p.item.mid; }); }
   arChefAbsClean(d);   // ab 7.56: Fehltage aus dem Chefkalender (ohne Grund)
+  zuClean(d);   // ab 7.61: Zuständigkeiten nach Wochentagen
   chefDayClean(d);   // ab 7.60: Abweichungen vom Wochenplan aus dem Chefkalender (ohne Grund)
   hrsClean(d);   // ab 7.55: Über-/Minusstunden der Mitarbeiter
   if (isObj(d.vac)) ['reqs', 'swaps', 'ferien', 'minSp'].forEach(k => { if (d.vac[k] != null) { d.vac[k] = objList(d.vac[k]); d.vac[k].forEach(idFix); } });
@@ -1304,7 +1322,7 @@ async function enterApp(){
   setStatus(true); render();
   detectChanges(data); checkReminders(); updateBadges(); ensureSeries(); updateNotifHint();
   if (audio() && actx.state === 'suspended' && lsGet('sound') !== 'aus') document.getElementById('soundHint').style.display = 'block';
-  updateChatBtn(); setTimeout(() => chatArchive(), 20000); npFix76(); npMigrate(); arMissInit(); apoPhMigrate();
+  updateChatBtn(); setTimeout(() => chatArchive(), 20000); npFix76(); npMigrate(); arMissInit(); apoPhMigrate(); zuMigrate();
   if (chefVis() && (view === 'chefcal' || chefSessionOpen())) chefEnsure();   // ab 7.42: schon entsperrt → im Hintergrund laden (Erinnerungen)
   // ab 7.21: keine „Neu in Version …“-Fenster mehr (Wunsch des Nutzers: Updates still). Nur ein ganz neuer PC bekommt einmal „Willkommen!“.
   if (!lsGet('welcome7')) { WELCOME_KEYS.forEach(k => lsSet(k, '1')); setTimeout(welcome, 300); }
@@ -1778,7 +1796,7 @@ const SEC_HELP = {
   notif: 'Hier stellen Sie ein, <b>ob</b> und <b>wie</b> sich das Programm meldet: Ton, Hinweisfenster im Programm, Windows-Meldung und rote Zahl. Jeder Bereich (Aufgaben, Termine, Chat …) hat eine eigene Seite – links unter „🔔 Benachrichtigungen“ bzw. auf der Übersicht der Benachrichtigungen. Die Einstellungen gelten für den ganzen <b>Arbeitsplatz</b>, also für jeden PC, der so eingerichtet ist.',
   tone: 'Welcher Ton für Termine, Aufgaben, Chat usw. erklingt, wie laut und ob Erinnerungen wiederholt klingeln. Mit „▶ Anhören“ können Sie jeden Ton vorher probieren.',
   cal: 'Welche Vorschläge neue Termine und Aufgaben bekommen (Erinnerung, Farbe, für welchen Arbeitsplatz) und ob Einträge mit dem Wort „wichtig“ automatisch als wichtig gelten. Wie der Kalender <b>aussieht</b> (Monat oder Liste, Feiertage, Kalenderwochen), steht unter 🎨 Design &amp; Layout → 🖥️ Anzeige &amp; Bedienung.',
-  areas: 'Der Reiter mit den wiederkehrenden Arbeiten (z. B. Putzen, Ordner prüfen): Aufgaben anlegen, wer in welchem Monat zuständig ist, Tagesplan, Hinweise und Import aus einer Datei. Ab 7.56: Bereiche per <b>Ziehen</b> den Gruppen zuordnen, Personen per Ziehen auf Gruppe und Monat verteilen, und Bereiche als „🧭 Nur Zuständigkeit“ (ohne Abhaken) anlegen. Ab 7.57: Knopf <b>„🧭 Neue Zuständigkeit“</b>, <b>Farbe</b> je Bereich (🎨) und <b>Reihenfolge</b> innerhalb einer Gruppe (ziehen oder ▲ ▼). Einrichten kann nur das Chef-Büro. Ob Mitarbeiter Aufgaben vorschlagen dürfen (sie gelten erst nach Ihrer Freigabe), steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
+  areas: 'Der Reiter mit den wiederkehrenden Arbeiten (z. B. Putzen, Ordner prüfen): Aufgaben anlegen, wer in welchem Monat zuständig ist, Tagesplan, Hinweise und Import aus einer Datei. Ab 7.56: Bereiche per <b>Ziehen</b> den Gruppen zuordnen, Personen per Ziehen auf Gruppe und Monat verteilen, Ab 7.57: <b>Farbe</b> je Bereich (🎨) und <b>Reihenfolge</b> innerhalb einer Gruppe (ziehen oder ▲ ▼). Ab 7.61: die Karte <b>„🧭 Zuständigkeiten (nach Wochentagen)“</b> – wer an welchem Tag vormittags/nachmittags wofür verantwortlich ist, mit Vertretung, Rhythmus (jeden Monat gleich, gerade/ungerade, alle 3 oder 4 Monate) und Excel-Übernahme; getrennt von den Aufgaben zum Abhaken. Einrichten kann nur das Chef-Büro. Ob Mitarbeiter Aufgaben vorschlagen dürfen (sie gelten erst nach Ihrer Freigabe), steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
   apo: 'Rezeptabholung, Notdienst mit automatischer Notdienstbestellung, eigene Apothekenaufgaben, verantwortliche Apotheker und Verantwortungsbereiche. <b>Wer einrichten darf</b>, steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
   memo: 'Wann Memos automatisch ins Archiv kommen und wie Sie alte Memos (Word-Dateien) übernehmen. <b>Wer Memos verwalten oder vorschlagen darf</b>, steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
   vac: 'Die Einstellungen der Urlaubsplanung stehen unter 👔 Chef · Personal (Arbeitszeiten, Mindestbesetzung) und 👔 Chef · Planung (Ferien).',
@@ -2726,30 +2744,37 @@ function GUIDE(){
       Bis das Chef-Büro freigibt, sehen die anderen eine neue Aufgabe <b>nicht</b>; bei einer Änderung gilt weiter der bisherige Stand. An der Aufgabe steht für Ihren Arbeitsplatz „⏳ Änderung wartet auf Freigabe“, oben die Karte <b>„✋ Ihre Vorschläge“</b> (ansehen, zurückziehen). Ist entschieden, kommt eine Meldung (bei „Abgelehnt“ mit Begründung). <b>Reihenfolge, Pausieren und Löschen</b> bleiben beim Chef-Büro.
       <br>Freigeben: siehe ${gl('tasks', 'Vorschläge freigeben oder ablehnen')}.`, 'vorschlag vorschlagen freigabe freigeben mitarbeiter neue aufgabe ändern bearbeiten wartet genehmigen zurückziehen'],
     ['Aufgaben einrichten ' + GCHEF, `Neue Aufgaben, Zeiträume, Nummern, Deadlines und die Monats-Zuteilung stellt das Chef-Büro unter ⚙️ → 🧹 ein. Ob Mitarbeiter Aufgaben <b>vorschlagen</b> dürfen (mit Freigabe), stellen Sie unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen mit „✋ Mitarbeiter dürfen vorschlagen“ ein. ${gs('areas', 'Einrichten öffnen')} ${gs('rights', 'Berechtigungen öffnen')}`, 'einrichten neue aufgabe anlegen zuteilung nummer deadline chef', true],
-    ['🧭 Zuständigkeiten – wer ist wofür verantwortlich?', `Oben im Reiter stehen zwei Knöpfe: ${gk('✅ Aufgaben abhaken')} (wie bisher) und ${gk('🧭 Zuständigkeiten')}. Hier wird <b>nichts abgehakt</b> – es zeigt nur, wer verantwortlich ist.
-      <ul class="glist"><li><b>Oben – ein Tag:</b> je Person die Bereiche, für die sie an diesem Tag zuständig ist. Mit ${gk('‹')} ${gk('›')} oder dem Datumsfeld einen anderen Tag wählen, ${gk('Heute')} springt zurück.</li>
-      <li>Fehlt jemand (krank, Urlaub), steht der Bereich automatisch bei der <b>Vertretung</b> (🔁 „vertritt …“). Den Grund sieht niemand.</li>
-      <li><b>Unten – die nächsten Monate:</b> eine Tabelle, wer welche Gruppe bzw. welchen Bereich in den nächsten 3, 6 oder 12 Monaten hat. Bei jeder Gruppe zeigt „Welche Bereiche?“, was dazugehört.</li>
-      <li>Oben rechts bei ${gk('👥 Alle Mitarbeiter')} den eigenen Namen wählen: Dann sehen Sie nur Ihre Bereiche, Ihr Name ist gold markiert und unten steht <b>„👤 … : meine Bereiche“</b> je Monat.</li></ul>`, 'zuständigkeit zuständigkeiten verantwortlich verantwortung übersicht wer macht was nächster monat vertretung rezeptur schicker', false],
-    ['🧭 Bereiche, die nicht abgehakt werden ' + GCHEF, `Manche Bereiche werden einfach erledigt, wenn sie anfallen (z. B. Rezeptur, Schicker bearbeiten). Am einfachsten mit dem Knopf ${gk('🧭 Neue Zuständigkeit')} – oben bei ${gk('🧭 Zuständigkeiten')} oder unter ⚙️ → 🧹 neben „+ Neue Aufgabe“. Dort ist <b>„Wie oft?“</b> schon auf ${gk('🧭 Nur Zuständigkeit – wird nicht abgehakt')} eingestellt; bei vorhandenen Bereichen im Fenster „Bearbeiten“ dieselbe Auswahl wählen. Solche Bereiche stehen nur bei ${gk('🧭 Zuständigkeiten')}, nicht in der Abhak-Liste, und melden sich nie. Unter ⚙️ → 🧹 stehen sie im eigenen Abschnitt „🧭 Nur Zuständigkeit“. ${gs('areas', 'Einrichten öffnen')}`, 'nur zuständigkeit nicht abhaken ohne abhaken rezeptur schicker bereich verantwortung neue zuständigkeit anlegen wawi cadenbach', true],
+    ['🧭 Zuständigkeiten – wer ist wann wofür verantwortlich?', `Oben im Reiter stehen zwei Knöpfe: ${gk('✅ Aufgaben abhaken')} (wie bisher) und ${gk('🧭 Zuständigkeiten')}. Die Zuständigkeiten (z. B. Rezeptur, Schicker, Kühlschrankdoku) sind ab Version 7.61 ein <b>eigenes System</b> – getrennt von den Aufgaben zum Abhaken. Hier wird <b>nichts abgehakt</b>.
+      <ul class="glist"><li><b>Auf einen Blick:</b> eine Tabelle für die ganze Woche – links die Zuständigkeiten, oben die Tage mit <b>vormittags / nachmittags</b>. In jedem Feld steht, wer zuständig ist. Der heutige Tag ist gelb.</li>
+      <li>Mit ${gk('‹')} ${gk('›')} oder dem Datumsfeld eine andere Woche wählen, ${gk('Diese Woche')} springt zurück.</li>
+      <li><b>Fehlt jemand</b> (laut Wochenplan frei, Urlaub, krank), steht automatisch die <b>Vertretung</b> da: „🔁 Name – für …“. Ist auch die Vertretung nicht da, steht rot <b>„⚠️ offen“</b> – bitte selbst regeln. Den Grund sieht niemand.</li>
+      <li>Oben rechts bei ${gk('👥 Alle Mitarbeiter')} den eigenen Namen wählen: Ihre Felder sind gold umrandet und darunter steht <b>„👤 … : meine Zuständigkeiten diese Woche“</b>.</li>
+      <li>Eine Zuständigkeit links <b>anklicken</b>: Sie sehen, was zu tun ist und wer an welchem Wochentag eingeteilt ist. Ganz unten zeigt ${gk('📋 Der Plan')} die Einteilung ohne Vertretungen.</li></ul>`, 'zuständigkeit zuständigkeiten verantwortlich verantwortung übersicht wer macht was woche wochentag vormittags nachmittags vertretung rezeptur schicker kühlschrank offen', false],
+    ['🧭 Zuständigkeiten einrichten ' + GCHEF, `Unter ⚙️ → 🧹 in der Karte <b>„🧭 Zuständigkeiten (nach Wochentagen)“</b> (auch über ${gk('⚙️ Zuständigkeiten einrichten')} im Reiter):
+      <ol class="gsteps"><li>${gk('＋ Neue Zuständigkeit')}: Name (z. B. Rezeptur), was zu tun ist und eine Farbe – ${gk('💾 Speichern')}.</li>
+      <li>In der Tabelle ein <b>Feld anklicken</b> (Tag × vormittags/nachmittags) → <b>Zuständig</b> und <b>Vertretung</b> wählen → ${gk('💾 Speichern')}. Mit dem Haken „Auch für den Nachmittag“ gilt es für den ganzen Tag. ${gk('Leeren')} macht das Feld leer.</li>
+      <li><b>Rhythmus</b> wählen, damit jeder mal etwas anderes macht: <b>jeden Monat gleich</b>, <b>gerade und ungerade Monate im Wechsel</b> (2 Pläne), <b>alle 3 Monate</b> (3 Pläne) oder <b>alle 4 Monate</b> (4 Pläne). Über den Knöpfen wählen Sie, welchen Plan Sie gerade bearbeiten („· gilt jetzt“ = dieser Monat). Neue Pläne sind mit dem ersten Plan vorbelegt; ${gk('⤵ … übernehmen aus')} kopiert einen anderen Plan.</li>
+      <li>▲ ▼ ändert die Reihenfolge, ${gk('Bearbeiten')} / ${gk('Löschen')} wie gewohnt.</li></ol>
+      <div class="gtip">Die früheren Bereiche „🧭 Nur Zuständigkeit“ sind automatisch hierher umgezogen (Name, Beschreibung, Farbe). Die Einteilung nach Wochentagen tragen Sie neu ein – am schnellsten aus Ihrer Excel.</div> ${gs('areas', 'Einrichten öffnen')}`, 'zuständigkeit einrichten anlegen neue zuständigkeit wochentag vormittags nachmittags vertretung rhythmus gerade ungerade monat plan kopieren', true],
+    ['📥 Zuständigkeiten aus Excel übernehmen ' + GCHEF, `In der Karte „🧭 Zuständigkeiten“ auf ${gk('📥 Aus Excel übernehmen …')} klicken und die Excel-Datei (.xlsx) wählen. Das Programm erkennt die Tabellen mit Mo, Di, Mi … und den Uhrzeiten darüber (z. B. 8:30–13 = vormittags).
+      <ol class="gsteps"><li><b>Rhythmus</b> prüfen (bei „Gerader Monat“ / „Ungerader Monat“ ist der Wechsel schon gewählt).</li>
+      <li><b>Welche Tabelle gilt wann?</b> – z. B. „Gerader Monat“ → Gerade Monate.</li>
+      <li><b>Wer ist wer?</b> – für jeden Buchstaben (K, B, R …) die Person wählen. Vorgeschlagen wird nach der Farbe in Ihrer Excel (Name in derselben Farbe).</li>
+      <li>Zuständigkeiten an- oder abwählen und ${gk('📥 Übernehmen')}. Vorher wird eine Sicherungskopie angelegt.</li></ol>
+      Verbundene Zellen gelten für alle Felder darunter (über vormittags und nachmittags = ganzer Tag). „-“ oder leer = niemand. „K/B“ in einem Feld = K zuständig, B Vertretung. Die Vertretungen tragen Sie danach in der Tabelle ein.`, 'excel einlesen übernehmen import xlsx tabelle zuständigkeit buchstaben farbe gerader ungerader monat', true],
     ['🧲 Einteilen per Ziehen ' + GCHEF, `Unter ⚙️ → 🧹 gibt es zwei Hilfen zum Ziehen mit gedrückter linker Maustaste:
       <ol class="gsteps"><li><b>🧲 Bereiche den Gruppen zuordnen:</b> einen Bereich in die Spalte „Gruppe A“, „Gruppe B“ … ziehen. Jede Spalte zeigt, welche Bereiche zur Gruppe gehören und wer sie diesen Monat hat. „Ohne Gruppe“ = feste Person, Tagesplan oder niemand Bestimmtes.</li>
       <li><b>🔄 Monats-Zuteilung:</b> eine Person aus der Leiste „Personen ziehen“ auf ein Feld (Monat × Gruppe) ziehen. ${gk('✕ leeren')} auf ein Feld ziehen macht es leer. Die Auswahllisten in den Feldern gibt es weiterhin. Unter jeder Gruppe steht, welche Bereiche dazugehören.</li></ol>
       <div class="gtip">Ohne Maus: den Bereich bzw. die Person <b>anklicken</b> (wird gold umrandet) und dann das Ziel anklicken.</div> ${gs('areas', 'Einrichten öffnen')}`, 'ziehen drag drop einteilen gruppe zuordnen monat person verteilen zuteilung maus', true],
-    ['🔎 Einen Bereich genau ansehen', `Bei ${gk('🧭 Zuständigkeiten')} einen Bereich <b>anklicken</b> (oben bei der Person oder unten in der Monats-Tabelle bei „Welche Bereiche?“). Es öffnet sich ein Fenster mit allem, was dazugehört:
-      <ul class="glist"><li><b>Wer ist zuständig</b> am gewählten Tag – fehlt jemand, steht die Vertretung dabei.</li>
-      <li><b>📋 Was ist zu tun?</b> – die genaue Anleitung, die das Chef-Büro eingetragen hat.</li>
-      <li>Wie oft, Zeitaufwand, Anleitungs-Nr. und <b>wer den Bereich in den nächsten Monaten</b> hat.</li></ul>
-      Im Chef-Büro gibt es dort den Knopf ${gk('✏️ Bearbeiten')}.`, 'ansehen genauer details anleitung was ist zu tun bereich anklicken öffnen beschreibung', false],
     ['🎨 Farbe für einen Bereich ' + GCHEF, `Damit jeder sofort sieht, welcher Bereich in seiner Verantwortung liegt (z. B. <b>Rezeptur rot</b>), bekommt ein Bereich eine Farbe:
       <ol class="gsteps"><li>⚙️ → 🧹 öffnen, zu <b>„🧲 Bereiche den Gruppen zuordnen“</b> gehen.</li>
       <li>Auf dem Bereich ${gk('🎨')} anklicken, eine Farbe wählen, ${gk('Übernehmen')}. (Auch im Fenster „Bearbeiten“ unter „🎨 Farbe“.)</li></ol>
-      Der Bereich ist dann bei ${gk('🧭 Zuständigkeiten')} und beim Zuordnen <b>ausgefüllt</b> in dieser Farbe. Die Abhak-Liste bleibt unverändert. „✕ keine“ nimmt die Farbe wieder weg. ${gs('areas', 'Einrichten öffnen')}`, 'farbe farben rot ausgefüllt markieren bunt kennzeichnen bereich zuständigkeit', true],
+      Der Bereich ist dann beim Zuordnen <b>ausgefüllt</b> in dieser Farbe. Die Abhak-Liste bleibt unverändert. (Die 🧭 Zuständigkeiten haben ihre eigene Farbe, siehe „Zuständigkeiten einrichten“.) „✕ keine“ nimmt die Farbe wieder weg. ${gs('areas', 'Einrichten öffnen')}`, 'farbe farben rot ausgefüllt markieren bunt kennzeichnen bereich zuständigkeit', true],
     ['↕️ Reihenfolge innerhalb einer Gruppe ' + GCHEF, `Unter ⚙️ → 🧹 → <b>„🧲 Bereiche den Gruppen zuordnen“</b> lässt sich die Reihenfolge in einer Gruppe ändern:
       <ul class="glist"><li>Einen Bereich mit gedrückter Maustaste <b>nach oben oder unten</b> ziehen – eine goldene Linie zeigt, wo er hinkommt.</li>
       <li>Oder rechts auf dem Bereich ${gk('▲')} bzw. ${gk('▼')} klicken (eine Stelle weiter).</li>
       <li>Oder einen Bereich anklicken (gold umrandet) und danach den Bereich anklicken, vor den er soll.</li></ul>
-      Bei ${gk('🧭 Zuständigkeiten')} stehen die Bereiche dann in dieser Reihenfolge. Die <b>Nummern der Abhak-Liste</b> (1, 2, 3 …) ändern sich dadurch nicht. ${gs('areas', 'Einrichten öffnen')}`, 'reihenfolge sortieren position verschieben nach oben nach unten innerhalb gruppe ordnen', true],
+      Die <b>Nummern der Abhak-Liste</b> (1, 2, 3 …) ändern sich dadurch nicht. ${gs('areas', 'Einrichten öffnen')}`, 'reihenfolge sortieren position verschieben nach oben nach unten innerhalb gruppe ordnen', true],
     ['🔄 Rhythmus: alle 3 oder 4 Monate, jeder Monat einzeln ' + GCHEF, `Unter ⚙️ → 🧹 → <b>„🔄 Monats-Zuteilung der Gruppen“</b> bei <b>„Rhythmus“</b> wählen:
       <ul class="glist"><li><b>alle 3 Monate wiederholen (wie Excel)</b> – 3 Zeilen: Jan / Apr / Jul / Okt, Feb / Mai / Aug / Nov, Mär / Jun / Sep / Dez.</li>
       <li><b>alle 4 Monate wiederholen</b> – 4 Zeilen: Jan / Mai / Sep, Feb / Jun / Okt, Mär / Jul / Nov, Apr / Aug / Dez. Damit können <b>4 Mitarbeiter</b> im Wechsel arbeiten: bei „Gruppen“ z. B. <b>A, B, C, D</b> eintragen und in jede Zeile eintragen, wer welche Gruppe hat.</li>
@@ -3663,7 +3688,7 @@ function renderMain(){
   if (chefFrame && !chefVis()) chefDrop(true);
   { const tc = document.getElementById('tabChef'); if (tc) tc.style.display = role === 'chef' && chefOn() ? '' : 'none'; }
   document.body.classList.toggle('chefv', view === 'chefcal');
-  if (view !== 'cal') calFull = false; if (view !== 'areas') { arMode = ''; arRespDay = ''; } if (view !== 'settings') arDndPick = null; if (view !== 'vac') { vacFull = false; vacUser = ''; vacMode = ''; hrsOk = ''; vacWhoF = ''; swPickFor = null; swPend = ''; } if (view !== 'memo') { memoUser = ''; memoPend = ''; }
+  if (view !== 'cal') calFull = false; if (view !== 'areas') { arMode = ''; arRespDay = ''; zuWeek = ''; } if (view !== 'settings') arDndPick = null; if (view !== 'vac') { vacFull = false; vacUser = ''; vacMode = ''; hrsOk = ''; vacWhoF = ''; swPickFor = null; swPend = ''; } if (view !== 'memo') { memoUser = ''; memoPend = ''; }
   { const ri = document.getElementById('roleIc'); if (ri) ri.innerHTML = roleImgHtml(role, 22); }
   document.body.classList.toggle('wide', view === 'cal' || view === 'vac');
   document.body.classList.toggle('fs', (view === 'cal' && calFull) || (view === 'vac' && vacFull));
@@ -5114,24 +5139,14 @@ function chefAbsSync(m){
   mutate(d => { d.areas ||= {}; d.areas.absChef = out; }).then(() => { if (view === 'areas' && !dlgIsOpen()) render(); });
 }
 
-/* ---------- ab 7.56: 🧭 Zuständigkeiten (Reiter Arbeitsbereiche → Umschalter oben) ----------
-   Übersicht ohne Abhaken: wer ist an einem Tag wofür zuständig (mit Vertretung) und wer in den nächsten Monaten.
-   Zeigt ALLE aktiven Bereiche – auch die „🧭 Nur Zuständigkeit“-Bereiche (it.resp), die nicht abgehakt werden. */
-let arMode = '', arRespDay = '', arRespN = 3;
+/* ---------- 🧭 Zuständigkeiten (Reiter Arbeitsbereiche → Umschalter oben) – ab 7.61 ein eigenes System nach Wochentagen (zuViewHtml, unten) ---------- */
+let arMode = '', arRespDay = '';
 function arModeBar(){
   return `<div class="vmodes" id="arModes" role="tablist" aria-label="Abhaken oder Zuständigkeiten">
     <button type="button" role="tab" data-m="" class="${arMode ? '' : 'active'}" aria-selected="${!arMode}" onclick="arModeGo('')">✅ Aufgaben abhaken</button>
     <button type="button" role="tab" data-m="resp" class="${arMode === 'resp' ? 'active' : ''}" aria-selected="${arMode === 'resp'}" onclick="arModeGo('resp')">🧭 Zuständigkeiten</button></div>`;
 }
 function arModeGo(m){ arMode = m === 'resp' ? 'resp' : ''; render(); window.scrollTo(0, 0); }
-function arRespDayGo(v){
-  const t = arRef();
-  if (v === 0) arRespDay = '';
-  else if (typeof v === 'number') arRespDay = isoFromDnum(dnum(arRespDay || t) + v);
-  else if (apoIso(v)) arRespDay = v;
-  if (arRespDay === t) arRespDay = '';
-  render();
-}
 /* Wer hat einen Bereich in Monat mi (0–11)? (ohne Vertretung – für die Monatsübersicht) */
 function arMonthNames(it, mi){
   if (it.assign === 'group') return it.group ? [arCl((A().rot[it.group] || [])[mi])].filter(Boolean) : [];
@@ -5145,56 +5160,344 @@ function arMonthNames(it, mi){
   return [];
 }
 const arSame = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
-function arRespItemHtml(it, extra){
-  return `<div class="rsp-it ${it.resp ? 'r' : ''}${arColCls(it)}" data-id="${esc(it.id)}"${arColStyle(it)} tabindex="0" role="button" onclick="arRespShow(${jsq(it.id)})" title="Anklicken: genau ansehen, was zu tun ist${it.short ? ' – ' + esc(it.short) : ''}"><b>${esc(it.title)}</b>${it.resp ? ' <span class="badge b-resp">🧭 Zuständigkeit</span>' : ''}
-    <span class="sd">${esc(arWhenText(it))}${extra ? ' · ' + extra : ''}</span></div>`;
+/* ---------- ab 7.61: 🧭 Zuständigkeiten – eigenes System nach Wochentagen (Wunsch des Nutzers: „getrennt von den Arbeitsbereichen,
+   nicht jeder arbeitet jeden Tag“; Antworten: alte „Nur Zuständigkeit“-Bereiche umziehen, feste Vertretung, im Reiter Arbeitsbereiche,
+   Rhythmus wählbar: alle Monate gleich / gerade-ungerade / alle 3 / alle 4 Monate, Excel einlesen mit Zuordnung der Buchstaben).
+   Daten data.zust = { items: [{id ('z…'), title, desc, col, order, a: {'Plan|Wochentag|Hälfte': {w: Name, d: Vertretung}}}], cyc: 1|2|3|4, at, by } (nur Ergänzung).
+   Plan eines Tages = (Monat − 1) mod cyc → bei 2: Plan 0 = ungerade Monate (Jan, Mär …), Plan 1 = gerade Monate. Wochentag 0 = Mo … 5 = Sa, Hälfte 0 = vormittags, 1 = nachmittags.
+   Ist die eingeteilte Person nicht da (Wochenplan/Rhythmus, Urlaub, Krank, Tausch, Chefkalender – über vacStaff; der Grund wird nie gezeigt), gilt die Vertretung, sonst „⚠️ offen“. */
+const ZU_CYC = [[1, 'Jeden Monat gleich (ein Plan)'], [2, 'Gerade und ungerade Monate im Wechsel (2 Pläne)'], [3, 'Alle 3 Monate wiederholen (3 Pläne)'], [4, 'Alle 4 Monate wiederholen (4 Pläne)']];
+const ZU_HN = ['vormittags', 'nachmittags'], zu$ = id => document.getElementById(id);
+function ZU(){
+  const z = isObj(data.zust) ? data.zust : {};
+  return { items: (Array.isArray(z.items) ? z.items : []).filter(x => isObj(x) && x.id && typeof x.title === 'string' && x.title).slice()
+      .sort((x, y) => ((+x.order || 0) - (+y.order || 0)) || x.title.localeCompare(y.title, 'de')),
+    cyc: [1, 2, 3, 4].includes(+z.cyc) ? +z.cyc : 1 };
 }
-function arRespHtml(){
-  const a = A(), t = arRef(), day = arRespDay || t, who = lsGet('arWho') || '', items = a.items.filter(it => !it.off).sort(arGOrd);
-  const ppl = a.people.map(p => p.name).filter(Boolean), byP = new Map(), open = [], none = [], away = new Set();
-  const add = (n, html) => { const k = ppl.find(x => arSame(x, n)) || n; if (!byP.has(k)) byP.set(k, []); byP.get(k).push(html); };
-  items.forEach(it => {
-    const p = arPeriod(it, day), wi = arWhoInfo(it, p, day);
-    if (!wi.parts.length) { none.push(arRespItemHtml(it, 'niemand Bestimmtes')); return; }
-    wi.parts.forEach(x => {
-      const half = x.h === 0 ? 'vormittags' : x.h === 1 ? 'nachmittags' : '';
-      if (!x.ab) add(x.n, arRespItemHtml(it, half));
-      else { away.add(x.n); if (x.sub) add(x.sub, arRespItemHtml(it, [half, '🔁 vertritt ' + esc(x.n)].filter(Boolean).join(' · '))); else open.push(arRespItemHtml(it, [half, 'eigentlich ' + esc(x.n)].filter(Boolean).join(' · '))); }
-    });
+const zuPlanOf = (iso, cyc) => cyc > 1 ? (+iso.slice(5, 7) - 1) % cyc : 0;
+function zuPlanName(p, cyc, short){
+  if (cyc === 1) return 'Alle Monate';
+  const n = cyc === 2 ? (p ? 'Gerade Monate' : 'Ungerade Monate') : 'Plan ' + (p + 1);
+  return short ? n : n + ' (' + MON3.filter((_, i) => i % cyc === p).join(', ') + ')';
+}
+const zuKey = (p, wd, h) => p + '|' + wd + '|' + h;
+function zuGet(it, p, wd, h){ const a = isObj(it.a) ? own(it.a, zuKey(p, wd, h)) : null; return isObj(a) && typeof a.w === 'string' && a.w ? a : null; }
+const zuId = () => 'z' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const zuNextOrder = z => z.items.reduce((m, y) => Math.max(m, +(y && y.order) || 0), 0) + 1;
+function zuMut(fn){ return mutate(d => { if (!isObj(d.zust)) d.zust = {}; const z = d.zust; if (!Array.isArray(z.items)) z.items = []; fn(z, d); z.at = Date.now(); z.by = myName(); }); }
+function zuClean(d){
+  const z = d.zust; if (z == null) return; if (!isObj(z)) { delete d.zust; return; }
+  if (z.cyc != null) z.cyc = [1, 2, 3, 4].includes(+z.cyc) ? +z.cyc : 1;
+  z.items = objList(z.items).map((x, i) => { idFix(x, i); return x; }).filter(x => typeof x.title === 'string' && x.title.trim()).map(x => {
+    const o = { id: x.id, title: x.title.trim().slice(0, 80), order: isFinite(+x.order) ? +x.order : 0, a: {} };
+    if (typeof x.desc === 'string' && x.desc.trim()) o.desc = x.desc.slice(0, 2000);
+    if (AR_COLS.some(c => c[0] === x.col)) o.col = x.col;
+    if (isObj(x.a)) for (const [k, v] of Object.entries(x.a)) if (/^[0-3]\|[0-5]\|[01]$/.test(k) && isObj(v) && typeof v.w === 'string' && v.w.trim() && !badKey(v.w)) {
+      const r = { w: v.w.trim().slice(0, 60) }; if (typeof v.d === 'string' && v.d.trim() && !badKey(v.d) && v.d.trim() !== r.w) r.d = v.d.trim().slice(0, 60); o.a[k] = r; }
+    return o; });
+}
+function zuRename(d, from, to){ const z = d && isObj(d.zust) ? d.zust : null; if (!z) return;
+  (Array.isArray(z.items) ? z.items : []).forEach(x => { if (isObj(x) && isObj(x.a)) Object.values(x.a).forEach(v => { if (!isObj(v)) return; if (v.w === from) v.w = to; if (v.d === from) v.d = to; }); }); }
+/* Einmaliger Umzug (Antwort des Nutzers „Umziehen“): Bereiche „🧭 Nur Zuständigkeit“ (areas.items[].resp) → data.zust. Name, Beschreibung, Farbe bleiben,
+   die Wochentage werden neu eingeteilt. Läuft bei jedem Start, solche Bereiche noch da sind (z. B. von einem älteren Programmstand neu angelegt). */
+function zuMigrate(){
+  try { if (!connected || !data || !A().items.some(it => it && it.resp)) return;
+    arMut((a, d) => { const mv = (a.items || []).filter(it => isObj(it) && it.resp); if (!mv.length) return;
+      if (!isObj(d.zust)) d.zust = {}; const z = d.zust; if (!Array.isArray(z.items)) z.items = [];
+      mv.sort(arGOrd).forEach(it => { const id = 'z' + it.id;
+        if (z.items.some(y => isObj(y) && (y.id === id || String(y.title).toLowerCase() === String(it.title).toLowerCase()))) return;
+        const x = { id, title: String(it.title || '').slice(0, 80) || 'Zuständigkeit', order: zuNextOrder(z), a: {} }, ds = [it.short, it.desc].filter(s => typeof s === 'string' && s.trim()).join('\n');
+        if (ds) x.desc = ds.slice(0, 2000); if (AR_COLS.some(c => c[0] === it.col)) x.col = it.col; z.items.push(x); });
+      a.items = a.items.filter(it => !(isObj(it) && it.resp));
+      Object.keys(a.done || {}).forEach(k => { if (mv.some(it => k.startsWith(it.id + '|'))) delete a.done[k]; });
+      z.at = Date.now(); z.by = myName();
+    }).then(() => { if (view === 'areas' || view === 'settings') render(); });
+  } catch(e){}
+}
+/* Ist eine Person an diesem Halbtag da? */
+function zuHere(name, iso, h, cache){
+  const n = String(name || '').toLowerCase(); if (!n) return false;
+  if (!vacPeople().some(p => String(p.name).toLowerCase() === n)) return !arAway(name, iso);   // nicht in 👥 → nur Krank/Urlaub prüfen
+  const s = cache[iso] || (cache[iso] = vacStaff(iso)), w = s.who.find(x => String(x.name).toLowerCase() === n);
+  return !!(w && w.on[h]);
+}
+function zuWho(it, iso, h, cache, cyc){
+  const a = zuGet(it, zuPlanOf(iso, cyc), wdIdx(iso), h); if (!a) return null;
+  if (zuHere(a.w, iso, h, cache)) return { n: a.w, plan: a.w };
+  if (a.d && zuHere(a.d, iso, h, cache)) return { n: a.d, plan: a.w, sub: true };
+  return { n: '', plan: a.w, dep: a.d || '', open: true };
+}
+/* ---------- Ansicht im Reiter (für alle Arbeitsplätze) ---------- */
+let zuWeek = '', zuEdP = 0, zx = null;
+const zuMon = iso => isoFromDnum(dnum(iso) - wdIdx(iso));
+const zuDm = iso => iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.';
+function zuWeekGo(v){
+  const t = zuMon(today());
+  if (v === 0) zuWeek = ''; else if (typeof v === 'number') zuWeek = isoFromDnum(dnum(zuWeek || t) + 7 * v); else if (apoIso(v)) zuWeek = zuMon(v);
+  if (zuWeek === t) zuWeek = '';
+  render();
+}
+function zuCols(days, z){   // Spalten: Halbtage mit mindestens einer Einteilung; Mo–Fr immer (sonst „–“), Samstag nur mit Einteilung; Sonn-/Feiertage „Feiertag“
+  const cols = [];
+  days.forEach((iso, wd) => {
+    if (arClosedDay(iso)) { if (wd < 5) cols.push({ iso, wd, h: -1, free: true }); return; }
+    const p = zuPlanOf(iso, z.cyc), hs = [0, 1].filter(h => z.items.some(it => zuGet(it, p, wd, h)));
+    if (hs.length) hs.forEach(h => cols.push({ iso, wd, h })); else if (wd < 5) cols.push({ iso, wd, h: -1 });
   });
-  const order = [...ppl.filter(n => byP.has(n)), ...[...byP.keys()].filter(n => !ppl.includes(n))].filter(n => !who || arSame(n, who));
-  const pcard = n => { const pr = a.people.find(p => arSame(p.name, n)) || { name: n }, l = byP.get(n) || [];
-    return `<div class="card rsp-p ${arSame(n, who) ? 'me' : ''}" data-n="${esc(n)}"><h3>${personImgHtml(pr, 28)} ${esc(n)} <span class="sd">(${l.length})</span></h3>${l.join('') || '<div class="empty">Nichts.</div>'}</div>`; };
-  const awayL = [...away].filter(n => !who || arSame(n, who));
-  // Monatsübersicht
-  const cm = +t.slice(5, 7) - 1, cy = +t.slice(0, 4), months = Array.from({ length: arRespN }, (_, k) => ({ mi: (cm + k) % 12, y: cy + Math.floor((cm + k) / 12) }));
-  const cell = names => names.length ? names.map(n => `<span class="rsp-n ${who && arSame(n, who) ? 'me' : ''}">${esc(n)}</span>`).join(' ') : '<span class="sd">–</span>';
-  const grpItems = g => items.filter(it => it.assign === 'group' && it.group === g).sort(arGOrd);
-  let rows = a.groups.map(g => { const l = grpItems(g); if (!l.length) return '';
-    return `<tr class="rsp-grow" data-g="${esc(g)}"><td><b>Gruppe ${esc(g)}</b> <span class="sd">(${l.length} ${l.length === 1 ? 'Bereich' : 'Bereiche'})</span>
-      <details class="rsp-gl"><summary class="sd">Welche Bereiche?</summary>${l.map(it => `<div class="rsp-li${arColCls(it)}" data-id="${esc(it.id)}"${arColStyle(it)} role="button" tabindex="0" onclick="arRespShow(${jsq(it.id)})" title="Anklicken: genau ansehen">${esc(it.title)}${it.resp ? ' 🧭' : ''}</div>`).join('')}</details></td>
-      ${months.map(m => `<td>${cell([arCl((a.rot[g] || [])[m.mi])].filter(Boolean))}</td>`).join('')}</tr>`; }).join('');
-  const other = items.filter(it => it.assign !== 'group' || !a.groups.includes(it.group));
-  if (other.length) rows += `<tr class="rsp-sub"><td colspan="${months.length + 1}"><b>Feste Person, Tagesplan, ohne Gruppe</b></td></tr>` + other.map(it => `<tr class="rsp-irow" data-id="${esc(it.id)}"><td><span class="rsp-li${arColCls(it)}"${arColStyle(it)} role="button" tabindex="0" onclick="arRespShow(${jsq(it.id)})" title="Anklicken: genau ansehen">${esc(it.title)}${it.resp ? ' 🧭' : ''}</span> <span class="sd">${esc(arAssignText(it))}</span></td>${months.map(m => `<td>${cell(arMonthNames(it, m.mi))}</td>`).join('')}</tr>`).join('');
-  // „Meine Bereiche“ je Monat, wenn eine Person gewählt ist
-  const mine = who ? months.map(m => { const l = items.filter(it => arMonthNames(it, m.mi).some(n => arSame(n, who)));
-    return `<div class="rsp-mm"><h3>${MONTHS[m.mi]} ${m.y}</h3>${l.length ? l.map(it => `<div class="rsp-li${arColCls(it)}"${arColStyle(it)} role="button" tabindex="0" onclick="arRespShow(${jsq(it.id)})" title="Anklicken: genau ansehen">${esc(it.title)}${it.resp ? ' 🧭' : ''} <span class="sd">${esc(arAssignText(it))}</span></div>`).join('') : '<div class="sd">–</div>'}</div>`; }).join('') : '';
-  return `<div class="card rsp-day" id="rspDay"><div class="mhrow"><h2>🧭 Wer ist am ${WD[wdIdx(day)]}, ${fmtDate(day)} wofür zuständig?</h2>
-      <span class="row rsp-nav"><button class="btn ghost small" id="rspPrev" onclick="arRespDayGo(-1)" title="Einen Tag zurück">‹</button>
-      <input type="date" id="rspDate" data-pref="1" value="${day}" onchange="arRespDayGo(this.value)" aria-label="Tag wählen">
-      <button class="btn ghost small" id="rspNext" onclick="arRespDayGo(1)" title="Einen Tag weiter">›</button>
-      ${day !== t ? '<button class="btn ghost small" id="rspToday" onclick="arRespDayGo(0)">Heute</button>' : ''}</span></div>
-    ${role === 'chef' || arCanProp() ? `<div class="row rsp-tools"><button class="btn gold small" id="rspNewBtn" onclick="arEdit(null, 'resp')">${role === 'chef' ? '🧭 Neue Zuständigkeit' : '✋ Neue Zuständigkeit vorschlagen'}</button>${role === 'chef' ? `<button class="btn ghost small" id="rspSetBtn" onclick="openSettings('areas'); setTimeout(() => document.getElementById('arDnd')?.scrollIntoView({ block: 'start' }), 80)">🧲 Einteilen und Farben ›</button>` : ''}</div>` : ''}
-    <p class="sd" style="margin-top:0">Hier wird nichts abgehakt – es zeigt nur, wer verantwortlich ist. <b>Einen Bereich anklicken</b>, um genau zu sehen, was zu tun ist. Fehlt jemand (krank, Urlaub), steht der Bereich automatisch bei der <b>Vertretung</b> (🔁).${who ? ' Gefiltert: <b>' + esc(who) + '</b> (oben „👥 Alle Mitarbeiter“ wählen, um alle zu sehen).' : ''}</p>
-    ${awayL.length ? `<div class="rsp-away" id="rspAway">An diesem Tag nicht da: <b>${awayL.map(esc).join(', ')}</b> – die Bereiche übernimmt die Vertretung.</div>` : ''}
-    ${open.length && !who ? `<div class="warn rsp-open" id="rspOpen"><b>⚠️ Vertretung offen</b> – bitte selbst regeln:${open.join('')}</div>` : ''}
-    <div class="rsp-grid">${order.map(pcard).join('') || '<div class="empty">Niemand eingeteilt.</div>'}</div>
-    ${none.length && !who ? `<details class="rsp-none" id="rspNone"><summary class="sd">Ohne feste Zuständigkeit (${none.length})</summary>${none.join('')}</details>` : ''}</div>
-  <div class="card rsp-mon" id="rspMon"><div class="mhrow"><h2>📆 Wer ist in den nächsten Monaten zuständig?</h2>
-      <label class="row" style="gap:6px;margin:0">Zeigen: <select id="rspN" data-pref="1" onchange="arRespN = +this.value; render()">${[3, 6, 12].map(n => `<option value="${n}" ${n === arRespN ? 'selected' : ''}>${n} Monate</option>`).join('')}</select></label></div>
-    <div class="rsp-wrap"><table class="rot rsp-tab"><tr><th>Bereich / Gruppe</th>${months.map((m, k) => `<th class="${k ? '' : 'cur'}">${MONTHS[m.mi]} ${m.y}</th>`).join('')}</tr>${rows || `<tr><td colspan="${months.length + 1}" class="empty">Noch keine Bereiche.</td></tr>`}</table></div>
-    <p class="sd">Vertretungen bei Krankheit oder Urlaub stehen oben beim jeweiligen Tag.</p>
-    ${mine ? `<h3 class="tmh">👤 ${esc(who)}: meine Bereiche</h3><div class="rsp-mine" id="rspMine">${mine}</div>` : ''}</div>`;
+  return cols;
+}
+function zuCellHtml(r, who){
+  if (!r) return '<span class="zu-e">–</span>';
+  if (r.open) return `<span class="zu-n zu-open${who && arSame(r.plan, who) ? ' me' : ''}" title="${esc(r.plan)} ist nicht da${r.dep ? ' – die Vertretung ' + esc(r.dep) + ' auch nicht' : ' – keine Vertretung eingetragen'}. Bitte selbst regeln.">⚠️ offen<small>eigentlich ${esc(r.plan)}</small></span>`;
+  if (r.sub) return `<span class="zu-n zu-sub${who && arSame(r.n, who) ? ' me' : ''}" title="${esc(r.plan)} ist nicht da – es vertritt ${esc(r.n)}">🔁 ${esc(r.n)}<small>für ${esc(r.plan)}</small></span>`;
+  return `<span class="zu-n${who && arSame(r.n, who) ? ' me' : ''}">${esc(r.n)}</span>`;
+}
+function zuViewHtml(){
+  const z = ZU(), t = today(), mon = zuWeek || zuMon(t), days = Array.from({ length: 6 }, (_, i) => isoFromDnum(dnum(mon) + i)), who = lsGet('arWho') || '', cache = {}, chef = role === 'chef';
+  const setBtn = chef ? `<button class="btn ghost small" id="zuSetBtn" onclick="zuGoSet()">⚙️ Zuständigkeiten einrichten</button>` : '';
+  const nav = `<span class="row rsp-nav"><button class="btn ghost small" id="zuPrev" onclick="zuWeekGo(-1)" title="Eine Woche zurück">‹</button>
+      <input type="date" id="zuDate" data-pref="1" value="${mon}" onchange="zuWeekGo(this.value)" aria-label="Woche wählen" title="Einen Tag wählen – gezeigt wird seine Woche">
+      <button class="btn ghost small" id="zuNext" onclick="zuWeekGo(1)" title="Eine Woche weiter">›</button>
+      ${zuWeek ? '<button class="btn ghost small" id="zuToday" onclick="zuWeekGo(0)">Diese Woche</button>' : ''}</span>`;
+  if (!z.items.length) return `<div class="card zu-card" id="zuWeek"><h2>🧭 Zuständigkeiten</h2><div class="empty" style="text-align:left;line-height:1.6">Noch keine Zuständigkeiten eingerichtet.
+    ${chef ? '<br>Klicken Sie auf <b>⚙️ Zuständigkeiten einrichten</b>. Dort legen Sie fest, wer an welchem Wochentag (vormittags / nachmittags) wofür verantwortlich ist – oder lesen Ihre Excel-Tabelle ein.' : '<br>Das richtet das <b>Chef-Büro</b> ein.'}</div>${setBtn}</div>`;
+  const cols = zuCols(days, z), groups = [];
+  cols.forEach(c => { const g = groups[groups.length - 1]; if (g && g.iso === c.iso) g.n++; else groups.push({ iso: c.iso, wd: c.wd, n: 1 }); });
+  const plans = [...new Set(days.slice(0, 6).filter(d => !arClosedDay(d)).map(d => zuPlanOf(d, z.cyc)))];
+  const rows = z.items.map(it => `<tr data-id="${esc(it.id)}"><th class="zu-it${arColCls(it)}"${arColStyle(it)} role="button" tabindex="0" onclick="zuShow(${jsq(it.id)})" onkeydown="if(event.key==='Enter')zuShow(${jsq(it.id)})" title="Anklicken: was ist zu tun?">${esc(it.title)}</th>${cols.map(c =>
+      `<td class="${c.iso === t ? 'cur' : ''}${c.free ? ' zu-free' : ''}" data-d="${c.iso}" data-h="${c.h}">${c.free ? '' : c.h < 0 ? '<span class="zu-e">–</span>' : zuCellHtml(zuWho(it, c.iso, c.h, cache, z.cyc), who)}</td>`).join('')}</tr>`).join('');
+  let open = 0, sub = 0; z.items.forEach(it => cols.forEach(c => { if (c.h < 0) return; const r = zuWho(it, c.iso, c.h, cache, z.cyc); if (r && r.open) open++; if (r && r.sub) sub++; }));
+  const mine = who ? cols.filter(c => c.h >= 0).map(c => ({ c, l: z.items.filter(it => { const r = zuWho(it, c.iso, c.h, cache, z.cyc); return r && arSame(r.n, who); }) })).filter(x => x.l.length) : [];
+  return `<div class="card zu-card" id="zuWeek"><div class="mhrow"><h2>🧭 Wer ist ${zuWeek ? 'in der Woche vom ' + zuDm(mon) : 'diese Woche'} wofür zuständig?</h2>${nav}</div>
+    <p class="sd" style="margin-top:0">KW ${isoWeek(mon)} · ${zuDm(mon)}–${zuDm(days[5])}${z.cyc > 1 ? ' · gilt: <b>' + plans.map(p => esc(zuPlanName(p, z.cyc))).join(' / ') + '</b>' : ''}. Hier wird nichts abgehakt – es zeigt nur, wer verantwortlich ist. Eine Zuständigkeit <b>anklicken</b>, um zu sehen, was zu tun ist.${who ? ' Gelb umrandet: <b>' + esc(who) + '</b>.' : ''}</p>
+    ${open ? `<div class="warn zu-warn" id="zuOpen"><b>⚠️ ${open} ${open === 1 ? 'Halbtag' : 'Halbtage'} ohne Zuständige(n)</b> – die eingeteilte Person und die Vertretung sind nicht da. Bitte selbst regeln.</div>` : ''}
+    <div class="zu-wrap"><table class="zu-tab" id="zuTab"><thead><tr><th rowspan="2" class="zu-c0">Zuständigkeit</th>${groups.map(g => `<th colspan="${g.n}" class="zu-d${g.iso === t ? ' cur' : ''}">${WD[g.wd]} ${zuDm(g.iso)}${g.iso === t ? ' · heute' : ''}</th>`).join('')}</tr>
+      <tr>${cols.map(c => `<th class="zu-h${c.iso === t ? ' cur' : ''}">${c.free ? (wdIdx(c.iso) === 6 ? '' : 'Feiertag') : c.h < 0 ? '' : c.h ? 'nachm.' : 'vorm.'}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="sd zu-leg">🔁 = Vertretung (die eingeteilte Person ist an dem Tag nicht da) · ⚠️ offen = niemand da${sub ? ` · diese Woche ${sub}× Vertretung` : ''}</p>
+    ${setBtn}</div>
+  ${who ? `<div class="card" id="zuMine"><h2>👤 ${esc(who)}: meine Zuständigkeiten ${zuWeek ? 'in dieser Woche' : 'diese Woche'}</h2>${mine.length ? mine.map(x => `<div class="zu-mrow${x.c.iso === t ? ' cur' : ''}"><b>${WD[x.c.wd]} ${zuDm(x.c.iso)} ${ZU_HN[x.c.h]}</b>: ${x.l.map(it => `<span class="zu-sw${arColCls(it)}"${arColStyle(it)}>${esc(it.title)}</span>`).join(' ')}</div>`).join('') : '<div class="empty">Diese Woche nichts.</div>'}</div>` : ''}
+  <details class="card" id="zuPlans"><summary><h2>📋 Der Plan${z.cyc > 1 ? 'e' : ''} (ohne Vertretungen)</h2></summary>
+    ${Array.from({ length: z.cyc }, (_, p) => `${z.cyc > 1 ? `<h3 class="tmh">${esc(zuPlanName(p, z.cyc))}${p === zuPlanOf(t, z.cyc) ? ' · gilt jetzt' : ''}</h3>` : ''}${zuGridHtml(p, false)}`).join('')}</details>`;
+}
+function zuGoSet(){ openSettings('areas'); setTimeout(() => document.getElementById('zuCard')?.scrollIntoView({ block: 'start' }), 80); }
+function zuShow(id){
+  const z = ZU(), it = z.items.find(x => x.id === id); if (!it) return;
+  const p = zuPlanOf(today(), z.cyc), l = [];
+  for (let wd = 0; wd < 6; wd++) for (const h of [0, 1]) { const a = zuGet(it, p, wd, h); if (a) l.push(`<tr><td>${WD[wd]} ${ZU_HN[h]}</td><td><b>${esc(a.w)}</b></td><td>${a.d ? '🔁 ' + esc(a.d) : '<span class="sd">–</span>'}</td></tr>`); }
+  dialog('🧭 ' + it.title, `<div class="arshow"><div class="arshow-h${it.col ? ' arcol' : ''}"${arColStyle(it)}><b>${esc(it.title)}</b></div>
+    <h3 class="tmh">Was ist zu tun?</h3><div id="zuShowD">${it.desc ? arTxtHtml(it.desc) : '<span class="sd">Keine Beschreibung hinterlegt.</span>'}</div>
+    <h3 class="tmh">Wer? ${z.cyc > 1 ? '<span class="sd">(' + esc(zuPlanName(p, z.cyc)) + ', gilt jetzt)</span>' : ''}</h3>
+    ${l.length ? `<table class="arshow-t"><tr><th>Wann</th><th>Zuständig</th><th>Vertretung</th></tr>${l.join('')}</table>` : '<p class="sd">In diesem Plan noch niemand eingeteilt.</p>'}</div>`,
+    role === 'chef' ? [['⚙️ Einrichten', 'ghost', () => { closeDlg(); zuGoSet(); }], ['Schließen', 'gold', closeDlg]] : [['Schließen', 'gold', closeDlg]]);
+}
+/* Tabelle eines Plans (Vorlage): ansehen oder (Chef-Büro, ⚙️ → 🧹) zum Anklicken */
+function zuGridHtml(p, edit){
+  const z = ZU(), cols = [0, 1, 2, 3, 4, 5].flatMap(wd => [0, 1].map(h => ({ wd, h }))).filter(c => edit || z.items.some(it => zuGet(it, p, c.wd, c.h)));
+  if (!z.items.length || !cols.length) return '<div class="empty">Noch nichts eingeteilt.</div>';
+  const g = []; cols.forEach(c => { const l = g[g.length - 1]; if (l && l.wd === c.wd) l.n++; else g.push({ wd: c.wd, n: 1 }); });
+  const cell = (it, c) => { const a = zuGet(it, p, c.wd, c.h), in_ = a ? `<span class="zu-n">${esc(a.w)}</span>${a.d ? `<small>🔁 ${esc(a.d)}</small>` : ''}` : '<span class="zu-e">–</span>';
+    return edit ? `<td><button type="button" class="zu-c" data-id="${esc(it.id)}" data-k="${zuKey(p, c.wd, c.h)}" onclick="zuCellDlg(${jsq(it.id)}, ${p}, ${c.wd}, ${c.h})" title="${esc(it.title)} · ${WD[c.wd]} ${ZU_HN[c.h]} – anklicken zum Ändern">${in_}</button></td>` : `<td>${in_}</td>`; };
+  return `<div class="zu-wrap"><table class="zu-tab zu-plan${edit ? ' zu-ed' : ''}" data-p="${p}"><thead><tr><th rowspan="2" class="zu-c0">Zuständigkeit</th>${g.map(x => `<th colspan="${x.n}" class="zu-d">${WD[x.wd]}</th>`).join('')}</tr>
+    <tr>${cols.map(c => `<th class="zu-h">${c.h ? 'nachm.' : 'vorm.'}</th>`).join('')}</tr></thead>
+    <tbody>${z.items.map(it => `<tr data-id="${esc(it.id)}"><th class="zu-it${arColCls(it)}"${arColStyle(it)}>${esc(it.title)}</th>${cols.map(c => cell(it, c)).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+/* ---------- Einrichten (⚙️ → 🧹, nur Chef-Büro) ---------- */
+function zuSetHtml(){
+  const z = ZU(), p = Math.min(zuEdP, z.cyc - 1), cur = zuPlanOf(today(), z.cyc);
+  return `<div class="card" id="zuCard"><h2>🧭 Zuständigkeiten (nach Wochentagen) ${ALL}</h2>
+    <p class="sd" style="margin-top:0">Getrennt von den Aufgaben zum Abhaken: Hier legen Sie fest, <b>wer an welchem Wochentag – vormittags oder nachmittags – wofür verantwortlich ist</b> (z. B. Rezeptur, Schicker), mit Vertretung. Alle sehen es im Reiter <b>${esc(areasName())}</b> → <b>🧭 Zuständigkeiten</b>. ${qBtn('h_zu')}</p>
+    ${helpBox('h_zu', '<b>So geht es:</b> Ein Feld in der Tabelle anklicken → Person und Vertretung wählen → Speichern. Mit „Auch für den Nachmittag“ gilt es für den ganzen Tag.<br><br><b>Rhythmus:</b> „Gerade und ungerade Monate im Wechsel“ hat zwei Pläne – so macht jeder mal etwas anderes (wie in Ihrer Excel). „Alle 3 / 4 Monate“ hat 3 bzw. 4 Pläne. Neue Pläne werden mit dem ersten Plan vorbelegt.<br><br><b>Fehlt jemand</b> (laut Wochenplan frei, Urlaub, krank, Chefkalender), steht automatisch die Vertretung da. Ist auch sie nicht da, steht rot „⚠️ offen“. Der Grund wird nie angezeigt.')}
+    <div class="row"><label style="margin:0">Rhythmus:</label><select id="zuCyc" data-pref="1" style="width:auto" onchange="zuSetCyc(+this.value)">${ZU_CYC.map(([n, l]) => `<option value="${n}" ${n === z.cyc ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <button class="btn ghost" id="zuXls" onclick="zuXlsPick()">📥 Aus Excel übernehmen …</button></div>
+    ${z.cyc > 1 ? `<div class="sub zu-pt" id="zuPt">${Array.from({ length: z.cyc }, (_, i) => `<button type="button" data-p="${i}" class="${i === p ? 'active' : ''}" onclick="zuEdP = ${i}; render()">${esc(zuPlanName(i, z.cyc))}${i === cur ? ' · gilt jetzt' : ''}</button>`).join('')}</div>` : ''}
+    ${z.items.length ? zuGridHtml(p, true) : '<div class="empty">Noch keine Zuständigkeiten. Klicken Sie auf „＋ Neue Zuständigkeit“ oder lesen Sie Ihre Excel-Tabelle ein.</div>'}
+    ${z.cyc > 1 && z.items.length ? `<div class="row" style="margin-top:8px"><label style="margin:0">⤵ In „${esc(zuPlanName(p, z.cyc, true))}“ übernehmen aus:</label><select id="zuCopyFrom" data-pref="1" style="width:auto">${Array.from({ length: z.cyc }, (_, i) => i).filter(i => i !== p).map(i => `<option value="${i}">${esc(zuPlanName(i, z.cyc, true))}</option>`).join('')}</select><button class="btn ghost small" id="zuCopy" onclick="zuCopy(${p}, +zu$('zuCopyFrom').value)">Übernehmen</button></div>` : ''}
+    <h3 class="tmh">Zuständigkeiten (${z.items.length})</h3>
+    <div class="zu-list">${z.items.map((it, i) => `<div class="arl zu-l" data-zl="${esc(it.id)}"><div class="mv"><button class="btn ghost zu-up" title="Nach oben" ${i ? '' : 'disabled'} onclick="zuMove(${jsq(it.id)}, -1)">▲</button><button class="btn ghost zu-dn" title="Nach unten" ${i < z.items.length - 1 ? '' : 'disabled'} onclick="zuMove(${jsq(it.id)}, 1)">▼</button></div>
+      <div class="b"><span class="zu-sw${arColCls(it)}"${arColStyle(it)}>${esc(it.title)}</span>${it.desc ? `<div class="sd" style="margin:0">${esc(it.desc.slice(0, 140))}${it.desc.length > 140 ? ' …' : ''}</div>` : ''}</div>
+      <button class="btn ghost small zu-edit" onclick="zuItemDlg(${jsq(it.id)})">Bearbeiten</button><button class="btn danger small zu-del" onclick="zuDel(${jsq(it.id)})">Löschen</button></div>`).join('')}</div>
+    <div class="row" style="margin-top:8px"><button class="btn gold" id="zuNew" onclick="zuItemDlg()">＋ Neue Zuständigkeit</button></div></div>`;
+}
+function zuCellDlg(id, p, wd, h){
+  if (role !== 'chef') return;
+  const z = ZU(), it = z.items.find(x => x.id === id); if (!it) return;
+  const a = zuGet(it, p, wd, h) || { w: '', d: '' };
+  dialog('🧭 ' + it.title + ' – ' + WD[wd] + ' ' + ZU_HN[h], `<p class="sd" style="margin-top:0">${z.cyc > 1 ? esc(zuPlanName(p, z.cyc)) + ' · ' : ''}jeden ${WD[wd]}, ${ZU_HN[h]}</p>
+    <label>Zuständig</label><select id="zuW">${arPeopleOpts(a.w)}</select>
+    <label style="margin-top:10px">Vertretung (wenn die Person nicht da ist)</label><select id="zuD">${arPeopleOpts(a.d || '')}</select>
+    <label class="row" style="gap:8px;margin-top:12px;font-weight:normal"><input type="checkbox" id="zuBoth" style="width:auto"> Auch für den ${h ? 'Vormittag' : 'Nachmittag'} (ganzer Tag)</label>`,
+    [['Leeren', 'ghost', () => zuCellSave(id, p, wd, h, '', '', false)], ['Abbrechen', 'ghost', closeDlg], ['💾 Speichern', 'gold', () => zuCellSave(id, p, wd, h, zu$('zuW').value, zu$('zuD').value, zu$('zuBoth').checked)]]);
+}
+async function zuCellSave(id, p, wd, h, w, dp, both){
+  closeDlg(); if (dp && arSame(dp, w)) dp = '';
+  await zuMut(z => { const x = z.items.find(y => isObj(y) && y.id === id); if (!x) return; if (!isObj(x.a)) x.a = {};
+    for (const hh of both ? [0, 1] : [h]) { const k = zuKey(p, wd, hh); if (w) x.a[k] = dp ? { w, d: dp } : { w }; else delete x.a[k]; } });
+  if (lastSaveOk) flash(w ? '✓ Gespeichert – gilt für alle PCs' : 'Feld geleert');
+}
+function zuItemDlg(id){
+  if (role !== 'chef') return;
+  const it = id ? ZU().items.find(x => x.id === id) : { title: '', desc: '', col: '' }; if (!it) return;
+  dialog(id ? '🧭 Zuständigkeit bearbeiten' : '🧭 Neue Zuständigkeit', `<label>Name (z. B. Rezeptur, Schicker)</label><input id="zuT" maxlength="80" value="${esc(it.title)}">
+    <label style="margin-top:10px">Was ist zu tun? (freiwillig)</label><textarea id="zuDesc" maxlength="2000" style="min-height:90px">${esc(it.desc || '')}</textarea>
+    <label style="margin-top:10px">🎨 Farbe</label>${arColPicker('zuCol', it.col || '')}
+    ${id ? '' : '<p class="sd">Danach in der Tabelle die Felder anklicken und Personen eintragen.</p>'}`,
+    [['Abbrechen', 'ghost', closeDlg], ['💾 Speichern', 'gold', () => zuItemSave(id || '')]]);
+  setTimeout(() => zu$('zuT')?.focus(), 30);
+}
+async function zuItemSave(id){
+  const t = zu$('zuT').value.trim(), ds = zu$('zuDesc').value.trim(), col = arColRead('zuCol');
+  if (!t) { zu$('zuT').classList.add('bad'); return flash('Bitte einen Namen eintragen'); }
+  if (ZU().items.some(x => x.id !== id && x.title.toLowerCase() === t.toLowerCase())) { zu$('zuT').classList.add('bad'); return flash('Diesen Namen gibt es schon'); }
+  closeDlg();
+  await zuMut(z => { let x = id ? z.items.find(y => isObj(y) && y.id === id) : null;
+    if (!x) { if (id) return; x = { id: zuId(), order: zuNextOrder(z), a: {} }; z.items.push(x); }
+    x.title = t.slice(0, 80); if (ds) x.desc = ds.slice(0, 2000); else delete x.desc; if (col) x.col = col; else delete x.col; });
+  if (lastSaveOk) flash('✓ Gespeichert');
+}
+function zuDel(id){
+  const it = ZU().items.find(x => x.id === id); if (!it || role !== 'chef') return;
+  dialog('Zuständigkeit löschen?', `<p style="margin-top:0">„<b>${esc(it.title)}</b>“ mit der Einteilung in allen Plänen löschen?</p>`,
+    [['Abbrechen', 'ghost', closeDlg], ['🗑 Löschen', 'danger', async () => { closeDlg(); await zuMut(z => { z.items = z.items.filter(y => !(isObj(y) && y.id === id)); }); if (lastSaveOk) flash('Gelöscht'); }]]);
+}
+function zuMove(id, dir){
+  zuMut(z => { const l = z.items.filter(isObj).sort((x, y) => ((+x.order || 0) - (+y.order || 0)) || String(x.title).localeCompare(String(y.title), 'de'));
+    const i = l.findIndex(y => y.id === id), j = i + dir; if (i < 0 || j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; l.forEach((y, k) => { y.order = k + 1; }); });
+}
+async function zuSetCyc(n){
+  if (![1, 2, 3, 4].includes(n) || role !== 'chef') return; const old = ZU().cyc; if (n === old) return;
+  await zuMut(z => { z.cyc = n;
+    if (n > old) z.items.forEach(x => { if (!isObj(x) || !isObj(x.a)) return;   // neue (noch leere) Pläne mit dem ersten Plan vorbelegen
+      for (let p = old; p < n; p++) { if (Object.keys(x.a).some(k => k.startsWith(p + '|'))) continue;
+        for (const [k, v] of Object.entries(x.a)) { const [pp, wd, h] = k.split('|'); if (pp === '0') x.a[zuKey(p, wd, h)] = { ...v }; } } }); });
+  zuEdP = 0;
+  if (lastSaveOk) flash(n > old ? '✓ Rhythmus gespeichert – die neuen Pläne sind mit dem ersten Plan vorbelegt' : '✓ Rhythmus gespeichert');
+}
+function zuCopy(to, from){
+  const z = ZU(); if (role !== 'chef' || to === from) return;
+  dialog('Plan übernehmen?', `<p style="margin-top:0">Alles aus „<b>${esc(zuPlanName(from, z.cyc))}</b>“ in „<b>${esc(zuPlanName(to, z.cyc))}</b>“ übernehmen? Was dort steht, wird ersetzt.</p>`,
+    [['Abbrechen', 'ghost', closeDlg], ['⤵ Übernehmen', 'gold', async () => { closeDlg();
+      await zuMut(z2 => z2.items.forEach(x => { if (!isObj(x)) return; if (!isObj(x.a)) x.a = {};
+        Object.keys(x.a).forEach(k => { if (k.startsWith(to + '|')) delete x.a[k]; });
+        Object.entries(x.a).forEach(([k, v]) => { const [pp, wd, h] = k.split('|'); if (+pp === from) x.a[zuKey(to, wd, h)] = { ...v }; }); }));
+      if (lastSaveOk) flash('✓ Übernommen'); }]]);
+}
+/* ---------- Excel einlesen (Antwort des Nutzers „Excel einlesen“): Blöcke mit einer Zeile Mo/Di/Mi …, darüber Uhrzeiten (vor 12:30 = vormittags),
+   links die Namen der Zuständigkeiten, in den Feldern Buchstaben (K, B, R …) oder Namen; „-“/leer = niemand. Verbundene Zellen gelten für alle
+   überdeckten Felder (V+N = ganzer Tag, zwei Zeilen = beide Zuständigkeiten). „K/B“ = K zuständig, B Vertretung. Block „Gerader/Ungerader Monat“ → Plan.
+   Buchstabe → Person: Vorschlag über die Legende (Feld mit Namen in derselben Farbe), sonst Kürzel/Name aus 👥. Nichts davon kommt ins Repository. */
+async function zuXlsRead(buf){
+  const z = await zipOpen(buf), X = s => s ? new DOMParser().parseFromString(s, 'application/xml') : null, tag = (el, n) => el ? [...el.getElementsByTagNameNS('*', n)] : [];
+  const wb = X(await z.text('xl/workbook.xml')); if (!wb || !tag(wb, 'sheet').length) throw new Error('Das ist keine Excel-Datei (.xlsx).');
+  const sh = tag(wb, 'sheet').find(s => !/hidden/.test(s.getAttribute('state') || '')) || tag(wb, 'sheet')[0];
+  const rid = sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || sh.getAttribute('r:id');
+  let path = 'xl/worksheets/sheet1.xml';
+  const rel = tag(X(await z.text('xl/_rels/workbook.xml.rels')), 'Relationship').find(r => r.getAttribute('Id') === rid);
+  if (rel) { const t = rel.getAttribute('Target') || ''; path = t.startsWith('/') ? t.slice(1) : 'xl/' + t.replace(/^\.\//, ''); }
+  const strs = tag(X(await z.text('xl/sharedStrings.xml')), 'si').map(si => tag(si, 't').map(t => t.textContent).join(''));
+  const st = X(await z.text('xl/styles.xml'));
+  const fills = tag(tag(st, 'fills')[0], 'fill').map(f => { const pf = tag(f, 'patternFill')[0], fg = pf && tag(pf, 'fgColor')[0];
+    return !pf || (pf.getAttribute('patternType') || 'none') === 'none' || !fg ? '' : ['rgb', 'theme', 'tint', 'indexed'].map(k => fg.getAttribute(k) || '').join('/'); });
+  const xfs = tag(tag(st, 'cellXfs')[0], 'xf').map(x => fills[+x.getAttribute('fillId') || 0] || '');
+  const ws = X(await z.text(path)); if (!ws) throw new Error('Das Tabellenblatt fehlt.');
+  const cells = new Map(), colN = s => { let n = 0; for (const ch of s) n = n * 26 + ch.charCodeAt(0) - 64; return n; };
+  const pos = ref => { const m = /^([A-Z]{1,3})(\d{1,6})$/.exec(ref || ''); return m ? [+m[2], colN(m[1])] : null; };
+  for (const c of tag(ws, 'c')) { if (cells.size > 20000) break; const p = pos(c.getAttribute('r')); if (!p || p[0] > 500 || p[1] > 60) continue;
+    const t = c.getAttribute('t'), v = tag(c, 'v')[0];
+    const val = t === 's' ? strs[+(v && v.textContent)] : t === 'inlineStr' ? tag(c, 't').map(x => x.textContent).join('') : v ? v.textContent : '';
+    cells.set(p[0] + ',' + p[1], { v: String(val == null ? '' : val).trim().slice(0, 100), f: xfs[+c.getAttribute('s') || 0] || '' }); }
+  tag(ws, 'mergeCell').forEach(m => { const [a, b] = (m.getAttribute('ref') || '').split(':').map(pos); if (!a || !b) return; const top = cells.get(a[0] + ',' + a[1]) || { v: '', f: '' };
+    for (let r = a[0]; r <= b[0] && r - a[0] < 50 && r <= 500; r++) for (let c = a[1]; c <= b[1] && c - a[1] < 50 && c <= 60; c++) cells.set(r + ',' + c, top); });
+  return cells;
+}
+const ZU_WDN = { mo: 0, montag: 0, di: 1, dienstag: 1, mi: 2, mittwoch: 2, do: 3, donnerstag: 3, fr: 4, freitag: 4, sa: 5, samstag: 5 };
+function zuXlsParse(cells){
+  const get = (r, c) => cells.get(r + ',' + c) || { v: '', f: '' };
+  let maxR = 0, maxC = 0; for (const k of cells.keys()) { const [r, c] = k.split(',').map(Number); if (r > maxR) maxR = r; if (c > maxC) maxC = c; }
+  const wdOf = v => { const k = String(v).toLowerCase().replace(/[.:\s]/g, ''); return Object.prototype.hasOwnProperty.call(ZU_WDN, k) ? ZU_WDN[k] : -1; };
+  const isTime = v => /^\s*\d{1,2}([:.]\d{2})?\s*(uhr)?\s*[-–]/i.test(v);
+  const hour = v => { const m = /^\s*(\d{1,2})(?:[:.](\d{2}))?/.exec(v); return m ? +m[1] + (+m[2] || 0) / 60 : 99; };
+  const dayRow = r => { const s = new Set(); for (let c = 1; c <= maxC; c++) { const w = wdOf(get(r, c).v); if (w >= 0) s.add(w); } return s.size >= 3; };
+  const blocks = [], used = new Set();
+  for (let r = 1; r <= maxR; r++) {
+    if (!dayRow(r)) continue;
+    const cols = [], cnt = {}; let first = 99;
+    for (let c = 1; c <= maxC; c++) { const w = wdOf(get(r, c).v); if (w < 0) continue; first = Math.min(first, c);
+      let t = null; for (const rr of [r - 1, r + 1]) { const v = get(rr, c).v; if (isTime(v)) { t = hour(v); break; } }
+      cnt[w] = (cnt[w] || 0) + 1; const h = t != null ? (t < 12.5 ? 0 : 1) : (cnt[w] > 1 ? 1 : 0);
+      if (!cols.some(x => x.wd === w && x.h === h)) cols.push({ c, wd: w, h }); }
+    let lc = 0; for (let c = first - 1; c >= 1 && !lc; c--) if (get(r + 1, c).v) lc = c;
+    let label = ''; for (const rr of [r - 1, r - 2]) { for (let c = 1; c < first && !label; c++) { const v = get(rr, c).v; if (v && !isTime(v) && wdOf(v) < 0) label = v; } if (label) break; }
+    [r - 1, r - 2, r].forEach(rr => { for (let c = 1; c <= maxC; c++) used.add(rr + ',' + c); });
+    const items = []; let empty = 0;
+    for (let rr = r + 1; rr <= maxR; rr++) {
+      if (dayRow(rr) || cols.some(x => isTime(get(rr, x.c).v))) break;
+      const t = lc ? get(rr, lc).v : '';
+      if (!t) { if (++empty >= 2) break; continue; } empty = 0;
+      for (let c = 1; c <= maxC; c++) used.add(rr + ',' + c);
+      items.push({ title: t.slice(0, 80), cells: cols.map(x => ({ wd: x.wd, h: x.h, v: get(rr, x.c).v, f: get(rr, x.c).f })) });
+      if (items.length >= 60) break;
+    }
+    if (items.length) blocks.push({ label: label.slice(0, 60), items });
+  }
+  // Legende: Felder außerhalb der Blöcke mit Text und Farbe (z. B. „Mona“ rosa)
+  const legend = {}; for (const [k, x] of cells) if (!used.has(k) && x.v && x.f && !isTime(x.v) && x.v.length > 1 && !legend[x.f]) legend[x.f] = x.v;
+  const toks = new Map();
+  blocks.forEach(b => b.items.forEach(it => it.cells.forEach(x => { const [w, d] = zuXlsTok(x.v); [[w, x.f], [d, '']].forEach(([t, f]) => { if (!t) return; const o = toks.get(t) || { t, n: 0, f: {} }; o.n++; if (f) o.f[f] = (o.f[f] || 0) + 1; toks.set(t, o); }); })));
+  return { blocks, legend, toks: [...toks.values()].sort((a, b) => a.t.localeCompare(b.t, 'de')) };
+}
+function zuXlsTok(v){ const p = String(v || '').split(/\s*(?:\/|,|;|\+|\bund\b)\s*/).map(s => s.trim()).filter(s => s && !/^[-–—]+$/.test(s)); return [p[0] || '', p[1] || '']; }
+function zuXlsSuggest(o, legend){
+  const ppl = A().people.filter(p => p && p.name), lo = s => String(s || '').toLowerCase().trim();
+  const byName = n => { n = lo(n); if (!n) return null; const e = ppl.find(p => lo(p.name) === n) || ppl.find(p => lo(p.name).split(/\s+/)[0] === n); if (e) return e;
+    const s = ppl.filter(p => lo(p.name).startsWith(n) || lo(p.name).split(/\s+/).some(w => w.startsWith(n))); return s.length === 1 ? s[0] : null; };
+  if (o.t.length > 2) { const p = byName(o.t); if (p) return p.name; }
+  const f = Object.entries(o.f).sort((a, b) => b[1] - a[1])[0]; if (f && legend[f[0]]) { const p = byName(legend[f[0]]); if (p) return p.name; }
+  const k = ppl.filter(p => lo(p.short) === lo(o.t)); if (k.length === 1) return k[0].name;
+  if (o.t.length <= 2) { const s = ppl.filter(p => lo(p.name).startsWith(lo(o.t))); if (s.length === 1) return s[0].name; }
+  return '';
+}
+function zuXlsPick(){
+  if (role !== 'chef') return;
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  inp.onchange = async () => { const f = inp.files[0]; if (!f) return; if (f.size > 5 * 1024 * 1024) return alertBox('Datei zu groß', 'Die Excel-Datei ist größer als 5 MB.');
+    try { zuXlsOpen(zuXlsParse(await zuXlsRead(await f.arrayBuffer())), f.name); } catch(e){ alertBox('Excel nicht lesbar', esc(e && e.message || 'Die Datei konnte nicht gelesen werden.') + '<br><br>Bitte als <b>.xlsx</b> speichern (Excel: Datei → Speichern unter → Excel-Arbeitsmappe).'); } };
+  inp.click();
+}
+function zuXlsOpen(r, name){
+  if (!r.blocks.length) return alertBox('Nichts gefunden', 'In dieser Excel wurde keine Tabelle mit den Wochentagen (Mo, Di, Mi …) gefunden.');
+  const nb = r.blocks.length, lab = b => String(b.label).toLowerCase();
+  const cyc = nb === 2 && r.blocks.some(b => /gerad/.test(lab(b))) ? 2 : Math.min(4, Math.max(1, nb === 1 ? ZU().cyc : nb));
+  const bp = r.blocks.map((b, i) => nb === 1 ? 'all' : /ungerad/.test(lab(b)) ? 0 : /gerad/.test(lab(b)) ? 1 : Math.min(i, cyc - 1));
+  const titles = []; r.blocks.forEach(b => b.items.forEach(it => { if (!titles.some(t => t.toLowerCase() === it.title.toLowerCase())) titles.push(it.title); }));
+  zx = { ...r, name, cyc, bp, titles, sel: titles.map(() => true), map: Object.fromEntries(r.toks.map(o => [o.t, zuXlsSuggest(o, r.legend)])) };
+  zuXlsDraw();
+}
+function zuXlsDraw(){
+  if (!zx) return; const z = ZU(), have = t => z.items.some(x => x.title.toLowerCase() === t.toLowerCase());
+  const planOpts = v => `<option value="all" ${v === 'all' ? 'selected' : ''}>für alle Pläne</option>` + Array.from({ length: zx.cyc }, (_, i) => `<option value="${i}" ${v === i ? 'selected' : ''}>${esc(zuPlanName(i, zx.cyc))}</option>`).join('');
+  const ppl = A().people.filter(p => p && p.name).map(p => p.name), miss = zx.toks.filter(o => !zx.map[o.t]).length;
+  dialog('📥 Zuständigkeiten aus Excel übernehmen', `<p class="sd" style="margin-top:0">Datei: <b>${esc(zx.name)}</b>. Bitte prüfen Sie die Zuordnung. Gespeichert wird erst mit „Übernehmen“ (vorher legt das Programm eine Sicherungskopie an).</p>
+    <h3 class="tmh">1. Rhythmus</h3><select id="zxCyc" style="width:auto" onchange="zx.cyc = +this.value; zx.bp = zx.bp.map(v => v === 'all' || v < zx.cyc ? v : zx.cyc - 1); zuXlsDraw()">${ZU_CYC.map(([n, l]) => `<option value="${n}" ${n === zx.cyc ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <h3 class="tmh">2. Welche Tabelle gilt wann?</h3><table class="arshow-t zx-blocks">${zx.blocks.map((b, i) => `<tr><td><b>${esc(b.label || 'Tabelle ' + (i + 1))}</b> <span class="sd">(${b.items.length} Zuständigkeiten)</span></td><td><select class="zx-b" data-b="${i}" onchange="zx.bp[${i}] = this.value === 'all' ? 'all' : +this.value">${planOpts(zx.bp[i])}</select></td></tr>`).join('')}</table>
+    <h3 class="tmh">3. Wer ist wer?</h3><p class="sd" style="margin-top:0">Links steht, was in der Excel steht – rechts wählen Sie die Person aus 👥.${miss ? ` <b style="color:#b42318">${miss} noch ohne Person</b> – diese Felder werden nicht übernommen.` : ''}</p>
+    <table class="arshow-t zx-map">${zx.toks.map(o => `<tr><td><b class="zx-tok">${esc(o.t)}</b> <span class="sd">(${o.n}×)</span></td><td><select class="zx-l" data-t="${esc(o.t)}" onchange="zx.map[this.dataset.t] = this.value; zuXlsDraw()"><option value="">– niemand / nicht übernehmen –</option>${ppl.map(n => `<option value="${esc(n)}" ${zx.map[o.t] === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></td></tr>`).join('')}</table>
+    <h3 class="tmh">4. Welche Zuständigkeiten?</h3>${zx.titles.map((t, i) => `<label class="row zx-it" style="gap:8px;font-weight:normal;margin:2px 0"><input type="checkbox" class="zx-i" data-i="${i}" style="width:auto" ${zx.sel[i] ? 'checked' : ''} onchange="zx.sel[${i}] = this.checked"> ${esc(t)} <span class="sd">${have(t) ? '– vorhanden: Einteilung wird ersetzt' : '– neu'}</span></label>`).join('')}`,
+    [['Abbrechen', 'ghost', () => { zx = null; closeDlg(); }], ['📥 Übernehmen', 'gold', zuXlsSave]], true);
+}
+async function zuXlsSave(){
+  if (!zx || role !== 'chef') return; const x = zx; closeDlg(); zx = null;
+  await backupNow('vor-import');
+  let n = 0;
+  await zuMut(z => { z.cyc = x.cyc;
+    x.titles.forEach((t, ti) => { if (!x.sel[ti]) return;
+      let it = z.items.find(y => isObj(y) && String(y.title).toLowerCase() === t.toLowerCase());
+      if (!it) { it = { id: zuId(), title: t.slice(0, 80), order: zuNextOrder(z), a: {} }; z.items.push(it); }
+      if (!isObj(it.a)) it.a = {};
+      x.blocks.forEach((b, bi) => { const row = b.items.find(y => y.title.toLowerCase() === t.toLowerCase()); if (!row) return;
+        const ps = x.bp[bi] === 'all' ? Array.from({ length: x.cyc }, (_, i) => i) : [+x.bp[bi]];
+        ps.forEach(p => { Object.keys(it.a).forEach(k => { if (k.startsWith(p + '|')) delete it.a[k]; });
+          row.cells.forEach(c => { const [w0, d0] = zuXlsTok(c.v), w = x.map[w0] || '', d = x.map[d0] || ''; if (!w) return; it.a[zuKey(p, c.wd, c.h)] = d && d !== w ? { w, d } : { w }; n++; }); }); }); }); });
+  if (lastSaveOk) flash('✓ Aus Excel übernommen (' + n + ' Felder) – bitte noch die Vertretungen eintragen');
 }
 
 /* ---------- ab 7.56: Einteilen per Ziehen (⚙️ → 🧹, nur Chef-Büro) ----------
@@ -5208,7 +5511,7 @@ function arDndBoardHtml(){
       ${it.assign !== 'group' ? `<span class="sd">${esc(arAssignText(it))}</span>` : ''}</div>`;
   const col = (g, title, list, sub) => `<div class="dnd-col" data-g="${esc(g)}"><div class="dnd-h"><b>${title}</b> <span class="sd">(${list.length})</span>${sub ? `<div class="sd">${sub}</div>` : ''}</div>${list.map(chip).join('') || '<div class="sd dnd-empty">hierher ziehen</div>'}</div>`;
   return `<div class="card" id="arDnd"><h2>🧲 Bereiche den Gruppen zuordnen ${ALL}</h2>
-    <p class="sd" style="margin-top:0">Ziehen Sie einen Bereich mit gedrückter Maustaste in eine Gruppe – oder innerhalb der Gruppe an eine andere Stelle (auch mit ▲ ▼). So sehen Sie auf einen Blick, <b>welche Bereiche zu Gruppe A, B, C …</b> gehören. Mit 🎨 bekommt ein Bereich eine <b>Farbe</b> – so ist er bei 🧭 Zuständigkeiten sofort zu erkennen. Ohne Maus: Bereich anklicken, dann die Gruppe anklicken. „Ohne Gruppe“ = feste Person, Tagesplan oder niemand Bestimmtes (im Fenster „Bearbeiten“ einstellen).</p>
+    <p class="sd" style="margin-top:0">Ziehen Sie einen Bereich mit gedrückter Maustaste in eine Gruppe – oder innerhalb der Gruppe an eine andere Stelle (auch mit ▲ ▼). So sehen Sie auf einen Blick, <b>welche Bereiche zu Gruppe A, B, C …</b> gehören. Mit 🎨 bekommt ein Bereich eine <b>Farbe</b> – so ist er hier sofort zu erkennen. (Die 🧭 Zuständigkeiten nach Wochentagen haben ab 7.61 eine eigene Karte weiter oben.) Ohne Maus: Bereich anklicken, dann die Gruppe anklicken. „Ohne Gruppe“ = feste Person, Tagesplan oder niemand Bestimmtes (im Fenster „Bearbeiten“ einstellen).</p>
     <div class="dnd-board">${a.groups.map(g => col(g, 'Gruppe ' + esc(g), items.filter(it => arInCol(it, g, a.groups)), 'diesen Monat: ' + esc((a.rot[g] || [])[mi] || '–'))).join('')}
       ${col('', 'Ohne Gruppe', items.filter(it => arInCol(it, '', a.groups)))}</div></div>`;
 }
@@ -5328,7 +5631,7 @@ function renderAreas(){
       <option value="">🤒 Krank / Urlaub …</option>${names.map(n => `<option value="${esc(n)}">${esc(n)} fehlt …</option>`).join('')}<option value="*">✏️ Anderen Namen eintragen …</option></select>
     ${chef ? `<button class="btn ghost" onclick="openSettings('areas')">⚙️ Einrichten</button>` : arCanProp() ? `<button class="btn gold" id="arPropNew" onclick="arEdit()" title="Das Chef-Büro gibt die Aufgabe frei">✋ ＋ Aufgabe vorschlagen</button>` : ''}</div>
   ${arAbsBar()}
-  ${arMode === 'resp' ? arRespHtml() : `${propMineHtml('area')}
+  ${arMode === 'resp' ? zuViewHtml() : `${propMineHtml('area')}
   <div class="sub" style="margin-top:8px">
     <button class="${arFilter === 'offen' ? 'active' : ''}" onclick="arFilter='offen';render()">Noch offen (${rows.filter(r => r.st !== 'done' && r.st !== 'need').length})</button>
     <button class="${arFilter === 'erledigt' ? 'active' : ''}" onclick="arFilter='erledigt';render()">Erledigt (${rows.filter(r => r.st === 'done').length})</button>
@@ -5540,6 +5843,7 @@ function secAreas(){
     <div style="margin-top:10px"><label>📌 Hinweise oben auf der Seite (z. B. „Bei Abwesenheit der PKA zu erledigen …“)</label><textarea id="arNotesIn" data-pref="1" style="min-height:90px" onchange="const v = this.value.trim(); arMut(a => { a.notes = v; }).then(() => flash('✓ Hinweise gespeichert – gilt für alle PCs'))">${esc(a.notes)}</textarea>
       <div class="sd" style="margin-top:4px">Wird automatisch gespeichert, sobald Sie das Feld verlassen (irgendwo daneben klicken).</div></div>
   </div>
+  ${zuSetHtml()}
   ${arDndBoardHtml()}
   <div class="card" id="arRotCard"><h2>🔄 Monats-Zuteilung der Gruppen ${ALL}</h2>
     <p class="sd" style="margin-top:0">Wie in Ihrer Excel-Tabelle: Jede Aufgabe gehört zu einer Gruppe. Wer die Gruppe macht, wechselt mit dem Monat. Die Zeile des aktuellen Monats ist gelb. ${qBtn('h_arrot')}</p>
@@ -5554,7 +5858,7 @@ function secAreas(){
     <p class="sd">Diesen Monat (${MONTHS[mi]}): ${a.groups.map(g => 'Gruppe ' + esc(g) + ' = <b>' + esc((a.rot[g] || [])[mi] || '–') + '</b>').join(' · ')}</p>
   </div>
   <div class="card"><h2>📋 Aufgaben (${a.items.length}) ${ALL}</h2>
-    <div class="row" style="margin-bottom:6px"><button class="btn gold" onclick="arEdit()">+ Neue Aufgabe</button><button class="btn gold" id="arNewResp" onclick="arEdit(null, 'resp')" title="Ein Bereich, der nicht abgehakt wird – er zeigt nur, wer verantwortlich ist (z. B. Rezeptur, Schicker, Wawi)">🧭 Neue Zuständigkeit</button><span class="sd">Die <b>Nummer</b> bestimmt die Reihenfolge: Nr. 1 steht oben. Einfach eine andere Nummer eintippen oder ▲▼ klicken. ${qBtn('h_arnum')}</span></div>
+    <div class="row" style="margin-bottom:6px"><button class="btn gold" onclick="arEdit()">+ Neue Aufgabe</button><span class="sd">Die <b>Nummer</b> bestimmt die Reihenfolge: Nr. 1 steht oben. Einfach eine andere Nummer eintippen oder ▲▼ klicken. ${qBtn('h_arnum')}</span></div>
     ${helpBox('h_arnum', 'Jeder Abschnitt (Täglich, Wöchentlich, Halbmonatlich …) wird automatisch durchnummeriert: 1., 2., 3. … Die Nummer steht auch bei der Aufgabe selbst im Reiter.<br><br><b>So priorisieren Sie:</b> Tippen Sie bei einer Aufgabe eine kleinere Nummer ein (z. B. 1) und klicken Sie woanders hin – die Aufgabe rückt nach oben, die anderen rutschen automatisch eine Nummer weiter. Mit ▲▼ geht es Schritt für Schritt.<br><br>Im Reiter stehen überfällige und „jetzt dran“-Aufgaben weiterhin vor den späteren und den erledigten – innerhalb davon gilt die Nummer. Die täglichen Aufgaben stehen immer genau in Nummern-Reihenfolge.<br>Pausierte Aufgaben haben keine Nummer.')}
     ${a.items.length ? (() => { const nums = arNums(a.items); return AR_SECS.map(([sk, sl]) => { const list = a.items.filter(x => arSecKey(x) === sk).sort((x, y) => (!!x.off - !!y.off) || arOrd(x, y)), act = list.filter(x => !x.off).length;
       return list.length ? `<h3 class="arlh">${sl} <span class="sd">(${act})</span></h3>` + list.map(it => { const n = nums[it.id]; return `<div class="arl ${it.off ? 'off' : ''}" data-arl="${it.id}">
@@ -5589,7 +5893,7 @@ function arColPicker(name, cur){
 const arColRead = name => { const v = (document.querySelector(`input[name="${name}"]:checked`) || {}).value || ''; return AR_COLS.some(c => c[0] === v) ? v : ''; };
 function arColDlg(id){
   const it = arItem(id); if (!it || role !== 'chef') return;
-  dialog('🎨 Farbe für „' + it.title + '“', `<p class="sd" style="margin-top:0">Die Farbe füllt den Bereich bei <b>🧭 Zuständigkeiten</b> und hier unter „Bereiche den Gruppen zuordnen“ aus. So sehen alle sofort, wem dieser Bereich gehört. Die Abhak-Liste bleibt unverändert.</p>${arColPicker('arColD', it.col || '')}`,
+  dialog('🎨 Farbe für „' + it.title + '“', `<p class="sd" style="margin-top:0">Die Farbe füllt den Bereich hier unter „Bereiche den Gruppen zuordnen“ aus. So sehen alle sofort, wem dieser Bereich gehört. Die Abhak-Liste bleibt unverändert.</p>${arColPicker('arColD', it.col || '')}`,
     [['Abbrechen', 'ghost', closeDlg], ['Übernehmen', 'gold', () => arSetCol(id, arColRead('arColD'))]]);
 }
 async function arSetCol(id, col){
@@ -5647,6 +5951,7 @@ function arRename(a, from, to, d){
     (Array.isArray(ap.resp) ? ap.resp : []).forEach(r => { if (r && r.main === from) r.main = to; if (r && r.dep === from) r.dep = to; });
     (Array.isArray(ap.items) ? ap.items : []).forEach(it => { if (!it || typeof it !== 'object') return; if (it.person === from) it.person = to; if (it.bst && it.bst.person === from) it.bst.person = to;
       if (it.ndPh && typeof it.ndPh === 'object') Object.keys(it.ndPh).forEach(k => { if (it.ndPh[k] === from) it.ndPh[k] = to; }); }); }
+  zuRename(d, from, to);   // ab 7.61: Zuständigkeiten
   Object.values(a.rot || {}).forEach(arr => arr.forEach((n, i) => { if (n === from) arr[i] = to; }));
   (a.items || []).forEach(it => { if (it.person === from) it.person = to;
     if (it.plan) ['even', 'odd'].forEach(k => (it.plan[k] || []).forEach(row => row && row.forEach((n, i) => { if (n === from) row[i] = to; }))); });
@@ -5728,8 +6033,8 @@ function arEdit(id, preset){   // preset 'resp' (ab 7.57): neue Zuständigkeit
     <div style="margin-top:10px"><label>Kurz erklärt (ein Satz – immer sichtbar)</label><input id="arS" value="${esc(it.short || '')}" maxlength="300"></div>
     <div style="margin-top:10px"><label>Genaue Anleitung (erscheint erst nach Klick auf „Genauere Informationen“)</label><textarea id="arD" style="min-height:140px">${esc(it.desc || '')}</textarea></div>
     <div class="grid g2" style="margin-top:12px">
-      <div><label>Wie oft?</label><select id="arF" onchange="arVis()">${AR_FREQ.map(([k, l]) => `<option value="${k}" ${it.freq === k && !it.resp ? 'selected' : ''}>${l}</option>`).join('')}<option value="resp" ${it.resp ? 'selected' : ''}>🧭 Nur Zuständigkeit – wird nicht abgehakt (z. B. Rezeptur)</option></select>
-        <div class="sd" id="arRespHint" style="margin:4px 0 0">Erscheint nur bei <b>🧭 Zuständigkeiten</b> (wer ist verantwortlich), nicht in der Abhak-Liste.</div></div>
+      <div><label>Wie oft?</label><select id="arF" onchange="arVis()">${AR_FREQ.map(([k, l]) => `<option value="${k}" ${it.freq === k && !it.resp ? 'selected' : ''}>${l}</option>`).join('')}${it.resp ? '<option value="resp" selected>🧭 Nur Zuständigkeit (alt – zieht in die 🧭 Zuständigkeiten um)</option>' : ''}</select>
+        <div class="sd" id="arRespHint" style="margin:4px 0 0">Zuständigkeiten (wer ist verantwortlich) richten Sie ab Version 7.61 in der eigenen Karte <b>🧭 Zuständigkeiten</b> unter ⚙️ → 🧹 ein.</div></div>
       <div id="arDayBox"><label>Am besten am (optional)</label><select id="arDay"><option value="">egal, irgendwann in der Woche</option>${WL.map((w, i) => `<option value="${i}" ${String(it.day) === String(i) ? 'selected' : ''}>${w}</option>`).join('')}</select></div>
       <div id="arWinBox"><label>Wann im Monat?</label><select id="arW">${AR_WIN.map(([k, l]) => `<option value="${k}" ${(it.win || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     </div>
@@ -5747,7 +6052,7 @@ function arEdit(id, preset){   // preset 'resp' (ab 7.57): neue Zuständigkeit
         <div class="sd" style="margin:4px 0 0">Gezählt ab dem Tag, an dem die Aufgabe erscheint. Fällt die Deadline auf einen Sonntag oder Feiertag, gilt der nächste Werktag. Angezeigt wird z. B. „⏳ Deadline: Morgen (Freitag)“.</div></div>
       <div><label>Wichtigkeit</label><label class="chk" style="padding:8px 0"><input type="checkbox" id="arImp" ${it.imp ? 'checked' : ''}> <span>❗ <b>Besonders wichtig</b> – steht oben, ist rot markiert und meldet sich mit dem Ton für Wichtiges</span></label></div>
     </div>
-    <div style="margin-top:12px"><label>🎨 Farbe (bei 🧭 Zuständigkeiten ausgefüllt angezeigt)</label>${arColPicker('arCol', it.col || '')}</div>
+    <div style="margin-top:12px"><label>🎨 Farbe (ausgefüllt angezeigt beim Zuordnen zu den Gruppen)</label>${arColPicker('arCol', it.col || '')}</div>
     <label class="chk" style="margin-top:12px${prop ? ';display:none' : ''}"><input type="checkbox" id="arOff" ${it.off ? 'checked' : ''}> Pausiert (erscheint vorerst nicht)</label>
     ${prop ? propWhoSel(lsGet('arWho') || '') + '<p class="sd">Reihenfolge, Pausieren und Löschen bleiben beim Chef-Büro.</p>' : ''}`,
     [['Abbrechen', 'ghost', closeDlg], [prop ? '✋ Vorschlag senden' : 'Speichern', 'gold', () => arSaveItem(id)]], true);

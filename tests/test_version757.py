@@ -71,7 +71,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         await chef.set_viewport_size({'width': 1500, 'height': 1000})
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.60', "Version 7.57")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.61', "Version 7.57")
         await chef.evaluate("""async () => { await mutate(x => {
           x.areas = { people: [{name: 'Anna Apo', short: 'AA', grp: 'apo'}, {name: 'Pia Pta', short: 'PP', grp: 'pta'}],
             groups: ['A', 'B'], rotCycle: 12, rot: { A: Array(12).fill('Anna Apo'), B: Array(12).fill('Pia Pta') },
@@ -116,10 +116,6 @@ async def main():
         await chef.wait_for_timeout(900)
         r = await chef.evaluate("[arItem('g1').group, [...document.querySelectorAll('#arDnd .dnd-col[data-g=\"B\"] .dnd-it')].map(x => x.dataset.id)]")
         check(r == ['B', ['g1', 'g4']], f"In andere Gruppe an eine Stelle ziehen {r}")
-        # Zuständigkeiten folgen der Reihenfolge
-        await chef.evaluate("setView('areas'); arModeGo('resp')"); await chef.wait_for_timeout(600)
-        t = await chef.inner_text('.rsp-p[data-n="Anna Apo"]')
-        check(t.index('Zweiter') < t.index('Dritter'), "Zuständigkeiten zeigen die neue Reihenfolge")
         await chef.evaluate("openSettings('areas')"); await chef.wait_for_timeout(600)
         await chef.locator('#arDnd').screenshot(path=SHOT.format('reihenfolge'))
         # Datei: gpos sauber
@@ -134,11 +130,6 @@ async def main():
         bg = await chef.evaluate("getComputedStyle(document.querySelector('#arDnd .dnd-it[data-id=\"g2\"]')).backgroundColor")
         check(bg == 'rgb(198, 40, 40)', f"Karte unter 🧲 rot ausgefüllt {bg}")
         check(await chef.locator('#arDnd .dnd-it.picked').count() == 0, "🎨 markiert den Bereich nicht")
-        await chef.evaluate("setView('areas'); arModeGo('resp')"); await chef.wait_for_timeout(600)
-        bg = await chef.evaluate("getComputedStyle(document.querySelector('.rsp-p .rsp-it[data-id=\"g2\"]')).backgroundColor")
-        check(bg == 'rgb(198, 40, 40)', f"Zuständigkeiten: Bereich rot ausgefüllt {bg}")
-        check(await chef.evaluate("getComputedStyle(document.querySelector('.rsp-p .rsp-it[data-id=\"g2\"]')).color") == 'rgb(255, 255, 255)', "Schrift weiß, gut lesbar")
-        check(await chef.locator('.rsp-tab .rsp-li.arcol[data-id="g2"]').count() == 1, "Monatstabelle: Bereich mit Farbe")
         await chef.evaluate("setView('areas'); arModeGo('')"); await chef.wait_for_timeout(500)
         check(await chef.locator('[data-id="g2"].arcol, .arcol').count() == 0, "Abhak-Liste bleibt ohne Farbe")
         # Bearbeiten-Fenster: Farbe ändern / entfernen
@@ -152,37 +143,11 @@ async def main():
         await chef.evaluate("async () => { await mutate(d => { d.areas.items.find(x => x.id === 'g3').col = 'red;}<x>'; }); }"); await sync(chef)
         check(await chef.evaluate("arItem('g3').col") is None, "Ungültige Farbe fällt weg")
 
-        # ================= 3. Bereich genau ansehen =================
+        # ================= 3./4. ab 7.61: Zuständigkeiten sind ein eigenes System (test_version761.py) =================
         await chef.evaluate("setView('areas'); arModeGo('resp')"); await chef.wait_for_timeout(600)
-        await chef.click('.rsp-p .rsp-it[data-id="g2"]'); await chef.wait_for_timeout(400)
-        t = await chef.inner_text('#dlg')
-        check('Zweiter Bereich' in t and 'Kurz gesagt' in t and 'Schritt 2' in t, "Fenster zeigt Titel, Kurztext, Anleitung")
-        check(await chef.locator('#arShowD b').count() == 0 and '<b>prüfen</b>' in t, "Anleitung sicher als Text (kein HTML)")
-        check(await chef.locator('#arShowD br').count() >= 1, "Zeilenumbrüche der Anleitung bleiben")
-        check('Anna Apo' in t and 'Die nächsten Monate' in t, "Wer zuständig ist + nächste Monate")
-        check(await chef.locator('#dlg .btn:has-text("Bearbeiten")').count() == 1, "Chef: Knopf Bearbeiten")
-        await chef.screenshot(path=SHOT.format('ansehen'))
-        await chef.keyboard.press('Escape'); await chef.wait_for_timeout(300)
-        await chef.locator('.rsp-gl').first.locator('summary').click(); await chef.wait_for_timeout(200)
-        await chef.locator('.rsp-gl .rsp-li[data-id="g3"]').click(); await chef.wait_for_timeout(400)
-        check('Dritter Bereich' in await chef.inner_text('#dlg') and 'Noch keine genaue Anleitung' in await chef.inner_text('#dlg'), "Monatstabelle: Bereich anklicken öffnet ihn")
-        await chef.keyboard.press('Escape'); await chef.wait_for_timeout(300)
-        await chef.screenshot(path=SHOT.format('farben'), full_page=False)
-
-        # ================= 4. Knopf „🧭 Neue Zuständigkeit“ =================
-        check(await chef.locator('#rspNewBtn').count() == 1, "Zuständigkeiten: Knopf „Neue Zuständigkeit“")
-        await chef.click('#rspNewBtn'); await chef.wait_for_timeout(400)
-        check(await chef.evaluate("document.getElementById('arF').value") == 'resp', "Neue Zuständigkeit: „Nur Zuständigkeit“ vorgewählt")
-        check('Neue Zuständigkeit' in await chef.inner_text('#dlgH'), "Fenstertitel „Neue Zuständigkeit“")
-        await chef.fill('#arT', 'Rezeptur Testbereich'); await chef.click('#dlg .arsw[title="Grün"]')
-        await chef.click('#dlg .btn:has-text("Speichern")'); await chef.wait_for_timeout(900)
-        r = await chef.evaluate("(() => { const x = A().items.find(i => i.title === 'Rezeptur Testbereich'); return x && [x.resp, x.freq, x.col]; })()")
-        check(r == [True, 'need', 'gruen'], f"Neue Zuständigkeit gespeichert {r}")
+        check(await chef.locator('#rspNewBtn').count() == 0 and await chef.locator('#zuWeek').count() == 1, "Zuständigkeiten: Wochen-Ansicht, alter Knopf weg")
         await chef.evaluate("openSettings('areas')"); await chef.wait_for_timeout(600)
-        check(await chef.locator('#arNewResp').count() == 1, "⚙️ → 🧹: Knopf „🧭 Neue Zuständigkeit“")
-        await chef.click('#arNewResp'); await chef.wait_for_timeout(400)
-        check(await chef.evaluate("document.getElementById('arF').value") == 'resp', "Auch dort vorgewählt")
-        await chef.keyboard.press('Escape'); await chef.wait_for_timeout(300)
+        check(await chef.locator('#arNewResp').count() == 0 and await chef.locator('#zuCard').count() == 1, "⚙️ → 🧹: eigene Karte „🧭 Zuständigkeiten“")
 
         # ================= 4b. Rhythmus alle 4 Monate =================
         await chef.evaluate("async () => { await mutate(d => { d.areas.groups = ['A', 'B', 'C', 'D']; d.areas.rotCycle = 3; const P = ['Anna Apo', 'Pia Pta', 'Tim Test']; ['A', 'B', 'C', 'D'].forEach((g, k) => { d.areas.rot[g] = Array.from({length: 12}, (_, i) => P[(i + k) % 3]); }); }); }"); await sync(chef)

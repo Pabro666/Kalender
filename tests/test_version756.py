@@ -62,7 +62,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         await chef.set_viewport_size({'width': 1500, 'height': 1000})
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.60', "Version 7.56")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.61', "Version 7.56")
         T = await chef.evaluate("arRef()")
         CM = int(T[5:7]) - 1
         await chef.evaluate("""async (cm) => { await mutate(x => {
@@ -87,49 +87,20 @@ async def main():
         check('Kühlschrank prüfen' in t and 'Rezeptur' not in t and 'Schicker bearbeiten' not in t, "Bereiche „Nur Zuständigkeit“ stehen nicht in der Abhak-Liste")
         check(await chef.evaluate("arRows().every(r => !r.it.resp) && arDueCount() >= 0"), "arRows ohne Zuständigkeiten")
 
-        # ================= 2. Zuständigkeiten heute =================
+        # ================= 2. Zuständigkeiten (ab 7.61 eigenes System nach Wochentagen, siehe test_version761.py) =================
         await chef.click('#arModes button[data-m=resp]'); await chef.wait_for_timeout(400)
-        check(await chef.locator('#rspDay').count() == 1 and await chef.locator('#rspMon').count() == 1, "Übersicht Tag + Monate")
-        anna = await chef.inner_text('.rsp-p[data-n="Anna Apo"]'); tom = await chef.inner_text('.rsp-p[data-n="Tom Pka"]')
-        check('Kühlschrank prüfen' in anna and 'Rezeptur' in anna and 'Kasse zählen' not in anna, f"Anna: Gruppe A ({anna!r})")
-        check('Schicker bearbeiten' in tom and 'Kasse zählen' in tom, "Tom: feste Person + Gruppe B")
-        check(await chef.locator('.rsp-p[data-n="Anna Apo"] .rsp-it.r').count() == 1, "Zuständigkeit markiert (🧭)")
-        check('Ordner sortieren' in await chef.evaluate("document.querySelector('#rspNone').textContent"), "Ohne feste Zuständigkeit")
-        await chef.screenshot(path=SHOT.format('heute'))
-        # Monate
-        mt = await chef.evaluate("[...document.querySelectorAll('.rsp-grow[data-g=\"A\"] td')].map(td => td.innerText.trim())")
-        check(mt[1] == 'Anna Apo' and mt[2] == 'Pia Pta' and len(mt) == 4, f"Monate: Gruppe A diesen Monat Anna, nächsten Pia {mt}")
-        check('Kühlschrank prüfen' in await chef.evaluate("document.querySelector('.rsp-grow[data-g=\"A\"] .rsp-gl').textContent"), "„Welche Bereiche?“ bei der Gruppe")
-        await chef.select_option('#rspN', '6'); await chef.wait_for_timeout(300)
-        check(await chef.locator('.rsp-tab tr:first-child th').count() == 7, "6 Monate")
-        # Tag wechseln
-        await chef.click('#rspNext'); await chef.wait_for_timeout(300)
-        check(await chef.evaluate("arRespDay") != '' and await chef.locator('#rspToday').count() == 1, "Tag weiter, „Heute“-Knopf")
-        await chef.click('#rspToday'); await chef.wait_for_timeout(300)
-        check(await chef.evaluate("arRespDay") == '', "Zurück zu heute")
-        # Person filtern
-        await chef.select_option('#arWhoSel', 'Pia Pta'); await chef.wait_for_timeout(400)
-        mine = await chef.inner_text('#rspMine')
-        check(await chef.locator('.rsp-p').count() == 0 or await chef.locator('.rsp-p[data-n="Pia Pta"]').count() == await chef.locator('.rsp-p').count(), "Filter: nur Pia")
-        check('Kühlschrank prüfen' in mine and 'Rezeptur' in mine, "Meine Bereiche: nächster Monat Gruppe A")
-        check(await chef.locator('.rsp-n.me').count() >= 1, "Eigener Name gold")
-        await chef.select_option('#arWhoSel', ''); await chef.wait_for_timeout(300)
+        check(await chef.locator('#zuWeek').count() == 1 and await chef.locator('#rspDay').count() == 0, "Zuständigkeiten: neue Wochen-Ansicht (ab 7.61)")
+        await chef.evaluate("arModeGo('')"); await chef.wait_for_timeout(300)
 
         # ================= 3. Vertretung aus der Urlaubsplanung (ohne Grund) =================
         await chef.evaluate("""async (t) => { await mutate(x => { x.vac.reqs.push({id: 'v1', who: 'Anna Apo', short: 'AA', kind: 'urlaub', from: t, to: t, ok: [t], no: [], decidedAt: Date.now(), createdAt: Date.now(), note: 'Geheimgrund'}); }); }""", T)
         await sync(chef); await chef.wait_for_timeout(600)
-        check(await until(chef, "(() => { render(); return !!document.querySelector('.rsp-p[data-n=\"Pia Pta\"]'); })()"), "Pia erscheint")
-        pia = await chef.inner_text('.rsp-p[data-n="Pia Pta"]')
-        check('Kühlschrank prüfen' in pia and 'vertritt Anna Apo' in pia, f"Genehmigter Urlaub → Pia vertritt ({pia!r})")
-        check(await chef.locator('.rsp-p[data-n="Anna Apo"]').count() == 0 and 'Anna Apo' in await chef.inner_text('#rspAway'), "Anna: nicht da")
-        dt = await chef.inner_text('.rsp-grid') + await chef.inner_text('#rspAway')
-        check('Urlaub' not in dt and 'Geheimgrund' not in dt, "Kein Grund sichtbar")
         await chef.evaluate("arModeGo('')"); await chef.wait_for_timeout(300)
         check('Vertretung für Anna Apo' in await chef.inner_text('#app'), "Auch die Abhak-Liste nennt die Vertretung")
         # halber Tag zählt als da
         await chef.evaluate("""async () => { await mutate(x => { const r = x.vac.reqs.find(r => r.id === 'v1'); r.half = 'v'; }); }""")
-        await sync(chef); await chef.evaluate("arModeGo('resp')"); await chef.wait_for_timeout(300)
-        check('Rezeptur' in await chef.inner_text('.rsp-p[data-n="Anna Apo"]'), "Halber Urlaubstag: Anna bleibt zuständig")
+        await sync(chef)
+        check(await chef.evaluate(f"!arAway('Anna Apo', '{T}')"), "Halber Urlaubstag: Anna gilt als da")
         await chef.evaluate("async () => { await mutate(x => { x.vac.reqs = []; }); }"); await sync(chef)
 
         # ================= 4. Fehltage aus dem Chefkalender =================
@@ -157,11 +128,7 @@ async def main():
         check(all(set(x.keys()) == {'id', 'name', 'from', 'to'} for x in ac) and 'krank' not in json.dumps(ac).lower(), "In der Datei nur Name und Zeitraum – kein Grund")
         await f.click('.topbar .back-personal'); await chef.wait_for_timeout(500)
         await chef.click('#tabAreas'); await chef.wait_for_timeout(300)
-        await chef.evaluate(f"arModeGo('resp'); arRespDayGo('{X}')"); await chef.wait_for_timeout(400)
-        kas = await chef.inner_text('.rsp-grid')
-        check('Schicker bearbeiten' in await chef.inner_text('#rspOpen'), "Feste Person fehlt → „Vertretung offen“")
-        check('Kasse zählen' in await chef.inner_text('#rspOpen'), "Gruppe B: Tom hat jeden Monat Gruppe B → keine Vertretung möglich, steht unter „Vertretung offen“")
-        await chef.screenshot(path=SHOT.format('vertretung'))
+        check(await chef.evaluate(f"arAway('Tom Pka', '{X}') && !arAway('Pia Pta', '{X}')"), "Ganzer Fehltag aus dem Chefkalender zählt als „nicht da“, halber nicht")
         # Chefkalender aus → Fehltage gelten nicht
         await chef.evaluate("async () => { await mutate(d => { d.settings.chefCal = { off: true, at: Date.now(), by: 'T' }; }); }"); await sync(chef)
         check(await chef.evaluate("arChefAbsList().length") == 0, "Chefkalender aus: Fehltage zählen nicht")
@@ -192,24 +159,18 @@ async def main():
         th = await chef.inner_text('.rot-dnd tr:first-child')
         check('Kühlschrank prüfen' in th and 'Kasse zählen' in th, "Unter jeder Gruppe: welche Bereiche")
         await chef.screenshot(path=SHOT.format('ziehen'), full_page=True)
-        # Zuständigkeit im Bearbeiten-Fenster
+        # ab 7.61: keine neue „Nur Zuständigkeit“ mehr im Bearbeiten-Fenster
         await chef.evaluate("arEdit()"); await chef.wait_for_timeout(300)
-        await chef.fill('#arT', 'Botendienst planen'); await chef.select_option('#arF', 'resp'); await chef.wait_for_timeout(100)
-        check(await chef.is_visible('#arRespHint') and not await chef.is_visible('#arDlBox'), "„Nur Zuständigkeit“: Hinweis, keine Deadline")
-        await chef.select_option('#arA', 'person'); await chef.fill('#arP', 'Pia Pta')
-        await chef.click('#dlgF button:has-text("Speichern")'); await chef.wait_for_timeout(900)
-        it = await chef.evaluate("JSON.parse(JSON.stringify(A().items.find(i => i.title === 'Botendienst planen')))")
-        check(it['resp'] is True and it['freq'] == 'need', "Gespeichert als Zuständigkeit (bei Bedarf + resp)")
-        check('Nur Zuständigkeit' in await chef.inner_text('#app'), "Eigener Abschnitt unter ⚙️ → 🧹")
+        check(await chef.locator('#arF option[value="resp"]').count() == 0, "Neue Aufgabe: keine Auswahl „Nur Zuständigkeit“ (ab 7.61 eigenes System)")
+        await chef.keyboard.press('Escape')
         check(await chef.evaluate("arItemHash({title: 'x'}) === JSON.stringify(AR_HKEYS.map(k => k === 'title' ? 'x' : null))"), "Kennung alter Aufgaben unverändert")
 
         # ================= 6. Mitarbeiter-PC =================
         hv = await open_pc(b, 'http://127.0.0.1:8765', 'HV', errs)
         await hv.click('#tabAreas'); await hv.wait_for_timeout(400)
         await hv.click('#arModes button[data-m=resp]'); await hv.wait_for_timeout(400)
-        check('Botendienst planen' in await hv.inner_text('.rsp-p[data-n="Pia Pta"]'), "HV sieht die Zuständigkeiten")
-        await hv.evaluate(f"arRespDayGo('{X}')"); await hv.wait_for_timeout(300)
-        check('Tom Pka' in await hv.inner_text('#rspAway') and 'krank' not in (await hv.inner_text('#rspDay')).lower().replace('(krank, urlaub)', ''), "HV: Tom „nicht da“ ohne Grund")
+        check(await hv.locator('#zuWeek').count() == 1, "HV sieht die Zuständigkeiten (Wochen-Ansicht)")
+        check(await until(chef, "(() => { reload(true); return ZU().items.some(x => x.title === 'Rezeptur') && !A().items.some(i => i.resp); })()", 15000), "Alte „Nur Zuständigkeit“-Bereiche sind in die Zuständigkeiten umgezogen")
         await hv.evaluate("openSettings('areas')"); await hv.wait_for_timeout(400)
         check(await hv.locator('#arDnd').count() == 0, "HV: kein Ziehen in den Einstellungen")
         await hv.click('#tabAreas'); await hv.wait_for_timeout(300)
@@ -223,7 +184,7 @@ async def main():
         await sync(chef)
         check(await chef.evaluate("data.areas.absChef.every(x => x && apoIso(x.from) && x.name !== '__proto__' && !x.id.includes('<'))"), "Kaputte Fehltage aussortiert")
         g = await chef.evaluate("JSON.stringify(GUIDE().find(t => t.k === 'areas'))")
-        check('Zuständigkeiten – wer ist wofür verantwortlich' in g and 'Einteilen per Ziehen' in g and 'nicht abgehakt werden' in g and 'Seit Version 7.56' in g, "Anleitung: neue Abschnitte")
+        check('Zuständigkeiten – wer ist wann wofür verantwortlich' in g and 'Einteilen per Ziehen' in g and 'Seit Version 7.56' in g, "Anleitung: neue Abschnitte")
         check(await chef.evaluate("window.__x") is None and await hv.evaluate("window.__x") is None, "Kein eingeschleuster Code")
         check(not errs, f"Keine Fehler {errs[:3]}")
         await b.close()
