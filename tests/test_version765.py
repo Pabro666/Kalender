@@ -43,7 +43,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         pg = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         await pg.set_viewport_size({'width': 1600, 'height': 1000})
-        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.65', "Version 7.65")
+        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.66', "Version 7.65 (jetzt 7.66)")
 
         # Arbeitstage (Mo–Fr, kein Feiertag) im selben Monat, ab morgen
         W = await pg.evaluate("""(() => { for (let k = 1; k < 160; k++) { const o = [], m0 = isoFromDnum(dnum(today()) + k).slice(0, 7);
@@ -99,7 +99,7 @@ async def main():
         check(t3.strip() == 'bwl', f"Im Planer steht „bwl“ statt „-“ ({t3!r})")
 
         # ================= 2. Eintrage-Fenster: Terminname oben, Schnellauswahl, Fehlt klein =================
-        await (await cell('Pia Pta', D1)).click(); await pg.wait_for_timeout(400)
+        await (await cell('Pia Pta', D1)).dblclick(); await pg.wait_for_timeout(400)
         check(await f.locator('.cd-modal').count() == 1, "Klick auf ein Feld öffnet das Eintrage-Fenster")
         order = await f.evaluate("[...document.querySelector('.cd-modal div.cd').children].map(e => e.className).slice(0, 4)")
         check(order[1].startswith('cd-sec cd-tbox') and 'cd-quickpick' in order[2], f"Ganz oben (unter dem Namen): „Terminname (optional)“, dann die Schnellauswahl {order}")
@@ -128,7 +128,7 @@ async def main():
         c1 = await cell('Pia Pta', D1)
         check((await c1.inner_text()).strip() == 'bwl' and 'Terminname: bwl' in (await c1.get_attribute('title')), "Im Planer steht „bwl“ (voller Text auch im Hinweis)")
         # Notiz bleibt ein eigenes Feld
-        await c1.click(); await pg.wait_for_timeout(400)
+        await c1.dblclick(); await pg.wait_for_timeout(400)
         v = await f.evaluate("[document.querySelector('.cd-modal input.cd-title').value, !!document.querySelector('.cd-modal textarea.cd-note'), document.querySelector('.cd-modes [aria-pressed=true]')?.dataset.v]")
         check(v == ['bwl', True, 'away'], f"Wieder geöffnet: Terminname steht im Feld, Notiz gibt es weiter, „Fehlt“ ist gewählt {v}")
         await f.fill('.cd-modal textarea.cd-note', 'Berufsschule Block')
@@ -136,26 +136,26 @@ async def main():
         e = await ent('Pia Pta', D1)
         check(e.get('note') == 'Berufsschule Block' and e.get('title') == 'bwl', f"Notiz und Terminname getrennt gespeichert {e}")
         # Schnellauswahl halber Tag mit Terminname
-        await (await cell('Pia Pta', D2)).click(); await pg.wait_for_timeout(400)
+        await (await cell('Pia Pta', D2)).dblclick(); await pg.wait_for_timeout(400)
         await f.fill('.cd-modal input.cd-title', 'Arzt')
-        await f.click('.cd-qh[data-code=kv]'); await pg.wait_for_timeout(600)
+        await f.click('.cd-qh[data-code=kv]'); await f.click('.cd-modal .cd-save'); await pg.wait_for_timeout(600)
         e = await ent('Pia Pta', D2)
         check(await f.locator('.cd-modal').count() == 0 and (e or {}).get('code') == 'kv' and e.get('title') == 'Arzt', f"„½ V“ bei Krank: ein Klick trägt Krank vormittags ein (mit Terminname) und schließt {e}")
-        await (await cell('Pia Pta', D3)).click(); await pg.wait_for_timeout(400)
-        await f.click('.cd-qc[data-code=s]'); await pg.wait_for_timeout(600)
+        await (await cell('Pia Pta', D3)).dblclick(); await pg.wait_for_timeout(400)
+        await f.click('.cd-qc[data-code=s]'); await f.click('.cd-modal .cd-save'); await pg.wait_for_timeout(600)
         check((await ent('Pia Pta', D3) or {}).get('code') == 's', "Schnellauswahl „Fortbildung“ (ganzer Tag)")
-        await (await cell('Pia Pta', D4)).click(); await pg.wait_for_timeout(400)
-        await f.click('.cd-qh[data-code=fn]'); await pg.wait_for_timeout(600)
+        await (await cell('Pia Pta', D4)).dblclick(); await pg.wait_for_timeout(400)
+        await f.click('.cd-qh[data-code=fn]'); await f.click('.cd-modal .cd-save'); await pg.wait_for_timeout(600)
         check((await ent('Pia Pta', D4) or {}).get('code') == 'fn', "Schnellauswahl „Frei“ ½ N")
-        await (await cell('Pia Pta', D3)).click(); await pg.wait_for_timeout(400)
+        await (await cell('Pia Pta', D3)).dblclick(); await pg.wait_for_timeout(400)
         pr = await f.evaluate("[document.querySelector('.cd-qc[data-code=s]').getAttribute('aria-pressed'), document.querySelector('.cd-info').textContent]")
         check(pr[0] == 'true' and 'Schule / Fortbildung' in pr[1], f"Vorhandener Eintrag: Knopf in der Schnellauswahl ist gedrückt {pr}")
         await f.click('.cd-modal .modal-actions .btn:has-text("Abbrechen")'); await pg.wait_for_timeout(300)
 
         # ================= 3. Urlaubsanfrage aus dem Chefkalender → Urlaubskalender =================
         for d in (D5, D6):
-            await (await cell('Pia Pta', d)).click(); await pg.wait_for_timeout(400)
-            await f.click('.cd-qc[data-code="?"]'); await pg.wait_for_timeout(500)
+            await (await cell('Pia Pta', d)).dblclick(); await pg.wait_for_timeout(400)
+            await f.click('.cd-qc[data-code="?"]'); await f.click('.cd-modal .cd-save'); await pg.wait_for_timeout(500)
         check((await ent('Pia Pta', D6) or {}).get('code') == '?', "Im Planer „?“ (Urlaubsanfrage) eingetragen")
         ok = await until(lambda js: pg.evaluate(js), f"VC().reqs.some(r => r.chefReq && r.who === 'Pia Pta' && r.from === '{D5}' && r.to === '{D6}' && !r.decidedAt)", 9000)
         check(ok, "Im Urlaubskalender steht ein offener Antrag (aus dem Chefkalender)")
@@ -182,8 +182,8 @@ async def main():
         check(n == 1, f"Nichts doppelt im Urlaubskalender ({n} Antrag)")
         # Ablehnen ganz und Löschen
         await f.evaluate(f"location.hash = '#/planer?m={D1[:7]}'"); await pg.wait_for_timeout(600)
-        await (await cell('Pia Pta', D9)).click(); await pg.wait_for_timeout(400)
-        await f.click('.cd-qc[data-code="?"]'); await pg.wait_for_timeout(500)
+        await (await cell('Pia Pta', D9)).dblclick(); await pg.wait_for_timeout(400)
+        await f.click('.cd-qc[data-code="?"]'); await f.click('.cd-modal .cd-save'); await pg.wait_for_timeout(500)
         ok = await until(lambda js: pg.evaluate(js), f"VC().reqs.some(r => r.chefReq && r.from === '{D9}')", 9000)
         rid2 = await pg.evaluate(f"VC().reqs.find(r => r.chefReq && r.from === '{D9}').id")
         await pg.evaluate(f"setView('vac'); vacOpen('{rid2}')"); await pg.wait_for_timeout(400)
@@ -193,8 +193,8 @@ async def main():
         check(ok and r == [False, 'no'] and (await ent('Pia Pta', D9) or {}).get('code') != '?', f"Abgelehnt: bleibt als abgelehnter Antrag, im Planer ist das „?“ weg {r}")
         # Mitarbeiter kann eine Anfrage aus dem Chefkalender nicht zurückziehen
         await pg.evaluate("setView('chefcal')"); await pg.wait_for_timeout(500)
-        await (await cell('Pia Pta', D10)).click(); await pg.wait_for_timeout(400)
-        await f.click('.cd-qc[data-code="?"]'); await pg.wait_for_timeout(500)
+        await (await cell('Pia Pta', D10)).dblclick(); await pg.wait_for_timeout(400)
+        await f.click('.cd-qc[data-code="?"]'); await f.click('.cd-modal .cd-save'); await pg.wait_for_timeout(500)
         await until(lambda js: pg.evaluate(js), f"VC().reqs.some(r => r.chefReq && r.from === '{D10}')", 9000)
         rid3 = await pg.evaluate(f"VC().reqs.find(r => r.chefReq && r.from === '{D10}').id")
         wd = await pg.evaluate(f"(() => {{ const r0 = role; role = 'hv'; vacUser = 'Pia Pta'; try {{ vacOpen('{rid3}'); return [...document.querySelectorAll('#dlg .dlgb button, #dlg button')].some(b => b.textContent.includes('zurückziehen')); }} finally {{ role = r0; vacUser = ''; closeDlg(); }} }})()")

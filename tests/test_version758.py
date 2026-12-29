@@ -33,7 +33,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         await chef.set_viewport_size({'width': 1900, 'height': 1000})
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.65', "Version 7.58")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.66', "Version 7.58")
         await chef.evaluate("""async () => {
           const C = await import('/chef/js/core/crypto.js'), Dm = await import('/chef/js/core/demo.js');
           const s = Dm.demoState(2026); s.settings.onboarded = true;

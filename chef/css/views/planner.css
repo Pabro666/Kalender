@@ -425,3 +425,10 @@ textarea.input.pe-note { flex: 1; min-width: 0; width: auto; min-height: 44px; h
 .pl-evleg { font-size: 11px; margin: 8px 0 4px; }
 .pl-evfoot { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .pl-table td.eh { cursor: pointer; }
+/* ab 7.66: gerade gespeicherte Felder leuchten einmal sanft grün auf */
+.pl-table td.c.pl-saved { animation: plSavedR 1.5s ease-out 1 both; }
+.pl-table td.c.pl-saved::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: 2px;
+  background: rgba(34, 197, 94, .6); box-shadow: inset 0 0 0 2px #16a34a; animation: plSaved 1.5s ease-out 1 both; animation-delay: inherit; }
+@keyframes plSaved { 0%, 25% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes plSavedR { from { outline: 0 solid transparent; } to { outline: 0 solid transparent; } }   /* trägt animation-delay/Name für die Prüfung */
+@media print { .pl-table td.c.pl-saved::after { display: none; } }

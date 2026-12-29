@@ -216,12 +216,18 @@ export function cellDialog(o) {
     }
     if (st.mode === 'q') {
       const d = state.codes.find((x) => x.id === st.q);
+      if (codeDirty) { info.classList.add('cd-pick'); info.textContent = `Ausgewählt: ${d?.label || st.q} („${st.q}“). Zum Eintragen unten auf „💾 Speichern“ klicken.`; return; }
       info.textContent = `Eingetragen: ${d?.label || st.q} („${st.q}“). Ändern über die Schnellauswahl oben oder „Was ist an diesem Tag?“.`;
       return;
     }
     info.textContent = st.mode === 'plan' ? (shared ? 'Hier steht ein Eintrag aus dem Urlaubskalender. Ändern oder löschen Sie ihn hier, fragt das Programm, ob er auch im Urlaubskalender geändert werden soll.' : 'Es gilt der Wochenplan.') : '';
   }
-  function paint() { paintMode(); paintInfo(); }
+  function paint() { paintMode(); paintInfo(); paintQuick(); }
+  // ab 7.66: gedrückter Knopf der Schnellauswahl = was beim Speichern eingetragen wird
+  function paintQuick() {
+    for (const b of body.querySelectorAll('.cd-qc, .cd-qh')) b.setAttribute('aria-pressed', String(st.mode === 'q' && (codeDirty || !shared) && st.q === b.dataset.code));
+    body.closest('.modal')?.querySelector('.cd-save')?.classList.toggle('cd-save-hint', codeDirty);
+  }
 
   // ---- Kopf ----
   const head = h('div.cd-head', h('strong', o.title), o.sub ? h('span.cd-sd', ' · ' + o.sub) : null);
@@ -240,17 +246,17 @@ export function cellDialog(o) {
       h('button.btn.btn-small.cd-clr', { type: 'button', dataset: { what: 'title' }, onclick: () => closeFn({ action: 'clear', what: 'title' }) }, '🔤 Alle Terminnamen löschen'),
       h('button.btn.btn-small.btn-danger.cd-clr', { type: 'button', dataset: { what: 'all' }, onclick: () => closeFn({ action: 'clear', what: 'all' }) }, '🧹 Alles löschen (Wochenplan gilt)'))) : null;
 
-  // Schnellauswahl: Klick trägt ein und schließt – Terminname, Stunden, Notiz und Markierung aus dem Fenster werden mitgenommen
-  const quickSave = (c) => { const p = buildPatch(); if (!p) return; p.code = c; closeFn({ action: 'save', patch: p }); };
+  // Schnellauswahl: ab 7.66 (Wunsch des Nutzers) wählt ein Klick nur aus – eingetragen wird erst mit „💾 Speichern“
+  const quickPick = (c) => { st.mode = 'q'; st.q = c; codeDirty = true; paint(); };
   const has = (c) => !!c && state.codes.some((x) => x.id === c);
   const qBtn = (cls, c, label, tip) => {
     const def = state.codes.find((x) => x.id === c);
     return h('button' + cls, { type: 'button', dataset: { code: c }, title: tip + (multi ? ` (${cells.length} Felder)` : ''), 'aria-pressed': String(!shared && code0 === c),
-      style: def ? `--qc:${def.color};--qt:${def.text || '#000'}` : '', onclick: () => quickSave(c) }, label);
+      style: def ? `--qc:${def.color};--qt:${def.text || '#000'}` : '', onclick: () => quickPick(c) }, label);
   };
-  const quickRow = h('div.cd-sec.cd-quickpick', h('div.cd-title', 'Schnellauswahl ', h('span.cd-sd', '(ein Klick trägt ein und schließt · ½ V / ½ N = halber Tag)')),
+  const quickRow = h('div.cd-sec.cd-quickpick', h('div.cd-title', 'Schnellauswahl ', h('span.cd-sd', '(auswählen, dann „💾 Speichern“ · ½ V / ½ N = halber Tag)')),
     h('div.cd-qrow', QUICK_CODES.filter(([c]) => has(c)).map(([c, label, v, n]) => h('div.cd-qg', { dataset: { code: c } },
-      qBtn('.cd-qc', c, label, `${label.replace(/^\S+\s/, '')} – ganzer Tag, sofort eintragen`),
+      qBtn('.cd-qc', c, label, `${label.replace(/^\S+\s/, '')} – ganzer Tag (mit „Speichern“ eintragen)`),
       has(v) || has(n) ? h('div.cd-qhs', has(v) ? qBtn('.cd-qh', v, '½ V', `${label.replace(/^\S+\s/, '')} nur vormittags`) : null, has(n) ? qBtn('.cd-qh', n, '½ N', `${label.replace(/^\S+\s/, '')} nur nachmittags`) : null) : null))));
   const titleBox = h('div.cd-sec.cd-tbox', h('label.cd-title', 'Terminname ', h('span.cd-sd', '(optional – steht im Planer statt des Kürzels)')), titleIn);
   body.append(...[head, titleBox, quickRow, modeBox, detail, info, hoursBox,

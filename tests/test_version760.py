@@ -45,7 +45,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         pg = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         await pg.set_viewport_size({'width': 1600, 'height': 1000})
-        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.65', "Version 7.60")
+        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.66', "Version 7.60")
 
         # Arbeitstage im selben Monat (Mo–Fr, kein Feiertag), ab morgen
         W = await pg.evaluate("""(() => { for (let k = 1; k < 120; k++) { const o = [], m0 = isoFromDnum(dnum(today()) + k).slice(0, 7);
@@ -123,7 +123,7 @@ async def main():
 
         # ================= 3. Eintrage-Fenster =================
         td = await cell('Pia Pta', D1)
-        await td.click(); await pg.wait_for_timeout(400)
+        await td.dblclick(); await pg.wait_for_timeout(400)
         check(await f.locator('.cd-modal').count() == 1, "Klick auf ein Feld öffnet das Fenster „✏️ Eintrag bearbeiten“")
         head = await f.locator('.cd-head').inner_text()
         check('Pia Pta' in head and 'Plan: v' in head, f"Kopf: Person, Tag, Plan ({head.strip()})")
@@ -143,11 +143,11 @@ async def main():
         check(e == {'code': 't', 'hours': 4.5}, f"Gespeichert: ganzer Tag + 4,5 Überstunden {e}")
 
         # Anna: Krank ganzer Tag
-        td = await cell('Anna Apo', D1); await td.click(); await pg.wait_for_timeout(300)
-        await f.click('.cd-qc[data-code=k]'); await pg.wait_for_timeout(400)   # ab 7.65: Krank über die Schnellauswahl
+        td = await cell('Anna Apo', D1); await td.dblclick(); await pg.wait_for_timeout(300)
+        await f.click('.cd-qc[data-code=k]'); await f.click('.cd-modal .cd-save'); await pg.wait_for_timeout(400)   # ab 7.65: Krank über die Schnellauswahl
         check((await ent('Anna Apo', D1)) == {'code': 'k'}, "Fehlt – Krank (ganzer Tag) gespeichert")
         # Anna D2: fehlt nur vormittags, Notiz „bwl“, Minusstunden vorgewählt
-        td = await cell('Anna Apo', D2); await td.click(); await pg.wait_for_timeout(300)
+        td = await cell('Anna Apo', D2); await td.dblclick(); await pg.wait_for_timeout(300)
         await f.click('.cd-modes [data-v=away]'); await f.click('.cd-parts [data-v=vm]')
         check(await f.locator('.cd-minus').get_attribute('aria-pressed') == 'true', "Bei „Fehlt“ ist „− Minusstunden“ vorgewählt")
         await f.fill('.cd-hours', '2'); await f.fill('.cd-note', 'bwl'); await f.click('.cd-mark[data-mark]:not(.cd-nomark)')
@@ -157,13 +157,13 @@ async def main():
         txt = await (await cell('Anna Apo', D2)).inner_text()
         check('-v' in txt, f"Feld zeigt „-v“ ({txt.strip()})")
         # Abbrechen / Esc speichern nichts
-        td = await cell('Anna Apo', D3); await td.click(); await pg.wait_for_timeout(300)
+        td = await cell('Anna Apo', D3); await td.dblclick(); await pg.wait_for_timeout(300)
         await f.click('.cd-modes [data-v=work]'); await f.click('.cd-modal .modal-actions .btn:has-text("Abbrechen")'); await pg.wait_for_timeout(300)
-        td = await cell('Pia Pta', D3); await td.click(); await pg.wait_for_timeout(300)
+        td = await cell('Pia Pta', D3); await td.dblclick(); await pg.wait_for_timeout(300)
         await f.click('.cd-modes [data-v=away]'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
         check(await f.locator('.cd-modal').count() == 0 and (await ent('Pia Pta', D3)) is None and (await ent('Anna Apo', D3)) == {'code': '-', 'note': 'bwl', 'hours': -1, 'title': 'bwl'}, "Abbrechen und Esc speichern nichts")
         # Tastatur: Ziffer öffnet das Fenster mit Stundenfeld
-        td = await cell('Pia Pta', D3); await td.click(); await pg.wait_for_timeout(300)
+        td = await cell('Pia Pta', D3); await td.dblclick(); await pg.wait_for_timeout(300)
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
         await pg.keyboard.press('2'); await pg.wait_for_timeout(400)
         foc = await f.evaluate("document.activeElement && document.activeElement.classList.contains('cd-hours') && document.activeElement.value")
@@ -179,6 +179,8 @@ async def main():
         ba, bz = await a.bounding_box(), await z.bounding_box()
         await pg.mouse.move(ba['x'] + 5, ba['y'] + 5); await pg.mouse.down(); await pg.mouse.move(bz['x'] + 5, bz['y'] + 5, steps=6); await pg.mouse.up()
         await pg.wait_for_timeout(400)
+        check(await f.locator('.cd-modal').count() == 0 and await f.locator('td.c.sel').count() == 4, "Ziehen markiert nur (ab 7.66 kein Fenster ohne Doppelklick)")
+        await z.dblclick(); await pg.wait_for_timeout(400)   # Doppelklick in die Markierung öffnet das Fenster für alle
         t = await f.locator('.cd-head').inner_text()
         check('4 Felder' in t, f"Ziehen: Fenster für 4 Felder ({t.strip()[:50]})")
         check(await f.locator('.cd-clr').count() == 5, "Aufräumen: Markierungen / Stunden / Notizen / Terminnamen (ab 7.65) / alles")
@@ -187,12 +189,12 @@ async def main():
         r = [await ent('Pia Pta', D1), await ent('Anna Apo', D2)]
         check(r[0] == {'code': 't'} and r[1].get('code') == '-v' and 'hours' not in r[1] and r[1].get('note') == 'bwl', f"„Alle Stunden löschen“: nur die Stunden sind weg {r}")
         await pg.mouse.move(ba['x'] + 5, ba['y'] + 5); await pg.mouse.down(); await pg.mouse.move(bz['x'] + 5, bz['y'] + 5, steps=6); await pg.mouse.up()
-        await pg.wait_for_timeout(400)
+        await pg.wait_for_timeout(400); await (await cell('Pia Pta', D2)).dblclick(); await pg.wait_for_timeout(400)
         await f.click('.cd-clr[data-what=mark]'); await pg.wait_for_timeout(400)
         check('mark' not in (await ent('Anna Apo', D2)), "„Alle Markierungen löschen“")
         # Mehrfach: nur geändertes wird übernommen (Notiz für alle, Kürzel bleibt)
         await pg.mouse.move(ba['x'] + 5, ba['y'] + 5); await pg.mouse.down(); await pg.mouse.move(bz['x'] + 5, bz['y'] + 5, steps=6); await pg.mouse.up()
-        await pg.wait_for_timeout(400)
+        await pg.wait_for_timeout(400); await (await cell('Pia Pta', D2)).dblclick(); await pg.wait_for_timeout(400)
         check(await f.locator('.cd-modes [data-v=keep]').get_attribute('aria-pressed') == 'true', "Mehrere Felder: ab Werk „Unverändert lassen“")
         await f.fill('.cd-note', 'Inventur'); await f.click('.cd-save'); await pg.wait_for_timeout(400)
         r = [await ent('Pia Pta', D1), await ent('Anna Apo', D1), await ent('Pia Pta', D2)]
@@ -201,7 +203,7 @@ async def main():
         # ================= 5. Besetzung im Urlaubskalender =================
         # Notizen wieder weg, Kürzel bleiben
         await pg.mouse.move(ba['x'] + 5, ba['y'] + 5); await pg.mouse.down(); await pg.mouse.move(bz['x'] + 5, bz['y'] + 5, steps=6); await pg.mouse.up()
-        await pg.wait_for_timeout(400); await f.click('.cd-clr[data-what=note]'); await pg.wait_for_timeout(600)
+        await pg.wait_for_timeout(400); await (await cell('Pia Pta', D2)).dblclick(); await pg.wait_for_timeout(400); await f.click('.cd-clr[data-what=note]'); await pg.wait_for_timeout(600)
         ok = await until(pg.evaluate, f"(() => {{ const m = data.vac.chefDay || {{}}; return (m['Pia Pta'] || {{}})['{D1}'] === 'w11' && (m['Anna Apo'] || {{}})['{D1}'] === 'a11' && (m['Anna Apo'] || {{}})['{D2}'] === 'a10' && (m['Anna Apo'] || {{}})['{D3}'] === 'a11'; }})()")
         check(ok, "Abweichungen kommen im Urlaubskalender an (Pia außerplanmäßig, Anna fehlt ganz / nur V)")
         raw = await pg.evaluate("JSON.stringify(data.vac.chefDay)")

@@ -43,7 +43,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         pg = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         await pg.set_viewport_size({'width': 1600, 'height': 1000})
-        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.65', "Version 7.62")
+        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.66', "Version 7.62")
 
         # ================= 1. Zurück-Pfeil in den Einstellungen: genau ein Schritt =================
         lab = lambda: pg.evaluate("[document.getElementById('setBackBtn').textContent.trim(), setSec]")
@@ -165,7 +165,7 @@ async def main():
         check(dc == {ID['Anna Apo']: '#16a34a'}, f"↷ stellt sie wieder her {dc}")
 
         # ================= 5. Eintrage-Fenster: verschiebbar, Schnellwahl =================
-        await (await cell('Pia Pta', D1)).click(); await pg.wait_for_timeout(400)
+        await (await cell('Pia Pta', D1)).dblclick(); await pg.wait_for_timeout(400)
         check(await f.locator('.cd-modal').count() == 1, "Klick auf ein Feld öffnet das Eintrage-Fenster")
         q = await f.evaluate("[...document.querySelectorAll('.cd-qc')].map(b => b.dataset.code)")
         check(q[:2] == ['u', 'k'], f"Schnellwahl 🏖️ Urlaub und 🤒 Krank oben im Fenster {q}")
@@ -176,15 +176,15 @@ async def main():
         pos = await f.evaluate("document.querySelector('.cd-modal').dataset.pos")
         check(pos == '-150,60', f"Fenster lässt sich an der oberen Leiste verschieben ({pos})")
         await f.click('.cd-modal .modal-actions .btn:has-text("Abbrechen")'); await pg.wait_for_timeout(300)
-        await (await cell('Pia Pta', D1)).click(); await pg.wait_for_timeout(400)
+        await (await cell('Pia Pta', D1)).dblclick(); await pg.wait_for_timeout(400)
         pos = await f.evaluate("document.querySelector('.cd-modal').dataset.pos")
         check(pos == '-150,60', f"… und öffnet beim nächsten Mal an derselben Stelle ({pos})")
-        await f.click('.cd-qc[data-code=u]'); await pg.wait_for_timeout(500)
+        await f.click('.cd-qc[data-code=u]'); await f.click('.cd-modal .cd-save'); await pg.wait_for_timeout(500)
         check(await f.locator('.cd-modal').count() == 0 and (await ent('Pia Pta', D1) or {}).get('code') == 'u', "Schnellwahl „Urlaub“: ein Klick trägt ein und schließt")
 
         # ================= 6. Urlaub aus dem Urlaubskalender im Planer ändern =================
-        await (await cell('Anna Apo', D5)).click(); await pg.wait_for_timeout(400)
-        await f.click('.cd-qc[data-code=k]'); await pg.wait_for_timeout(400)
+        await (await cell('Anna Apo', D5)).dblclick(); await pg.wait_for_timeout(400)
+        await f.click('.cd-qc[data-code=k]'); await f.click('.cd-modal .cd-save'); await pg.wait_for_timeout(400)
         ask = f.locator('.vac-ask')
         check(await ask.count() == 1, "Änderung an Urlaub aus dem Urlaubskalender: Rückfrage „Auch im Urlaubskalender ändern?“")
         btns = await f.evaluate("[...document.querySelectorAll('.modal-actions .btn')].map(b => b.textContent.trim())")
@@ -200,12 +200,12 @@ async def main():
         check(mine[0] == 1 and mine[1] >= 1 and mine[2], f"Anna sieht unter „📬 Meine Meldungen“, dass ihr Urlaub geändert wurde {mine}")
         # „Nur im Planer“
         await until(fe, "true", 2500)
-        await (await cell('Anna Apo', D6)).click(); await pg.wait_for_timeout(400)
-        await f.click('.cd-qc[data-code=k]'); await pg.wait_for_timeout(400)
+        await (await cell('Anna Apo', D6)).dblclick(); await pg.wait_for_timeout(400)
+        await f.click('.cd-qc[data-code=k]'); await f.click('.cd-modal .cd-save'); await pg.wait_for_timeout(400)
         await f.click('.modal-actions .btn:has-text("Nur im Planer")'); await pg.wait_for_timeout(700)
         check(await req('vm1') == [D6] and (await ent('Anna Apo', D6) or {}).get('code') == 'k', "„Nur im Planer“: Urlaubskalender bleibt, im Planer steht das eigene Kürzel")
         # Löschen mit Entf: Abbrechen, dann Ja
-        await (await cell('Bea Apo', D2)).click(); await pg.wait_for_timeout(400)
+        await (await cell('Bea Apo', D2)).dblclick(); await pg.wait_for_timeout(400)
         await f.click('.cd-modal .modal-actions .btn:has-text("Abbrechen")'); await pg.wait_for_timeout(300)
         await f.press('.pl-wrap', 'Delete'); await pg.wait_for_timeout(400)
         btns = await f.evaluate("[...document.querySelectorAll('.modal-actions .btn')].map(b => b.textContent.trim())")
@@ -218,7 +218,7 @@ async def main():
         check(ok, f"„Ja“: der Tag ist aus dem Antrag gelöscht ({await req('vm2')})")
         ok = await until(fe, f"(() => {{ const c = {json.dumps(await f.evaluate(CELL, ['Bea Apo', D2]))}; const td = document.querySelector(`tr.srow[data-s=\"${{c.s}}\"]`).cells[c.i + 1]; return !td.classList.contains('shv'); }})()")
         check(ok, "… und verschwindet im Planer")
-        await (await cell('Bea Apo', D3)).click(); await pg.wait_for_timeout(400)
+        await (await cell('Bea Apo', D3)).dblclick(); await pg.wait_for_timeout(400)
         await f.click('.cd-modal .modal-actions .btn:has-text("Eintrag löschen")'); await pg.wait_for_timeout(400)
         await f.click('.modal-actions .btn:has-text("Ja, im Urlaubskalender löschen")'); await pg.wait_for_timeout(800)
         ok = await until(lambda js: pg.evaluate(js), "!VC().reqs.some(x => x.id === 'vm2')")

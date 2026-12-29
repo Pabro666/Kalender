@@ -904,7 +904,7 @@ function renderDetail(root, ctx, st) {
       })),
       otF || om ? h('tfoot', h('tr', h('td', { colSpan: 3 }, h('b', `Summe Auswahl (${shown.length})`)), hoursCell(shownSum), h('td', { colSpan: 3 }))) : null))
       : h('p.muted', L.rows.length ? 'Keine Buchungen für diese Auswahl.' : 'Noch keine Über- oder Minusstunden in diesem Jahr.'),
-    h('p.muted.acc-hint', 'Über-/Minusstunden an einem Tag: im Planer Feld anklicken → „Über-/Minusstunden“ (z. B. 1h, 30 min, -15 min). Notdienst-Stunden zählen, wenn „Notdienst-Stunden als Überstunden gutschreiben“ eingeschaltet ist',
+    h('p.muted.acc-hint', 'Über-/Minusstunden an einem Tag: im Planer Doppelklick auf das Feld → „Über-/Minusstunden“ (z. B. 1h, 30 min, -15 min). Notdienst-Stunden zählen, wenn „Notdienst-Stunden als Überstunden gutschreiben“ eingeschaltet ist',
       state.settings.dutyCreditsOvertime ? ' (eingeschaltet).' : ' (zurzeit ausgeschaltet).'));
 
   // ----- Urlaub -----

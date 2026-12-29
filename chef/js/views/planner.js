@@ -143,7 +143,7 @@ function foldToggle(roleId) {
   if (f.has(roleId)) f.delete(roleId); else f.add(roleId);
   try { localStorage.setItem(FOLD_KEY, JSON.stringify([...f])); } catch { /* egal */ }
   applySearch();
-  markCross(); markJump();
+  markCross(); markJump(); markSaved();
 }
 /**
  * ab 7.65 (Wunsch des Nutzers): Fahrt nicht ersetzt? Je Vormittag/Nachmittag: weniger Fahrer da, als laut Wochenplan eingeteilt sind.
@@ -302,9 +302,11 @@ export default {
     markFocus();
     markCross();
     markJump();
+    markSaved();
 
     // Ereignisse (delegiert)
     wrap.addEventListener('pointerdown', onPointerDown);
+    wrap.addEventListener('dblclick', onDblClick);   // ab 7.66: Fenster nur per Doppelklick
     wrap.addEventListener('pointermove', onPointerMove);
     wrap.addEventListener('click', onClick);
     wrap.addEventListener('keydown', onGridKey);
@@ -858,9 +860,9 @@ function buildLegend(state) {
       h('span.lg-item', h('b.lg-hr.pos', '+1,5'), 'Überstunden'), h('span.lg-item', h('b.lg-hr.neg', '−2'), 'Minusstunden'),
       h('span.lg-item', h('i.lg-note'), 'Notiz zu Person & Tag (Maus darauf)'), h('span.lg-item', h('i.lg-sw.lg-dt'), 'hat Notdienst'))),
     h('div.lg-block', h('h3', 'Bedienung'), h('p.lg-help',
-      'Klick auf ein Feld öffnet das Fenster „✏️ Eintrag bearbeiten“: Arbeitet (V / N / ganzer Tag, auch außerplanmäßig), Fehlt (ganzer Tag / nur V / nur N) mit Grund, weitere Kürzel, Über-/Minusstunden, Notiz (z. B. „bwl“) und Markierung – unten rechts „💾 Speichern“. ',
-      'Maus gedrückt halten und ziehen: mehrere Tage/Personen auf einmal – im Fenster dann zusätzlich „Aufräumen“ (alle Markierungen / Stunden / Notizen / alles löschen; der Wochenplan bleibt). ',
-      'Tastatur: Pfeile bewegen, Buchstabe setzt Kürzel (u, k, uv …), Ziffer oder + öffnet das Fenster mit Überstunden, − mit Minusstunden, Entf löscht das Kürzel (Stunden und Notiz bleiben), Enter öffnet das Fenster. ',
+      'Doppelklick auf ein Feld öffnet das Fenster „✏️ Eintrag bearbeiten“ (ein Klick markiert nur): Terminname, Schnellauswahl (Urlaub, Krank, Fortbildung, Frei, Urlaubsanfrage), Arbeitet (V / N / ganzer Tag, auch außerplanmäßig), Fehlt (V / N / ganzer Tag), weitere Kürzel, Über-/Minusstunden, Notiz und Markierung – eingetragen wird erst mit „💾 Speichern“, danach leuchtet das Feld kurz grün auf. ',
+      'Maus gedrückt halten und ziehen: mehrere Tage/Personen markieren – Doppelklick in die Markierung öffnet das Fenster für alle (zusätzlich „Aufräumen“: alle Markierungen / Stunden / Notizen / Terminnamen / alles löschen; der Wochenplan bleibt). ',
+      'Tastatur: Pfeile bewegen, Buchstabe setzt Kürzel sofort (u, k, uv …; bei Mehrfach-Markierung in alle), Ziffer oder + öffnet das Fenster mit Überstunden, − mit Minusstunden, Entf löscht das Kürzel (Stunden und Notiz bleiben), Enter öffnet das Fenster. ',
       'Gruppen (z. B. Fahrer) verschieben: ▲ ▼ rechts in der Gruppenzeile. ',
       'Umschalt+1…6 setzt eine Markierung, Umschalt+0 entfernt sie. Bild ↑/↓ wechselt den Monat. ',
       'Zeile „Info“ oder Datum anklicken: Tagesinfo schreiben. Farben und Namen der Markierungen: Einstellungen.')));
@@ -989,6 +991,25 @@ function markJump() {
   }
   if (j.sid) { const s = cur.rows.findIndex((r) => r.id === j.sid); if (s >= 0) cur.trs[s]?.cells[d + 1]?.classList.add('jx'); }
 }
+/** ab 7.66 (Wunsch des Nutzers): gerade gespeicherte Felder leuchten kurz sanft grün auf (auch über ein Neuzeichnen hinweg) */
+const SAVED_MS = 1500;
+function flashSaved(targets) {
+  mem.saved = { keys: new Set(targets.map((t) => t.st.id + '|' + t.iso)), at: Date.now() };
+  setTimeout(() => { if (mem.saved && Date.now() - mem.saved.at >= SAVED_MS - 50) { mem.saved = null; markSaved(); } }, SAVED_MS + 30);
+}
+function markSaved() {
+  if (!cur?.wrap) return;
+  for (const el of cur.wrap.querySelectorAll('td.pl-saved')) { el.classList.remove('pl-saved'); el.style.removeProperty('animation-delay'); }
+  const f = mem.saved; if (!f) return;
+  const gone = Date.now() - f.at; if (gone >= SAVED_MS) { mem.saved = null; return; }
+  cur.rows.forEach((st, s) => {
+    cur.meta.forEach((m, d) => {
+      if (!f.keys.has(st.id + '|' + m.iso)) return;
+      const td = cur.trs[s]?.cells[d + 1]; if (!td) return;
+      td.style.animationDelay = `-${gone}ms`; td.classList.add('pl-saved');
+    });
+  });
+}
 function armJumpClear() {
   if (jumpArmed) return;
   jumpArmed = true;
@@ -1064,9 +1085,12 @@ function onPointerDown(e) {
   e.preventDefault();
   closePopover();
   cur.wrap.focus({ preventScroll: true });
-  drag = { a: p, b: p };
+  // ab 7.66: Klick in eine Mehrfach-Markierung behält sie (damit der Doppelklick sie öffnen kann); erst Ziehen markiert neu
+  const td = e.target.closest('td');
+  const keep = !mem.paintOn && selCells.length > 1 && selCells.includes(td);
+  drag = { a: p, b: p, keep };
   setFocus(p);
-  showSel(rectCells(p, p));
+  if (!keep) showSel(rectCells(p, p));
 }
 function onPointerMove(e) {
   if (!drag) return;
@@ -1077,13 +1101,14 @@ function onPointerMove(e) {
   if (e.clientX > r.right - 30) cur.wrap.scrollLeft += 18;
   else if (e.clientX < r.left + 180 && cur.wrap.scrollLeft > 0) cur.wrap.scrollLeft -= 18;
   if (!p || (p.s === drag.b.s && p.d === drag.b.d)) return;
-  drag.b = p;
+  drag.b = p; drag.keep = false;
   showSel(rectCells(drag.a, drag.b));
 }
 function onPointerUp() {
   if (!drag || !cur) return;
   const d = drag;
   drag = null;
+  if (d.keep) return;   // Klick in die Markierung: bleibt markiert
   const cells = rectCells(d.a, d.b);
   if (!cells.length) { clearSel(); return; }
   if (mem.paintOn) {
@@ -1092,7 +1117,23 @@ function onPointerUp() {
     applyCode(cells, mem.paintCode);
     return;
   }
-  openPicker(cells, tdAt(d.b));
+  // ab 7.66 (Wunsch des Nutzers): ein Klick markiert nur – das Fenster öffnet ein Doppelklick (oder Enter)
+  if (cells.length > 1) toast(`${cells.length} Felder markiert – Doppelklick in die Markierung (oder Enter) öffnet das Fenster, ein Buchstabe trägt das Kürzel in alle ein.`, { timeout: 4000 });
+}
+function onDblClick(e) {
+  if (mem.paintOn || !cur) return;
+  const td = e.target.closest('td');
+  const p = cellPos(td);
+  if (!p) return;
+  e.preventDefault();
+  const sel = selCells.length > 1 && selCells.includes(td) ? selCells.map((x) => cellPos(x)).filter(Boolean).map(posToCell) : null;
+  setFocus(p);
+  if (sel) { openPicker(sel, td); return; }
+  const c = posToCell(p); showSel([c]); openPicker([c], c.td);
+}
+/** markierte Felder (Mehrfach-Markierung) oder nur das Feld mit dem Fokus */
+function selOr(cell) {
+  return selCells.length > 1 ? selCells.map((td) => cellPos(td)).filter(Boolean).map(posToCell) : [cell];
 }
 
 function onClick(e) {
@@ -1125,7 +1166,7 @@ function onClick(e) {
   // Touch: Tippen auf eine Zelle
   if (lastPointer === 'touch' && !mem.paintOn) {
     const p = cellPos(t.closest('td'));
-    if (p) { setFocus(p); const c = posToCell(p); showSel([c]); openPicker([c], c.td); }
+    if (p) { setFocus(p); const c = posToCell(p); showSel([c]); }   // ab 7.66: Doppeltippen öffnet das Fenster
   }
 }
 
@@ -1309,6 +1350,7 @@ async function applyPatch(cells, patch) {
       if ('pharmacyId' in patch) e.pharmacyId = patch.pharmacyId;
     });
   }, `${parts.join(', ')}: ${whoWhen(targets)}`);
+  flashSaved(targets);
   const extra = [skipped ? `${skipped} freie Tage übersprungen` : '', notEmployed ? `${notEmployed} außerhalb der Beschäftigung` : ''].filter(Boolean).join(', ');
   toast(`Gespeichert${targets.length > 1 ? ` (${targets.length} Felder)` : ''}${extra ? ' – ' + extra : ''}.`, { type: 'success', timeout: 2500, action: { label: 'Rückgängig', run: () => ctx.store.undo() } });
   if (ans === 'yes') await vacApply(touched);
@@ -1353,6 +1395,7 @@ function entryConfig(cells, { focus, initial }) {
     const inPop = !!document.activeElement?.closest?.('.popover');
     mem.refocus = !inPop && (document.activeElement === cur.wrap || document.activeElement === document.body);
     ctx.store.update((draft) => { for (const c of t) setEntry(draft, c.st.id, c.iso, fn); }, `${label}: ${whoWhen(t)}`);
+    flashSaved(t);
     reselectLater(cells);
   };
   const cfg = {
@@ -1422,6 +1465,7 @@ async function applyCode(cells, code) {
   ctx.store.update((draft) => {
     for (const t of targets) setEntry(draft, t.st.id, t.iso, (e) => { if (code) e.code = code; else delete e.code; });
   }, label);
+  flashSaved(targets);
   if (targets.length > 1 || skipped || notEmployed) {
     const extra = [skipped ? `${skipped} freie Tage übersprungen` : '', notEmployed ? `${notEmployed} außerhalb der Beschäftigung` : ''].filter(Boolean).join(', ');
     toast(`${targets.length} ${targets.length === 1 ? 'Tag' : 'Tage'} ${code ? 'eingetragen' : 'gelöscht'}${extra ? ' (' + extra + ')' : ''}.`, { type: 'success', action: { label: 'Rückgängig', run: () => ctx.store.undo() } });
@@ -1446,6 +1490,7 @@ function applyMark(cells, markId) {
   ctx.store.update((draft) => {
     for (const t of targets) setEntry(draft, t.st.id, t.iso, (e) => { if (markId) e.mark = markId; else delete e.mark; });
   }, label);
+  flashSaved(targets);
   if (targets.length > 1) {
     toast(`${targets.length} Felder ${markId ? 'markiert (' + (def.label || markId) + ')' : 'entmarkiert'}.`, { type: 'success', action: { label: 'Rückgängig', run: () => ctx.store.undo() } });
   }
@@ -1474,7 +1519,7 @@ function onGridKey(e) {
   if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); goMonth(cur.ctx, cur.R, e.key === 'PageUp' ? -1 : 1); return; }
   if (e.key === 'Escape') { clearSel(); return; }
   const cell = posToCell(p);
-  if (e.key === 'Enter' || e.key === ' ' || e.key === 'F2') { e.preventDefault(); setFocus(p); showSel([cell]); openPicker([cell], cell.td); return; }
+  if (e.key === 'Enter' || e.key === ' ' || e.key === 'F2') { e.preventDefault(); setFocus(p); const sel = selOr(cell); if (sel.length === 1) showSel(sel); openPicker(sel, cell.td); return; }
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); applyCode([cell], ''); return; }
   if (e.shiftKey && /^(Digit|Numpad)[0-6]$/.test(e.code || '')) {
     e.preventDefault(); e.stopPropagation();
@@ -1486,7 +1531,7 @@ function onGridKey(e) {
   if (/^[0-9+\-,.]$/.test(e.key) || e.key === '−') {
     // Ziffer / + → Überstunden, − → Minusstunden: Auswahlfenster mit Stundenfeld öffnen (bei Mehrfachauswahl für alle)
     e.preventDefault(); e.stopPropagation(); setFocus(p);
-    const sel = selCells.length > 1 ? selCells.map((td) => cellPos(td)).filter(Boolean).map(posToCell) : [cell];
+    const sel = selOr(cell);
     if (sel.length === 1) showSel(sel);
     const init = e.key === '−' ? '-' : e.key === '.' || e.key === ',' ? '0,' : e.key;
     openPicker(sel, cell.td, { focus: 'hours', initial: init });
@@ -1502,10 +1547,11 @@ function onGridKey(e) {
     e.preventDefault(); e.stopPropagation();
     clearTimeout(mem.typeTimer);
     const exact = ids.find((id) => lower(id) === buf);
-    if (exact && matches.length === 1) { mem.typeBuf = ''; applyCode([cell], exact); return; }
+    const sel = selOr(cell);   // ab 7.66: bei Mehrfach-Markierung in alle markierten Felder
+    if (exact && matches.length === 1) { mem.typeBuf = ''; applyCode(sel, exact); return; }
     mem.typeBuf = buf;
-    showSel([cell]);
-    mem.typeTimer = setTimeout(() => { const b = mem.typeBuf; mem.typeBuf = ''; const ex = ids.find((id) => lower(id) === b); if (ex && cur) applyCode([posToCell(focusPos())], ex); else clearSel(); }, 650);
+    if (sel.length === 1) showSel([cell]);
+    mem.typeTimer = setTimeout(() => { const b = mem.typeBuf; mem.typeBuf = ''; const ex = ids.find((id) => lower(id) === b); if (ex && cur) applyCode(sel.length > 1 ? sel : [posToCell(focusPos())], ex); else clearSel(); }, 650);
   }
 }
 
