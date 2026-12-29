@@ -3,6 +3,7 @@
 // Routen-Parameter: view=month|week|year|agenda, d=YYYY-MM-DD, aus=<ausgeblendete Filter, kommagetrennt>, p=<Person>, n=<Tage in der Liste>
 import { copyBox, afterSave, afterDelete } from '../ui/copy.js';
 import { shareBox } from '../ui/share.js';
+import { extraBox, applyExtra, checklistView } from '../ui/evextra.js';
 import { h, modal, confirmDialog, toast, field, input, select, checkbox, formValues, download, num } from '../ui/dom.js';
 import { dayDetails, statusBadge } from '../ui/common.js';
 import * as C from '../ui/common.js';
@@ -26,6 +27,8 @@ export const REPEATS = [
   { value: 'weekly', label: 'wöchentlich' },
   { value: 'monthly', label: 'monatlich' },
   { value: 'yearly', label: 'jährlich' },
+  { value: 'firstWork', label: 'am ersten Werktag im Monat (Anfang des Monats)' },
+  { value: 'lastWork', label: 'am letzten Werktag im Monat (Ende des Monats)' },
 ];
 const FILTERS = [
   // 'abs' (Abwesenheiten) gibt es ab 7.52 nicht mehr – Urlaub und Krank stehen im Planer (Wunsch des Nutzers).
@@ -712,7 +715,8 @@ export function openDay(ctx, iso) {
           evs.length ? h('ul.cal-dlist', evs.map((it) => h('li',
             h('button.cal-dl-btn', { type: 'button', onclick: () => later(() => openEventDialog(ctx, it.ev, { date: iso })) },
               h('i.cal-sw.sw-' + catOf(it.ev)), h('b', it.ev.time ? it.ev.time + (it.ev.endTime ? '–' + it.ev.endTime : '') + ' ' : ''),
-              isPrivateEv(it.ev) ? '🔒 ' : '', it.label, it.ev.repeat && it.ev.repeat !== 'none' ? ' ↻' : '', h('span.muted', ' – bearbeiten'))))) : h('p.muted', 'Keine Termine.'),
+              isPrivateEv(it.ev) ? '🔒 ' : '', it.label, it.ev.repeat && it.ev.repeat !== 'none' ? ' ↻' : '', h('span.muted', ' – bearbeiten')),
+            checklistView(ctx, it.ev, iso)))) : h('p.muted', 'Keine Termine.'),
           absItems.length ? [h('h3', 'Abwesend'), h('ul.cal-dlist', absItems.map((it) => h('li', h('span.cal-chip.cal-abs', { style: codeStyle(it.def) }, it.code), ' ', it.staff.name, ' – ', it.def?.label || '', it.request ? h('em.muted', ' (Anfrage)') : null)))] : null,
           other.length ? [h('h3', 'Außerdem'), h('ul.cal-dlist', other.map((it) => h('li', it.kind === 'duty' ? ['🌙 Notdienst: ', it.detail] : ['🎂 ', it.label, it.b.wishes ? h('span.muted', ' – Wunsch: ' + it.b.wishes) : null])))] : null,
           info.infos.length ? [h('h3', 'Hinweise'), h('ul.cal-dlist', info.infos.map((x) => h('li', 'ℹ️ ', x.text)))] : null,
@@ -761,6 +765,7 @@ export function openEventDialog(ctx, ev = null, defaults = {}) {
   syncRepeat();
   const priv = checkbox('Privat (wird mit 🔒 markiert)', !!e.private, { name: 'private' });
   const share = shareBox(e, priv.input);   // ab 7.44: „Auch im Personalkalender anzeigen“
+  const extra = extraBox(state, e);         // ab 7.63: Checkliste mit Arbeitsanweisungen, Erinnerung
   const form = h('div.form-grid.cal-evform',
     h('div.cal-span', field('Titel', input({ name: 'title', value: e.title || '', placeholder: 'z. B. Steuerberater, Zahnarzt, Inventur', autofocus: true, maxlength: '120' }))),
     field('Datum', input({ type: 'date', name: 'date', value: e.date || '' })),
@@ -773,6 +778,7 @@ export function openEventDialog(ctx, ev = null, defaults = {}) {
     untilField,
     pharmacies.length > 1 ? field('Apotheke', select([{ value: '', label: 'alle / egal' }, ...pharmacies.map((x) => ({ value: x.id, label: x.name }))], e.pharmacyId || '', { name: 'pharmacyId' })) : null,
     h('div.cal-span', field('Notiz', h('textarea.input', { name: 'note', rows: 3 }, e.note || ''))),
+    extra.el,
     h('div.cal-span', priv.el),
     share.el,
     !isNew ? copyBox(e, null) : null,   // ab 7.46
@@ -789,7 +795,7 @@ export function openEventDialog(ctx, ev = null, defaults = {}) {
     if (v.repeat === 'none') v.repeatUntil = '';
     if (v.repeatUntil && v.repeatUntil < v.date) { toast('„Wiederholen bis“ liegt vor dem Startdatum.', { type: 'error' }); return false; }
     if (share.valid && !share.valid()) { toast('Bitte mindestens einen Arbeitsplatz wählen (oder „Auch im Personalkalender anzeigen“ ausschalten).', { type: 'error' }); return false; }
-    const rec = { ...e, ...v, ...share.read(), pharmacyId: v.pharmacyId || '' };
+    const rec = applyExtra({ ...e, ...v, ...share.read(), pharmacyId: v.pharmacyId || '' }, extra.read());
     ctx.store.update((dr) => {
       dr.events ||= [];
       if (isNew) dr.events.push({ ...rec, id: uid('ev') });
@@ -973,7 +979,7 @@ export function buildIcs(state, year, opt = {}) {
       if (desc) extra.push(`DESCRIPTION:${icsEsc(desc)}`);
       if (isPrivateEv(ev)) extra.push('CLASS:PRIVATE');
       if (repeat !== 'none') {
-        const freq = { daily: 'DAILY', weekly: 'WEEKLY', monthly: 'MONTHLY', yearly: 'YEARLY' }[repeat];
+        const freq = { daily: 'DAILY', weekly: 'WEEKLY', monthly: 'MONTHLY', yearly: 'YEARLY', firstWork: 'MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=1', lastWork: 'MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1' }[repeat];   // Werktag: ohne Feiertage
         if (freq) extra.push(`RRULE:FREQ=${freq}${ev.repeatUntil ? ';UNTIL=' + (ev.time ? icsDate(ev.repeatUntil) + 'T225959Z' : icsDate(ev.repeatUntil)) : ''}`);
       }
       vevent(ev.id || uid('ev'), ev.title || 'Termin', start, end, extra);

@@ -6,7 +6,8 @@ import { suggestType } from '../views/duties.js';
 import * as SH from './shared.js';
 import * as store from './store.js';
 import * as D from './dates.js';
-import { dayInfo, accounts, getCode, dayStatus, plannedCode } from './engine.js';
+import { dayInfo, accounts, getCode, dayStatus, plannedCode, WORK_REPEATS } from './engine.js';
+import { nextOccurrence } from '../views/events.js';
 
 const host = store.hostApi();
 let last = '';
@@ -16,13 +17,20 @@ function collect() {
   if (!s) return null;
   const out = [];
   const t = D.today();
-  for (let i = 0; i <= 1; i++) {
+  // ab 7.63: drei Tage (Erinnerung „1 Tag vorher“ bzw. „2 Tage vorher“ je Termin), dazu die eigene Erinnerung des Termins
+  const remOf = (v) => (v === undefined || v === null || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : null);
+  for (let i = 0; i <= 2; i++) {
     const iso = D.addDays(t, i);
     let info;
     try { info = dayInfo(s, iso); } catch (e) { console.warn('Chefkalender: Tag nicht lesbar', e); continue; }
     for (const e of info.events || []) {
-      out.push({ kind: 'ev', id: String(e.id || ''), iso, time: /^\d{1,2}:\d{2}$/.test(e.time || '') ? e.time.padStart(5, '0') : '', title: String(e.title || 'Termin').slice(0, 200), note: String(e.note || '').slice(0, 300), imp: /wichtig/i.test(e.title || '') && !/unwichtig/i.test(e.title || '') });
+      if (e.date !== iso && e.endDate && e.repeat === 'none') continue;   // mehrtägig: nur am ersten Tag erinnern
+      const cl = Array.isArray(e.checklist) ? e.checklist.filter((c) => c && c.text) : [];
+      const ck = (e.checks && e.checks[iso]) || {};
+      out.push({ kind: 'ev', id: String(e.id || ''), iso, time: /^\d{1,2}:\d{2}$/.test(e.time || '') ? e.time.padStart(5, '0') : '', title: String(e.title || 'Termin').slice(0, 200), note: String(e.note || '').slice(0, 300), imp: /wichtig/i.test(e.title || '') && !/unwichtig/i.test(e.title || ''),
+        rem: remOf(e.remind), rem2: remOf(e.remind2), cl: cl.length, clOpen: cl.filter((c) => !ck[c.id]).length, done: !!(e.done && e.done[iso]) });
     }
+    if (i > 1) continue;
     for (const b of info.birthdays || []) {
       out.push({ kind: 'bd', id: String(b.staffId || b.id || b.name || ''), iso, time: '', title: String(b.name || '') + (b.age ? ` (${b.age})` : ''), note: '', imp: false });
     }
@@ -45,9 +53,22 @@ let lastShare = '';
 function shareList() {
   const s = store.get();
   if (!s || !Array.isArray(s.events)) return null;
-  return s.events.filter((e) => e && e.toMain && !e.private && e.category !== 'privat' && e.id && e.date).slice(0, 500).map((e) => ({
+  const one = (e) => ({
     cid: String(e.id), title: String(e.title || ''), date: e.date, endDate: e.endDate || '', time: e.time || '', endTime: e.endTime || '',
-    note: String(e.note || ''), repeat: e.repeat || 'none', repeatUntil: e.repeatUntil || '', exDates: Array.isArray(e.exDates) ? e.exDates : [], for: Array.isArray(e.mainFor) ? e.mainFor : [] }));
+    note: String(e.note || ''), repeat: e.repeat || 'none', repeatUntil: e.repeatUntil || '', exDates: Array.isArray(e.exDates) ? e.exDates : [], for: Array.isArray(e.mainFor) ? e.mainFor : [] });
+  const out = [];
+  for (const e of s.events.filter((e) => e && e.toMain && !e.private && e.category !== 'privat' && e.id && e.date).slice(0, 500)) {
+    if (!WORK_REPEATS.has(e.repeat)) { out.push(one(e)); continue; }
+    // ab 7.63: „erster/letzter Werktag im Monat“ kennt der Personalkalender nicht – jedes Vorkommen (60 Tage zurück bis 400 Tage voraus) einzeln
+    const t = D.today(), to = D.addDays(t, 400);
+    let p = D.addDays(t, -60);
+    for (let g = 0; g < 20; g++) {
+      const at = nextOccurrence(e, p, s); if (!at || at > to) break;
+      if (!(Array.isArray(e.exDates) && e.exDates.includes(at))) out.push({ ...one(e), cid: String(e.id) + '|' + at, date: at, endDate: '', repeat: 'none', repeatUntil: '', exDates: [] });
+      p = D.addDays(at, 1);
+    }
+  }
+  return out.slice(0, 1000);
 }
 function pushShare(force) {
   if (!host || typeof host.share !== 'function' || store.needsUnlock() || store.security.isReadOnly()) return;

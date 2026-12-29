@@ -437,6 +437,12 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   dialog.wide{max-width:780px}
   /* ---------- Memos (7.9) ---------- */
   dialog.memo{max-width:1000px}
+  /* ab 7.63: 📘 Arbeitsanweisungen des Chefs */
+  .instr-top{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:#4b5563;margin-bottom:8px}
+  .instr-path{font-weight:600;color:#1f2a44}
+  .docpage.instr-raw{width:100%!important;min-height:0;padding:0!important;background:transparent;box-shadow:none}
+  .instr-pdf{width:100%;height:min(74vh,1100px);border:1px solid #d6d3cc;border-radius:8px;background:#fff}
+  .instr-img{display:block;max-width:100%;margin:0 auto;border-radius:6px;box-shadow:0 1px 6px rgba(0,0,0,.15)}
   .mhrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.mhrow h2{margin:0}
   .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:18px}
   .mcard{position:relative;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;cursor:pointer;transition:box-shadow .15s,transform .15s;display:flex;flex-direction:column;gap:5px}
@@ -1011,7 +1017,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.62';
+const APP_VERSION = '7.63';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1471,7 +1477,7 @@ const NCATS = [
     what: 'neue Urlaubsanträge (Chef-Büro), Entscheidungen und Schichttausch', imp: 'Anträge, die mit „🔥 sehr wichtig – bitte schnell ansehen“ gestellt wurden' },
   { k: 'chat', ic: '💬', name: 'Team-Chat', tone: 'tonChat', types: [], levels: () => CHAT_LEVELS,
     what: 'neue Nachrichten der anderen Arbeitsplätze (Reaktionen wie 👍 melden sich nie)', imp: 'Nachrichten, die mit ❗ gesendet wurden (oder „wichtig“ im Text haben)' },
-  { k: 'chefcal', ic: '👔', name: 'Chefkalender', tone: 'tonChef', types: ['chefEv', 'chefBd'], chefOnly: true,
+  { k: 'chefcal', ic: '👔', name: 'Chefkalender', tone: 'tonChef', types: ['chefEv', 'chefBd'], chefOnly: true, rep: true,   // ab 7.63 mit Nachklingeln
     what: 'Erinnerungen an Termine und Geburtstage aus dem Chefkalender (nur Chef-Büro, nur solange er entsperrt ist)', imp: 'Termine im Chefkalender mit dem Wort „wichtig“ in der Überschrift' } ];
 /* ab 7.42: Bereiche, die beim gerade eingestellten Arbeitsplatz zu sehen sind (👔 Chefkalender nur im Chef-Büro und nur, wenn er eingeschaltet ist) */
 function NCV(){ return NCATS.filter(c => !c.chefOnly || (editRole() === 'chef' && CHEF_OK && !chefCfg().off)); }
@@ -1712,17 +1718,33 @@ function setHistPush(){
   if (l && l.sec === c.sec && l.tab === c.tab && l.page === c.page) return;
   setHist.push(c); if (setHist.length > 60) setHist.shift();
 }
+/* ab 7.63 (Wunsch des Nutzers): ohne vorherigen Schritt bleibt der Knopf im Einstellungsmenü – eine Ebene höher
+   (Bereich → sein Thema → Übersicht). Erst auf der Übersicht schließt er die Einstellungen (zurück in den Reiter davor). */
+function setParent(k){
+  if (!k || k === 'home') return null;
+  if (k.startsWith('th_')) return 'home';
+  const t = themeOf(k); return t && themeSecs(t).length ? 'th_' + t[0] : 'home';
+}
 function setBack(){
-  if (!setHist.length) return setView(prevView);
+  if (!setHist.length) {
+    const up = setParent(setSec);
+    if (!up) return chefEmbLeave(() => setView(prevView));
+    return chefEmbLeave(() => { setSec = up; setSubOpen = null; render(); window.scrollTo(0, 0); });
+  }
   const st = setHist.pop();
   chefEmbLeave(() => { setSec = st.sec; if (st.tab) setSubTab[st.sec] = st.tab; else delete setSubTab[st.sec]; setSubPage[st.sec] = st.page; setSubOpen = null; render(); window.scrollTo(0, 0); });
 }
 function setBackLabel(){
-  if (!setHist.length) return '← Zurück zu ' + (({ ...GV, chefcal: '👔 Chefkalender', guide: '📖 Anleitung' })[prevView] || '📅 Kalender & Aufgaben');
-  const k = setHist[setHist.length - 1].sec;
+  const k = setHist.length ? setHist[setHist.length - 1].sec : setParent(setSec);
+  if (!k) return '✕ Einstellungen schließen';
   if (k === 'home') return '← Zurück zur Übersicht';
   if (k.startsWith('th_')) { const t = SET_THEMES.find(x => x[0] === k.slice(3)); return '← Zurück zu ' + (t ? t[2] : 'Übersicht'); }
   const i = setSecInfo(k); return '← Zurück zu ' + (i && i[1] ? i[1] : 'vorheriger Seite');
+}
+function setBackTip(){
+  const l = setBackLabel();
+  if (l.startsWith('✕')) return 'Einstellungen schließen – zurück zu ' + ((({ ...GV, chefcal: '👔 Chefkalender', guide: '📖 Anleitung' })[prevView]) || '📅 Kalender & Aufgaben');
+  return l.replace('←', '').trim() + ' – einen Schritt zurück im Einstellungsmenü';
 }
 function openSettingsNow(sec){
   if (view !== 'settings') setHist = []; else if (sec && sec !== setSec) setHistPush();
@@ -1879,7 +1901,7 @@ function setCrumb(th, t){
 }
 function goTheme(k){ goSec('th_' + k); }
 function setHeadHtml(){
-  return `${chefSharedBar()}<div class="set-head"><button class="btn ghost" id="setBackBtn" onclick="setBack()" title="${esc(setBackLabel().replace('←', '').trim())} – einen Schritt zurück">${esc(setBackLabel())}</button><h2>⚙️ Einstellungen</h2>
+  return `${chefSharedBar()}<div class="set-head"><button class="btn ghost" id="setBackBtn" onclick="setBack()" title="${esc(setBackTip())}">${esc(setBackLabel())}</button><h2>⚙️ Einstellungen</h2>
       <span class="sd">Jede Änderung wird <b>sofort gespeichert</b> – kein Speichern-Knopf nötig. ${qBtn('h_scope')}</span>
       ${helpBox('h_scope', SCOPE_HELP)}</div>`;
 }
@@ -2144,6 +2166,7 @@ function secCat(k){
     ${helpBox(hk('pre'), '<b>🔊 Laut</b>: sehr laut, Hinweisfenster und Windows-Meldung bleiben stehen, bis jemand klickt' + (c.rep ? ', Erinnerungen klingeln bis zu 10 Minuten lang jede Minute nach' : '') + '.<br><b>🔔 Normal</b>: so, wie das Programm ab Werk eingestellt ist.<br><b>🔉 Leise</b>: leiser Ton, das Hinweisfenster verschwindet nach 15 Sekunden, keine Windows-Meldung' + (c.rep ? ', kein Nachklingeln' : '') + '. Wichtiges (❗) meldet sich weiter deutlich.<br><b>🔕 Aus</b>: keine Meldung, kein Ton – nichts geht verloren, alles steht weiter im Programm.<br><br>Welcher <b>Ton</b> erklingt und die Hervorhebung von Meldungen des Chef-Büros ändern die Knöpfe nicht. Ist keiner der Knöpfe hervorgehoben, wurde genau eingestellt – das bleibt so, bis Sie einen Knopf wählen.')}
     <div class="nprow">${NPRESETS.map(([p, l, d]) => `<button type="button" class="npb ${cur === p ? 'on' : ''}" data-np="${p}" onclick="npPresetSet('${c.k}', '${p}')"><b>${l}${cur === p ? ' ✓' : ''}</b><small>${esc(c.rep || p !== 'laut' ? d : d.replace(' · Erinnerungen klingeln bis zu 10 Minuten nach', ''))}</small></button>`).join('')}</div>
     ${cur ? '' : '<p class="sd" id="npOwn" style="margin-bottom:0">Zurzeit: <b>eigene, genaue Einstellung</b> – bleibt so, bis Sie einen der Knöpfe wählen.</p>'}</div>`; })()}
+  ${c.k === 'chefcal' ? chefRemCard() : ''}
   <details class="ncfine" id="ncFine" ${lsGet('ncFine') ? 'open' : ''} ontoggle="ncFineTog(this)"><summary>⚙️ Genau einstellen <span class="ncarr">▾</span> <small>Welche Meldungen genau, Ton, Lautstärke, Fenster, Windows-Meldung, Glocke, rote Zahl</small></summary>
   <div class="card"><h2>${c.ic} ${esc(catName(c))}: Welche Meldungen? ${WP()}</h2>
     <p class="sd" style="margin-top:0">Dieser Bereich meldet: ${esc(c.what)}.</p>
@@ -2946,6 +2969,7 @@ function GUIDE(){
       <li><b>⏱️ Überstunden &amp; Urlaube</b> – zwei Reiter: <b>⏱️ Über-/Minusstunden</b> und <b>🏖️ Urlaube</b> (früher „Urlaub &amp; Konten“); im Reiter Urlaube unten der <b>🧮 Urlaubsanspruch-Rechner</b> (zum Aufklappen).</li>
       <li><b>🚦 Besetzungsschnellübersicht</b> – früher „Besetzung“: Ampel fürs ganze Jahr und „Was wäre wenn …“.</li>
       <li><b>🌙 Notdienstplaner</b> – früher „Notdienste“, mit dem Reiter <b>Notdienst-Vergütung</b> (Rechner für die gutgeschriebenen Stunden).</li>
+      <li><b>📘 Arbeitsanweisungen Chef</b> – Ihre Anleitungen in Ordnern (seit Version 7.63, siehe „📘 Arbeitsanweisungen Chef“).</li>
       <li><b>⚙️ Einstellungen</b>.</li></ol>
       <div class="gtip">👥 Die Menüpunkte <b>„Mitarbeiter“</b> und <b>„Geburtstage“</b> gibt es im Chefkalender seit Version 7.54 nicht mehr. Alles dazu steht unter ⚙️ → 👔 Chef · Personal → <b>👥 Mitarbeiter &amp; Arbeitsplätze</b> (siehe „👥 Mitarbeiter: nur noch unter ⚙️ → 👥“). ${gs('team', 'Mitarbeiter öffnen')}</div>
       <div class="gtip">💡 Die Seite <b>„Werkzeuge“ gibt es nicht mehr</b>: Der Urlaubsanspruch-Rechner steht jetzt unter „Überstunden &amp; Urlaube“, der Notdienst-Vergütungsrechner im Notdienstplaner. Kasse-Waage und Datumsrechner wurden entfernt. Den Reiter „Soll-Besetzung“ gibt es nicht mehr – die Mindestbesetzung stellen Sie unter ⚙️ → 👔 Chef · Personal → 📊 Mindestbesetzung ein (Knopf ${gk('📊 Mindestbesetzung einstellen')} in der Besetzungsschnellübersicht). ${gs('min', 'Mindestbesetzung öffnen')}</div>`, 'menü menüpunkte links reihenfolge navigation werkzeuge rechner kasse waage datumsrechner urlaubsrechner urlaubsanspruch notdienst vergütung soll besetzung umbenannt planer arbeitsplaner besetzungsschnellübersicht notdienstplaner überstunden urlaube konten', 1],
@@ -2984,7 +3008,23 @@ function GUIDE(){
       <li><b>Bearbeiten:</b> auf den Termin oder auf ✎ klicken – das Termin-Fenster öffnet sich.</li>
       <li><b>Neuer Termin:</b> ${gk('＋ Termin')} oben in der Leiste.</li>
       <li><b>Einklappen:</b> ${gk('›')} oben rechts – dann bleibt ein schmaler Streifen mit der Zahl. Klick darauf klappt sie wieder auf. Der PC merkt sich das (gilt für Kalender und Arbeitsplaner).</li></ol>
-      Termine der letzten 7 Tage, die noch nicht abgehakt sind, stehen ganz oben rot unter „⚠️ Noch nicht abgehakt“.`, 'anstehende termine leiste rechts abhaken erledigt haken bearbeiten serie einklappen aufklappen arbeitsplaner chefkalender noch nicht abgehakt', 1],
+      Termine der letzten 7 Tage, die noch nicht abgehakt sind, stehen ganz oben rot unter „⚠️ Noch nicht abgehakt“. Hat ein Termin eine <b>✅ Checkliste</b>, stehen ihre Punkte direkt darunter zum Abhaken (siehe „✅ Checkliste im Termin“).`, 'anstehende termine leiste rechts abhaken erledigt haken bearbeiten serie einklappen aufklappen arbeitsplaner chefkalender noch nicht abgehakt checkliste', 1],
+    ['📘 Arbeitsanweisungen Chef', `Links im Menü, direkt über den Einstellungen: <b>📘 Arbeitsanweisungen Chef</b>. Hier sammeln Sie Ihre <b>Anleitungen zu wiederkehrenden Abläufen</b> – z. B. „Gehälter an den Steuerberater“ oder „Rechnungen schreiben“ –, damit Sie nichts vergessen. Es funktioniert wie ein <b>Ordner in Windows</b>:
+      <ol class="gsteps"><li><b>📁 Neuer Ordner</b> – Namen eingeben, ${gk('OK')}. Ordner lassen sich ineinander anlegen (z. B. „Monatsende › Gehälter“). Links steht der Ordner-Baum, oben der Weg (Klick darauf führt zurück).</li>
+      <li><b>⬆️ Hochladen</b> – Word (.docx, .doc), PDF oder Bilder auswählen (mehrere auf einmal). Noch einfacher: Dateien aus dem Windows-Explorer mit der Maus <b>auf die Seite ziehen</b>.</li>
+      <li><b>✍️ Neue Anweisung schreiben</b> – das gleiche Schreib-Fenster wie bei den Memos, mit der Vorlage „Arbeitsanweisung (Schritt für Schritt)“: Wofür? Was brauche ich? Schritt für Schritt, Häufige Fehler, Ansprechpartner. Gespeichert wird eine echte <b>Word-Datei</b>.</li>
+      <li><b>Öffnen:</b> auf die Anweisung klicken – Word-Dateien, PDF und Bilder werden im Programm angezeigt. ${gk('📄 Herunterladen / in Word öffnen')} gibt die Originaldatei. Selbst geschriebene Anweisungen ändern Sie mit ${gk('✍️ Inhalt bearbeiten')}, hochgeladene ersetzen Sie mit ⬆️ (neue Fassung).</li>
+      <li><b>Ordnen:</b> ✏️ Umbenennen, 📂 Verschieben oder einfach mit der Maus auf einen anderen Ordner <b>ziehen</b>, 🗑 Löschen (mit Rückfrage; „Rückgängig“ geht noch 14 Tage). Tastatur: Enter = öffnen, F2 = umbenennen, Entf = löschen.</li>
+      <li><b>🔎 Suchen</b> – oben rechts, durchsucht alle Ordner (Überschrift, Dateiname, Ordner).</li></ol>
+      Die Dateien liegen auf X: im Ordner <code>Kalender Büro Wawi\\Chef-Kalender\\Arbeitsanweisungen</code>. Im Programm sieht sie <b>nur das Chef-Büro</b>. <b>Keine Patientennamen oder Gesundheitsdaten.</b>`, 'arbeitsanweisung arbeitsanweisungen anleitung anleitungen prozess abläufe ordner explorer hochladen word pdf bild schreiben umbenennen verschieben löschen ziehen steuerberater gehälter', 1],
+    ['✅ Checkliste im Termin – mit Verweis auf eine Anleitung', `In jedem Termin des Chefkalenders gibt es den Bereich <b>„✅ Checkliste (Stichpunkte)“</b>. Beispiel „Ende des Monats“ mit vier Punkten: Steuerberater über Gehälter informieren, Rechnungen schreiben, …
+      <ol class="gsteps"><li>Termin öffnen (oder neu anlegen) → ${gk('＋ Stichpunkt')} → Text eingeben.</li>
+      <li>Rechts daneben eine <b>📘 Arbeitsanweisung</b> auswählen, die erklärt, wie der Punkt geht (freiwillig).</li>
+      <li>Mit ▲ ▼ die Reihenfolge ändern, mit 🗑 einen Punkt entfernen, dann ${gk('Speichern')}.</li></ol>
+      In der Leiste <b>📌 Anstehende Termine</b> und im Tagesfenster stehen die Punkte zum <b>Abhaken</b> – bei Wiederholungen jedes Mal neu. Sind alle abgehakt, ist der Termin für diesen Tag automatisch erledigt. Ein Klick auf <b>„📘 Wie geht das?“</b> öffnet die Anweisung.
+      <div class="gtip">🔗 Es ist ein <b>Verweis</b>, keine Kopie: Ändern Sie die Anweisung, sehen alle Termine sofort den neuen Stand. Beim Öffnen einer Anweisung steht oben, welche Termine auf sie verweisen. Wird eine Anweisung gelöscht, bleibt der Stichpunkt stehen – nur ohne Verweis.</div>`, 'checkliste stichpunkte punkte abhaken aufgaben monatsende monatsanfang verweis verknüpfen anleitung arbeitsanweisung wie geht das termin', 1],
+    ['🔁 Anfang und Ende des Monats (erster / letzter Werktag)', `Bei <b>Wiederholung</b> im Termin gibt es zusätzlich <b>„am ersten Werktag im Monat (Anfang des Monats)“</b> und <b>„am letzten Werktag im Monat (Ende des Monats)“</b>. Werktag heißt Montag bis Freitag und kein Feiertag, an dem geschlossen ist – fällt der 31. auf einen Samstag, steht der Termin am Freitag davor.
+      <div class="gtip">📅 Soll so ein Termin auch im Personalkalender erscheinen, steht dort jeder Tag einzeln (der Personalkalender kennt diese Wiederholung nicht).</div>`, 'wiederholung erster letzter werktag monatsanfang monatsende anfang ende des monats feiertag wochenende freitag', 1],
     ['🤝 Gemeinsame Einstellungen – ein Menü für beide Kalender', `Mitarbeiter (Name, Kürzel, Berufsgruppe), <b>Arbeitszeiten</b> (Wochenplan mit Rhythmus), <b>Mindestbesetzung</b> (gesamt, davon PTA/PKA, davon Apotheker – Sommer/Winter, besondere Zeiträume und Ferien) und <b>Ferien</b> gibt es nur noch <b>einmal</b>. Sie gelten im Urlaubskalender <b>und</b> im Chefkalender.
       <ol class="gsteps"><li>Im Chefkalender auf ⚙️ <b>Einstellungen</b> klicken – es öffnet sich <b>dasselbe Einstellungsmenü</b> wie im Personalkalender (oben mit dem Knopf ${gk('← Zurück zum Chefkalender')}).</li>
       <li>Links unter <b>👔 Chef</b>: 👥 Mitarbeiter &amp; Arbeitsplätze, 🕐 Arbeitszeiten &amp; Urlaubstage, 📊 Mindestbesetzung, 🏫 Ferien &amp; Feiertage.</li>
@@ -3027,8 +3067,12 @@ function GUIDE(){
       <ul class="glist"><li><b>Aus:</b> Der Reiter verschwindet, und es kommen <b>keinerlei Meldungen</b> mehr aus dem Chefkalender. In den Einstellungen steht dann ein rotes <b>❗</b> neben „👔 Chefkalender“, damit Sie es nicht vergessen.</li>
       <li><b>Wieder an:</b> Schalter einschalten – alles ist wie vorher da. Die Daten bleiben beim Ausschalten unverändert auf X:.</li></ul>`, 'ausschalten einschalten abschalten aus an verschwunden ausrufezeichen reiter weg', 1],
     ['⚙️ Einstellungen des Chefkalenders', `Ein Klick auf ⚙️ im Chefkalender öffnet <b>dasselbe Einstellungsmenü wie im Personalkalender</b> – an der passenden Stelle unter <b>👔 Chef</b> (z. B. Passwort, Kürzel, Aussehen, Notdienst-Arten, Apotheken, Daten &amp; Sicherung). Oben steht ${gk('← Zurück zum Chefkalender')}. Was Sie dort ändern, gilt sofort im Chefkalender. ${gl('settings', 'Mehr dazu unter „⚙️ Einstellungen“')}`, 'einstellungen zahnrad chefkalender passwort kürzel farben legende aussehen darstellung notdienst arten apotheken filialen daten sicherung import excel ein menü', 1],
-    ['Erinnerungen aus dem Chefkalender', `Solange der Chefkalender <b>entsperrt</b> ist, erinnert das Programm an seine Termine (mit Uhrzeit 15 Minuten vorher, ganztägige morgens ab 8 Uhr) und an Geburtstage (morgens ab 8 Uhr). Einstellen wie jeden anderen Bereich unter ⚙️ → 🔔 Benachrichtigungen → <b>👔 Chefkalender</b>.
-      <div class="gtip">🔒 Diese Meldungen stehen nur an <b>diesem PC</b> unter der Glocke und werden nie in die gemeinsame Datei geschrieben – so kann niemand an einem anderen PC die Termine lesen.</div>`, 'erinnerung meldung termin geburtstag glocke ton', 1],
+    ['Erinnerungen aus dem Chefkalender', `Solange der Chefkalender <b>entsperrt</b> ist, erinnert das Programm an seine Termine und an Geburtstage – mit eigenen Einstellungen, getrennt von den übrigen Terminen:
+      <ul class="glist"><li><b>Voreinstellung</b> unter ⚙️ → 🔔 Benachrichtigungen → <b>👔 Chefkalender</b>, Karte <b>„⏰ Wann erinnern?“</b>: wie lange vor Terminen mit Uhrzeit (ab Werk 15 Minuten) und um wie viel Uhr bei ganztägigen Terminen und Geburtstagen (ab Werk 8:00). Gilt für alle Chef-PCs.</li>
+      <li><b>Je Termin:</b> im Termin unter <b>„🔔 Erinnerung“</b> z. B. „1 Tag vorher“ oder „Keine Erinnerung“, dazu eine <b>2. Erinnerung</b>. „Wie voreingestellt“ nimmt die Voreinstellung.</li>
+      <li>Ton, Lautstärke, Hinweisfenster, Windows-Meldung und <b>🔁 Erinnerung wiederholen</b> (Nachklingeln) stellen Sie auf derselben Seite ein (⚡ Schnell einstellen bzw. „Genau einstellen“).</li></ul>
+      Abgehakte Termine melden sich nicht mehr; hat ein Termin eine Checkliste, nennt die Meldung, wie viele Punkte noch offen sind. ${gs('nc_chefcal', '🔔 → 👔 Chefkalender öffnen')}
+      <div class="gtip">🔒 Diese Meldungen stehen nur an <b>diesem PC</b> unter der Glocke und werden nie in die gemeinsame Datei geschrieben – so kann niemand an einem anderen PC die Termine lesen.</div>`, 'erinnerung meldung termin geburtstag glocke ton vorher voreinstellung zweite erinnerung nachklingeln wiederholen ganztägig uhrzeit benachrichtigung chef', 1],
     ['Wo liegen die Daten?', `Die Daten liegen auf X: im Ordner <code>Kalender Büro Wawi\\Chef-Kalender</code> (Datei <code>chef-kalender-daten.json</code>). Seit Version 7.44 ist die Datei <b>nicht mehr verschlüsselt</b> (Ihr Wunsch) – geschützt ist der <b>Chefkalender selbst</b> mit Ihrem Passwort. Wer Laufwerk X: im Explorer öffnen darf, könnte die Datei mit einem Texteditor lesen. Eine alte, verschlüsselte Datei wird beim ersten Entsperren von selbst umgestellt. Jeden Tag kommt eine Kopie in den Unterordner <code>Sicherungen</code>.
       <ul class="glist"><li>Mehrere Chef-PCs können gleichzeitig arbeiten: Vor jedem Speichern wird der neueste Stand gelesen und Ihre Änderung dazugefügt.</li>
       <li>In der Notfall-Kopie (Programm direkt von X: geöffnet) gibt es den Chefkalender nicht.</li></ul>`, 'daten speicherort verschlüsselt unverschlüsselt passwort x: ordner sicherung datei notfall texteditor', 1],
@@ -3128,8 +3172,8 @@ function GUIDE(){
     ['Einstellungen öffnen und finden', `Oben auf ${gk('⚙️ Einstellungen')} klicken. Zuerst sehen Sie die <b>Übersicht</b>: acht große <b>Themen</b> als Kacheln. Ein Klick auf ein Thema zeigt seine <b>Unterpunkte</b>; die kleinen Knöpfe in einer Kachel führen gleich zum Unterpunkt.
       <ol class="gsteps"><li>Thema anklicken (z. B. <b>🎨 Design &amp; Layout</b>).</li><li>Unterpunkt anklicken (z. B. <b>🖥️ Anzeige &amp; Bedienung</b>).</li><li>Ändern – gespeichert wird sofort, ohne Knopf.</li></ol>
       Oben steht immer, wo Sie gerade sind (z. B. <b>⚙️ Übersicht › 🎨 Design &amp; Layout › 🖥️ Anzeige &amp; Bedienung</b>) – ein Klick darauf führt zurück. Links steht die Liste aller Themen; das aktuelle Thema ist aufgeklappt, ein anderes klappt man mit einem Klick auf. <b>🏠 Übersicht – alle Themen</b> führt zurück zu den Kacheln.
-      Der Knopf <b>„← Zurück zu …“</b> oben rechts geht <b>genau einen Schritt</b> zurück – dorthin, wo Sie vorher in den Einstellungen waren (sein Text sagt, wohin). Auf der ersten Seite führt er zurück in den Reiter, aus dem Sie gekommen sind.
-      <br><b>🔎 Suchen:</b> Auf der Übersicht steht ein großes Suchfeld, auf allen anderen Seiten links oben „🔎 Einstellung suchen …“. Ein Stichwort reicht (z. B. „Ton“, „PIN“, „Ferien“) – ein Klick auf den Treffer springt genau zur Einstellung. ${gs('notif', 'Einstellungen öffnen')}`, 'einstellungen öffnen finden suchen übersicht kacheln themen unterpunkte überthemen zurück wo bin ich'],
+      Der Knopf <b>„← Zurück zu …“</b> oben rechts geht <b>genau einen Schritt</b> zurück und bleibt dabei im Einstellungsmenü – dorthin, wo Sie vorher in den Einstellungen waren, sonst eine Stufe höher (Unterpunkt → Thema → Übersicht; sein Text sagt, wohin). Nur auf der Übersicht heißt er <b>„✕ Einstellungen schließen“</b> und führt zurück in den Reiter, aus dem Sie gekommen sind.
+      <br><b>🔎 Suchen:</b> Auf der Übersicht steht ein großes Suchfeld, auf allen anderen Seiten links oben „🔎 Einstellung suchen …“. Ein Stichwort reicht (z. B. „Ton“, „PIN“, „Ferien“) – ein Klick auf den Treffer springt genau zur Einstellung. ${gs('notif', 'Einstellungen öffnen')}`, 'einstellungen öffnen finden suchen übersicht kacheln themen unterpunkte überthemen zurück zurückknopf schließen wo bin ich'],
     ['Die acht Themen', `<ul class="glist"><li><b>⚙️ Allgemeine Einstellungen</b> – 🛠️ Erste Einrichtung dieses PCs (installieren, Desktop-Verknüpfung, automatisch starten, Windows-Meldungen erlauben) · 💻 Arbeitsplatz &amp; Programm (Arbeitsplatz, PC-Name, Datenordner, Version, „Nach Updates suchen“).</li>
       <li><b>🎨 Design &amp; Layout</b> – 🖥️ Anzeige &amp; Bedienung (Startseite, <b>Kalender-Ansicht</b> mit Monat/Liste, Feiertagen und Kalenderwochen, Schriftgröße, Nachfrage beim Schließen, Kürzel beim Abhaken – nur dieser PC) · 🖌️ Aussehen des Chefkalenders (hell/dunkel, Farben, <b>Markierungsfarben</b>, Legende). ${GCHEF}</li>
       <li><b>👔 Chef · Personal</b> – 👥 Mitarbeiter &amp; Arbeitsplätze · 🕐 Arbeitszeiten &amp; Urlaubstage · 📊 Mindestbesetzung · 📏 Urlaubs- &amp; Besetzungsregeln. ${GCHEF}</li>
@@ -3321,6 +3365,12 @@ window.KCHEF = Object.freeze({
   vacSort: k => chefVacSort(k),
   vacOpen: id => chefVacOpen(id),
   roles: () => Object.entries(ROLES),
+  instrUpload: (files, single) => (chefVis() ? instrUpload(files, single) : Promise.resolve([])),
+  instrGc: keep => instrGc(keep),   // ab 7.63: 📘 Arbeitsanweisungen (Dateien in Chef-Kalender/Arbeitsanweisungen)
+  instrShow: o => instrShow(o),
+  instrWrite: o => instrWrite(o),
+  instrDel: file => (chefVis() ? instrDel(file) : Promise.resolve(false)),
+  instrCopy: async (file, id) => { if (!chefVis()) return null; const u8 = await instrRead(file), k = instrKind(u8) || 'docx', nf = instrFileName('Kopie', id, k); await instrPut(nf, u8); return nf; },
   activity: () => { chefAct = Date.now(); lastAct = Date.now(); },
   version: APP_VERSION });
 function chefEnsure(){
@@ -3363,6 +3413,8 @@ function chefShareMap(x){
   let rec = null;
   if (CHEF_REP[x.repeat]) rec = { ...CHEF_REP[x.repeat], interval: 1, ...(x.repeat === 'weekly' ? { days: [wdIdx(x.date)] } : {}), endType: until ? 'until' : 'never', until };
   else if (apoIso(x.endDate) && x.endDate > x.date && dnum(x.endDate) - dnum(x.date) < 400) rec = { freq: 'day', interval: 1, endType: 'until', until: x.endDate };   // mehrtägig
+  const wk = { firstWork: 'am ersten Werktag im Monat', lastWork: 'am letzten Werktag im Monat' }[x.repeat];   // ab 7.63: gibt es im Personalkalender nicht → Hinweis in der Notiz
+  if (wk) x = { ...x, note: (x.note ? x.note + '\n' : '') + '🔁 Im Chefkalender: wiederholt sich ' + wk + '.' };
   const ex = Array.isArray(x.exDates) ? x.exDates.filter(apoIso).slice(0, 500) : [];
   const o = { title: T(x.title, 120).trim() || 'Termin', date: x.date, allDay: !start, start, end, note: T(x.note, 2000), color: 'gold', remind: -1, for: forL.length === Object.keys(ROLES).length ? [] : forL, rec, exdates: ex };
   return { cid: T(x.cid, 100), o };
@@ -3478,6 +3530,159 @@ async function chefVacChange(list){
     const old = now - 180 * 864e5; v.chg = v.chg.filter(c => isObj(c) && c.at > old).slice(-300);
   });
   return lastSaveOk && n > 0;
+}
+/* ---------- ab 7.63: 📘 Arbeitsanweisungen des Chefs (Menüpunkt im Chefkalender) ----------
+   Die Angaben (Ordner, Überschriften, Verweise aus Terminen) stehen in der Datei des Chefkalenders. Die Dokumente selbst liegen
+   auf X: im Ordner „Chef-Kalender/Arbeitsanweisungen“ (nur das Chef-Büro kommt über das Programm daran). Anzeigen und Schreiben
+   übernimmt dieses Programm (Word-Anzeige und Schreib-Fenster der Memos), der Chefkalender ruft es über KCHEF.instr… auf. */
+const INSTR_DIR = 'Arbeitsanweisungen', CHEF_DATA_DIR = 'Chef-Kalender', INSTR_MAX = 40 * 1048576;
+const INSTR_FILE_OK = /^[A-Za-z0-9_-]{1,90}\.(docx|doc|pdf|png|jpg|jpeg|gif|webp)$/;
+const INSTR_MIME = { docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', doc: 'application/msword', pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
+let instrUrls = [];
+async function instrDir(){
+  if (demo || !dirHandle || !chefVis()) throw new Error('Arbeitsanweisungen gibt es nur im Chef-Büro mit verbundenem Ordner X:.');
+  return (await dirHandle.getDirectoryHandle(CHEF_DATA_DIR, { create: true })).getDirectoryHandle(INSTR_DIR, { create: true });
+}
+function instrOkName(f){ if (!INSTR_FILE_OK.test(String(f || ''))) throw new Error('Ungültiger Dateiname'); return f; }
+async function instrRead(file){ const f = await (await (await instrDir()).getFileHandle(instrOkName(file))).getFile(); return new Uint8Array(await f.arrayBuffer()); }
+async function instrPut(file, u8){
+  if (!(u8 instanceof Uint8Array) || !u8.length) throw new Error('Leere Datei');
+  if (u8.length > INSTR_MAX) throw new Error('Datei zu groß (höchstens ' + INSTR_MAX / 1048576 + ' MB)');
+  const w = await (await (await instrDir()).getFileHandle(instrOkName(file), { create: true })).createWritable(); await w.write(u8); await w.close(); return true;
+}
+async function instrDel(file){ try { await (await instrDir()).removeEntry(instrOkName(file)); return true; } catch(e){ if (e && e.name === 'NotFoundError') return true; console.warn('Arbeitsanweisung nicht gelöscht', e); return false; } }
+/* Art aus dem Inhalt (nicht aus dem Namen): docx, doc, pdf, png, jpg, gif, webp – sonst '' */
+function instrKind(u8){
+  const k = memoKind(u8); if (k) return k;
+  const b = (i) => u8[i], str = (i, n) => String.fromCharCode(...u8.slice(i, i + n));
+  if (u8.length > 4 && str(0, 4) === '%PDF') return 'pdf';
+  if (u8.length > 8 && b(0) === 0x89 && str(1, 3) === 'PNG') return 'png';
+  if (u8.length > 3 && b(0) === 0xff && b(1) === 0xd8 && b(2) === 0xff) return 'jpg';
+  if (u8.length > 6 && str(0, 3) === 'GIF') return 'gif';
+  if (u8.length > 12 && str(0, 4) === 'RIFF' && str(8, 4) === 'WEBP') return 'webp';
+  return '';
+}
+function instrFileName(title, id, ext){ return memoSlug(title).slice(0, 50) + '_' + String(id).replace(/[^A-Za-z0-9]/g, '').slice(-12) + '.' + ext; }
+/* Hochladen: Dateien auswählen lassen → [{title, file, ext, size, name}] (schon auf X: gespeichert). Andere Arten werden abgelehnt. */
+function instrUpload(given, single){
+  return new Promise(res => {
+    let done = false; const fin = v => { if (!done) { done = true; res(v); } };
+    const take = async (files) => {
+      const out = [], bad = [];
+      for (const f of [...files].slice(0, single ? 1 : 50)) {
+        try {
+          if (f.size > INSTR_MAX) { bad.push(f.name + ' (zu groß)'); continue; }
+          const u8 = new Uint8Array(await f.arrayBuffer()), k = instrKind(u8);
+          if (!k) { bad.push(f.name + ' (keine Word-, PDF- oder Bilddatei)'); continue; }
+          const id = 'ia' + uid(), title = f.name.replace(/\.[^.]+$/, '').trim().slice(0, 120) || 'Dokument', file = instrFileName(title, id, k);
+          await instrPut(file, u8);
+          out.push({ id, title, file, ext: k, size: u8.length, name: String(f.name).slice(0, 160) });
+        } catch(e){ console.error(e); bad.push(f.name + ' (' + (e.message || e) + ')'); }
+      }
+      if (bad.length) alertBox('Nicht alles übernommen', 'Diese Dateien wurden <b>nicht</b> übernommen:<br>' + bad.map(esc).join('<br>') + '<br><br>Möglich sind Word (.docx, .doc), PDF und Bilder (PNG, JPG, GIF, WebP), höchstens ' + INSTR_MAX / 1048576 + ' MB je Datei.');
+      fin(out);
+    };
+    if (given && given.length) return take(given);   // hineingezogene Dateien
+    const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = !single;
+    inp.accept = '.docx,.doc,.pdf,.png,.jpg,.jpeg,.gif,.webp,application/pdf,image/*,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    inp.onchange = () => take(inp.files);
+    addEventListener('focus', () => setTimeout(() => { if (!inp.files || !inp.files.length) fin([]); }, 1500), { once: true });
+    inp.click();
+  });
+}
+/* Aufräumen: Dateien, die keine Anweisung mehr benutzt und die älter als 14 Tage sind (so geht „Rückgängig“ zwei Wochen lang) */
+async function instrGc(keep){
+  if (!chefVis() || demo || !Array.isArray(keep)) return 0;
+  const k = new Set(keep.map(String)), old = Date.now() - 14 * 864e5; let n = 0;
+  try {
+    const dh = await instrDir();
+    for await (const [name, fh] of dh.entries()) {
+      if (fh.kind !== 'file' || k.has(name) || !INSTR_FILE_OK.test(name)) continue;
+      try { const f = await fh.getFile(); if (f.lastModified < old) { await dh.removeEntry(name); n++; } } catch(e){}
+    }
+  } catch(e){ console.warn('Arbeitsanweisungen aufräumen', e); }
+  return n;
+}
+/* Anzeigen: o = {title, file, ext, path (Ordner-Weg), used ([Text]), editable, onEdit, onDownloadName} */
+async function instrShow(o){
+  if (!o || !chefVis()) return false;
+  instrUrls.forEach(u => URL.revokeObjectURL(u)); instrUrls = [];
+  const used = Array.isArray(o.used) ? o.used.slice(0, 20) : [];
+  const canEdit = typeof o.onEdit === 'function' && o.editable && o.ext === 'docx';
+  dialog('📘 ' + String(o.title || 'Arbeitsanweisung').slice(0, 120), `<div class="instr-top" id="instrTop" data-file="${esc(o.file || '')}">
+      ${o.path ? `<span class="instr-path">📁 ${esc(String(o.path).slice(0, 300))}</span>` : ''}
+      ${used.length ? `<span class="instr-used">🔗 Verknüpft mit: ${used.map(u => `<b>${esc(String(u).slice(0, 120))}</b>`).join(', ')}</span>` : ''}</div>
+    <div id="memNote"></div><div class="dzoom" id="memZoom" hidden>Ansicht: <button class="btn ghost small" onclick="memoZoom(-1)" title="Kleiner">−</button><b id="memZv">100 %</b><button class="btn ghost small" onclick="memoZoom(1)" title="Größer">＋</button><button class="btn ghost small" id="memZfit" onclick="memoZoom(0)">↔ Ganze Breite</button></div>
+    <div class="docview instr-view"><div class="docpage" id="memDoc" data-file="${esc(o.file || '')}"><div class="empty">⏳ Die Arbeitsanweisung wird geöffnet …</div></div></div>`,
+    [...(canEdit ? [['✍️ Inhalt bearbeiten', 'ghost', () => { closeDlg(); o.onEdit(); }]] : []),
+     ['📄 Herunterladen / in Word öffnen', 'ghost', () => instrDownload(o)], ['Schließen', 'gold', closeDlg]], true);
+  document.getElementById('dlg').classList.add('memo');
+  const el = document.getElementById('memDoc');
+  try {
+    const u8 = await instrRead(o.file), k = instrKind(u8) || o.ext;
+    if (!el.isConnected || el.dataset.file !== o.file) return true;
+    if (k === 'pdf' || /^(png|jpg|jpeg|gif|webp)$/.test(k)) {
+      const url = URL.createObjectURL(new Blob([u8], { type: INSTR_MIME[k] })); instrUrls.push(url);
+      el.classList.add('instr-raw');
+      el.innerHTML = k === 'pdf' ? `<iframe class="instr-pdf" title="PDF" src="${esc(url)}"></iframe>` : `<img class="instr-img" alt="${esc(o.title || '')}" src="${esc(url)}">`;
+      return true;
+    }
+    const buf = u8.buffer.byteLength === u8.length ? u8.buffer : u8.slice().buffer;
+    const r = k === 'docx' ? await docxRead(buf) : memoDocRender(buf);
+    instrUrls.push(...(r.urls || []));
+    if (!el.isConnected || el.dataset.file !== o.file) return true;
+    if (r.docErr) { el.innerHTML = `<div class="mdocmsg">📄 <b>Ältere Word-Datei (.doc)</b><br>Diese Datei kann das Programm nicht selbst anzeigen (${esc(r.docErr)}).<br>Klicken Sie unten auf <b>„📄 Herunterladen / in Word öffnen“</b>.</div>`; return true; }
+    el.innerHTML = (r.html || '').trim() ? r.html : '<div class="mdocmsg">Das Dokument ist leer.</div>';
+    if ((r.html || '').trim() && r.page) {
+      memoDocLayout(el, r); const zb = document.getElementById('memZoom'); if (zb) zb.hidden = false;
+      const nt = document.getElementById('memNote'); if (nt && r.ddoc) nt.innerHTML = '<div class="mdocnote">📄 <b>Ältere Word-Datei (.doc)</b> – vereinfachte Ansicht. Bilder und Textfelder sieht man nur in Word.</div>';
+    }
+  } catch(e){
+    console.error(e);
+    if (el.isConnected) el.innerHTML = `<div class="mdocmsg warn">Die Arbeitsanweisung konnte nicht angezeigt werden.<br><small>${esc(e.message || e)}</small><br><br>${e && e.name === 'NotFoundError' ? 'Die Datei fehlt im Ordner „Chef-Kalender\\\\Arbeitsanweisungen“ auf X:.' : 'Ist das Laufwerk X: erreichbar?'}</div>`;
+  }
+  return true;
+}
+async function instrDownload(o){
+  try {
+    const u8 = await instrRead(o.file), k = instrKind(u8) || o.ext, a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([u8], { type: INSTR_MIME[k] || 'application/octet-stream' })); a.download = memoSlug(o.title || 'Arbeitsanweisung') + '.' + k;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    flash('📄 Datei kommt – oben rechts in Edge auf „Datei öffnen“ klicken');
+  } catch(e){ console.error(e); alertBox('Öffnen hat nicht geklappt', 'Die Datei konnte nicht gelesen werden. Ist das Laufwerk X: erreichbar?<br><br><small>' + esc(e.message || e) + '</small>'); }
+}
+/* Schreiben/Bearbeiten im Schreib-Fenster der Memos: o = {title, file (vorhandene, im Programm geschriebene .docx), path} → {title, file, ext, size} | null */
+function instrWrite(o){
+  o = o || {};
+  if (!chefVis()) return Promise.resolve(null);
+  if (demo) { alertBox('Probemodus', 'Im Probemodus können keine Dateien gespeichert werden.'); return Promise.resolve(null); }
+  return new Promise(res => {
+    const ins = { file: o.file && INSTR_FILE_OK.test(o.file) ? o.file : '', resolve: res, done: false };
+    medSt = { id: '', tpl: '', srcOk: true, prop: false, ins };
+    dialog(ins.file ? '✍️ Arbeitsanweisung bearbeiten' : '✍️ Neue Arbeitsanweisung schreiben', `
+      <div class="medtop"><div style="flex:2;min-width:220px"><label>Überschrift * (so steht die Anweisung im Ordner)</label><input id="medTitle" maxlength="120" value="${esc(String(o.title || '').slice(0, 120))}"></div>
+        ${o.path ? `<div class="sd" style="align-self:end">📁 ${esc(String(o.path).slice(0, 200))}</div>` : ''}</div>
+      ${ins.file ? '' : `<div class="medtpl" id="medTpl"><b>Vorlage:</b> <button class="btn small ghost" data-tpl="leer" onclick="memoTplUse('leer')">📄 Leeres Blatt</button><button class="btn small ghost" data-tpl="aa" onclick="memoTplUse('aa')">📋 Arbeitsanweisung (Schritt für Schritt)</button></div>`}
+      ${medToolsHtml()}
+      <div class="sd" style="margin-top:6px">Es entsteht eine echte <b>Word-Datei</b> im Ordner „Chef-Kalender\\Arbeitsanweisungen“ auf X: – nur das Chef-Büro sieht sie im Programm. <b>Keine Patientennamen oder Gesundheitsdaten.</b></div>`,
+      [['Abbrechen', 'ghost', closeDlg], [ins.file ? '✓ Änderungen speichern' : '✓ Arbeitsanweisung speichern', 'gold', memoWriteSave]], true);
+    const dl = document.getElementById('dlg'); dl.classList.add('medit');
+    const onClose = () => { if (dl.open) return;   /* verspätetes „close“ des vorigen Fensters (z. B. Anzeige → Bearbeiten) */ dl.removeEventListener('close', onClose); if (!ins.done) { ins.done = true; if (medSt && medSt.ins === ins) medSt = null; res(null); } };
+    dl.addEventListener('close', onClose);
+    const ed = medInit();
+    if (!ins.file) { ed.innerHTML = memoTplHtml('aa'); medSt.tpl = 'aa'; document.querySelector('#medTpl [data-tpl="aa"]')?.classList.add('gold'); setTimeout(() => document.getElementById('medTitle')?.focus(), 50); return; }
+    memoWriteLoad(null, ed, ins.file);
+  });
+}
+async function instrWriteSave(title, u8){
+  const ins = medSt && medSt.ins; if (!ins || ins.done || memoBusy) return;
+  const file = ins.file || instrFileName(title, 'ia' + uid(), 'docx');
+  memoBusy = true; flash('⏳ Arbeitsanweisung wird gespeichert …');
+  try { await instrPut(file, u8); }
+  catch(e){ memoBusy = false; console.error(e); return alertBox('Speichern hat nicht geklappt', 'Die Word-Datei konnte nicht gespeichert werden. Ist das Laufwerk X: erreichbar?<br><br><small>' + esc(e.message || e) + '</small>'); }
+  memoBusy = false; ins.done = true; medSt = null; closeDlg();
+  flash('✓ Arbeitsanweisung „' + title + '“ gespeichert');
+  ins.resolve({ title, file, ext: 'docx', size: u8.length });
 }
 /* ab 7.46: Notdienste gemeinsam – 💊 Apothekenaufgaben „Notdienst“ (Daten + Apotheker im Notdienst, ndPh) und die Notdienste der
    Hauptapotheke im Chefkalender. Abgleich in beide Richtungen über den zuletzt gemeinsamen Stand data.apo.ndChef = {Datum: Apotheker}:
@@ -3698,21 +3903,53 @@ function chefEvents(list){
   if (!chefList) { notes = notes.filter(n => !(n.cat === 'chefcal' && !n.read)); updateBadges(); }   // gesperrt: offene Erinnerungen weg
   chefRemind();
 }
+/* ab 7.63: Voreinstellung der Chef-Erinnerungen (für alle Chef-PCs, nur Zahl und Uhrzeit – kein Termin-Inhalt): data.settings.chefRem = {lead, dayAt} */
+const CHEF_LEADS = [['0', 'Genau zum Zeitpunkt'], ['5', '5 Minuten vorher'], ['10', '10 Minuten vorher'], ['15', '15 Minuten vorher'], ['30', '30 Minuten vorher'], ['60', '1 Stunde vorher'], ['120', '2 Stunden vorher'], ['1440', '1 Tag vorher'], ['-1', 'Keine Erinnerung']];
+const CHEF_REMS = [-1, 0, 5, 10, 15, 30, 60, 120, 1440, 2880];
+function chefRemCfg(d){ const c = isObj((d || data || {}).settings) && isObj((d || data).settings.chefRem) ? (d || data).settings.chefRem : {};
+  const lead = CHEF_REMS.includes(+c.lead) && c.lead !== '' && c.lead != null ? +c.lead : 15;
+  return { lead, dayAt: /^([01]\d|2[0-3]):[0-5]\d$/.test(c.dayAt || '') ? c.dayAt : '08:00' }; }
+function chefRemSet(k, v){
+  if (role !== 'chef') return;
+  mutate(d => { d.settings ||= {}; const c = chefRemCfg(d);
+    if (k === 'lead' && CHEF_REMS.includes(+v)) c.lead = +v;
+    if (k === 'dayAt' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v)) c.dayAt = v;
+    d.settings.chefRem = c; }).then(() => { if (lastSaveOk) { flash('✓ Gespeichert – gilt für alle Chef-PCs'); chefRemind(); } });
+}
+function chefRemCard(){
+  const c = chefRemCfg();
+  return `<div class="card" id="chefRemCard"><h2>⏰ Wann erinnern? (Voreinstellung) ${ALL}</h2>
+    <p class="sd" style="margin-top:0">Gilt für alle Termine im Chefkalender, bei denen im Termin unter „🔔 Erinnerung“ <b>„Wie voreingestellt“</b> steht. Im Termin selbst können Sie es für einen einzelnen Termin anders einstellen – auch eine zweite Erinnerung. ${qBtn('h_chefrem')}</p>
+    ${helpBox('h_chefrem', 'Beispiel: „15 Minuten vorher“ und „08:00“ – ein Termin um 10:00 Uhr meldet sich um 9:45 Uhr, ein ganztägiger Termin (z. B. „Ende des Monats: Gehälter“) am Tag um 8:00 Uhr. Abgehakte Termine melden sich nicht mehr. Geburtstage melden sich immer am Tag zur Uhrzeit für ganztägige Termine.<br><br>Erinnert wird nur, solange der Chefkalender an einem Chef-PC <b>entsperrt</b> ist und das Programm läuft. Wie laut und wie lange es klingelt, stellen Sie oben und unter „Genau einstellen“ ein (dort auch „🔁 Erinnerung wiederholen“ = Nachklingeln).')}
+    ${srow('🕘 Termine mit Uhrzeit', 'So lange vor dem Beginn kommt die Erinnerung.', `<select id="chefRemLead" onchange="chefRemSet('lead', this.value)" ${role === 'chef' ? '' : 'disabled'}>${CHEF_LEADS.map(([v, l]) => `<option value="${v}" ${String(c.lead) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
+    ${srow('📅 Ganztägige Termine und Geburtstage', 'Um diese Uhrzeit am Tag des Termins.', `<input type="time" id="chefRemDay" value="${c.dayAt}" onchange="chefRemSet('dayAt', this.value)" ${role === 'chef' ? '' : 'disabled'}>`)}
+  </div>`;
+}
 function chefRemind(){
   if (!chefList || !chefVis()) return;
   let fired = {}; try { fired = JSON.parse(lsGet('firedChef') || '{}') || {}; } catch(e){}
-  const now = Date.now(); let ch = false;
+  const now = Date.now(), cfg = chefRemCfg(); let ch = false;
+  const remOf = v => (v === null || v === undefined || v === '' || !CHEF_REMS.includes(+v) ? null : +v);
   for (const x of chefList) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(x.iso || ''))) continue;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(x.iso || '')) || x.done) continue;   // ab 7.63: abgehakte Termine erinnern nicht
     const type = x.kind === 'bd' ? 'chefBd' : 'chefEv'; if (!wants(type)) continue;
     const timed = x.kind === 'ev' && /^\d{2}:\d{2}$/.test(String(x.time || ''));
-    const start = new Date(x.iso + 'T' + (timed ? x.time : '08:00')).getTime(), lead = timed ? 15 * 60000 : 0;
-    if (!(start > 0) || now < start - lead || now > start + (timed ? 3600000 : 16 * 3600000)) continue;
-    const key = 'c' + strHash([x.kind, x.id, x.iso, x.time || '', x.title].join('|'));   // nur eine Prüfsumme – kein Text im Speicher
-    if (fired[key]) continue; fired[key] = now; ch = true;
-    const mins = Math.round((start - now) / 60000);
-    const rel = x.kind === 'bd' ? '🎂 Heute hat Geburtstag' : !timed ? 'Heute (ganztägig)' : mins > 0 ? 'In ' + mins + ' Min., ' + x.time + ' Uhr' : 'Heute, ' + x.time + ' Uhr';
-    notify((x.kind === 'bd' ? '🎂 ' : x.imp ? '❗ ' : '👔 ') + String(x.title || '').slice(0, 200), rel + (x.note ? '\n' + String(x.note).slice(0, 300) : ''), 'rem', { view: 'chefcal' }, false, { cat: 'chefcal', imp: !!x.imp, priv: true });
+    const start = new Date(x.iso + 'T' + (timed ? x.time : cfg.dayAt)).getTime();
+    if (!(start > 0) || now > start + (timed ? 3600000 : 16 * 3600000)) continue;
+    // ab 7.63: Erinnerung je Termin (rem, rem2; null = Voreinstellung; -1 = keine) – Geburtstage am Tag zur eingestellten Uhrzeit
+    const r1 = x.kind === 'bd' ? 0 : remOf(x.rem), leads = [r1 === null ? (timed ? cfg.lead : 0) : r1];
+    if (x.kind !== 'bd' && remOf(x.rem2) !== null && remOf(x.rem2) >= 0) leads.push(remOf(x.rem2));
+    const due = [...new Set(leads.filter(l => l >= 0))].filter(l => now >= start - l * 60000);
+    if (!due.length) continue;
+    const keys = due.map(l => 'c' + strHash([x.kind, x.id, x.iso, x.time || '', x.title, l].join('|')));   // nur eine Prüfsumme – kein Text im Speicher
+    const old = 'c' + strHash([x.kind, x.id, x.iso, x.time || '', x.title].join('|'));   // Merker bis 7.62 (dann schon gemeldet)
+    if (keys.every(k => fired[k]) || (fired[old] && r1 === null && leads.length === 1)) continue;
+    keys.forEach(k => { fired[k] = now; }); ch = true;
+    const mins = Math.round((start - now) / 60000), days = Math.round((new Date(x.iso + 'T12:00') - new Date(today() + 'T12:00')) / 864e5);
+    const dayTxt = days === 0 ? 'Heute' : days === 1 ? 'Morgen' : days === 2 ? 'Übermorgen' : 'Am ' + fmtDate(x.iso);
+    const rel = x.kind === 'bd' ? '🎂 Heute hat Geburtstag' : !timed ? dayTxt + ' (ganztägig)' : days === 0 && mins > 0 && mins < 600 ? 'In ' + mins + ' Min., ' + x.time + ' Uhr' : dayTxt + ', ' + x.time + ' Uhr';
+    const cl = +x.clOpen > 0 ? '\n✅ Checkliste: ' + (+x.clOpen) + ' von ' + (+x.cl) + ' Punkten offen' : '';
+    notify((x.kind === 'bd' ? '🎂 ' : x.imp ? '❗ ' : '👔 ') + String(x.title || '').slice(0, 200), rel + (x.note ? '\n' + String(x.note).slice(0, 300) : '') + cl, 'rem', { view: 'chefcal' }, false, { cat: 'chefcal', imp: !!x.imp, priv: true });
   }
   if (ch) { Object.keys(fired).forEach(k => { if (fired[k] < now - 3 * 864e5) delete fired[k]; }); lsSet('firedChef', JSON.stringify(fired)); }
 }
@@ -9504,24 +9741,15 @@ function memoTplHtml(k, from){
   if (k === 'neu') return head + `<h1>Neue Regelung ab ${f}</h1>` + meta('Neue Regelung') + `<p><b>Betreff:</b> </p><hr>
     <h2>Was ändert sich ab dem ${f}?</h2><ul><li>…</li></ul><h2>Was bleibt gleich?</h2><ul><li>…</li></ul>
     <h2>Was sagen wir den Kunden?</h2><ul><li>„…“</li></ul>`;
+  if (k === 'aa') return `<h1>Arbeitsanweisung</h1><p><b>Wofür:</b> …</p><p><b>Wann:</b> z. B. am Ende jedes Monats</p><p><b>Dauer:</b> ca. … Minuten</p><hr>
+    <h2>Was brauche ich?</h2><ul><li>Zugang / Programm: …</li><li>Unterlagen: …</li></ul>
+    <h2>Schritt für Schritt</h2><ol><li>…</li><li>…</li><li>…</li></ol>
+    <h2>Achtung – häufige Fehler</h2><ul><li>…</li></ul><h2>Ansprechpartner</h2><p>…</p>`;
   return '<p><br></p>';
 }
-function memoWriteOpen(id){
-  const prop = !memoCanEdit() && memoCanProp();
-  if (!memoCanEdit() && !prop) return alertBox('Nur im Chef-Büro', 'Memos schreibt das <b>Chef-Büro</b> (oder alle, wenn das unter ⚙️ → 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen so eingestellt ist).');
-  if (demo) return alertBox('Probemodus', 'Im Probemodus können keine Dateien gespeichert werden.');
-  const m = id ? memoGet(id) : null; if (id && !m) return;
-  medSt = { id: id || '', tpl: '', srcOk: true, prop };
-  const dr = !id && memoDraftGet();
-  dialog(prop ? (id ? '✋ Memo ändern (Vorschlag)' : '✋ Memo schreiben (Vorschlag)') : id ? '✍️ Memo bearbeiten' : '✍️ Memo schreiben', `${prop ? propHint('memo') : ''}
-    ${dr ? `<div class="mdocnote" id="medDraft">📝 Hier ist noch ein <b>nicht gespeichertes Memo</b> vom ${esc(fmtDT(dr.at))}${dr.title ? ` („${esc(dr.title)}“)` : ''}.
-      <button class="btn small gold" id="medDraftGo" onclick="memoDraftUse()">✍️ Weiterschreiben</button> <button class="btn small ghost" onclick="memoDraftDrop()">Verwerfen</button></div>` : ''}
-    <div class="medtop"><div style="flex:2;min-width:220px"><label>Überschrift * (so steht das Memo in der Übersicht)</label><input id="medTitle" maxlength="120" value="${esc(m ? m.title : '')}" oninput="memoDraftLater()"></div>
-      <div><label>Erstellungsdatum</label><input id="medDate" type="date" value="${esc(m ? m.date : today())}"></div>
-      <div class="medchk"><label class="chk"><input id="medPerm" type="checkbox" ${m && m.perm ? 'checked' : ''}> 📌 Dauerhaft</label><label class="chk"><input id="medImp" type="checkbox" ${m && m.imp ? 'checked' : ''}> ❗ Wichtig</label></div></div>
-    ${id ? '' : `<div class="medtpl" id="medTpl"><b>Vorlage:</b> ${MEMO_TPLS.map(([k, n]) => `<button class="btn small ghost" data-tpl="${k}" onclick="memoTplUse('${k}')">${n}</button>`).join('')}
-      <span id="medFromBox" hidden> ab <input type="date" id="medFrom" onchange="memoTplUse('neu', true)"></span></div>`}
-    <div class="medbar" id="medBar" onmousedown="if (event.target.closest('button')) event.preventDefault()">
+/* ab 7.63: Werkzeugleiste und Schreibfläche gemeinsam für Memos und Arbeitsanweisungen des Chefs */
+function medToolsHtml(){
+  return `<div class="medbar" id="medBar" onmousedown="if (event.target.closest('button')) event.preventDefault()">
       <select id="medBlock" title="Absatz: normaler Text oder Überschrift" onchange="medCmd('block', this.value)"><option value="p">Normaler Text</option><option value="h1">Überschrift 1</option><option value="h2">Überschrift 2</option><option value="h3">Überschrift 3</option></select>
       <select id="medSize" title="Schriftgröße" onchange="medCmd('size', this.value)"><option value="">Größe</option>${MED_SIZES.map(s => `<option value="${s}">${s} pt</option>`).join('')}</select>
       <span class="medsep"></span>
@@ -9542,22 +9770,43 @@ function memoWriteOpen(id){
         <button class="btn small gold" onclick="medTblIns()">Einfügen</button>
         <span id="medTblIn" hidden>· In der Tabelle: <button class="btn small ghost" onclick="medTbl('row')">＋ Zeile</button><button class="btn small ghost" onclick="medTbl('col')">＋ Spalte</button><button class="btn small ghost" onclick="medTbl('-row')">− Zeile</button><button class="btn small ghost" onclick="medTbl('-col')">− Spalte</button></span></div>
     </div>
-    <div class="medwrap"><div id="medEd" class="medpage" contenteditable="true" spellcheck="true" lang="de"><div class="empty">⏳ …</div></div></div>
-    <div class="sd" style="margin-top:6px">Es entsteht eine echte <b>Word-Datei</b> im Ordner „Memos“ auf X: – sie lässt sich auch mit „📄 In Word öffnen“ ansehen und drucken. Text aus Word oder E-Mails können Sie einfach hineinkopieren (Strg+V). <b>Keine Patientennamen oder Gesundheitsdaten.</b></div>${prop ? propWhoSel(memoUser) : ''}`,
-    [['Abbrechen', 'ghost', closeDlg], [prop ? '✋ Vorschlag senden' : id ? '✓ Änderungen speichern' : '✓ Memo speichern', 'gold', memoWriteSave]], true);
-  document.getElementById('dlg').classList.add('medit');
+    <div class="medwrap"><div id="medEd" class="medpage" contenteditable="true" spellcheck="true" lang="de"><div class="empty">⏳ …</div></div></div>`;
+}
+function medInit(){
   const ed = document.getElementById('medEd');
   ed.addEventListener('paste', medPaste); ed.addEventListener('drop', medDrop);
   ed.addEventListener('input', () => { if (ed.querySelector('p > ul, p > ol, p > p, p > table, h1 > ul, h2 > ul, h3 > ul, p > h1, p > h2, p > h3')) medKeepCaret(ed, () => {}); memoDraftLater(); medState(); });
   const keep = () => { const s = getSelection(); if (s.rangeCount && ed.contains(s.anchorNode)) medRange = s.getRangeAt(0).cloneRange(); };
   ed.addEventListener('keyup', () => { keep(); medState(); }); ed.addEventListener('mouseup', () => { keep(); medState(); }); ed.addEventListener('input', keep);
   try { document.execCommand('styleWithCSS', false, true); document.execCommand('defaultParagraphSeparator', false, 'p'); } catch(e){}
+  return ed;
+}
+function memoWriteOpen(id){
+  const prop = !memoCanEdit() && memoCanProp();
+  if (!memoCanEdit() && !prop) return alertBox('Nur im Chef-Büro', 'Memos schreibt das <b>Chef-Büro</b> (oder alle, wenn das unter ⚙️ → 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen so eingestellt ist).');
+  if (demo) return alertBox('Probemodus', 'Im Probemodus können keine Dateien gespeichert werden.');
+  const m = id ? memoGet(id) : null; if (id && !m) return;
+  medSt = { id: id || '', tpl: '', srcOk: true, prop };
+  const dr = !id && memoDraftGet();
+  dialog(prop ? (id ? '✋ Memo ändern (Vorschlag)' : '✋ Memo schreiben (Vorschlag)') : id ? '✍️ Memo bearbeiten' : '✍️ Memo schreiben', `${prop ? propHint('memo') : ''}
+    ${dr ? `<div class="mdocnote" id="medDraft">📝 Hier ist noch ein <b>nicht gespeichertes Memo</b> vom ${esc(fmtDT(dr.at))}${dr.title ? ` („${esc(dr.title)}“)` : ''}.
+      <button class="btn small gold" id="medDraftGo" onclick="memoDraftUse()">✍️ Weiterschreiben</button> <button class="btn small ghost" onclick="memoDraftDrop()">Verwerfen</button></div>` : ''}
+    <div class="medtop"><div style="flex:2;min-width:220px"><label>Überschrift * (so steht das Memo in der Übersicht)</label><input id="medTitle" maxlength="120" value="${esc(m ? m.title : '')}" oninput="memoDraftLater()"></div>
+      <div><label>Erstellungsdatum</label><input id="medDate" type="date" value="${esc(m ? m.date : today())}"></div>
+      <div class="medchk"><label class="chk"><input id="medPerm" type="checkbox" ${m && m.perm ? 'checked' : ''}> 📌 Dauerhaft</label><label class="chk"><input id="medImp" type="checkbox" ${m && m.imp ? 'checked' : ''}> ❗ Wichtig</label></div></div>
+    ${id ? '' : `<div class="medtpl" id="medTpl"><b>Vorlage:</b> ${MEMO_TPLS.map(([k, n]) => `<button class="btn small ghost" data-tpl="${k}" onclick="memoTplUse('${k}')">${n}</button>`).join('')}
+      <span id="medFromBox" hidden> ab <input type="date" id="medFrom" onchange="memoTplUse('neu', true)"></span></div>`}
+    ${medToolsHtml()}
+    <div class="sd" style="margin-top:6px">Es entsteht eine echte <b>Word-Datei</b> im Ordner „Memos“ auf X: – sie lässt sich auch mit „📄 In Word öffnen“ ansehen und drucken. Text aus Word oder E-Mails können Sie einfach hineinkopieren (Strg+V). <b>Keine Patientennamen oder Gesundheitsdaten.</b></div>${prop ? propWhoSel(memoUser) : ''}`,
+    [['Abbrechen', 'ghost', closeDlg], [prop ? '✋ Vorschlag senden' : id ? '✓ Änderungen speichern' : '✓ Memo speichern', 'gold', memoWriteSave]], true);
+  document.getElementById('dlg').classList.add('medit');
+  const ed = medInit();
   if (!id) { ed.innerHTML = memoTplHtml('leer'); setTimeout(() => document.getElementById('medTitle')?.focus(), 50); return; }
   memoWriteLoad(m, ed);
 }
-async function memoWriteLoad(m, ed){
+async function memoWriteLoad(m, ed, instrFile){
   try {
-    const u8 = await memoBytes(m), z = await zipOpen(u8.buffer.byteLength === u8.length ? u8.buffer : u8.slice().buffer), s = await memoW.memoSourceRead(z);
+    const u8 = instrFile ? await instrRead(instrFile) : await memoBytes(m), z = await zipOpen(u8.buffer.byteLength === u8.length ? u8.buffer : u8.slice().buffer), s = await memoW.memoSourceRead(z);
     if (!medSt || document.getElementById('medEd') !== ed) return;
     if (s) { ed.innerHTML = memoSanitize(s.html); medSt.tpl = s.tpl; }
     else { const r = await docxRead(u8.buffer.byteLength === u8.length ? u8.buffer : u8.slice().buffer); (r.urls || []).forEach(u => URL.revokeObjectURL(u)); ed.innerHTML = memoSanitize(r.html) || '<p><br></p>'; medSt.srcOk = false;
@@ -9708,7 +9957,7 @@ function medDrop(e){
 function memoDraftGet(){ try { const d = JSON.parse(lsGet('memoDraft') || 'null'); return d && typeof d.html === 'string' && Date.now() - d.at < 14 * 864e5 && d.html.replace(/<[^>]*>|&nbsp;|\s/g, '') ? d : null; } catch(e){ return null; } }
 function memoDraftLater(){ clearTimeout(medDraftT); medDraftT = setTimeout(memoDraftSave, 600); }
 function memoDraftSave(){
-  const ed = document.getElementById('medEd'); if (!ed || !medSt || medSt.id) return;   // Bearbeiten eines gespeicherten Memos: kein Entwurf nötig
+  const ed = document.getElementById('medEd'); if (!ed || !medSt || medSt.id || medSt.ins) return;   // ab 7.63 auch nicht bei Arbeitsanweisungen; Bearbeiten eines gespeicherten Memos: kein Entwurf nötig
   const html = ed.innerHTML; if (!html.replace(/<[^>]*>|&nbsp;|\s/g, '') || (medSt.tpl && html === memoTplHtml(medSt.tpl, document.getElementById('medFrom')?.value || ''))) return;
   try { lsSet('memoDraft', JSON.stringify({ at: Date.now(), title: (document.getElementById('medTitle')?.value || '').slice(0, 120), html: html.length < 4e6 ? html : '', tpl: medSt.tpl })); } catch(e){ /* Speicher voll: kein Entwurf */ }
 }
@@ -9730,6 +9979,7 @@ async function memoWriteSave(){
   try { u8 = memoW.htmlToDocx(host, { title, author: myName(), source: clean, template: medSt.tpl }); const r = await docxRead(u8.slice().buffer, { prevOnly: true }); prev = r.prev; }
   catch(e){ console.error(e); return alertBox('Word-Datei nicht erstellt', esc(e.message || e)); }
   if (u8.length > MEMO_MAX) return alertBox('Memo zu groß', `Die Word-Datei wäre ${(u8.length / 1048576).toFixed(1)} MB groß (höchstens ${MEMO_MAX / 1048576} MB). Bitte weniger oder kleinere Bilder verwenden.`);
+  if (medSt.ins) return instrWriteSave(title, u8);   // ab 7.63: Arbeitsanweisung des Chefs
   const now = Date.now(), old = medSt.id ? memoGet(medSt.id) : null;
   if (medSt.id && !old) return alertBox('Memo nicht mehr da', 'Dieses Memo wurde inzwischen gelöscht.');
   const prop = !!medSt.prop; if (prop && !memoCanProp()) return;
@@ -11835,7 +12085,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeDlg(); return; }
   if (dlgBlocked(e.target) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
-document.getElementById('dlg').addEventListener('close', () => { document.getElementById('dlgShade').classList.remove('on'); document.body.classList.remove('dlgon'); dlgDrag = null; });
+document.getElementById('dlg').addEventListener('close', () => { if (document.getElementById('dlg').open) return;   /* ab 7.63: verspätetes „close“, Fenster wurde schon neu geöffnet */ document.getElementById('dlgShade').classList.remove('on'); document.body.classList.remove('dlgon'); dlgDrag = null; });
 function alertBox(t, html){ dialog(t, `<p>${html}</p>`, [['OK', 'gold', closeDlg]]); }
 
 /* ---------- Automatisch aktualisieren ---------- */

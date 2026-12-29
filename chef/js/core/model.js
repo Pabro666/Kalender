@@ -252,6 +252,10 @@ export function emptyState() {
     infos: [],
     // Monatsnotizen: {'2028-05': 'Text'}
     monthNotes: {},
+    // ab 7.63: 📘 Arbeitsanweisungen Chef – Ordner und Dokumente (die Dateien liegen auf X: in „Chef-Kalender/Arbeitsanweisungen“)
+    // folders: [{id, name, parent ('' = oberste Ebene), at}]
+    // docs: [{id, title, folder, file, ext (docx|doc|pdf|png|jpg|gif|webp), size, name (Originalname), made ('editor'|'upload'), createdAt, updatedAt}]
+    instr: { folders: [], docs: [] },
   };
 }
 
@@ -279,6 +283,27 @@ export function importCodeFix(state) {
   return n;
 }
 
+/** ab 7.63: Arbeitsanweisungen säubern (kaputte Einträge fallen weg, Ordner ohne gültigen Eltern-Ordner kommen nach oben, keine Kreise) */
+const INSTR_EXT = new Set(['docx', 'doc', 'pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp']);
+const INSTR_FILE = /^[A-Za-z0-9_-]{1,90}\.(docx|doc|pdf|png|jpg|jpeg|gif|webp)$/;
+const INSTR_ID = /^[A-Za-z0-9_-]{1,60}$/;
+export function normalizeInstr(x) {
+  const o = x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+  const T = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+  const seen = new Set();
+  let folders = (Array.isArray(o.folders) ? o.folders : []).filter((f) => f && typeof f === 'object' && INSTR_ID.test(f.id || '') && !seen.has(f.id) && seen.add(f.id))
+    .map((f) => ({ ...f, name: T(f.name, 80) || 'Ordner', parent: typeof f.parent === 'string' ? f.parent : '' }));
+  const ids = new Set(folders.map((f) => f.id));
+  for (const f of folders) if (f.parent && (!ids.has(f.parent) || f.parent === f.id)) f.parent = '';
+  // Kreise auflösen (A in B in A): der betroffene Ordner kommt nach oben
+  const byId = new Map(folders.map((f) => [f.id, f]));
+  for (const f of folders) { let p = f.parent, n = 0; while (p && n++ < 60) { if (p === f.id) { f.parent = ''; break; } p = byId.get(p)?.parent || ''; } }
+  const dseen = new Set();
+  const docs = (Array.isArray(o.docs) ? o.docs : []).filter((d) => d && typeof d === 'object' && INSTR_ID.test(d.id || '') && INSTR_FILE.test(d.file || '') && INSTR_EXT.has(d.ext) && !dseen.has(d.id) && dseen.add(d.id))
+    .map((d) => ({ ...d, title: T(d.title, 120) || 'Dokument', folder: ids.has(d.folder) ? d.folder : '', size: Number(d.size) > 0 ? Number(d.size) : 0 }));
+  return { ...o, folders, docs };
+}
+
 /** Bringt einen geladenen Zustand auf den aktuellen Stand (fehlende Felder ergänzen). */
 export function migrate(s) {
   const base = emptyState();
@@ -298,6 +323,7 @@ export function migrate(s) {
   out.targetOverrides = out.targetOverrides || {};
   out.monthNotes = out.monthNotes || {};
   out.dayNotes = out.dayNotes || {};
+  out.instr = normalizeInstr(out.instr);
   out.settings.appearance = { ...base.settings.appearance, ...(out.settings.appearance || {}) };
   out.settings.security = { ...base.settings.security, ...(out.settings.security || {}) };
   out.settings.dutyComp = normalizeDutyComp(out.settings.dutyComp);

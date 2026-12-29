@@ -488,7 +488,16 @@ export function birthdayMatches(date, iso) {
   return iso.slice(5) === md;
 }
 
-export function eventOccursOn(ev, iso) {
+/* ab 7.63: Wiederholung „erster/letzter Werktag im Monat“ (Montag–Freitag, kein Feiertag, an dem geschlossen ist) */
+export const WORK_REPEATS = new Set(['firstWork', 'lastWork']);
+export function isWorkday(state, iso) { return !D.isWeekend(iso) && !(state && isClosedHoliday(state, iso)); }
+export function workdayOfMonth(state, y, m1, last) {
+  const n = D.daysInMonth(y, m1 - 1);
+  for (let i = 0; i < n; i++) { const c = D.makeISO(y, m1, last ? n - i : i + 1); if (isWorkday(state, c)) return c; }
+  return null;
+}
+
+export function eventOccursOn(ev, iso, state) {
   const start = ev.date;
   if (!start) return false;
   const end = ev.endDate || start;
@@ -505,6 +514,7 @@ export function eventOccursOn(ev, iso) {
     if (repeat === 'monthly' && probe.slice(8) === start.slice(8)) return true;
     if (repeat === 'weekly' && D.diffDays(start, probe) % 7 === 0) return true;
     if (repeat === 'daily') return true;
+    if (WORK_REPEATS.has(repeat)) { const { y, m } = D.ymd(probe); if (probe === workdayOfMonth(state, y, m, repeat === 'lastWork')) return true; }
   }
   return false;
 }
@@ -524,7 +534,7 @@ export function dayInfo(state, iso) {
   for (const b of state.birthdays || []) {
     if (birthdayMatches(b.date, iso)) birthdays.push({ name: b.name, id: b.id, age: b.date.startsWith('--') ? null : D.ageOn(b.date, iso), kind: b.kind || 'privat', note: b.note });
   }
-  const events = (state.events || []).filter((e) => eventOccursOn(e, iso)).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+  const events = (state.events || []).filter((e) => eventOccursOn(e, iso, state)).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
   const duties = (state.duties || []).filter((d) => d.date === iso);
   const infos = (state.infos || []).filter((i) => (i.from || i.to) && D.within(iso, i.from, i.to));
   const note = state.dayNotes?.[iso] || '';

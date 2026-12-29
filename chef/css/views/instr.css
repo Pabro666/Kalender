@@ -1,0 +1,48 @@
+/* ab 7.63: 📘 Arbeitsanweisungen Chef – Ordner wie im Windows-Explorer */
+.ia-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 12px; }
+.ia-bar .grow { flex: 1; }
+.ia-q { min-width: 240px; max-width: 360px; }
+.ia-layout { display: grid; grid-template-columns: minmax(200px, 260px) 1fr; gap: 14px; align-items: start; }
+@media (max-width: 860px) { .ia-layout { grid-template-columns: 1fr; } }
+.ia-tree { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px; position: sticky; top: 8px; max-height: calc(100vh - 140px); overflow: auto; }
+.ia-tree ul { list-style: none; margin: 0; padding: 0; }
+.ia-tnode { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; border: 0; background: transparent; color: var(--text); padding: 6px 8px; border-radius: var(--radius-s); cursor: pointer; font: inherit; }
+.ia-tnode:hover { background: var(--surface-2); }
+.ia-tnode.is-cur { background: var(--surface-3); font-weight: 700; }
+.ia-tname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ia-troot { font-weight: 600; }
+.ia-main { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; min-height: 260px; }
+.ia-crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px 2px 10px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+.ia-cb { border: 0; background: transparent; color: var(--text-2); padding: 4px 6px; border-radius: var(--radius-s); cursor: pointer; font: inherit; }
+.ia-cb:hover { background: var(--surface-2); }
+.ia-cb.is-cur { color: var(--text); font-weight: 700; }
+.ia-sep { color: var(--muted); }
+.ia-list { display: flex; flex-direction: column; }
+.ia-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 8px 8px; border-radius: var(--radius-s); cursor: pointer; border: 1px solid transparent; }
+.ia-row:hover, .ia-row:focus-visible { background: var(--surface-2); outline: none; border-color: var(--border); }
+.ia-icon { font-size: 1.35rem; text-align: center; }
+.ia-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.ia-in { font-weight: 400; color: var(--muted); }
+.ia-meta { color: var(--muted); font-size: .86rem; white-space: nowrap; }
+.ia-used { color: #1d4ed8; }
+.ia-acts { display: flex; gap: 2px; opacity: .55; }
+.ia-row:hover .ia-acts, .ia-row:focus-within .ia-acts { opacity: 1; }
+.ia-over { outline: 2px dashed #b8975a !important; outline-offset: -2px; background: #fbf5ea !important; }
+.ia-empty { text-align: center; padding: 36px 12px; color: var(--muted); }
+.ia-hint { margin-top: 10px; font-size: .86rem; }
+.ia-err { color: var(--st-under); min-height: 1.2em; margin: 6px 0 0; }
+@media (max-width: 700px) { .ia-row { grid-template-columns: 26px 1fr; } .ia-meta, .ia-acts { grid-column: 2; } }
+/* Checkliste in Terminen */
+.evx { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; background: var(--surface-2); }
+.evx h3 { margin: 0 0 6px; font-size: 1rem; }
+.evx-row { display: grid; grid-template-columns: 1fr minmax(160px, 38%) auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+.evx-row .icon-btn { padding: 2px 6px; }
+.evx-rem { display: flex; flex-wrap: wrap; gap: 10px; }
+.evx-rem .field { min-width: 200px; flex: 1; }
+.upc-cl { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 4px 34px; }
+.upc-ci { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 2px 6px; font-size: .88rem; }
+.upc-cit { flex: 1 1 130px; min-width: 0; }
+.upc-cib { width: 18px; height: 18px; flex: 0 0 18px; border: 1.5px solid var(--border-strong); border-radius: 4px; background: var(--surface); cursor: pointer; padding: 0; line-height: 15px; font-size: 12px; color: #15803d; font-weight: 700; }
+.upc-ci.is-on .upc-cit { text-decoration: line-through; color: var(--muted); }
+.upc-cidoc { border: 0; background: transparent; color: #1d4ed8; cursor: pointer; padding: 0 2px; font: inherit; font-size: .84rem; text-decoration: underline; white-space: nowrap; }
+.upc-clp { font-size: .78rem; color: var(--muted); margin-left: 4px; }

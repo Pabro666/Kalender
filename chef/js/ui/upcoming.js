@@ -7,6 +7,7 @@ import * as D from '../core/dates.js';
 import { STORAGE_PREFIX } from '../core/store.js';
 import { nextOccurrence } from '../views/events.js';
 import { openEventDialog } from '../views/calendar.js';
+import { checklistView, checklistOf, checkedOn } from './evextra.js';
 
 export const UPC_DAYS = 30;
 const CLOSED_KEY = STORAGE_PREFIX + 'upc_closed';
@@ -25,7 +26,7 @@ export function occurrences(state, from, to) {
     const len = Math.max(0, ev.endDate && ev.endDate > ev.date ? D.diffDays(ev.date, ev.endDate) : 0);
     let probe = from;
     for (let guard = 0; guard < 400; guard++) {
-      const at = nextOccurrence(ev, probe);
+      const at = nextOccurrence(ev, probe, state);
       if (!at || at > to) break;
       if (!(Array.isArray(ev.exDates) && ev.exDates.includes(at))) out.push({ ev, at, end: len ? D.addDays(at, len) : at });
       probe = D.addDays(at, len + 1);
@@ -74,7 +75,8 @@ function row(ctx, o, today, done) {
   const past = o.end < today;
   const priv = ev.private || ev.category === 'privat';
   const label = ev.title || '(ohne Titel)';
-  return h('div.upc-row' + (done ? '.is-done' : '') + (past && !done ? '.is-late' : '') + (o.at === today ? '.is-today' : ''), { 'data-ev': ev.id, 'data-d': o.at },
+  const cl = checklistOf(ev), clDone = cl.filter((c) => checkedOn(ev, o.at)[c.id]).length;
+  return [h('div.upc-row' + (done ? '.is-done' : '') + (past && !done ? '.is-late' : '') + (o.at === today ? '.is-today' : ''), { 'data-ev': ev.id, 'data-d': o.at },
     h('button.upc-check', {
       type: 'button', role: 'checkbox', 'aria-checked': String(done),
       title: done ? 'Haken zurücknehmen' : 'Abhaken (erledigt)', 'aria-label': (done ? 'Haken zurücknehmen: ' : 'Abhaken: ') + label,
@@ -83,10 +85,11 @@ function row(ctx, o, today, done) {
     h('button.upc-main', {
       type: 'button', title: 'Termin ansehen und bearbeiten', onclick: () => openEventDialog(ctx, ev, { date: o.at }),
     },
-      h('span.upc-title', priv ? '🔒 ' : '', (ev.repeat && ev.repeat !== 'none') ? '↻ ' : '', label),
+      h('span.upc-title', priv ? '🔒 ' : '', (ev.repeat && ev.repeat !== 'none') ? '↻ ' : '', label, cl.length ? h('small.upc-clp', ` ✅ ${clDone}/${cl.length}`) : null),
       h('span.upc-meta', h('b', D.fmt(o.at, { weekday: true })), ' · ', time, ' · ', h('span.upc-rel', past && !done ? 'noch nicht abgehakt' : relText(o.at, today))),
       ev.note ? h('span.upc-note', ev.note) : null),
-    h('button.upc-edit', { type: 'button', title: 'Bearbeiten', 'aria-label': 'Bearbeiten: ' + label, onclick: () => openEventDialog(ctx, ev, { date: o.at }) }, '✎'));
+    h('button.upc-edit', { type: 'button', title: 'Bearbeiten', 'aria-label': 'Bearbeiten: ' + label, onclick: () => openEventDialog(ctx, ev, { date: o.at }) }, '✎')),
+  done ? null : checklistView(ctx, ev, o.at)];   // ab 7.63: Stichpunkte zum Abhaken, mit 📘 Arbeitsanweisung
 }
 
 /** Die Leiste. onToggle: wird nach dem Ein-/Ausklappen aufgerufen (Seite neu zeichnen). */

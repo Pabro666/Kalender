@@ -5,10 +5,12 @@ import { copyBox, afterSave, afterDelete } from '../ui/copy.js';
 import * as SH from '../core/shared.js';
 import { sharedNote } from './shared-setup.js';
 import { shareBox } from '../ui/share.js';
+import { extraBox, applyExtra } from '../ui/evextra.js';
 import { h, modal, confirmDialog, toast, field, input, select, checkbox } from '../ui/dom.js';
 import { emptyHint } from '../ui/common.js';
 import * as D from '../core/dates.js';
 import { uid } from '../core/model.js';
+import { WORK_REPEATS, workdayOfMonth } from '../core/engine.js';
 
 const TABS = [
   { id: 'termine', label: '📌 Termine' },
@@ -29,8 +31,10 @@ const REPEATS = [
   { value: 'weekly', label: 'Wöchentlich' },
   { value: 'monthly', label: 'Monatlich' },
   { value: 'yearly', label: 'Jährlich' },
+  { value: 'firstWork', label: 'Monatlich am ersten Werktag (Anfang des Monats)' },
+  { value: 'lastWork', label: 'Monatlich am letzten Werktag (Ende des Monats)' },
 ];
-const REPEAT_SHORT = { daily: 'täglich', weekly: 'wöchentlich', monthly: 'monatlich', yearly: 'jährlich' };
+const REPEAT_SHORT = { daily: 'täglich', weekly: 'wöchentlich', monthly: 'monatlich', yearly: 'jährlich', firstWork: 'am ersten Werktag im Monat', lastWork: 'am letzten Werktag im Monat' };
 const BIRTHDAY_KINDS = [
   { value: 'privat', label: 'Privat (Familie, Freunde)' },
   { value: 'jubilaeum', label: 'Jubiläum / Jahrestag' },
@@ -152,13 +156,22 @@ function staffOptions(state, emptyLabel = '– niemand –') {
 // =====================================================================================
 
 /** Nächstes Vorkommen (Startdatum) eines Termins, das am oder nach `from` noch läuft; null wenn keins mehr. */
-export function nextOccurrence(ev, from) {
+export function nextOccurrence(ev, from, state) {
   if (!ev.date) return null;
   const len = Math.max(0, ev.endDate && ev.endDate > ev.date ? D.diffDays(ev.date, ev.endDate) : 0);
   const repeat = ev.repeat || 'none';
   const ok = (start) => (!ev.repeatUntil || start <= ev.repeatUntil) ? start : null;
   const probe = D.addDays(from, -len); // Vorkommen, das bis `from` noch läuft, zählt mit
   if (repeat === 'none') return D.addDays(ev.date, len) >= from ? ev.date : null;
+  if (WORK_REPEATS.has(repeat)) {   // ab 7.63: erster/letzter Werktag im Monat
+    const lo = probe > ev.date ? probe : ev.date, p = D.ymd(lo);
+    for (let i = 0; i < 40; i++) {
+      const y = p.y + Math.floor((p.m - 1 + i) / 12), m = ((p.m - 1 + i) % 12) + 1;
+      const c = workdayOfMonth(state, y, m, repeat === 'lastWork');
+      if (c && c >= lo) return ok(c);
+    }
+    return null;
+  }
   if (probe <= ev.date) return ok(ev.date);
   if (repeat === 'daily') return ok(probe);
   if (repeat === 'weekly') {
@@ -210,7 +223,7 @@ export function renderEvents(root, ctx) {
   const upcoming = [];
   const past = [];
   for (const ev of all) {
-    const next = nextOccurrence(ev, t);
+    const next = nextOccurrence(ev, t, state);
     if (next) upcoming.push({ ev, at: next });
     else past.push({ ev, at: lastOccurrence(ev) });
   }
@@ -310,6 +323,7 @@ function editEvent(ctx, ev) {
     private: checkbox('Privat (nur für mich – lässt sich in Listen ausblenden)', v.private),
   };
   f.share = shareBox(v, f.private.input);   // ab 7.44
+  f.extra = extraBox(state, v);              // ab 7.63: Checkliste mit Arbeitsanweisungen, Erinnerung
   const untilField = field('Wiederholen bis (optional)', f.repeatUntil, 'Leer = ohne Ende');
   const syncRepeat = () => untilField.classList.toggle('hidden', f.repeat.value === 'none');
   f.repeat.addEventListener('change', syncRepeat);
@@ -330,6 +344,7 @@ function editEvent(ctx, ev) {
       field('Person (optional)', f.staffId),
       state.pharmacies.length > 1 ? field('Apotheke', f.pharmacyId) : null),
     field('Notiz', f.note),
+    f.extra.el,
     f.private.el,
     f.share.el,
     !isNew ? copyBox(ev, null) : null,   // ab 7.46
@@ -348,6 +363,7 @@ function editEvent(ctx, ev) {
           staffId: f.staffId.value, pharmacyId: f.pharmacyId.value, note: f.note.value.trim(), private: f.private.input.checked,
         };
         Object.assign(out, f.share.read());
+        const xr = f.extra.read();
         if (f.share.valid && !f.share.valid()) { err.textContent = 'Bitte mindestens einen Arbeitsplatz wählen (oder „Auch im Personalkalender anzeigen“ ausschalten).'; return false; }
         if (!out.title) { err.textContent = 'Bitte einen Titel eingeben.'; f.title.focus(); return false; }
         if (!out.date) { err.textContent = 'Bitte ein Datum wählen.'; f.date.focus(); return false; }
@@ -356,8 +372,8 @@ function editEvent(ctx, ev) {
         if (out.time && out.endTime && !out.endDate && out.endTime < out.time) { err.textContent = 'Die Endzeit liegt vor der Anfangszeit.'; f.endTime.focus(); return false; }
         if (out.repeatUntil && out.repeatUntil < out.date) { err.textContent = '„Wiederholen bis“ liegt vor dem Datum.'; return false; }
         ctx.store.update((s) => {
-          if (isNew) s.events.push({ id: uid('ev'), ...out });
-          else { const i = s.events.findIndex((x) => x.id === ev.id); if (i >= 0) s.events[i] = { ...s.events[i], ...out }; }
+          if (isNew) s.events.push(applyExtra({ id: uid('ev'), ...out }, xr));
+          else { const i = s.events.findIndex((x) => x.id === ev.id); if (i >= 0) s.events[i] = applyExtra({ ...s.events[i], ...out }, xr); }
         }, isNew ? `Termin „${out.title}“ angelegt` : `Termin „${out.title}“ geändert`);
         toast(isNew ? 'Termin angelegt' : 'Termin gespeichert', { type: 'success', timeout: 1800 });
         if (!isNew) setTimeout(() => afterSave(ev.id), 200);   // ab 7.46: verknüpfte Kopie im Personalkalender mitändern?

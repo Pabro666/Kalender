@@ -43,7 +43,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         pg = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         await pg.set_viewport_size({'width': 1600, 'height': 1000})
-        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.62', "Version 7.62")
+        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.63', "Version 7.62")
 
         # ================= 1. Zurück-Pfeil in den Einstellungen: genau ein Schritt =================
         lab = lambda: pg.evaluate("[document.getElementById('setBackBtn').textContent.trim(), setSec]")
@@ -60,7 +60,7 @@ async def main():
             v = await pg.evaluate("view")
             steps.append(v if v != 'settings' else (await lab())[1])
         check(steps == ['rights', 'th_secu', 'home', 'areas'], f"Jeder Klick geht genau einen Schritt zurück, zuletzt in den Reiter davor {steps}")
-        check('Arbeitsbereiche' in l0[0] or 'Zurück zu' in l0[0], f"Auf der Übersicht: „Zurück zu …“ (Reiter davor) {l0}")
+        check('schließen' in l0[0], f"Auf der Übersicht: „✕ Einstellungen schließen“ (ab 7.63) {l0}")
         await pg.evaluate("setView('cal')")
 
         # Arbeitstage ab morgen (Mo–Fr, kein Feiertag), alle im selben Monat

@@ -14,6 +14,7 @@ import accounts from './views/accounts.js';
 import duties from './views/duties.js';
 import events from './views/events.js';
 import settings from './views/settings.js';
+import instr from './views/instr.js';
 import onboarding from './views/onboarding.js';
 import folderView from './views/folder.js';
 import lockScreen from './views/lock.js';
@@ -25,7 +26,8 @@ import * as E from './core/engine.js';
 
 // Reihenfolge ab 7.52 (Wunsch des Nutzers): Übersicht, Arbeitsplaner, Chefkalender, Überstunden & Urlaube,
 // Besetzungsschnellübersicht, Notdienstplaner, Geburtstage, Mitarbeiter, Einstellungen. „Werkzeuge“ gibt es nicht mehr.
-export const VIEWS = [dashboard, planner, calendar, accounts, staffing, duties, events, staff, settings];
+// ab 7.63: „📘 Arbeitsanweisungen Chef“ direkt über den Einstellungen (Wunsch des Nutzers)
+export const VIEWS = [dashboard, planner, calendar, accounts, staffing, duties, events, staff, instr, settings];
 // ab 7.54 (Schritt 3, Wunsch des Nutzers): „Mitarbeiter“ und „Geburtstage“ stehen nicht mehr im Menü. Die Seiten gibt es weiter,
 // aber nur eingebettet im gemeinsamen Einstellungsmenü (⚙️ → 👔 Chef · Personal → 👥); Links dorthin leitet routeGuard um.
 const NAV_HIDDEN = new Set(['personal', 'termine']);

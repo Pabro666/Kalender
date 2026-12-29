@@ -63,7 +63,7 @@ async def main():
         await chef.set_viewport_size({'width': 1600, 'height': 1000})
         ferrs = []
         chef.on('console', lambda m: ferrs.append(m.text) if m.type == 'error' and 'chef/' in (m.location or {}).get('url', '') else None)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.62', "Version 7.54")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.63', "Version 7.54")
 
         await chef.evaluate("""async () => { await mutate(x => {
           x.areas ||= {}; x.areas.people = [{name: 'Anna Apo', short: 'AA', grp: 'apo'}, {name: 'Pia Pta', short: 'PP', grp: 'pta'}, {name: 'Karl Pka', short: 'KP', grp: 'pka'}];
@@ -98,7 +98,7 @@ async def main():
 
         # ================= 1. Menü links ohne Mitarbeiter/Geburtstage =================
         nav = await f.evaluate("[...document.querySelectorAll('nav.sidebar a')].map(a => a.getAttribute('href'))")
-        check(nav == ['#/uebersicht', '#/planer', '#/kalender', '#/konten', '#/besetzung', '#/notdienste', '#/einstellungen'], f"Menü ohne Mitarbeiter und Geburtstage {nav}")
+        check(nav == ['#/uebersicht', '#/planer', '#/kalender', '#/konten', '#/besetzung', '#/notdienste', '#/anweisungen', '#/einstellungen'], f"Menü ohne Mitarbeiter und Geburtstage {nav}")
         labels = await f.evaluate("document.querySelector('nav.sidebar').textContent")
         check('Mitarbeiter' not in labels and 'Geburtstage' not in labels, "Kein Menüpunkt „Mitarbeiter“/„Geburtstage“")
 
