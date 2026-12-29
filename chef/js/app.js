@@ -223,6 +223,7 @@ function renderMain() {
   const view = VIEWS.find((v) => v.id === route.view) || dashboard;
   document.title = view.title + ' · Chefkalender';
   clear(main);
+  main.classList.remove('dash-root');   // ab 7.58: die Übersicht setzt eine Breitengrenze – nicht auf andere Seiten mitnehmen
   try {
     view.render(main, ctx());
   } catch (e) {

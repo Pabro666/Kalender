@@ -227,6 +227,8 @@ export default {
     root.append(view);
     cur.wrap = wrap;
     cur.trs = [...wrap.querySelectorAll('tr.srow')];
+    plZoomApply(); plZoomListen();   // ab 7.58
+    wrap.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); plZoomStep(e.deltaY < 0 ? 1 : -1); }, { passive: false });
 
     // Suche anwenden, Fokus-Zelle markieren
     applySearch();
@@ -271,6 +273,48 @@ export default {
     wrap.dataset.renderMs = cur.renderMs;
   },
 };
+
+// ---------- Ab 7.58: Zoom des Rasters (je PC gemerkt) ----------
+// 'fit' = im Monat genau so klein, dass der ganze Monat ohne Scrollen hineinpasst (höchstens 100 %, mindestens 55 %),
+// sonst eine feste Stufe. Gezoomt wird das ganze Raster (.pl-wrap) über CSS zoom – Scrollen, Ziehen und Klicken rechnen darin weiter richtig.
+const PLZ_KEY = 'kalchef_pl_zoom';
+export const PLZ_STEPS = [0.55, 0.65, 0.75, 0.85, 1, 1.15, 1.3, 1.5, 1.75, 2];
+export function plZoomPref() { try { const v = localStorage.getItem(PLZ_KEY); if (v === null || v === 'fit') return 'fit'; const n = Number(v); return PLZ_STEPS.includes(n) ? n : 'fit'; } catch { return 'fit'; } }
+function plZoomSave(v) { try { localStorage.setItem(PLZ_KEY, String(v)); } catch { /* egal */ } }
+function plZoomCalc(wrap, mode) {
+  const pref = plZoomPref();
+  if (pref !== 'fit') return pref;
+  if (mode !== 'month') return 1;
+  const tb = wrap.querySelector('table'); if (!tb) return 1;
+  const old = wrap.style.zoom; wrap.style.zoom = '1';
+  const need = tb.offsetWidth + 2, have = wrap.clientWidth;
+  wrap.style.zoom = old;
+  if (!need || !have) return 1;
+  return Math.max(0.55, Math.min(1, Math.floor((have / need) * 100) / 100));
+}
+function plZoomApply() {
+  const w = cur?.wrap; if (!w || !w.isConnected) return;
+  const z = plZoomCalc(w, cur.R.mode);
+  w.style.zoom = String(z); w.style.setProperty('--plz', String(z)); w.dataset.zoom = String(z);
+  const fit = plZoomPref() === 'fit';
+  const lab = cur.root?.querySelector('.pl-zoom-val'); if (lab) lab.textContent = Math.round(z * 100) + ' %';
+  cur.root?.querySelector('.pl-zoom-fit')?.setAttribute('aria-pressed', String(fit));
+}
+function plZoomStep(dir) {
+  const w = cur?.wrap; if (!w) return;
+  const z = Number(w.dataset.zoom) || 1;
+  let i = PLZ_STEPS.findIndex((x) => x >= z - 0.001); if (i < 0) i = PLZ_STEPS.length - 1;
+  if (dir > 0) i = PLZ_STEPS[i] > z + 0.001 ? i : i + 1; else i = PLZ_STEPS[i] < z - 0.001 ? i : i - 1;
+  i = Math.max(0, Math.min(PLZ_STEPS.length - 1, i));
+  plZoomSave(PLZ_STEPS[i]); plZoomApply();
+}
+function plZoomFit() { plZoomSave('fit'); plZoomApply(); }
+let plZoomResizeOn = false;
+function plZoomListen() {
+  if (plZoomResizeOn) return; plZoomResizeOn = true;
+  let t = null;
+  window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (plZoomPref() === 'fit') plZoomApply(); }, 120); });
+}
 
 // ---------- Tabelle (als HTML-Text) ----------
 function buildTable(state, R, rows, groups, meta, showAbs, F) {
@@ -527,7 +571,12 @@ function buildToolbar(ctx, R, state, meta) {
       : h('span.status-badge.status-over', 'Keine Unterbesetzung'),
     risk.length ? h('button.status-badge.status-relaxed.pl-chip', { title: 'Wird knapp, wenn offene Urlaubsanfragen genehmigt werden – zum ersten Tag springen', onclick: () => jumpTo(risk[0].iso) }, `⚠ ${risk.length} knapp bei Genehmigung`) : null);
 
-  const tools = h('div.pl-tools',
+  const zoom = h('div.btn-group.pl-zoom', { role: 'group', 'aria-label': 'Zoom' },
+    h('button.btn.btn-small.pl-zoom-out', { title: 'Kleiner (Strg + Mausrad)', 'aria-label': 'Kleiner', onclick: () => plZoomStep(-1) }, '−'),
+    h('span.btn.btn-small.pl-zoom-val', { title: 'Zoom des Planers' }, '100 %'),
+    h('button.btn.btn-small.pl-zoom-in', { title: 'Größer – zum genauen Ansehen (Strg + Mausrad)', 'aria-label': 'Größer', onclick: () => plZoomStep(1) }, '+'),
+    h('button.btn.btn-small.pl-zoom-fit', { title: 'Den ganzen Monat ohne Scrollen zeigen', 'aria-pressed': String(plZoomPref() === 'fit'), onclick: () => plZoomFit() }, '↔ Ganzer Monat'));
+  const tools = h('div.pl-tools', zoom,
     h('button.btn.btn-small', { 'aria-pressed': String(mem.legend), onclick: (e) => { mem.legend = !mem.legend; e.currentTarget.setAttribute('aria-pressed', String(mem.legend)); cur.root.querySelector('.pl-legend')?.classList.toggle('hidden', !mem.legend); } }, 'Legende'),
     h('button.btn.btn-small.pl-paint-toggle', { 'aria-pressed': String(mem.paintOn), title: 'Malmodus: Kürzel wählen, dann Tage anklicken oder überstreichen', onclick: (e) => togglePaint(e.currentTarget) }, '🖌 Malmodus'),
     h('button.btn.btn-small', { title: 'Drucken (A4 quer)', onclick: () => window.print() }, '🖨 Drucken'));

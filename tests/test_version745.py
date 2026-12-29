@@ -14,7 +14,7 @@ async def main():
         hv = await open_pc(b, 'http://127.0.0.1:8765', 'HV', errs)
         bo1 = await open_pc(b, 'http://pc3.localhost:8765', 'Backoffice', errs)
         bo2 = await open_pc(b, 'http://pc4.localhost:8765', 'Backoffice', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.57', "Version 7.45")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.58', "Version 7.45")
         pcs = {'Chef': chef, 'HV': hv, 'BO1': bo1, 'BO2': bo2}
 
         async def send(pg, text, to, imp):

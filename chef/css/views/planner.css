@@ -71,7 +71,7 @@
 .pl-wrap {
   --name-bg: var(--surface);
   --cell-h: 26px;
-  position: relative; overflow: auto; max-height: calc(100vh - var(--topbar-h) - 24px); min-height: 280px;
+  position: relative; overflow: auto; max-height: calc((100vh - var(--topbar-h) - 24px) / var(--plz, 1)); min-height: calc(280px / var(--plz, 1));
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
   outline: none; overscroll-behavior: contain;
 }
@@ -317,3 +317,9 @@ textarea.input.pe-note { flex: 1; min-width: 0; width: auto; min-height: 44px; h
 /* ab 7.52: Sprung aus „Überstunden & Urlaube“ – Zelle kurz hervorheben */
 .pl-table td.c.pl-jump { animation: plJump 2.4s ease-out 1; outline: 3px solid var(--gold); outline-offset: -3px; }
 @keyframes plJump { 0%, 35% { box-shadow: inset 0 0 0 999px rgba(184, 151, 90, .45); } 100% { box-shadow: inset 0 0 0 999px rgba(184, 151, 90, 0); } }
+
+/* ab 7.58: Zoom des Rasters */
+.pl-zoom { margin-right: 6px; }
+.pl-zoom .pl-zoom-val { min-width: 58px; justify-content: center; cursor: default; font-variant-numeric: tabular-nums; }
+.pl-zoom .pl-zoom-out, .pl-zoom .pl-zoom-in { min-width: 30px; font-weight: 700; }
+@media print { .pl-wrap { zoom: 1 !important; } .pl-zoom { display: none; } }

@@ -983,7 +983,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.57';
+const APP_VERSION = '7.58';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -2982,7 +2982,13 @@ function GUIDE(){
       <li><b>Nicht</b> verändert werden: Mitarbeiter, Wochenpläne, Mindestbesetzung und Schulferien.</li>
       <li>Vorher wird automatisch eine Sicherung angelegt (<code>Chef-Kalender\\Sicherungen\\…-vor-excel.json</code>). Danach geht auch ${gk('Rückgängig')}.</li>
       <li>Ein zweites Einlesen derselben Datei legt Über-/Minusstunden, Notdienste und Termine <b>nicht doppelt</b> an.</li></ul>
-      <div class="gtip">💡 Ganz unten in derselben Karte gibt es zugeklappt noch „alles durch die Excel ersetzen“ – das ist nur für einen völligen Neubeginn gedacht.</div>`, 'excel xlsx tabelle übernehmen import einlesen hochladen zuordnen nachname vorname urlaub krank überstunden urlaubsanspruch resturlaub zusammenführen', 1] ]},
+      <div class="gtip">💡 Ganz unten in derselben Karte gibt es zugeklappt noch „alles durch die Excel ersetzen“ – das ist nur für einen völligen Neubeginn gedacht.</div>`, 'excel xlsx tabelle übernehmen import einlesen hochladen zuordnen nachname vorname urlaub krank überstunden urlaubsanspruch resturlaub zusammenführen', 1],
+    ['🔍 Arbeitsplaner: ganzer Monat und Zoom', `Im <b>Arbeitsplaner</b> sehen Sie im Monat ab Werk <b>den ganzen Monat ohne seitliches Scrollen</b> – das Raster wird dafür passend verkleinert. Die Leiste „📌 Anstehende Termine“ steht ganz rechts am Rand.
+      <ol class="gsteps"><li>Oben rechts neben ${gk('Legende')} steht die Zoom-Leiste: ${gk('−')} macht kleiner, ${gk('+')} macht größer (bis 200 %), in der Mitte steht die aktuelle Größe.</li>
+      <li>Zum genauen Ansehen: ${gk('+')} so oft klicken, bis alles gut lesbar ist. Dann lässt sich der Planer seitlich verschieben.</li>
+      <li>${gk('↔ Ganzer Monat')} stellt wieder so ein, dass der ganze Monat hineinpasst.</li>
+      <li>Schneller: <b>Strg</b> gedrückt halten und am <b>Mausrad</b> drehen, während die Maus über dem Planer steht.</li></ol>
+      <ul class="glist"><li>Die Größe wird an diesem PC <b>gemerkt</b>.</li><li>Eintragen, Ziehen und Malmodus funktionieren in jeder Größe gleich.</li><li>Quartal und Jahr starten bei 100 %; der Druck ist immer normal groß.</li></ul>`, 'arbeitsplaner planer zoom größer kleiner vergrößern lupe ganzer monat scrollen breite anstehende termine rechts strg mausrad', 1] ]},
   { k: 'notif', ic: '🔔', n: 'Meldungen & Töne', d: 'Glocke, rote Zahl, Stummschalten, Windows-Meldungen, Ton einstellen', s: [
     ['Wie meldet sich das Programm?', `<ul class="glist"><li><b>Ton</b> – je Bereich ein eigener Ton.</li><li><b>Hinweisfenster</b> unten rechts mit Knöpfen wie ${gk('Ansehen')}, ${gk('✓ Abhaken')} oder ${gk('OK')}.</li><li><b>Windows-Meldung</b> am Bildschirmrand (wenn in Edge erlaubt).</li><li><b>🔔 Meldungen</b> oben mit roter Zahl – dort sammeln sich alle Meldungen (${gl('notif', 'neu und gelesen')}).</li><li><b>Rote Zahl</b> am Programm-Symbol in der Taskleiste (bei installierter App).</li></ul>
       Erinnerungen klingeln jede Minute erneut, bis man sie bestätigt.`, 'melden meldung benachrichtigung ton hinweisfenster windows glocke rote zahl taskleiste klingeln'],
