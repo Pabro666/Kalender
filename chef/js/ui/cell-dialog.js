@@ -3,7 +3,10 @@
 //   1. Was ist an dem Tag?  Wie geplant · Arbeitet (V / N / ganzer Tag, auch außerplanmäßig) · Fehlt (ganzer Tag / nur V / nur N)
 //      mit Grund (Urlaub, Krank, Schule/Fortbildung, Frei, ohne Grund) · weitere Kürzel (z. B. „Urlaub ohne Berechnung“).
 //   2. Über- / Minusstunden (freiwillig) – passend vorbelegt: arbeitet zusätzlich → Plus, fehlt → Minus.
-//   3. Notiz (z. B. „bwl“) und Markierung.
+//   3. Notiz und Markierung.
+// Ab 7.65 (Wunsch des Nutzers): ganz oben „Terminname (optional)“ – steht im Planer statt des Kürzels (z. B. „bwl“ statt „-“);
+//   darunter die Schnellauswahl Urlaub · Krank · Fortbildung · Frei · Urlaubsanfrage (Klick = ganzer Tag, „½ V“/„½ N“ = halber Tag,
+//   trägt ein und schließt). „Fehlt“ zeigt nur noch Vormittag / Nachmittag / Ganzer Tag (ohne Grund – den Grund als Terminnamen).
 //   Unten rechts „💾 Speichern“ schließt das Fenster. Bei mehreren Feldern zusätzlich „Aufräumen“
 //   (Markierungen / Stunden / Notizen / alles löschen – der Wochenplan bleibt immer).
 // Das Fenster ändert selbst nichts: es liefert {action:'save', patch} bzw. {action:'clear', what} an den Planer zurück.
@@ -20,7 +23,9 @@ export const REASONS = [
   { id: 'ohne', label: '➖ Fehlt (Grund in der Notiz)', codes: { full: '-', vm: '-v', nm: '-n' }, minus: true },
 ];
 const WORK = { full: 't', vm: 'v', nm: 'n' };
-const PARTS = [['full', 'Ganzer Tag'], ['vm', 'Nur vormittags'], ['nm', 'Nur nachmittags']];
+const PARTS = [['vm', 'Vormittag'], ['nm', 'Nachmittag'], ['full', 'Ganzer Tag']];
+const AWAY = REASONS.find((r) => r.id === 'ohne').codes;   // ab 7.65: „Fehlt“ = ohne Grund (-, -v, -n)
+const TITLE_MAX = 40;
 const WORKS = [['vm', 'Vormittag (v)'], ['nm', 'Nachmittag (n)'], ['full', 'Ganzer Tag (t)']];
 const HALF = { t: ['vm', 'nm'], v: ['vm'], n: ['nm'], '': [] };
 const QUICK = [[0.25, '+15 min'], [0.5, '+30 min'], [1, '+1 h'], [2, '+2 h'], [4, '+4 h'], [-0.5, '−30 min'], [-1, '−1 h'], [-4, '−4 h']];
@@ -29,15 +34,24 @@ const MAX_H = 24;
 const POS_KEY = 'kalchef_cd_pos';
 function posGet() { try { const p = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? p : null; } catch { return null; } }
 function posSet(p) { try { if (p) localStorage.setItem(POS_KEY, JSON.stringify(p)); else localStorage.removeItem(POS_KEY); } catch { /* egal */ } }
-// ab 7.62: Schnellwahl oben im Fenster (ein Klick = eintragen und schließen)
-const QUICK_CODES = [['u', '🏖️ Urlaub', 'Ganzer Tag Urlaub – sofort eintragen'], ['k', '🤒 Krank', 'Ganzer Tag krank – sofort eintragen']];
+// ab 7.62: Schnellwahl oben im Fenster (ein Klick = eintragen und schließen); ab 7.65 mit Fortbildung, Frei, Urlaubsanfrage und halben Tagen
+export const QUICK_CODES = [
+  ['u', '🏖️ Urlaub', 'uv', 'un'],
+  ['k', '🤒 Krank', 'kv', 'kn'],
+  ['s', '🎓 Fortbildung', 'sv', 'sn'],
+  ['f', '🌿 Frei', 'fv', 'fn'],
+  ['?', '❓ Urlaubsanfrage', '', ''],
+];
+const QUICK_SET = new Set(QUICK_CODES.flatMap(([a, , b, c]) => [a, b, c]).filter(Boolean));
 
 /** Kürzel → Zustand des Fensters */
 function modeOf(code) {
   if (!code) return { mode: 'plan' };
   const w = Object.entries(WORK).find(([, c]) => c === code);
   if (w) return { mode: 'work', work: w[0] };
-  for (const r of REASONS) { const p = Object.entries(r.codes).find(([, c]) => c === code); if (p) return { mode: 'away', reason: r.id, part: p[0] }; }
+  const a = Object.entries(AWAY).find(([, c]) => c === code);
+  if (a) return { mode: 'away', part: a[0] };
+  if (QUICK_SET.has(code)) return { mode: 'q', q: code };   // steht über die Schnellauswahl (z. B. Urlaub)
   return { mode: 'other', other: code };
 }
 
@@ -52,15 +66,15 @@ export function cellDialog(o) {
   const multi = cells.length > 1;
   const ents = cells.map((c) => o.entryOf(c) || {});
   const same = (get) => { const v = new Set(ents.map((e) => get(e))); return v.size === 1 ? [...v][0] : null; };
-  const code0 = same((e) => e.code || ''), hours0 = same((e) => Number(e.hours) || 0), note0 = same((e) => e.note || ''), mark0 = same((e) => e.mark || '');
+  const code0 = same((e) => e.code || ''), hours0 = same((e) => Number(e.hours) || 0), note0 = same((e) => e.note || ''), mark0 = same((e) => e.mark || ''), title0 = same((e) => e.title || '');
   const planned = !multi ? o.plannedOf(cells[0]) || '' : null;
   const shared = !multi && ents[0].shared;   // Urlaub aus dem Urlaubskalender (kein eigener Eintrag)
 
   // ---- Zustand ----
   const st = code0 === null ? { mode: 'keep' } : modeOf(shared ? '' : code0);
   st.work ||= planned === 't' ? 'full' : planned === 'n' ? 'nm' : 'vm';
-  st.reason ||= 'urlaub'; st.part ||= 'full'; st.other ||= '';
-  let codeDirty = false, hoursDirty = false, noteDirty = false, markDirty = false, phDirty = false;
+  st.part ||= 'full'; st.other ||= ''; st.q ||= '';
+  let codeDirty = false, hoursDirty = false, noteDirty = false, markDirty = false, phDirty = false, titleDirty = false;
   let neg = (hours0 || 0) < 0, signTouched = !!hours0;
   let mark = mark0;
 
@@ -68,7 +82,8 @@ export function cellDialog(o) {
     if (st.mode === 'keep') return null;
     if (st.mode === 'plan') return '';
     if (st.mode === 'work') { const c = WORK[st.work]; return !multi && c === planned ? '' : c; }
-    if (st.mode === 'away') return REASONS.find((r) => r.id === st.reason).codes[st.part];
+    if (st.mode === 'away') return AWAY[st.part];
+    if (st.mode === 'q') return st.q;
     return st.other || '';
   };
 
@@ -126,6 +141,13 @@ export function cellDialog(o) {
     h('div.cd-title', 'Über- / Minusstunden ', h('span.cd-sd', '(freiwillig)')),
     h('div.cd-row', h('div.cd-signs', plusB, minusB), hIn, hDel), quick, hMsg);
 
+  // ab 7.65: Terminname (steht im Planer statt des Kürzels)
+  const titleIn = h('input.input.cd-title', { type: 'text', maxlength: TITLE_MAX, autocomplete: 'off', spellcheck: false, 'aria-label': 'Terminname (optional)',
+    placeholder: multi && title0 === null ? 'Unterschiedlich – leer lassen = unverändert' : 'z. B. bwl, Berufsschule, Inventur …' });
+  titleIn.value = title0 || '';
+  titleIn.addEventListener('input', () => { titleDirty = true; });
+  titleIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveBtn()?.click(); } });
+
   // Notiz
   const noteIn = h('textarea.input.cd-note', { rows: 2, maxlength: 300, placeholder: multi && note0 === null ? 'Unterschiedlich – leer lassen = unverändert' : 'z. B. bwl, Arzttermin, Berufsschule …', 'aria-label': 'Notiz' });
   noteIn.value = note0 || '';
@@ -158,10 +180,9 @@ export function cellDialog(o) {
     if (st.mode === 'work') {
       detail.append(h('div.cd-sub', 'Arbeitet am'), seg('.cd-works', WORKS, st.work, (v) => { st.work = v; codeDirty = true; autoSign(); paint(); }));
     } else if (st.mode === 'away') {
-      detail.append(h('div.cd-sub', 'Fehlt'), seg('.cd-parts', PARTS, st.part, (v) => { st.part = v; codeDirty = true; paint(); }),
-        h('div.cd-sub', 'Grund'), seg('.cd-reasons', REASONS.map((r) => [r.id, r.label]), st.reason, (v) => { st.reason = v; codeDirty = true; autoSign(); paint(); }));
+      detail.append(h('div.cd-sub', 'Fehlt am'), seg('.cd-parts', PARTS, st.part, (v) => { st.part = v; codeDirty = true; paint(); }));
     } else if (st.mode === 'other') {
-      const known = new Set([...Object.values(WORK), ...REASONS.flatMap((r) => Object.values(r.codes))]);
+      const known = new Set([...Object.values(WORK), ...Object.values(AWAY), ...QUICK_SET]);
       const list = state.codes.filter((c) => !known.has(c.id));
       detail.append(h('div.cd-sub', 'Kürzel wählen'), list.length ? h('div.cd-codes', list.map((c) => h('button.cd-code', {
         type: 'button', dataset: { code: c.id }, 'aria-pressed': String(st.other === c.id), style: { background: c.color, color: c.text || '#000' }, title: c.label,
@@ -173,7 +194,7 @@ export function cellDialog(o) {
     // Vorschlag für das Vorzeichen, solange der Nutzer es nicht selbst gewählt hat
     if (signTouched || hIn.value.trim()) return;
     if (st.mode === 'work' && !multi) { const add = HALF[WORK[st.work]].some((x) => !HALF[planned || ''].includes(x)); if (add) neg = false; }
-    if (st.mode === 'away') neg = !!REASONS.find((r) => r.id === st.reason)?.minus;
+    if (st.mode === 'away') neg = true;
     paintHours();
   }
   function paintInfo() {
@@ -190,7 +211,12 @@ export function cellDialog(o) {
       return;
     }
     if (st.mode === 'away') {
-      info.textContent = !planned ? 'Hinweis: Laut Wochenplan arbeitet die Person an diesem Tag ohnehin nicht.' : REASONS.find((r) => r.id === st.reason)?.minus ? 'Minusstunden können Sie unten dazu eintragen. Den Grund (z. B. „bwl“) bitte in die Notiz schreiben.' : '';
+      info.textContent = !planned ? 'Hinweis: Laut Wochenplan arbeitet die Person an diesem Tag ohnehin nicht.' : 'Den Grund (z. B. „bwl“) können Sie oben als Terminnamen eintragen – er steht dann im Planer. Minusstunden können Sie unten dazu eintragen.';
+      return;
+    }
+    if (st.mode === 'q') {
+      const d = state.codes.find((x) => x.id === st.q);
+      info.textContent = `Eingetragen: ${d?.label || st.q} („${st.q}“). Ändern über die Schnellauswahl oben oder „Was ist an diesem Tag?“.`;
       return;
     }
     info.textContent = st.mode === 'plan' ? (shared ? 'Hier steht ein Eintrag aus dem Urlaubskalender. Ändern oder löschen Sie ihn hier, fragt das Programm, ob er auch im Urlaubskalender geändert werden soll.' : 'Es gilt der Wochenplan.') : '';
@@ -211,15 +237,23 @@ export function cellDialog(o) {
       h('button.btn.btn-small.cd-clr', { type: 'button', dataset: { what: 'mark' }, onclick: () => closeFn({ action: 'clear', what: 'mark' }) }, '🏷 Alle Markierungen löschen'),
       h('button.btn.btn-small.cd-clr', { type: 'button', dataset: { what: 'hours' }, onclick: () => closeFn({ action: 'clear', what: 'hours' }) }, '⏱ Alle Stunden löschen'),
       h('button.btn.btn-small.cd-clr', { type: 'button', dataset: { what: 'note' }, onclick: () => closeFn({ action: 'clear', what: 'note' }) }, '📝 Alle Notizen löschen'),
+      h('button.btn.btn-small.cd-clr', { type: 'button', dataset: { what: 'title' }, onclick: () => closeFn({ action: 'clear', what: 'title' }) }, '🔤 Alle Terminnamen löschen'),
       h('button.btn.btn-small.btn-danger.cd-clr', { type: 'button', dataset: { what: 'all' }, onclick: () => closeFn({ action: 'clear', what: 'all' }) }, '🧹 Alles löschen (Wochenplan gilt)'))) : null;
 
-  const quickRow = h('div.cd-sec.cd-quickpick', h('div.cd-title', 'Schnellwahl ', h('span.cd-sd', '(ein Klick trägt ein und schließt)')),
-    h('div.cd-qrow', QUICK_CODES.filter(([c]) => state.codes.some((x) => x.id === c)).map(([c, label, tip]) => {
-      const def = state.codes.find((x) => x.id === c);
-      return h('button.cd-qc', { type: 'button', dataset: { code: c }, title: tip + (multi ? ` (${cells.length} Felder)` : ''), 'aria-pressed': String(!shared && code0 === c),
-        style: def ? `--qc:${def.color};--qt:${def.text || '#000'}` : '', onclick: () => closeFn({ action: 'save', patch: { code: c } }) }, label);
-    })));
-  body.append(...[head, quickRow, modeBox, detail, info, hoursBox,
+  // Schnellauswahl: Klick trägt ein und schließt – Terminname, Stunden, Notiz und Markierung aus dem Fenster werden mitgenommen
+  const quickSave = (c) => { const p = buildPatch(); if (!p) return; p.code = c; closeFn({ action: 'save', patch: p }); };
+  const has = (c) => !!c && state.codes.some((x) => x.id === c);
+  const qBtn = (cls, c, label, tip) => {
+    const def = state.codes.find((x) => x.id === c);
+    return h('button' + cls, { type: 'button', dataset: { code: c }, title: tip + (multi ? ` (${cells.length} Felder)` : ''), 'aria-pressed': String(!shared && code0 === c),
+      style: def ? `--qc:${def.color};--qt:${def.text || '#000'}` : '', onclick: () => quickSave(c) }, label);
+  };
+  const quickRow = h('div.cd-sec.cd-quickpick', h('div.cd-title', 'Schnellauswahl ', h('span.cd-sd', '(ein Klick trägt ein und schließt · ½ V / ½ N = halber Tag)')),
+    h('div.cd-qrow', QUICK_CODES.filter(([c]) => has(c)).map(([c, label, v, n]) => h('div.cd-qg', { dataset: { code: c } },
+      qBtn('.cd-qc', c, label, `${label.replace(/^\S+\s/, '')} – ganzer Tag, sofort eintragen`),
+      has(v) || has(n) ? h('div.cd-qhs', has(v) ? qBtn('.cd-qh', v, '½ V', `${label.replace(/^\S+\s/, '')} nur vormittags`) : null, has(n) ? qBtn('.cd-qh', n, '½ N', `${label.replace(/^\S+\s/, '')} nur nachmittags`) : null) : null))));
+  const titleBox = h('div.cd-sec.cd-tbox', h('label.cd-title', 'Terminname ', h('span.cd-sd', '(optional – steht im Planer statt des Kürzels)')), titleIn);
+  body.append(...[head, titleBox, quickRow, modeBox, detail, info, hoursBox,
     h('div.cd-sec', h('div.cd-title', 'Notiz'), noteIn),
     h('div.cd-sec', h('div.cd-title', 'Markierung'), markRow),
     phSel ? h('div.cd-sec', h('div.cd-title', 'Einsatz in'), phSel) : null,
@@ -234,11 +268,13 @@ export function cellDialog(o) {
     if (c !== null && (!multi || codeDirty) && (multi || shared || c !== (code0 || ''))) p.code = c;
     if (!multi || hoursDirty) { if (!(multi && r.empty && hours0 === null && !hoursDirty)) p.hours = r.v; }
     if (!multi || noteDirty) { const t = noteIn.value.trim().slice(0, 300); if (!(multi && !t && note0 === null && !noteDirty)) p.note = t; }
+    if (!multi || titleDirty) { const t = titleIn.value.replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX); if (!(multi && !t && title0 === null && !titleDirty)) p.title = t; }
     if (!multi || markDirty) p.mark = mark || '';
     if (phSel && (!multi || phDirty)) p.pharmacyId = phSel.value;
     if (!multi) { // nur Geändertes zurückgeben
       if (p.hours === (hours0 || 0)) delete p.hours;
       if (p.note === (note0 || '')) delete p.note;
+      if (p.title === (title0 || '')) delete p.title;
       if (p.mark === (mark0 || '')) delete p.mark;
       if (phSel && p.pharmacyId === String(o.pharmacy.value || '')) delete p.pharmacyId;
     }
@@ -264,7 +300,7 @@ export function cellDialog(o) {
     btns[btns.length - 1]?.classList.add('cd-save');
     if (!multi) btns[0]?.classList.add('cd-del');
     if (o.focus === 'hours') { hIn.focus(); hIn.setSelectionRange(hIn.value.length, hIn.value.length); }
-    else dlgEl.querySelector('.cd-modes [aria-pressed="true"]')?.focus();
+    else (dlgEl.querySelector('.cd-modes [aria-pressed="true"]') || dlgEl.querySelector('.cd-qrow [aria-pressed="true"]') || dlgEl.querySelector('.cd-modes .cd-opt'))?.focus();
   }, 40);
   return pr;
 }

@@ -146,7 +146,7 @@ function dayCard(ctx, iso, label) {
     extras.length ? h('div.dash-extras', extras) : null,
     h('div.dash-day-foot', h('button.btn.btn-small.btn-ghost', { onclick: () => openDay(ctx, iso) }, 'Details …'),
       info.note ? null : h('button.btn.btn-small.btn-ghost', { title: 'Kurze Info zu diesem Tag', onclick: (e) => editDayNote(ctx, iso, e.currentTarget) }, '+ Tagesinfo'),
-      h('a.btn.btn-small.btn-ghost', { href: '#/planer?m=' + iso.slice(0, 7) }, 'Im Planer →')));
+      h('a.btn.btn-small.btn-ghost', { href: '#/planer?m=' + iso.slice(0, 7) + '&d=' + iso }, 'Im Planer →')));
 }
 
 // ---------- Wochenleiste ----------
@@ -191,7 +191,7 @@ function warningsCard(ctx, today) {
   const row = (d, risk) => {
     const lacks = Object.entries(d.metrics).filter(([, m]) => m.status === 'under').map(([id, m]) => h('span.dash-lack', { title: `Ist ${m.ist} / Soll ${m.soll}` }, `${METRIC_SHORT[id]} ${m.ist}/${m.soll} (${m.diff})`));
     const cause = d.absent.length ? 'Fehlt: ' + d.absent.map((a) => `${shortName(a.staff)} (${a.status.codeDef?.label || a.status.code})`).join(', ') : 'Niemand abwesend – Wochenplan reicht nicht';
-    return h('li', h('a.dash-wrow' + (risk ? '.is-risk' : ''), { href: '#/planer?m=' + d.iso.slice(0, 7), title: 'Im Planer öffnen' },
+    return h('li', h('a.dash-wrow' + (risk ? '.is-risk' : ''), { href: '#/planer?m=' + d.iso.slice(0, 7) + '&d=' + d.iso, title: 'Im Planer öffnen' },
       h('span.dash-wdate', D.fmt(d.iso, { weekday: true })),
       risk ? h('span.status-badge.status-relaxed', 'knapp') : statusBadge('under', 'zu wenig'),
       h('span.dash-wbody',

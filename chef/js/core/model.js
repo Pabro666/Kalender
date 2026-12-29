@@ -276,10 +276,34 @@ export function importCodeFix(state) {
       const why = e.code, note = String(e.note || '').trim();
       e.code = '-';
       if (!note.split(/\s*\/\s*/).some((x) => x.toLowerCase() === why.toLowerCase())) e.note = note ? `${why} / ${note}` : why;
+      if (!e.title) e.title = why;   // ab 7.65: als Terminname im Planer sichtbar
       n++;
     }
   }
   state.codes = state.codes.filter((c) => !ids.has(c.id));
+  return n;
+}
+
+/**
+ * ab 7.65 (Wunsch des Nutzers, einmalig, Merker settings.titleFix765): Notizen, die beim Excel-Einlesen aus unbekannten Kürzeln
+ * entstanden sind („Fehlt“ + Notiz „bwl“ bzw. „bwl / …“), werden zusätzlich zum Terminnamen – der steht im Planer statt „-“.
+ * Erkannt wird das am Muster des Einlesens (1–4 Buchstaben vorne in der Notiz). Die Notiz selbst bleibt unverändert.
+ * Ändert den übergebenen Zustand. Rückgabe: Anzahl Tage.
+ */
+export const IMPORT_TOKEN = /^[a-zäöü?\-]{1,4}$/i;
+export function importTitleFix(state) {
+  state.settings ||= {};
+  if (state.settings.titleFix765) return 0;
+  state.settings.titleFix765 = 1;
+  let n = 0;
+  for (const map of Object.values(state.entries || {})) {
+    for (const e of Object.values(map || {})) {
+      if (!e || e.title || !['-', '-v', '-n'].includes(e.code)) continue;
+      const first = String(e.note || '').split(/\s*\/\s*/)[0].trim();
+      if (!IMPORT_TOKEN.test(first) || first === '-' || first === '?') continue;
+      e.title = first; n++;
+    }
+  }
   return n;
 }
 

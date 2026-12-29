@@ -43,7 +43,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         pg = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         await pg.set_viewport_size({'width': 1600, 'height': 1000})
-        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.64', "Version 7.62")
+        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.65', "Version 7.62")
 
         # ================= 1. Zurück-Pfeil in den Einstellungen: genau ein Schritt =================
         lab = lambda: pg.evaluate("[document.getElementById('setBackBtn').textContent.trim(), setSec]")
@@ -168,7 +168,7 @@ async def main():
         await (await cell('Pia Pta', D1)).click(); await pg.wait_for_timeout(400)
         check(await f.locator('.cd-modal').count() == 1, "Klick auf ein Feld öffnet das Eintrage-Fenster")
         q = await f.evaluate("[...document.querySelectorAll('.cd-qc')].map(b => b.dataset.code)")
-        check(q == ['u', 'k'], f"Schnellwahl 🏖️ Urlaub und 🤒 Krank oben im Fenster {q}")
+        check(q[:2] == ['u', 'k'], f"Schnellwahl 🏖️ Urlaub und 🤒 Krank oben im Fenster {q}")
         hb = await f.locator('.cd-modal .modal-head h2').bounding_box()
         fb = await pg.evaluate("(() => { const r = document.getElementById('chefFrame').getBoundingClientRect(); return [r.left, r.top]; })()")
         x0, y0 = fb[0] + hb['x'] + 20, fb[1] + hb['y'] + 8
@@ -241,7 +241,7 @@ async def main():
         need = ['🎯 Zeile und Spalte markieren (Fadenkreuz)', '↶ Rückgängig und ↷ Wiederholen', '✏️ Urlaub im Planer ändern – auch im Urlaubskalender?', '🚑 Notdienst im Arbeitsplaner (Farbe je Apotheker)', '🏖️ Urlaub ohne Berechnung („ul“) in der E-Mail']
         check(all(n in g for n in need), f"Anleitung: neue Abschnitte {[n for n in need if n not in g]}")
         gt = await pg.evaluate("JSON.stringify(GUIDE())")
-        check('genau einen Schritt' in gt and 'Schnellwahl' in gt and 'vom Chef-Büro geändert' in gt, "Anleitung: Zurück-Knopf, Schnellwahl und Meldung beim Mitarbeiter erklärt")
+        check('genau einen Schritt' in gt and 'Schnellauswahl' in gt and 'vom Chef-Büro geändert' in gt, "Anleitung: Zurück-Knopf, Schnellwahl und Meldung beim Mitarbeiter erklärt")
 
         check(not [e for e in errs if 'favicon' not in e], f"Keine JavaScript-Fehler {errs[:3]}")
         await b.close()

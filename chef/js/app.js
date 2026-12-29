@@ -2,7 +2,7 @@
 import * as store from './core/store.js';
 import * as D from './core/dates.js';
 import { h, clear, toast, $, modal } from './ui/dom.js';
-import { THEME_PRESETS, isImportCode, importCodeFix } from './core/model.js';
+import { THEME_PRESETS, isImportCode, importCodeFix, importTitleFix } from './core/model.js';
 
 // Ansichten (jede Datei exportiert default {id, title, icon, render(root, ctx)})
 import dashboard from './views/dashboard.js';
@@ -52,6 +52,9 @@ if (!EMBED) window.chefApi = {
   vacRest: (name, years) => vacRest(name, years),
   // ab 7.62: Kürzel einzelner Tage (eigene Einträge vor Urlaub aus dem Urlaubskalender) – z. B. „ul“ = Urlaub ohne Berechnung für die E-Mail
   codesOf: (name, days) => codesOf(name, days),
+  // ab 7.65: Eine Urlaubsanfrage („?“) aus dem Planer wurde im Urlaubskalender entschieden oder gelöscht → hier die „?“ dieser Tage entfernen
+  // (danach zeigt der Planer, was im Urlaubskalender steht: genehmigt = Urlaub, abgelehnt = Wochenplan). Terminname/Notiz bleiben.
+  clearReq: (name, days) => clearReq(name, days),
   // Für das stille Update des Hauptprogramms: nicht neu laden, solange gespeichert wird oder ein Fenster/Eingabefeld offen ist
   busy: () => store.hasPendingWrites() || !!document.querySelector('.modal-backdrop') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || ''),
 };
@@ -102,6 +105,18 @@ function vacRest(name, years) {
   }
   return out;
 }
+function clearReq(name, days) {
+  const s = store.get();
+  if (!canEdit() || !Array.isArray(days) || days.length > 800) return false;
+  const st = staffByName(s, String(name || '')); if (!st) return false;
+  const list = days.filter((d) => ISO.test(d || '') && s.entries?.[st.id]?.[d]?.code === '?');
+  if (!list.length) return true;
+  store.update((d) => {
+    const m = d.entries?.[st.id]; if (!m) return;
+    for (const iso of list) { const e = m[iso]; if (!e || e.code !== '?') continue; delete e.code; if (!e.hours && !e.note && !e.title && !e.mark && !e.pharmacyId) delete m[iso]; }
+  }, `Urlaubsanfrage im Urlaubskalender entschieden: ${st.name}`);
+  return true;
+}
 /** Tag auf genau `hours` setzen: der Planer-Eintrag des Tages wird so geändert, dass die Summe stimmt (Notdienst/Korrektur bleiben) */
 function setDayHours(name, iso, hours, note) {
   const s = store.get(), h = Math.round(Number(hours) * 100) / 100;
@@ -115,7 +130,7 @@ function setDayHours(name, iso, hours, note) {
     if (plan) e.hours = plan; else delete e.hours;
     const n = String(note || '').slice(0, 200);
     if (n && !String(e.note || '').includes(n)) e.note = (e.note ? e.note + ' · ' : '') + n;
-    if (!e.code && !e.hours && !e.note) delete m[iso]; else m[iso] = e;
+    if (!e.code && !e.hours && !e.note && !e.title) delete m[iso]; else m[iso] = e;
   }, `Stunden ${iso} (Abgleich mit ${st.shared})`);
   return true;
 }
@@ -597,6 +612,20 @@ store.subscribe(async () => {
     store.update((d) => { n = importCodeFix(d); }, 'Import-Kürzel in „Fehlt“ mit Notiz umgewandelt');
     if (n) toast(`${n} Tage mit Import-Kürzeln (z. B. „bwl“) stehen jetzt als „Fehlt“ mit Notiz im Planer.` + (bk ? ' Sicherung vorher: ' + bk : ''), { type: 'success', timeout: 9000 });
   } finally { setTimeout(() => { impFixBusy = false; }, 1500); }
+});
+// ab 7.65 (Wunsch des Nutzers): Notizen aus dem Excel-Einlesen (z. B. „bwl“) einmal als Terminnamen übernehmen – steht dann im Planer
+let titleFixDone = false;
+store.subscribe(() => {
+  if (EMBED || titleFixDone || impFixBusy || !host) return;
+  const s = store.get();
+  if (!s || store.needsUnlock() || store.isEmpty() || store.needsPassword() || (s.codes || []).some(isImportCode)) return;
+  titleFixDone = true;
+  if (s.settings?.titleFix765) return;
+  let n = 0;
+  setTimeout(() => {
+    store.update((d) => { n = importTitleFix(d); }, 'Notizen aus dem Excel-Einlesen als Terminnamen übernommen');
+    if (n) toast(`${n} Tage zeigen im Planer jetzt den Grund aus der Excel (z. B. „bwl“) statt „-“.`, { type: 'success', timeout: 7000, action: { label: 'Rückgängig', run: () => store.undo() } });
+  }, 0);
 });
 // ab 7.47: als Einstellungsseite eingebettet – jede Änderung sofort speichern und dem Hauptprogramm Bescheid geben
 if (EMBED) {

@@ -350,7 +350,7 @@ function problemRow(ctx, p, pid) {
       title: `${c.staff.name} (${c.role.name}) – ${c.note}; könnte helfen bei ${c.metrics.join(', ')}`,
     }, c.staff.short || c.staff.name, h('small', ' ' + c.halves.map((x) => (x === 'vm' ? 'V' : 'N')).join('+')))), cands.length > 6 ? h('span.muted', `+${cands.length - 6}`) : null)
       : h('span.muted', unders.length ? 'niemand verfügbar' : '–')),
-    h('td.nowrap', h('button.btn.btn-small', { type: 'button', title: 'Im Planer öffnen', onclick: () => ctx.nav('planer', { m: d.iso.slice(0, 7) }) }, 'Planer →')));
+    h('td.nowrap', h('button.btn.btn-small', { type: 'button', title: 'Im Planer öffnen', onclick: () => ctx.nav('planer', { m: d.iso.slice(0, 7), d: d.iso }) }, 'Planer →')));
 }
 
 // ---------------------------------------------------------------------------
@@ -377,7 +377,7 @@ function dayModal(ctx, iso) {
     body,
     actions: [
       pid !== 'all' || !ctx.multiPharmacy ? { label: '🎯 Ausnahme für diesen Tag …', kind: 'ghost', onClick: () => { setTimeout(() => overrideDialog(ctx, { iso, pid: pid === 'all' ? state.pharmacies[0].id : pid }), 180); } } : null,
-      { label: 'Im Planer öffnen', kind: 'primary', onClick: () => { ctx.nav('planer', { m: iso.slice(0, 7) }); } },
+      { label: 'Im Planer öffnen', kind: 'primary', onClick: () => { ctx.nav('planer', { m: iso.slice(0, 7), d: iso }); } },
       { label: 'Schließen', kind: 'ghost' },
     ].filter(Boolean),
   });
@@ -754,7 +754,7 @@ function renderWhatIf(root, ctx) {
     applied.length ? h('div.row.sf-wi-actions',
       h('button.btn.btn-primary', { type: 'button', onclick: () => apply(code) }, `Als ${def?.label || code} eintragen`),
       code !== '?' && def?.vacation ? h('button.btn', { type: 'button', onclick: () => apply('?') }, 'Als Urlaubsanfrage (?) eintragen') : null,
-      h('button.btn.btn-ghost', { type: 'button', onclick: () => ctx.nav('planer', { m: from.slice(0, 7) }) }, 'Im Planer ansehen')) : null);
+      h('button.btn.btn-ghost', { type: 'button', onclick: () => ctx.nav('planer', { m: from.slice(0, 7), d: from, fs: st.id }) }, 'Im Planer ansehen')) : null);
   root.append(summary);
 
   // Tagesvergleich

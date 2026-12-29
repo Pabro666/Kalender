@@ -442,3 +442,12 @@ html.embed .lock { min-height: 100vh; background: transparent; }
 .cd-qc { border: 2px solid color-mix(in srgb, var(--qc, #ddd) 70%, #000); background: var(--qc, #eee); color: var(--qt, #000); border-radius: 10px; padding: 8px 18px; font-weight: 700; font-size: 14px; cursor: pointer; }
 .cd-qc:hover, .cd-qc:focus-visible { filter: brightness(.95); outline: 2px solid var(--focus, #1f2a44); outline-offset: 1px; }
 .cd-qc[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #1f2a44; }
+/* ab 7.65: Schnellauswahl mit halben Tagen, Terminname */
+.cd-qg { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.cd-qg .cd-qc { padding: 7px 14px; }
+.cd-qhs { display: flex; gap: 4px; }
+.cd-qh { flex: 1; border: 1px solid color-mix(in srgb, var(--qc, #ddd) 70%, #000); background: color-mix(in srgb, var(--qc, #eee) 55%, #fff); color: var(--qt, #000); border-radius: 7px; padding: 2px 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.cd-qh:hover, .cd-qh:focus-visible { filter: brightness(.95); outline: 2px solid var(--focus, #1f2a44); outline-offset: 1px; }
+.cd-qh[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #1f2a44; }
+.cd-tbox label.cd-title { display: block; }
+.cd-tbox .cd-title + .input { width: 100%; max-width: 360px; }

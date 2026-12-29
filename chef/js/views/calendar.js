@@ -723,7 +723,7 @@ export function openDay(ctx, iso) {
           h('div.cal-dactions',
             h('button.btn.btn-primary', { onclick: () => later(() => openEventDialog(ctx, null, { date: iso })) }, '+ Termin hinzufügen'),
             h('button.btn', { onclick: () => later(() => openAbsenceDialog(ctx, { from: iso, to: iso })) }, '+ Abwesenheit eintragen'),
-            h('button.btn.btn-ghost', { onclick: () => { close(); ctx.nav('planer', { m: iso.slice(0, 7) }); } }, 'Im Planer öffnen →'))));
+            h('button.btn.btn-ghost', { onclick: () => { close(); ctx.nav('planer', { m: iso.slice(0, 7), d: iso }); } }, 'Im Planer öffnen →'))));
     },
     actions: [{ label: 'Schließen', kind: 'ghost' }],
   });

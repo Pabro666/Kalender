@@ -45,7 +45,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         pg = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         await pg.set_viewport_size({'width': 1600, 'height': 1000})
-        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.64', "Version 7.60")
+        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.65', "Version 7.60")
 
         # Arbeitstage im selben Monat (Mo–Fr, kein Feiertag), ab morgen
         W = await pg.evaluate("""(() => { for (let k = 1; k < 120; k++) { const o = [], m0 = isoFromDnum(dnum(today()) + k).slice(0, 7);
@@ -82,7 +82,9 @@ async def main():
         ok = await until(fe, f"(async () => !{STORE}.get().codes.some(c => c.id === 'bwl'))()")
         check(ok, "Import-Kürzel „bwl“ ist aus der Kürzel-Liste verschwunden")
         e = await f.evaluate(f"(async () => {STORE}.get().entries[{json.dumps(ID['Anna Apo'])}]['{D3}'])()")
-        check(e == {'code': '-', 'note': 'bwl', 'hours': -1}, f"Tag mit „bwl“ steht jetzt als „Fehlt“ mit Notiz „bwl“ (Stunden bleiben) {e}")
+        await until(fe, f"(async () => !!{STORE}.get().settings.titleFix765)()")   # ab 7.65: die Notiz wird einmalig auch Terminname
+        e = await f.evaluate(f"(async () => {STORE}.get().entries[{json.dumps(ID['Anna Apo'])}]['{D3}'])()")
+        check(e == {'code': '-', 'note': 'bwl', 'hours': -1, 'title': 'bwl'}, f"Tag mit „bwl“ steht jetzt als „Fehlt“ mit Notiz „bwl“ (Stunden bleiben) {e}")
         bk = [n for n in fs_list('Chef-Kalender__') if 'vor-umwandlung' in n]
         check(len(bk) == 1, f"Vorher wurde eine Sicherung angelegt {bk}")
         await f.evaluate(f"(async () => {STORE}.flushPending())()"); await pg.wait_for_timeout(500)
@@ -142,12 +144,11 @@ async def main():
 
         # Anna: Krank ganzer Tag
         td = await cell('Anna Apo', D1); await td.click(); await pg.wait_for_timeout(300)
-        await f.click('.cd-modes [data-v=away]'); await f.click('.cd-parts [data-v=full]'); await f.click('.cd-reasons [data-v=krank]')
-        await f.click('.cd-save'); await pg.wait_for_timeout(400)
+        await f.click('.cd-qc[data-code=k]'); await pg.wait_for_timeout(400)   # ab 7.65: Krank über die Schnellauswahl
         check((await ent('Anna Apo', D1)) == {'code': 'k'}, "Fehlt – Krank (ganzer Tag) gespeichert")
         # Anna D2: fehlt nur vormittags, Notiz „bwl“, Minusstunden vorgewählt
         td = await cell('Anna Apo', D2); await td.click(); await pg.wait_for_timeout(300)
-        await f.click('.cd-modes [data-v=away]'); await f.click('.cd-parts [data-v=vm]'); await f.click('.cd-reasons [data-v=ohne]')
+        await f.click('.cd-modes [data-v=away]'); await f.click('.cd-parts [data-v=vm]')
         check(await f.locator('.cd-minus').get_attribute('aria-pressed') == 'true', "Bei „Fehlt“ ist „− Minusstunden“ vorgewählt")
         await f.fill('.cd-hours', '2'); await f.fill('.cd-note', 'bwl'); await f.click('.cd-mark[data-mark]:not(.cd-nomark)')
         await f.click('.cd-save'); await pg.wait_for_timeout(400)
@@ -160,7 +161,7 @@ async def main():
         await f.click('.cd-modes [data-v=work]'); await f.click('.cd-modal .modal-actions .btn:has-text("Abbrechen")'); await pg.wait_for_timeout(300)
         td = await cell('Pia Pta', D3); await td.click(); await pg.wait_for_timeout(300)
         await f.click('.cd-modes [data-v=away]'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
-        check(await f.locator('.cd-modal').count() == 0 and (await ent('Pia Pta', D3)) is None and (await ent('Anna Apo', D3)) == {'code': '-', 'note': 'bwl', 'hours': -1}, "Abbrechen und Esc speichern nichts")
+        check(await f.locator('.cd-modal').count() == 0 and (await ent('Pia Pta', D3)) is None and (await ent('Anna Apo', D3)) == {'code': '-', 'note': 'bwl', 'hours': -1, 'title': 'bwl'}, "Abbrechen und Esc speichern nichts")
         # Tastatur: Ziffer öffnet das Fenster mit Stundenfeld
         td = await cell('Pia Pta', D3); await td.click(); await pg.wait_for_timeout(300)
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
@@ -180,7 +181,7 @@ async def main():
         await pg.wait_for_timeout(400)
         t = await f.locator('.cd-head').inner_text()
         check('4 Felder' in t, f"Ziehen: Fenster für 4 Felder ({t.strip()[:50]})")
-        check(await f.locator('.cd-clr').count() == 4, "Aufräumen: Markierungen / Stunden / Notizen / alles")
+        check(await f.locator('.cd-clr').count() == 5, "Aufräumen: Markierungen / Stunden / Notizen / Terminnamen (ab 7.65) / alles")
         await pg.screenshot(path=SHOT.format('mehrere'))
         await f.click('.cd-clr[data-what=hours]'); await pg.wait_for_timeout(400)
         r = [await ent('Pia Pta', D1), await ent('Anna Apo', D2)]

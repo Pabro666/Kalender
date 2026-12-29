@@ -62,7 +62,7 @@ export function schedFrom(week, monday) {
 
 const applied = new WeakMap();
 /** ab 7.46: eigene Urlaubs-/Fortbildungs-Einträge des Chefs im Planer (für den Urlaubskalender). Krank bleibt privat. */
-const VAC_CODES = new Set(['u', 'uv', 'un', 'ul', 's']);
+const VAC_CODES = new Set(['u', 'uv', 'un', 'ul', 's', '?']);   // ab 7.65 auch '?' = Urlaubsanfrage (wird im Urlaubskalender ein offener Antrag)
 export function ownVacList(state, fromIso, toIso) {
   const out = [];
   if (!on(state)) return out;

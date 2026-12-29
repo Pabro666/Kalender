@@ -14,7 +14,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         hv = await open_pc(b, 'http://pc3.localhost:8765', 'HV', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.64', "Version 7.49 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.65', "Version 7.49 in index.html und version.json")
 
         # ---------- 1. Übersicht ----------
         await chef.evaluate("openSettings('pin')"); await chef.wait_for_timeout(200)

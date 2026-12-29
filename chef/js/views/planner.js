@@ -12,6 +12,7 @@ import { formatDuration } from '../core/duration.js';
 import { upcomingPanel, upcClosed } from '../ui/upcoming.js';
 import { cellDialog } from '../ui/cell-dialog.js';
 import { dutyColor, dutyText } from '../core/dutycolor.js';
+import { openEventDialog } from './calendar.js';
 
 // ---------- UI-Gedächtnis (überlebt das Neu-Rendern, nicht das Neuladen) ----------
 const mem = {
@@ -31,11 +32,13 @@ const mem = {
   vacWho: '', // … Filter Mitarbeiter (Name wie im Urlaubskalender)
   vacRange: '', // … '' = alle Zeiträume, 'view' = nur im angezeigten Zeitraum
   cross: { sid: '', iso: '' }, // ab 7.62: markierte Zeile (Mitarbeiter) und Spalte (Tag) – Fadenkreuz zum Finden
+  jump: null, // ab 7.65: {iso, sid} – Ziel eines Sprungs in den Planer (bis zum nächsten Klick markiert)
 };
 let cur = null; // aktueller Render-Kontext
 let drag = null; // laufende Mausauswahl
 let lastPointer = 'mouse';
 let selCells = []; // markierte td-Elemente
+let jumpArmed = false; // ab 7.65: Sprung-Markierung wartet auf den nächsten Klick
 
 const MODES = [['month', 'Monat'], ['quarter', 'Quartal'], ['year', 'Jahr']];
 // Filter-/Legendenleiste wie im Kalender (gleiche IDs und Farbfelder .sw-*, damit Routen-Parameter `aus=` und
@@ -131,13 +134,46 @@ function moveGroup(roleId, dir) {
   ctx.store.update((d) => { d.settings ||= {}; d.settings.plOrder = all; }, `Gruppe „${name}“ ${dir < 0 ? 'nach oben' : 'nach unten'} verschoben`);
 }
 
+// ---------- ab 7.65: Fahrer und Sonstige einklappen (je PC gemerkt) ----------
+const FOLD_KEY = 'kalchef_pl_fold';
+export const FOLDABLE = new Set(['fahrer', 'sonst']);
+function foldGet() { try { const a = JSON.parse(localStorage.getItem(FOLD_KEY) || '[]'); return new Set(Array.isArray(a) ? a.filter((x) => FOLDABLE.has(x)) : []); } catch { return new Set(); } }
+function foldToggle(roleId) {
+  const f = foldGet();
+  if (f.has(roleId)) f.delete(roleId); else f.add(roleId);
+  try { localStorage.setItem(FOLD_KEY, JSON.stringify([...f])); } catch { /* egal */ }
+  applySearch();
+  markCross(); markJump();
+}
+/**
+ * ab 7.65 (Wunsch des Nutzers): Fahrt nicht ersetzt? Je Vormittag/Nachmittag: weniger Fahrer da, als laut Wochenplan eingeteilt sind.
+ * Rückgabe null (alles gut) oder {halves: [{h, plan, da, miss: [{st, why}], extra: [st]}]}
+ */
+export function driverGap(state, drivers, iso) {
+  if (!drivers.length || E.isClosedHoliday(state, iso)) return null;
+  const out = [];
+  for (const h of ['vm', 'nm']) {
+    let plan = 0, da = 0; const miss = [], extra = [];
+    for (const st of drivers) {
+      const pc = E.plannedCode(state, st, iso), ds = E.dayStatus(state, st, iso);
+      const planned = pc === 't' || (pc === 'v' && h === 'vm') || (pc === 'n' && h === 'nm');
+      if (planned) plan++;
+      if (ds[h]) da++;
+      if (planned && !ds[h]) miss.push({ st, why: ds.codeDef?.label || ds.code || 'nicht da' });
+      if (!planned && ds[h]) extra.push(st);
+    }
+    if (plan && da < plan) out.push({ h, plan, da, miss, extra });
+  }
+  return out.length ? { halves: out } : null;
+}
+
 // ---------- Daten-Helfer ----------
 function setEntry(draft, sid, iso, fn) {
   draft.entries ||= {};
   const map = (draft.entries[sid] ||= {});
   const e = { ...(map[iso] || {}) };
   fn(e);
-  for (const k of ['code', 'note', 'pharmacyId', 'mark']) if (!e[k]) delete e[k];
+  for (const k of ['code', 'note', 'pharmacyId', 'mark', 'title']) if (!e[k]) delete e[k];   // title ab 7.65 (Terminname)
   if (!Number(e.hours)) delete e.hours;
   if (Object.keys(e).length) map[iso] = e; else delete map[iso];
   if (!Object.keys(map).length) delete draft.entries[sid];
@@ -265,6 +301,7 @@ export default {
     applySearch();
     markFocus();
     markCross();
+    markJump();
 
     // Ereignisse (delegiert)
     wrap.addEventListener('pointerdown', onPointerDown);
@@ -285,14 +322,20 @@ export default {
     // ab 7.52: Sprung aus „Überstunden & Urlaube“ (#/planer?m=…&d=JJJJ-MM-TT&fs=<Mitarbeiter>) – Tag und Person
     // markieren und hinscrollen; danach d/fs aus der Adresse nehmen, damit späteres Neuzeichnen nicht erneut springt.
     if (/^\d{4}-\d{2}-\d{2}$/.test(ctx.params.d || '') && dayIndex(ctx.params.d) >= 0) {
-      const iso = ctx.params.d, s = Math.max(0, rows.findIndex((r) => r.id === ctx.params.fs));
+      const iso = ctx.params.d, si = rows.findIndex((r) => r.id === ctx.params.fs), s = Math.max(0, si);
+      mem.jump = { iso, sid: si >= 0 ? rows[si].id : '' };   // ab 7.65: bleibt markiert bis zum nächsten Klick
+      markJump(); armJumpClear();
       if (rows.length) {
         mem.focus = { sid: rows[s].id, iso };
         markFocus();
         jumpTo(iso);
-        setFocus({ s, d: dayIndex(iso) }, true);
-        const td = tdAt({ s, d: dayIndex(iso) });
-        if (td) { td.classList.remove('pl-jump'); void td.offsetWidth; td.classList.add('pl-jump'); }
+        if (si >= 0) {
+          // eine eingeklappte Gruppe (Fahrer/Sonstige) für das Ziel aufklappen
+          if (cur.trs[si]?.classList.contains('fold')) foldToggle(rows[si].roleId);
+          setFocus({ s, d: dayIndex(iso) }, true);
+          const td = tdAt({ s, d: dayIndex(iso) });
+          if (td) { td.classList.remove('pl-jump'); void td.offsetWidth; td.classList.add('pl-jump'); }
+        }
       }
       try {
         const [path, q = ''] = location.hash.split('?');
@@ -524,16 +567,33 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
   let si = 0;
   const first = R.days[0], lastD = R.days.at(-1);
   const markById = new Map(markColors(state).map((m) => [m.id, m]));
+  const folded = foldGet();
   for (const g of groups) {
     const gi = groups.indexOf(g), mv = g.role.id && groups.length > 1
       ? `<span class="grp-mv">${gi > 0 ? `<button type="button" class="grp-up" data-mv="-1" data-role="${esc(g.role.id)}" title="Gruppe „${esc(g.role.name)}“ im Planer eine Stelle nach oben" aria-label="${esc(g.role.name)} nach oben">▲</button>` : ''}${gi < groups.length - 1 && groups[gi + 1].role.id ? `<button type="button" class="grp-dn" data-mv="1" data-role="${esc(g.role.id)}" title="Gruppe „${esc(g.role.name)}“ im Planer eine Stelle nach unten" aria-label="${esc(g.role.name)} nach unten">▼</button>` : ''}</span>` : '';
-    out.push(`<tr class="grp" data-role="${esc(g.role.id)}"><th class="name grp-name"${g.role.color ? ` style="--rc:${esc(g.role.color)}"` : ''}>${esc(g.role.name)} <small>${g.members.length}</small>${mv}</th><td class="grp-fill" colspan="${n}"></td></tr>`);
+    // ab 7.65: Fahrer und Sonstige einklappbar; bei den Fahrern je Tag eine Warnung, wenn eine Fahrt nicht ersetzt ist
+    const canFold = FOLDABLE.has(g.role.id), isFold = canFold && folded.has(g.role.id);
+    const tog = canFold ? `<button type="button" class="grp-tog" data-role="${esc(g.role.id)}" aria-expanded="${isFold ? 'false' : 'true'}" title="${esc(g.role.name)} ${isFold ? 'aufklappen (Namen zeigen)' : 'einklappen (Namen ausblenden)'}" aria-label="${esc(g.role.name)} ${isFold ? 'aufklappen' : 'einklappen'}">${isFold ? '▸' : '▾'}</button>` : '';
+    let fill = `<td class="grp-fill" colspan="${n}"></td>`;
+    if (g.role.id === 'fahrer') {
+      const cells = [];
+      for (let i = 0; i < n; i++) {
+        const gap = driverGap(state, g.members, meta[i].iso);
+        if (!gap) { cells.push(`<td class="grp-day${meta[i].cls.includes(' td') ? ' td' : ''}" data-i="${i}"></td>`); continue; }
+        const HN = { vm: 'Vormittag', nm: 'Nachmittag' };
+        const tip = [`🚗 ${D.fmt(meta[i].iso, { weekday: true })}: Fahrt nicht ersetzt!`, ...gap.halves.map((x) => `${HN[x.h]}: ${x.da} von ${x.plan} ${x.plan === 1 ? 'Fahrer' : 'Fahrern'} da – fehlt: ${x.miss.map((m) => `${shortName(m.st)} (${m.why})`).join(', ')}${x.extra.length ? ` · springt ein: ${x.extra.map(shortName).join(', ')}` : ''}`), 'Ein anderer Fahrer kann die Fahrt übernehmen: in seiner Zeile „Arbeitet“ eintragen.'];
+        const lbl = gap.halves.length === 2 ? '!' : gap.halves[0].h === 'vm' ? 'V' : 'N';
+        cells.push(`<td class="grp-day drv-gap" data-i="${i}" data-gap="${gap.halves.map((x) => x.h).join(' ')}" title="${esc(tip.join('\n'))}"><span class="drv-w">🚗${lbl}</span></td>`);
+      }
+      fill = cells.join('');
+    }
+    out.push(`<tr class="grp${isFold ? ' folded' : ''}" data-role="${esc(g.role.id)}"><th class="name grp-name"${g.role.color ? ` style="--rc:${esc(g.role.color)}"` : ''}>${tog}${esc(g.role.name)} <small>${g.members.length}</small>${mv}</th>${fill}</tr>`);
     for (const st of g.members) {
       const nm = st.name || '(ohne Name)';
       const ent = E.entriesOf(state, st.id);   // ab 7.46 inkl. Urlaub aus dem Urlaubskalender
       let sv = 0, sk = 0, so = 0;
       const sub = [st.short && st.short !== nm ? st.short : '', st.active === false ? 'ausgeschieden' : '', st.endDate && st.endDate >= first && st.endDate <= lastD ? 'bis ' + D.fmt(st.endDate, { short: true }) : '', st.startDate && st.startDate >= first && st.startDate <= lastD ? 'ab ' + D.fmt(st.startDate, { short: true }) : ''].filter(Boolean).join(' · ');
-      out.push(`<tr class="srow" data-s="${si}" data-name="${esc((nm + ' ' + (st.short || '')).toLowerCase())}"><th class="name pn" title="${esc(nm + ' – anklicken markiert die Zeile (noch einmal klicken: aus). 👤 öffnet die Mitarbeiter-Daten.')}">${st.color ? `<i class="pdot" style="background:${esc(st.color)}"></i>` : ''}<span class="pn-t">${esc(nm)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}<button type="button" class="pn-open" title="${esc(nm)} – Mitarbeiter-Daten öffnen" aria-label="${esc(nm)} – Mitarbeiter-Daten öffnen">👤</button></th>`);
+      out.push(`<tr class="srow${isFold ? ' fold' : ''}" data-role="${esc(g.role.id)}" data-s="${si}" data-name=""${esc((nm + ' ' + (st.short || '')).toLowerCase())}"><th class="name pn" title="${esc(nm + ' – anklicken markiert die Zeile (noch einmal klicken: aus). 👤 öffnet die Mitarbeiter-Daten.')}">${st.color ? `<i class="pdot" style="background:${esc(st.color)}"></i>` : ''}<span class="pn-t">${esc(nm)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}<button type="button" class="pn-open" title="${esc(nm)} – Mitarbeiter-Daten öffnen" aria-label="${esc(nm)} – Mitarbeiter-Daten öffnen">👤</button></th>`);
       for (let i = 0; i < n; i++) {
         const m = meta[i];
         const iso = m.iso;
@@ -555,16 +615,22 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
           if (def?.sick) sk += def.sick;
         } else if (ds.code) {
           if (def) style = `background:${def.color};color:${def.text || '#000'}`;
-          inner = `<span class="cd">${esc(ds.code)}</span>`;
+          // ab 7.65: Terminname (z. B. „bwl“) steht statt des Kürzels in der Zelle
+          inner = e?.title ? `<span class="cd ct">${esc(e.title)}</span>` : `<span class="cd">${esc(ds.code)}</span>`;
           cls += ' has';
+          if (e?.title) tip.push('🔤 Terminname: ' + e.title);
           tip.push((def?.label || 'Kürzel ' + ds.code) + (ds.planned ? ` (Plan: ${ds.planned})` : ''));
           if (ds.entry?.shared) { cls += ' shv'; tip.push('🏖️ aus dem Urlaubskalender (ändern oder löschen hier fragt, ob es auch im Urlaubskalender geändert werden soll)'); }
           if (def?.request) cls += ' rq';
           if (def?.vacation && !def.request) sv += def.vacation;
           if (def?.sick) sk += def.sick;
         } else if (ds.planned && F.shift) {
-          inner = `<span class="pl">${esc(ds.planned)}</span>`;
+          inner = e?.title ? `<span class="pl ct">${esc(e.title)}</span>` : `<span class="pl">${esc(ds.planned)}</span>`;
           tip.push('Plan: ' + (E.getCode(state, ds.planned)?.label || ds.planned));
+          if (e?.title) tip.push('🔤 Terminname: ' + e.title);
+        } else if (e?.title) {
+          inner = `<span class="pl ct">${esc(e.title)}</span>`;
+          tip.push('🔤 Terminname: ' + e.title);
         }
         const hrs = Number(e?.hours) || 0;
         if (hrs) {
@@ -847,7 +913,12 @@ function buildBelow(ctx, R, state, F, evVisible, pf) {
 function applySearch() {
   if (!cur?.wrap) return;
   const q = mem.q.trim().toLowerCase();
-  for (const tr of cur.trs) tr.classList.toggle('hidden', !!q && !tr.dataset.name.includes(q));
+  const folded = foldGet();   // ab 7.65: eingeklappte Gruppen (bei einer Suche werden Treffer trotzdem gezeigt)
+  for (const tr of cur.trs) { tr.classList.toggle('hidden', !!q && !tr.dataset.name.includes(q)); tr.classList.toggle('fold', !q && folded.has(tr.dataset.role)); }
+  for (const g of cur.wrap.querySelectorAll('tbody tr.grp[data-role]')) {
+    const f = !q && folded.has(g.dataset.role); g.classList.toggle('folded', f);
+    const b = g.querySelector('.grp-tog'); if (b) { b.textContent = f ? '▸' : '▾'; b.setAttribute('aria-expanded', String(!f)); const nm = g.querySelector('.grp-name')?.childNodes[1]?.textContent?.trim() || ''; b.title = `${nm} ${f ? 'aufklappen (Namen zeigen)' : 'einklappen (Namen ausblenden)'}`; }
+  }
   for (const g of cur.wrap.querySelectorAll('tbody tr.grp')) {
     let el = g.nextElementSibling, any = false;
     while (el && el.classList.contains('srow')) { if (!el.classList.contains('hidden')) any = true; el = el.nextElementSibling; }
@@ -903,6 +974,32 @@ function markCross() {
   cur.wrap.classList.toggle('crossing', s >= 0 || d >= 0);
 }
 
+/**
+ * ab 7.65 (Wunsch des Nutzers): Sprung in den Planer (von überall, #/planer?d=JJJJ-MM-TT[&fs=Mitarbeiter]) – der Tag ist markiert wie eine
+ * angeklickte Spalte, eine bestimmte Zelle zusätzlich. Verschwindet beim nächsten Klick irgendwo (mem.jump).
+ */
+function markJump() {
+  if (!cur?.wrap) return;
+  for (const el of cur.wrap.querySelectorAll('.jc, .jx')) el.classList.remove('jc', 'jx');
+  const j = mem.jump; if (!j) return;
+  const d = dayIndex(j.iso); if (d < 0) return;
+  for (const tr of cur.wrap.querySelectorAll('tr')) {
+    if (tr.classList.contains('r-mon')) continue;
+    const c = tr.classList.contains('grp') ? null : tr.cells[d + 1]; if (c) c.classList.add('jc');
+  }
+  if (j.sid) { const s = cur.rows.findIndex((r) => r.id === j.sid); if (s >= 0) cur.trs[s]?.cells[d + 1]?.classList.add('jx'); }
+}
+function armJumpClear() {
+  if (jumpArmed) return;
+  jumpArmed = true;
+  const fn = (e) => {
+    if (e.target?.closest?.('.modal-backdrop, .popover')) return;   // Fenster über dem Planer: Markierung bleibt
+    document.removeEventListener('pointerdown', fn, true); jumpArmed = false;
+    mem.jump = null; markJump();
+  };
+  setTimeout(() => document.addEventListener('pointerdown', fn, true), 300);
+}
+
 function markFocus() {
   cur.wrap.querySelector('td.kf')?.classList.remove('kf');
   const p = focusPos(false);
@@ -939,7 +1036,7 @@ function rectCells(a, b) {
   const out = [];
   const s0 = Math.min(a.s, b.s), s1 = Math.max(a.s, b.s), d0 = Math.min(a.d, b.d), d1 = Math.max(a.d, b.d);
   for (let s = s0; s <= s1; s++) {
-    if (cur.trs[s]?.classList.contains('hidden')) continue;
+    if (cur.trs[s]?.classList.contains('hidden') || cur.trs[s]?.classList.contains('fold')) continue;
     for (let d = d0; d <= d1; d++) out.push(posToCell({ s, d }));
   }
   return out;
@@ -1003,6 +1100,10 @@ function onClick(e) {
   // ab 7.60: Gruppe im Planer nach oben/unten
   const gm = t.closest('.grp-mv button');
   if (gm) { moveGroup(gm.dataset.role, Number(gm.dataset.mv)); return; }
+  const gt = t.closest('.grp-tog');
+  if (gt) { foldToggle(gt.dataset.role); return; }
+  const gd = t.closest('td.drv-gap');
+  if (gd) { const i = Number(gd.dataset.i); if (cur.meta[i]) driverPopover(gd, cur.meta[i].iso, gd.closest('tr')?.dataset.role); return; }
   // Name: 👤 -> Mitarbeiter-Daten; sonst Zeile markieren (ab 7.62)
   const pn = t.closest('th.pn');
   if (pn) {
@@ -1017,13 +1118,53 @@ function onClick(e) {
   if (mon) { cur.ctx.setParams({ m: mon.dataset.ym, mode: '' }); return; }
   const dn = t.closest('td.nh');
   if (dn) { const i = Number(dn.dataset.i); if (cur.meta[i]) editDayNote(cur.state, cur.ctx.store, cur.meta[i].iso, dn); return; }
-  const info = t.closest('td.ah, td.eh, td.bc');
+  const evc = t.closest('td.eh');   // ab 7.65: Ereignisse des Tages als Liste
+  if (evc) { const i = Number(evc.dataset.i); if (cur.meta[i]) eventsPopover(evc, i); return; }
+  const info = t.closest('td.ah, td.bc');
   if (info) { const i = Number(info.dataset.i); if (cur.meta[i]) dayPopover(info, cur.meta[i].iso); return; }
   // Touch: Tippen auf eine Zelle
   if (lastPointer === 'touch' && !mem.paintOn) {
     const p = cellPos(t.closest('td'));
     if (p) { setFocus(p); const c = posToCell(p); showSel([c]); openPicker([c], c.td); }
   }
+}
+
+/** ab 7.65 (Wunsch des Nutzers): Was sind die Ereignisse? – Liste mit Erklärung der Punkte; Termine lassen sich öffnen */
+function eventsPopover(anchor, i) {
+  const { state, ctx } = cur;
+  const m = cur.meta[i], iso = m.iso;
+  const sec = (k, title, items) => items.length ? h('div.pl-evsec', { dataset: { k } }, h('div.pl-evh', h('i.mk.mk-' + k), ' ', title), h('ul', items)) : null;
+  const parts = [
+    sec('ho', 'Feiertag', m.legal.map((x) => h('li', x.name))),
+    sec('cu', 'Besonderer Tag / Brauchtum', m.custom.map((x) => h('li', x.name))),
+    sec('ev', 'Termine', m.events.map((e) => h('li', h('button.pl-evopen', { type: 'button', title: 'Termin öffnen', onclick: () => { closePopover(); openEventDialog(ctx, e, { date: iso }); } },
+      (e.time ? e.time + (e.endTime ? '–' + e.endTime : '') + ' ' : 'ganztägig · ') + (e.title || 'Termin'))))),
+    sec('bd', 'Geburtstage', m.birthdays.map((b) => h('li', '🎂 ' + b.name + (b.age ? ` (${b.age})` : '')))),
+    sec('du', 'Notdienst', m.duties.map((d) => h('li', '🌙 ' + dutyNames(state, d)))),
+    m.school ? h('div.pl-evsec', { dataset: { k: 'sf' } }, h('div.pl-evh', '🏫 Schulferien'), h('ul', h('li', m.school.name || 'Schulferien'))) : null,
+    m.note ? h('div.pl-evsec', { dataset: { k: 'dn' } }, h('div.pl-evh', '📝 Tagesinfo'), h('ul', h('li', m.note))) : null,
+  ].filter(Boolean);
+  popover(anchor, h('div.pl-ev-pop',
+    h('div.pl-evtitle', '📌 Ereignisse · ', D.fmt(iso, { weekday: true })),
+    parts.length ? parts : h('p.muted', 'An diesem Tag gibt es keine Ereignisse.'),
+    h('p.pl-evleg.muted', 'Die Punkte in der Zeile „Ereignisse“: ', h('i.mk.mk-ho'), ' Feiertag ', h('i.mk.mk-cu'), ' besonderer Tag ', h('i.mk.mk-ev'), ' Termin ', h('i.mk.mk-bd'), ' Geburtstag ', h('i.mk.mk-du'), ' Notdienst'),
+    h('div.pl-evfoot',
+      h('button.btn.btn-small', { type: 'button', onclick: () => { closePopover(); openEventDialog(ctx, null, { date: iso }); } }, '＋ Termin an diesem Tag'),
+      h('button.btn.btn-small.btn-ghost', { type: 'button', onclick: () => { closePopover(); dayPopover(anchor, iso); } }, 'Ganzen Tag ansehen'))));
+}
+
+/** ab 7.65: Fahrer-Warnung anklicken – wer fehlt, wer springt ein */
+function driverPopover(anchor, iso, roleId) {
+  const { state } = cur;
+  const drivers = cur.rows.filter((st) => st.roleId === roleId);
+  const gap = driverGap(state, drivers, iso);
+  if (!gap) return;
+  const HN = { vm: 'Vormittag', nm: 'Nachmittag' };
+  popover(anchor, h('div.pl-drv-pop',
+    h('div.pl-evtitle', '🚗 Fahrt nicht ersetzt · ', D.fmt(iso, { weekday: true })),
+    gap.halves.map((x) => h('div.pl-evsec', h('div.pl-evh', `${HN[x.h]}: ${x.da} von ${x.plan} ${x.plan === 1 ? 'Fahrer' : 'Fahrern'} da`),
+      h('ul', x.miss.map((mm) => h('li', `Fehlt: ${mm.st.name || mm.st.short} (${mm.why})`)), x.extra.map((st) => h('li', `Springt ein: ${st.name || st.short}`))))),
+    h('p.muted', 'Damit die Fahrt nicht ausfällt: Bei einem anderen Fahrer an diesem Tag „💼 Arbeitet“ (Vormittag/Nachmittag) eintragen. Dann verschwindet die Warnung.')));
 }
 
 function dayPopover(anchor, iso) {
@@ -1156,12 +1297,14 @@ async function applyPatch(cells, patch) {
   if ('code' in patch) parts.push(patch.code ? `${def?.label || patch.code}` : 'Wochenplan');
   if ('hours' in patch) parts.push(patch.hours ? formatDuration(patch.hours, { signed: true }) : 'Stunden entfernt');
   if ('note' in patch) parts.push(patch.note ? 'Notiz' : 'Notiz gelöscht');
+  if ('title' in patch) parts.push(patch.title ? `„${patch.title}“` : 'Terminname gelöscht');
   if ('mark' in patch) parts.push(patch.mark ? 'Markierung' : 'Markierung entfernt');
   ctx.store.update((draft) => {
     for (const t of targets) setEntry(draft, t.st.id, t.iso, (e) => {
       if ('code' in patch) { if (patch.code) e.code = patch.code; else delete e.code; }
       if ('hours' in patch) e.hours = patch.hours;
       if ('note' in patch) e.note = patch.note;
+      if ('title' in patch) e.title = patch.title;
       if ('mark' in patch) e.mark = patch.mark;
       if ('pharmacyId' in patch) e.pharmacyId = patch.pharmacyId;
     });
@@ -1174,11 +1317,11 @@ async function applyPatch(cells, patch) {
 /** Aufräumen: Markierungen / Stunden / Notizen / alles (der Wochenplan bleibt immer) */
 async function clearCells(cells, what) {
   const { state, ctx } = cur;
-  const keys = { mark: ['mark'], hours: ['hours'], note: ['note'], all: ['code', 'hours', 'note', 'mark', 'pharmacyId'] }[what];
+  const keys = { mark: ['mark'], hours: ['hours'], note: ['note'], title: ['title'], all: ['code', 'hours', 'note', 'mark', 'pharmacyId', 'title'] }[what];
   if (!keys) return;
   const has = (c) => { const e = state.entries?.[c.st.id]?.[c.iso]; return e && keys.some((k) => e[k]); };
   const targets = cells.filter(has);
-  const NAMES = { mark: 'Markierungen', hours: 'Stunden', note: 'Notizen', all: 'Einträge' };
+  const NAMES = { mark: 'Markierungen', hours: 'Stunden', note: 'Notizen', title: 'Terminnamen', all: 'Einträge' };
   // ab 7.62: „Alles löschen“ fragt bei Urlaub aus dem Urlaubskalender nach (nur Tage ohne eigenes Kürzel – das eigene wird ohnehin gelöscht)
   const touched = what === 'all' ? vacTouched(state, cells.filter((c) => !state.entries?.[c.st.id]?.[c.iso]?.code), '') : [];
   if (!targets.length && !touched.length) { clearSel(); toast(`Hier gibt es keine ${NAMES[what]} zu löschen.`, { timeout: 2500 }); return; }
@@ -1317,7 +1460,7 @@ function onGridKey(e) {
     if (e.key === 'Escape') { e.stopPropagation(); clearSel(); return; }
   }
   let p = focusPos();
-  const visible = (s) => !cur.trs[s]?.classList.contains('hidden');
+  const visible = (s) => !cur.trs[s]?.classList.contains('hidden') && !cur.trs[s]?.classList.contains('fold');
   const moves = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0], Home: [0, -999], End: [0, 999] };
   if (moves[e.key]) {
     e.preventDefault(); e.stopPropagation();

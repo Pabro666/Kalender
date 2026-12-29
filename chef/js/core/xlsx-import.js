@@ -603,8 +603,9 @@ export async function importExcel(arrayBuffer, currentState = null, opts = {}) {
         else if (SHIFT.has(code)) nShiftOverride++;
       }
       if (code) {
-        if (!ensureCode(code, `${st.name} ${D.fmt(iso)}`)) { notes.unshift(code); code = '-'; }
-        put(iso, { code }); nCodes++; codeCount[code] = (codeCount[code] || 0) + 1;
+        let title = '';   // ab 7.65: unbekanntes Kürzel (z. B. „bwl“) zusätzlich als Terminname – steht dann im Planer
+        if (!ensureCode(code, `${st.name} ${D.fmt(iso)}`)) { notes.unshift(code); title = code; code = '-'; }
+        put(iso, title ? { code, title } : { code }); nCodes++; codeCount[code] = (codeCount[code] || 0) + 1;
       }
       if (hours) { put(iso, { hours: Math.round(hours * 100) / 100 }); nHours++; }
       if (notes.length) put(iso, { note: notes.join(' / ') });
