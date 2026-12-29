@@ -25,6 +25,9 @@ const mem = {
   refocus: false,
   typeBuf: '',
   typeTimer: null,
+  vacOpen: false, // ab 7.59: Feld „Urlaubsanträge“ unter dem Planer aufgeklappt?
+  vacWho: '', // … Filter Mitarbeiter (Name wie im Urlaubskalender)
+  vacRange: '', // … '' = alle Zeiträume, 'view' = nur im angezeigten Zeitraum
 };
 let cur = null; // aktueller Render-Kontext
 let drag = null; // laufende Mausauswahl
@@ -223,7 +226,7 @@ export default {
     }
     wrap.innerHTML = buildTable(state, R, rows, groups, meta, showAbs, F);
     // Ab 7.52: rechts die Leiste „📌 Anstehende Termine“ (wie im Chefkalender)
-    view.append(h('div.pl-split' + (upcClosed() ? '.upc-closed' : ''), wrap, upcomingPanel(ctx, { onToggle: () => ctx.refresh() })), buildBelow(ctx, R, state, F, evVisible, pf));
+    view.append(h('div.pl-split' + (upcClosed() ? '.upc-closed' : ''), wrap, upcomingPanel(ctx, { onToggle: () => ctx.refresh() })), buildVacPanel(ctx, R, state), buildBelow(ctx, R, state, F, evVisible, pf));
     root.append(view);
     cur.wrap = wrap;
     cur.trs = [...wrap.querySelectorAll('tr.srow')];
@@ -274,6 +277,81 @@ export default {
   },
 };
 
+// ---------- Ab 7.59: Urlaubsanträge aus dem Urlaubskalender (Personalkalender) unter dem Planer ----------
+// Daten und Fenster kommen vom Hauptprogramm (KCHEF.vacReqs / vacOpen): dieselben Listen, dieselbe Reihenfolge („Sortieren“ ist dieselbe
+// Einstellung wie in der Urlaubsplanung) und DASSELBE Fenster zum Genehmigen, Ablehnen, Zurücknehmen, Löschen und für die E-Mail.
+// Hier werden nur Texte angezeigt (h() mit Text, nie HTML). Ändert sich etwas (auch durch einen anderen PC), zeichnet sich nur dieses Feld neu.
+function vacHost() { try { const k = window.parent !== window ? window.parent.KCHEF : null; return k && typeof k.vacReqs === 'function' ? k : null; } catch { return null; } }
+let vacTimer = null;
+function vacQuery(R) { return { who: mem.vacWho, from: mem.vacRange === 'view' ? R.days[0] : '', to: mem.vacRange === 'view' ? R.days[R.days.length - 1] : '' }; }
+function buildVacPanel(ctx, R, state) {
+  const host = vacHost(); if (!host) return null;
+  let d = null; try { d = host.vacReqs(vacQuery(R)); } catch (e) { console.warn('Urlaubsanträge', e); }
+  if (!d) return null;
+  const cnt = h('span.plv-cnt');
+  const body = h('div.plv-body');
+  const box = h('details.card.pl-vac', { open: mem.vacOpen || null, ontoggle: (e) => { mem.vacOpen = e.currentTarget.open; } },
+    h('summary', h('span.plv-title', '🏖️ Urlaubsanträge aus dem Urlaubskalender'), cnt, h('span.plv-arr', { 'aria-hidden': 'true' }, '▾')),
+    body);
+  const draw = (x) => {
+    d = x; cnt.replaceChildren();
+    if (d.openN) cnt.append(h('span.plv-n.plv-n-new', { title: 'Noch nicht angesehen' }, `${d.openN} neu`));
+    if (d.seenN) cnt.append(h('span.plv-n', { title: 'Angesehen, noch nicht entschieden' }, `${d.seenN} angesehen`));
+    if (!d.openN && !d.seenN) cnt.append(h('span.plv-n.plv-n-none', 'nichts offen'));
+    body.replaceChildren(vacFilterBar(ctx, R, d), ...d.sections.map(([k, title, list]) => vacSection(ctx, state, k, title, list, d)));
+    box.dataset.rev = d.rev;
+  };
+  draw(d);
+  // Neu zeichnen, wenn sich die Anträge ändern (Entscheidung im Fenster, anderer PC, Reihenfolge)
+  clearInterval(vacTimer);
+  vacTimer = setInterval(() => {
+    if (!box.isConnected) { clearInterval(vacTimer); vacTimer = null; return; }
+    try { if (host.vacRev() !== box.dataset.rev) { const x = host.vacReqs(vacQuery(R)); if (x) draw(x); } } catch { /* Hauptprogramm gerade nicht bereit */ }
+  }, 1500);
+  box._redraw = () => { try { const x = host.vacReqs(vacQuery(R)); if (x) draw(x); } catch { /* egal */ } };
+  return box;
+}
+function vacFilterBar(ctx, R, d) {
+  const host = vacHost(), redraw = (el) => el.closest('.pl-vac')?._redraw();
+  const sortSel = h('select.input.plv-sort', { 'aria-label': 'Sortieren / nur bestimmte zeigen', onchange: (e) => { host.vacSort(e.target.value); redraw(e.target); } },
+    d.sorts.map(([v, t]) => h('option', { value: v, selected: v === d.sort || null }, t)));
+  const names = d.names.includes(mem.vacWho) || !mem.vacWho ? d.names : [...d.names, mem.vacWho];
+  const whoSel = h('select.input.plv-who', { 'aria-label': 'Mitarbeiter', onchange: (e) => { mem.vacWho = e.target.value; redraw(e.target); } },
+    h('option', { value: '' }, '👥 Alle Mitarbeiter'), names.map((n) => h('option', { value: n, selected: n === mem.vacWho || null }, '👤 Nur ' + n)));
+  const rangeSel = h('select.input.plv-range', { 'aria-label': 'Zeitraum', onchange: (e) => { mem.vacRange = e.target.value; redraw(e.target); } },
+    h('option', { value: '' }, '📅 Alle Zeiträume'), h('option', { value: 'view', selected: mem.vacRange === 'view' || null }, '📅 Nur ' + R.title));
+  const k = d.sort, on = mem.vacWho || mem.vacRange || k === 'imp' || k === 'under';
+  return h('div.plv-filt',
+    h('div.plv-frow', h('label', 'Sortieren / nur bestimmte zeigen', sortSel), h('label', 'Mitarbeiter', whoSel), h('label', 'Zeitraum', rangeSel)),
+    h('div.plv-hint', (d.sorts.find((x) => x[0] === k) || [])[2] || ''),
+    on ? h('div.plv-on', '🔎 Gefiltert – andere Anträge sind ausgeblendet. ',
+      h('button.btn.btn-small.btn-ghost.plv-reset', { onclick: (e) => { mem.vacWho = ''; mem.vacRange = ''; host.vacSort('prio'); redraw(e.currentTarget); } }, 'Alle zeigen')) : null,
+    h('div.plv-help', 'Klick auf einen Antrag öffnet ihn – genau wie in der Urlaubsplanung: alle oder einzelne Tage genehmigen, ablehnen, „Angesehen“, zurücknehmen, löschen und danach eine E-Mail an den Mitarbeiter. Offene Anträge verbundener Mitarbeiter stehen im Planer zusätzlich als „?“.'));
+}
+function vacSection(ctx, state, k, title, list, d) {
+  const rows = list.map((r) => vacRow(ctx, state, r));
+  const filt = mem.vacWho || mem.vacRange || d.sort === 'imp' || d.sort === 'under';
+  const empty = h('div.plv-empty', filt ? 'Keine passenden Anträge.' : k === 'neu' ? 'Keine neuen Anträge.' : 'Keine.');
+  if (k === 'old') return h('details.plv-sec.plv-old', { dataset: { sec: k } }, h('summary', h('h3', `${title} (${list.length})`)), rows.length ? rows : empty);
+  return h('div.plv-sec', { dataset: { sec: k } }, h('h3', `${title} (${list.length})`), rows.length ? rows : empty);
+}
+function vacStaffOf(state, name) {
+  const n = String(name || '').trim().toLowerCase();
+  return state.staff.find((s) => String(s.shared || '').trim().toLowerCase() === n) || state.staff.find((s) => String(s.name || '').trim().toLowerCase() === n) || null;
+}
+function vacRow(ctx, state, r) {
+  const host = vacHost(), st = vacStaffOf(state, r.who);
+  const open = () => host.vacOpen(r.id);
+  return h('div.plv-row.s-' + r.st + (r.imp ? '.plv-imp' : ''), { dataset: { id: r.id }, role: 'button', tabindex: '0', title: 'Zum Öffnen klicken (genehmigen, ablehnen, E-Mail …)',
+    onclick: (e) => { if (!e.target.closest('.plv-jump')) open(); }, onkeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); open(); } } },
+    h('div.plv-l1', h('b', r.who), r.short ? h('span.plv-sd', ` (${r.short})`) : null, h('span.plv-k', ` · ${r.ic} ${r.kn} · ${r.range} · ${r.days}${r.swap ? ' · 🔄 aus Schichttausch' : ''}${r.fromChef ? ' · 👔 im Planer eingetragen' : ''}`)),
+    h('div.plv-l2', h('span.plv-st.st-' + r.st, r.stTxt),
+      r.under ? h('span.plv-under', { title: `An diesen Tagen ${r.underIs ? 'ist' : 'wäre'} die Mindestbesetzung unterschritten` }, `⚠️ Unterbesetzt an ${r.under} Tag${r.under === 1 ? '' : 'en'}`) : null,
+      r.prio ? h('span.plv-prio', r.prio) : null,
+      st ? h('button.btn.btn-small.btn-ghost.plv-jump', { title: 'Im Planer zu diesem Urlaub springen', onclick: () => { ctx.setParams({ m: r.from.slice(0, 7), mode: '', d: r.from, fs: st.id }); if (Number(r.from.slice(0, 4)) !== ctx.year) ctx.setYear(Number(r.from.slice(0, 4))); } }, '📅 Im Planer zeigen') : null),
+    r.made ? h('div.plv-made', r.made) : null);
+}
+
 // ---------- Ab 7.58: Zoom des Rasters (je PC gemerkt) ----------
 // 'fit' = im Monat genau so klein, dass der ganze Monat ohne Scrollen hineinpasst (höchstens 100 %, mindestens 55 %),
 // sonst eine feste Stufe. Gezoomt wird das ganze Raster (.pl-wrap) über CSS zoom – Scrollen, Ziehen und Klicken rechnen darin weiter richtig.
@@ -322,13 +400,12 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
   const compact = R.mode !== 'month';
   const dayW = R.mode === 'year' ? 22 : R.mode === 'quarter' ? 26 : 0;
   const nameW = compact ? 150 : 180;
-  const sumW = 36;
   const out = [];
-  const minW = nameW + 3 * sumW + n * (dayW || 30);
+  const minW = nameW + n * (dayW || 30);
   out.push(`<table class="pl-table pl-${R.mode}" style="${dayW ? `width:${minW}px` : `width:100%;min-width:${minW}px`}">`);
   out.push('<colgroup>', `<col style="width:${nameW}px">`);
   for (let i = 0; i < n; i++) out.push(dayW ? `<col style="width:${dayW}px">` : '<col>');
-  out.push(`<col style="width:${sumW}px"><col style="width:${sumW}px"><col style="width:${sumW}px">`, '</colgroup>');
+  out.push('</colgroup>');
 
   // ----- Kopf -----
   out.push('<thead>');
@@ -342,7 +419,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
       out.push(`<th class="mon" colspan="${j - i}" data-ym="${m}" title="${D.MONTHS[Number(m.slice(5)) - 1]} öffnen">${D.MONTHS[Number(m.slice(5)) - 1]}</th>`);
       i = j;
     }
-    out.push('<th class="sum" colspan="3"></th></tr>');
+    out.push('</tr>');
   }
   // Ampel
   out.push('<tr class="r-amp"><th class="name corner" title="Gesamtstatus der Besetzung je Tag">Ampel</th>');
@@ -352,7 +429,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
     const risk = m.sd.riskIfApproved;
     out.push(`<td class="ah${m.cls}" data-i="${i}" title="${esc(D.fmt(m.iso, { weekday: true }) + ': ' + E.STATUS_LABEL[st] + (risk ? ' – ⚠ knapp, wenn offene Urlaubsanfragen genehmigt werden' : ''))}"><i class="amp amp-${st}${risk ? ' risk' : ''}"></i></td>`);
   }
-  out.push('<td class="sum s1"></td><td class="sum s2"></td><td class="sum s3"></td></tr>');
+  out.push('</tr>');
   // Ereignisse
   out.push('<tr class="r-ev"><th class="name corner">Ereignisse</th>');
   for (let i = 0; i < n; i++) {
@@ -370,7 +447,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
     const tip = items.length ? D.fmt(m.iso, { weekday: true }) + '\n' + items.map((x) => x[1]).join('\n') : '';
     out.push(`<td class="eh${m.cls}" data-i="${i}"${tip ? ` title="${esc(tip)}"` : ''}>${marks}</td>`);
   }
-  out.push('<td class="sum s1"></td><td class="sum s2"></td><td class="sum s3"></td></tr>');
+  out.push('</tr>');
   // Tagesinfo (Zeile entfällt, wenn der Filter „Tagesinfos“ aus ist)
   if (F.note) {
     out.push('<tr class="r-dn"><th class="name corner" title="Tagesinfo: kurze Notiz zum Tag – Feld anklicken zum Schreiben">Info</th>');
@@ -380,7 +457,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
       const tip = note ? `📝 Tagesinfo · ${D.fmt(m.iso, { weekday: true })}\n${note}\n(Klicken zum Bearbeiten)` : `Tagesinfo für ${D.fmt(m.iso, { weekday: true })} schreiben (klicken)`;
       out.push(`<td class="nh${m.cls}${note ? ' hdn' : ''}" data-i="${i}" title="${esc(tip)}">${note ? (compact ? '<span class="dn dn-i">i</span>' : `<span class="dn">${esc(note)}</span>`) : ''}</td>`);
     }
-    out.push('<td class="sum s1"></td><td class="sum s2"></td><td class="sum s3"></td></tr>');
+    out.push('</tr>');
   }
   // KW
   out.push('<tr class="r-kw"><th class="name corner">KW</th>');
@@ -389,7 +466,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
     const show = m.wd === 0;
     out.push(`<td class="kh${m.cls}">${show ? `<span>${compact ? '' : 'KW '}${String(D.isoWeek(m.iso)).padStart(2, '0')}</span>` : ''}</td>`);
   }
-  out.push('<td class="sum s1"></td><td class="sum s2"></td><td class="sum s3"></td></tr>');
+  out.push('</tr>');
   // Datum
   out.push('<tr class="r-date"><th class="name corner">Datum</th>');
   for (let i = 0; i < n; i++) {
@@ -401,7 +478,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
     if (m.note) tip.push('📝 ' + m.note);
     out.push(`<td class="dh${cls}" data-i="${i}" title="${esc(tip.join('\n'))}">${Number(m.iso.slice(8))}</td>`);
   }
-  out.push('<td class="sum s1"></td><td class="sum s2"></td><td class="sum s3"></td></tr>');
+  out.push('</tr>');
   // Wochentag
   out.push('<tr class="r-wd"><th class="name corner">Tag</th>');
   for (let i = 0; i < n; i++) {
@@ -409,7 +486,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
     out.push(`<td class="wh${m.cls}${m.school ? ' sf' : ''}">${D.WEEKDAYS_SHORT[m.wd]}</td>`);
   }
   const range = R.mode === 'month' ? 'im Monat' : R.mode === 'quarter' ? 'im Quartal' : 'im Jahr';
-  out.push(`<th class="sum s1" title="Urlaubstage ${range}">U</th><th class="sum s2" title="Krankheitstage ${range}">K</th><th class="sum s3" title="Über-/Minusstunden ${range} (Plus und Minus verrechnet, in Stunden)">Ü</th></tr>`);
+  out.push('</tr>');   // ab 7.59: Spalten U / K / Ü entfernt (Wunsch des Nutzers) – mehr Platz für die Tage
   out.push('</thead>');
 
   // ----- Personen -----
@@ -418,7 +495,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
   const first = R.days[0], lastD = R.days.at(-1);
   const markById = new Map(markColors(state).map((m) => [m.id, m]));
   for (const g of groups) {
-    out.push(`<tr class="grp" data-role="${esc(g.role.id)}"><th class="name grp-name"${g.role.color ? ` style="--rc:${esc(g.role.color)}"` : ''}>${esc(g.role.name)} <small>${g.members.length}</small></th><td class="grp-fill" colspan="${n}"></td><td class="sum s1"></td><td class="sum s2"></td><td class="sum s3"></td></tr>`);
+    out.push(`<tr class="grp" data-role="${esc(g.role.id)}"><th class="name grp-name"${g.role.color ? ` style="--rc:${esc(g.role.color)}"` : ''}>${esc(g.role.name)} <small>${g.members.length}</small></th><td class="grp-fill" colspan="${n}"></td></tr>`);
     for (const st of g.members) {
       const nm = st.name || '(ohne Name)';
       const ent = E.entriesOf(state, st.id);   // ab 7.46 inkl. Urlaub aus dem Urlaubskalender
@@ -479,7 +556,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
         }
         out.push(`<td class="${cls}"${style ? ` style="${style}"` : ''} title="${esc(tip.join('\n'))}">${inner}</td>`);
       }
-      out.push(`<td class="sum s1${sv ? ' v' : ''}">${sv ? num(sv) : ''}</td><td class="sum s2${sk ? ' k' : ''}">${sk ? num(sk) : ''}</td><td class="sum s3${so > 0 ? ' pos' : so < 0 ? ' neg' : ''}"${so ? ` title="${esc(`${nm}: ${formatDuration(so, { signed: true })} (${so > 0 ? 'Überstunden' : 'Minusstunden'} im Zeitraum, Plus und Minus verrechnet)`)}"` : ''}>${so ? fmtHours(so) : ''}</td></tr>`);
+      out.push('</tr>');
       si++;
     }
   }
@@ -487,7 +564,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
 
   // ----- Besetzung -----
   out.push('<tfoot>');
-  out.push(`<tr class="grp bs-head"><th class="name grp-name">Besetzung <small>${showAbs ? 'Ist/Soll' : 'Ist − Soll'}</small></th><td class="grp-fill" colspan="${n}"></td><td class="sum s1"></td><td class="sum s2"></td><td class="sum s3"></td></tr>`);
+  out.push(`<tr class="grp bs-head"><th class="name grp-name">Besetzung <small>${showAbs ? 'Ist/Soll' : 'Ist − Soll'}</small></th><td class="grp-fill" colspan="${n}"></td></tr>`);
   for (const [mid, label] of STAFFING_ROWS) {
     const def = METRICS.find((x) => x.id === mid);
     let under = 0;
@@ -514,7 +591,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
       const tip = parts.length && !m.sd.closed ? `${D.fmt(m.iso, { weekday: true })} · ${label}\n${parts.join('\n')}` : `${D.fmt(m.iso, { weekday: true })}: ${E.STATUS_LABEL[st]}`;
       out.push(`<td class="bc status-${st}${m.cls.includes(' td') ? ' td' : ''}${m.cls.includes(' mo') ? ' mo' : ''}" data-i="${i}" title="${esc(tip)}">${txt}</td>`);
     }
-    out.push(`<td class="sum s1"></td><td class="sum s2"></td><td class="sum s3 bs-cnt" title="Tage unterbesetzt">${under ? '▲' + under : ''}</td></tr>`);
+    out.push('</tr>');
   }
   // Da gesamt: Personen, die an dem Tag arbeiten (zählen zur Besetzung)
   out.push(`<tr class="bs bs-da" data-m="da"><th class="name bs-name" title="Wie viele Personen an dem Tag da sind (Apotheker, PTA, PKA – wer zur Besetzung zählt), egal ob vormittags, nachmittags oder ganztags">Da gesamt</th>`);
@@ -526,7 +603,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
     const tip = off ? `${D.fmt(m.iso, { weekday: true })}: geschlossen` : `${D.fmt(m.iso, { weekday: true })} · ${pt.total} ${pt.total === 1 ? 'Person' : 'Personen'} da\nVormittag ${pt.vm} · Nachmittag ${pt.nm}${names ? '\n' + names : ''}`;
     out.push(`<td class="bc bda${off ? ' status-closed' : ''}${m.cls.includes(' td') ? ' td' : ''}${m.cls.includes(' mo') ? ' mo' : ''}" data-i="${i}" title="${esc(tip)}">${off ? '' : pt.total}</td>`);
   }
-  out.push(`<td class="sum s1"></td><td class="sum s2"></td><td class="sum s3"></td></tr>`);
+  out.push(`</tr>`);
   out.push('</tfoot></table>');
   return out.join('');
 }
@@ -674,7 +751,7 @@ function buildLegend(state) {
       h('span.lg-item', h('i.amp.amp-ok.risk.lg-amp'), '⚠ knapp, wenn offene Anfragen genehmigt werden'))),
     h('div.lg-block', h('h3', 'In der Zelle'), h('div.lg-codes',
       h('span.lg-item', h('b.lg-hr.pos', '+1,5'), 'Überstunden'), h('span.lg-item', h('b.lg-hr.neg', '−2'), 'Minusstunden'),
-      h('span.lg-item', h('i.lg-note'), 'Notiz zu Person & Tag (Maus darauf)'), h('span.lg-item', h('b', 'Ü'), 'Spalte rechts: Summe ± Stunden'), h('span.lg-item', h('i.lg-sw.lg-dt'), 'hat Notdienst'))),
+      h('span.lg-item', h('i.lg-note'), 'Notiz zu Person & Tag (Maus darauf)'), h('span.lg-item', h('i.lg-sw.lg-dt'), 'hat Notdienst'))),
     h('div.lg-block', h('h3', 'Bedienung'), h('p.lg-help',
       'Klick auf ein Feld: Kürzel wählen. Maus gedrückt halten und ziehen: mehrere Tage/Personen auf einmal. ',
       'Im Auswahlfenster: Über-/Minusstunden frei eintragen (30 min, 1h, 0,5h, 1:15, -45 min oder Schnellknöpfe) und eine Notiz schreiben – auch für mehrere markierte Felder auf einmal. ',
@@ -792,7 +869,7 @@ function setFocus(p, scroll = false) {
     if (!td) return;
     // sichtbar halten trotz fester Kopfzeilen/erster Spalte
     const w = cur.wrap, nameW = w.querySelector('tr.r-date th')?.offsetWidth || 150;
-    const sumW = 3 * 36, headH = w.querySelector('thead')?.offsetHeight || 0;
+    const sumW = 0, headH = w.querySelector('thead')?.offsetHeight || 0;
     if (td.offsetLeft - w.scrollLeft < nameW) w.scrollLeft = td.offsetLeft - nameW;
     else if (td.offsetLeft + td.offsetWidth - w.scrollLeft > w.clientWidth - sumW) w.scrollLeft = td.offsetLeft + td.offsetWidth - w.clientWidth + sumW;
     if (td.offsetTop - w.scrollTop < headH) w.scrollTop = td.offsetTop - headH;

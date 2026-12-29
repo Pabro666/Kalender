@@ -111,17 +111,7 @@
 .pdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
 
 /* Summen rechts fest */
-.pl-table .sum { position: sticky; z-index: 2; background: var(--surface-2); font-weight: 600; font-variant-numeric: tabular-nums; font-size: 11.5px; color: var(--text-2); }
-.pl-table .sum.s1 { right: 72px; border-left: 2px solid var(--border-strong); }
-.pl-table .sum.s2 { right: 36px; }
-.pl-table .sum.s3 { right: 0; }
-.pl-table thead .sum { z-index: 4; }
-.pl-table .sum.v { color: var(--st-ok); }
-.pl-table .sum.k { color: var(--st-under); }
-.pl-table .sum.pos { color: var(--st-over); }
-.pl-table .sum.neg { color: var(--st-under); }
-[data-theme="dark"] .pl-table .sum.v { color: var(--text); }
-
+[data-theme="dark"] 
 /* Gruppenzeilen (Rollen) */
 .pl-table tr.grp > * { height: 20px; background: var(--surface-3); border-bottom: 1px solid var(--border-strong); }
 .pl-table th.grp-name { font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: .4px; color: var(--text); background: var(--surface-3); box-shadow: inset 4px 0 0 var(--rc, var(--gold)); padding-left: 10px; }
@@ -153,7 +143,7 @@
 .pl-table tr.r-date td.sf, .pl-table tr.r-wd td.sf { box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--c-school) 100%, #2f9e44 25%); }
 .pl-table tr.r-date td.nd { background-image: linear-gradient(var(--c-duty), var(--c-duty)); background-size: 100% 5px; background-repeat: no-repeat; background-position: top; }
 .pl-table tr.r-date td.nd::after { content: "🌙"; font-size: 8px; position: absolute; margin: -9px 0 0 1px; }
-.pl-table tr.r-date td:not(.sum) { position: relative; }
+.pl-table tr.r-date td { position: relative; }
 
 /* Inhalte in Zellen */
 .pl-table .hr { position: absolute; right: 1px; top: 0; font-size: 9px; line-height: 11px; font-weight: 700; padding: 0 2px; border-radius: 3px; pointer-events: none; }
@@ -323,3 +313,48 @@ textarea.input.pe-note { flex: 1; min-width: 0; width: auto; min-height: 44px; h
 .pl-zoom .pl-zoom-val { min-width: 58px; justify-content: center; cursor: default; font-variant-numeric: tabular-nums; }
 .pl-zoom .pl-zoom-out, .pl-zoom .pl-zoom-in { min-width: 30px; font-weight: 700; }
 @media print { .pl-wrap { zoom: 1 !important; } .pl-zoom { display: none; } }
+
+/* ab 7.59: Urlaubsanträge aus dem Urlaubskalender unter dem Planer */
+.pl-vac { padding: 0; }
+.pl-vac > summary { display: flex; align-items: center; gap: 10px; padding: 12px 16px; cursor: pointer; list-style: none; font-weight: 700; font-size: 15px; }
+.pl-vac > summary::-webkit-details-marker { display: none; }
+.pl-vac .plv-arr { margin-left: auto; transition: transform .15s; color: var(--muted); }
+.pl-vac[open] .plv-arr { transform: rotate(180deg); }
+.plv-cnt { display: inline-flex; gap: 6px; }
+.plv-n { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--surface-2); color: var(--text-2); }
+.plv-n-new { background: var(--st-under, #b91c1c); color: #fff; }
+.plv-n-none { font-weight: 500; color: var(--muted); }
+.plv-body { padding: 0 16px 14px; display: flex; flex-direction: column; gap: 12px; }
+.plv-filt { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: var(--surface-2); border-radius: var(--radius); }
+.plv-frow { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.plv-frow label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-2); font-weight: 600; }
+.plv-frow select { min-width: 210px; }
+.plv-hint, .plv-help { font-size: 12px; color: var(--muted); }
+.plv-on { font-size: 12.5px; color: var(--text); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.plv-sec h3 { font-size: 13px; margin: 2px 0 6px; }
+.plv-old > summary { cursor: pointer; }
+.plv-old > summary h3 { display: inline; }
+.plv-empty { font-size: 12.5px; color: var(--muted); padding: 4px 2px; }
+.plv-row { border: 1px solid var(--border); border-left: 4px solid var(--border-strong); border-radius: 8px; padding: 7px 10px; margin-bottom: 6px; cursor: pointer; background: var(--surface); }
+.plv-row:hover, .plv-row:focus-visible { background: var(--surface-2); outline: none; box-shadow: 0 0 0 2px var(--focus, #b8975a) inset; }
+.plv-row.s-neu { border-left-color: #2563eb; }
+.plv-row.s-gesehen { border-left-color: #b8975a; }
+.plv-row.s-ok { border-left-color: #2f855a; }
+.plv-row.s-teils { border-left-color: #65a30d; }
+.plv-row.s-no { border-left-color: #9ca3af; }
+.plv-row.s-krank { border-left-color: #be185d; }
+.plv-row.plv-imp { border-color: #dc2626; background: color-mix(in srgb, #dc2626 7%, var(--surface)); }
+.plv-l1 { font-size: 13px; }
+.plv-sd, .plv-k { color: var(--text-2); }
+.plv-l2 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+.plv-st, .plv-under, .plv-prio { font-size: 11.5px; padding: 1px 8px; border-radius: 99px; background: var(--surface-2); color: var(--text-2); font-weight: 600; }
+.plv-st.st-neu { background: #dbeafe; color: #1e3a8a; }
+.plv-st.st-gesehen { background: #fbf3e2; color: #6b4e16; }
+.plv-st.st-ok { background: #dcfce7; color: #14532d; }
+.plv-st.st-teils { background: #ecfccb; color: #365314; }
+.plv-st.st-no { background: #f3f4f6; color: #374151; }
+.plv-under { background: #ffedd5; color: #9a3412; }
+.plv-prio { background: #fee2e2; color: #991b1b; }
+.plv-jump { margin-left: auto; }
+.plv-made { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+@media print { .pl-vac { display: none; } }

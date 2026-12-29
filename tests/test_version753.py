@@ -56,7 +56,7 @@ async def main():
         await chef.set_viewport_size({'width': 1600, 'height': 1000})
         ferrs = []
         chef.on('console', lambda m: ferrs.append(m.text) if m.type == 'error' and 'chef/' in (m.location or {}).get('url', '') else None)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.58', "Version 7.53")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.59', "Version 7.53")
         Y = int(await chef.evaluate("today().slice(0, 4)"))
         W = await chef.evaluate("(() => { const o = []; for (let i = 1; o.length < 12 && i < 120; i++) { const d = isoFromDnum(dnum(today()) + i); if (d.startsWith(today().slice(0, 4)) && wdIdx(d) < 5 && !vacLegalHol(d)) o.push(d); } return o; })()")
         if len(W) < 6:  # kurz vor Jahresende: Tage am Jahresanfang nehmen (gleiches Jahr)

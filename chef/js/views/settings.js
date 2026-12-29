@@ -1536,8 +1536,6 @@ const LG_SYMBOLS = [
     { pv: () => h('span.lgd-cell', h('i.lgd-dot', { style: { background: 'var(--c-holiday)' } }), h('i.lgd-dot', { style: { background: 'var(--c-birthday)' } }), h('i.lgd-more', '+')), title: 'Punkte in der Zeile „Ereignisse“', meaning: 'Feiertag, Brauchtum, Termin, Geburtstag oder Notdienst (Farbe wie unten bei den Kalenderfarben). „+“ = weitere Ereignisse – Maus darauf zeigt alle.' },
     { pv: () => h('span.lgd-cell.lgd-cell-info', 'i'), title: '„i“ / Text in der Zeile „Info“', meaning: 'Tagesinfo – kurze Notiz zum Tag für alle (📝). In kompakten Ansichten nur als „i“.' },
     { pv: () => h('span.lgd-sym-txt', 'KW 07'), title: 'KW', meaning: 'Kalenderwoche (nach DIN/ISO, Woche beginnt am Montag).' },
-    { pv: () => h('span.lgd-sum', h('b', 'U'), h('b', 'K'), h('b', 'Ü')), title: 'Spalten U · K · Ü', meaning: 'Rechts neben jeder Person: Urlaubstage, Krankheitstage und Überstunden-Summe im angezeigten Zeitraum. Grün = Plus, rot = Minus.' },
-    { pv: () => h('span.lgd-sym-txt.lgd-red', '▲3'), title: '▲ Zahl', meaning: 'In den Besetzungszeilen ganz rechts: an so vielen Tagen ist dieser Halbtag unterbesetzt.' },
     { pv: () => h('span.lgd-sym-txt', '🏷'), title: 'Markierung (im Tooltip)', meaning: 'Zeigt Farbe/Bezeichnung der Markierung beim Darüberfahren.' },
     { pv: () => h('span.lgd-sym-txt', '🎁'), title: 'Geschenk', meaning: 'Wunsch zum Geburtstag (im Tagesdetail des Planers).' },
   ] },

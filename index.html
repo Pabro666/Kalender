@@ -866,6 +866,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .chefcopy{border:1px dashed #b8975a;border-radius:10px;padding:8px 12px;margin-top:10px}.chefcopy .row{margin-top:6px;gap:6px;flex-wrap:wrap}
   .sharednote{border:1px solid #b8975a;background:#faf6ec;border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:14px}
   #chefWrap iframe{border:0;width:100%;height:100%;display:block}
+  body.dlgon #chefWrap iframe{pointer-events:none}   /* ab 7.59: Fenster (z. B. Urlaubsantrag aus dem Planer) liegt über dem Chefkalender – dahinter nichts anklicken */
   body.chefv{overflow:hidden}
   body.chefv #hdr, body.chefv #app, body.chefv #ftr, body.chefv #soundHint, body.chefv #notifHint, body.chefv #npanel{display:none!important}
   .tabs.t1{gap:2px}.tabs.t1 .tab{padding:8px 9px}
@@ -983,7 +984,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.58';
+const APP_VERSION = '7.59';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -2988,7 +2989,13 @@ function GUIDE(){
       <li>Zum genauen Ansehen: ${gk('+')} so oft klicken, bis alles gut lesbar ist. Dann lässt sich der Planer seitlich verschieben.</li>
       <li>${gk('↔ Ganzer Monat')} stellt wieder so ein, dass der ganze Monat hineinpasst.</li>
       <li>Schneller: <b>Strg</b> gedrückt halten und am <b>Mausrad</b> drehen, während die Maus über dem Planer steht.</li></ol>
-      <ul class="glist"><li>Die Größe wird an diesem PC <b>gemerkt</b>.</li><li>Eintragen, Ziehen und Malmodus funktionieren in jeder Größe gleich.</li><li>Quartal und Jahr starten bei 100 %; der Druck ist immer normal groß.</li></ul>`, 'arbeitsplaner planer zoom größer kleiner vergrößern lupe ganzer monat scrollen breite anstehende termine rechts strg mausrad', 1] ]},
+      <ul class="glist"><li>Die Größe wird an diesem PC <b>gemerkt</b>.</li><li>Eintragen, Ziehen und Malmodus funktionieren in jeder Größe gleich.</li><li>Quartal und Jahr starten bei 100 %; der Druck ist immer normal groß.</li></ul>`, 'arbeitsplaner planer zoom größer kleiner vergrößern lupe ganzer monat scrollen breite anstehende termine rechts strg mausrad', 1],
+    ['🏖️ Urlaubsanträge im Arbeitsplaner prüfen und entscheiden', `Unter dem <b>Arbeitsplaner</b> steht das Feld ${gk('🏖️ Urlaubsanträge aus dem Urlaubskalender')}. Damit gleichen Sie die Anträge der Mitarbeiter direkt mit dem Dienstplan ab. Rechts in der Zeile steht, wie viele Anträge <b>neu</b> bzw. <b>angesehen</b> sind.
+      <ol class="gsteps"><li>Auf die Zeile klicken – das Feld klappt auf. Die Listen sind dieselben wie rechts in der Urlaubsplanung: <b>Noch zu bearbeiten</b>, <b>Angesehen</b>, <b>Entschieden</b> und zugeklappt <b>Vergangene</b>.</li>
+      <li><b>Sortieren &amp; Filtern:</b> wie in der Urlaubsplanung (Wichtigste zuerst, nach Anfrage oder Urlaubsbeginn, nur wichtige, nur unterbesetzte) – das ist <b>dieselbe Einstellung</b>. Dazu <b>Mitarbeiter</b> und <b>Zeitraum</b> („Nur“ der angezeigte Monat). ${gk('Alle zeigen')} hebt die Filter auf.</li>
+      <li>${gk('📅 Im Planer zeigen')} springt im Planer zu der Person und dem ersten Urlaubstag.</li>
+      <li><b>Einen Antrag anklicken</b> öffnet dasselbe Fenster wie in der Urlaubsplanung: alle oder einzelne Tage ankreuzen, ${gk('✓ Genehmigen')}, ${gk('✕ Ablehnen')}, ${gk('👀 Angesehen')}, ${gk('↩ Zurücknehmen')}, löschen, eigene Notiz und Nachricht an den Mitarbeiter. Danach bietet das Programm ${gk('📧 E-Mail … vorbereiten')} an – Outlook öffnet sich mit fertigem Text.</li></ol>
+      <ul class="glist"><li>Die Entscheidung gilt sofort überall: im Urlaubskalender, bei den Mitarbeitern und (bei verbundenen Mitarbeitern) im Planer.</li><li>Rot umrandet = offener Antrag mit „wichtig“ oder „sehr wichtig“; das orange Schild zeigt, an wie vielen Tagen die Mindestbesetzung unterschritten wäre.</li><li>Die rechten Spalten U / K / Ü gibt es im Planer nicht mehr – Urlaub, Krank und Stunden je Person stehen unter ⏱️ Überstunden &amp; Urlaube.</li></ul>`, 'urlaubsantrag urlaubsanträge planer arbeitsplaner genehmigen ablehnen abgleichen filter sortieren mitarbeiter mail email angesehen zurücknehmen u k ü spalten', 1] ]},
   { k: 'notif', ic: '🔔', n: 'Meldungen & Töne', d: 'Glocke, rote Zahl, Stummschalten, Windows-Meldungen, Ton einstellen', s: [
     ['Wie meldet sich das Programm?', `<ul class="glist"><li><b>Ton</b> – je Bereich ein eigener Ton.</li><li><b>Hinweisfenster</b> unten rechts mit Knöpfen wie ${gk('Ansehen')}, ${gk('✓ Abhaken')} oder ${gk('OK')}.</li><li><b>Windows-Meldung</b> am Bildschirmrand (wenn in Edge erlaubt).</li><li><b>🔔 Meldungen</b> oben mit roter Zahl – dort sammeln sich alle Meldungen (${gl('notif', 'neu und gelesen')}).</li><li><b>Rote Zahl</b> am Programm-Symbol in der Taskleiste (bei installierter App).</li></ul>
       Erinnerungen klingeln jede Minute erneut, bis man sie bestätigt.`, 'melden meldung benachrichtigung ton hinweisfenster windows glocke rote zahl taskleiste klingeln'],
@@ -3209,6 +3216,10 @@ window.KCHEF = Object.freeze({
   openSettingsTab: (tab, page) => chefOpenTab(tab, page),   // ab 7.47: ⚙️ im Chefkalender öffnet DAS gemeinsame Einstellungsmenü
   openChef: hash => chefOpenHash(hash),
   embedSaved: () => chefEmbSaved(),
+  vacReqs: o => chefVacReqs(o),   // ab 7.59: Urlaubsanträge im Arbeitsplaner (Liste, Filter, Öffnen = dasselbe Fenster wie in der Urlaubsplanung)
+  vacRev: () => (chefVis() ? chefVacRev() : null),
+  vacSort: k => chefVacSort(k),
+  vacOpen: id => chefVacOpen(id),
   roles: () => Object.entries(ROLES),
   activity: () => { chefAct = Date.now(); lastAct = Date.now(); },
   version: APP_VERSION });
@@ -10597,6 +10608,36 @@ function vacMail(id){
   flash('📧 Outlook sollte sich jetzt öffnen – dort auf „Senden“ klicken');
 }
 
+/* ---------- ab 7.59: Urlaubsanträge im Arbeitsplaner des Chefkalenders ----------
+   Gleiche Listen, Reihenfolge und Filter wie rechts in der Urlaubsplanung (vacSideHtml, vacFiltOk, vacCmp; die Reihenfolge ist dieselbe
+   Einstellung „vacSort“). Der Chefkalender bekommt nur reine Daten (keine HTML-Schnipsel); ein Klick öffnet hier DASSELBE Fenster (vacOpen)
+   mit Genehmigen / einzelne Tage / Ablehnen / Angesehen / Zurücknehmen / Löschen / E-Mail. Mitarbeiter-Filter und Zeitraum kommen vom Planer. */
+function chefTxt(html){ try { return (new DOMParser().parseFromString(String(html || ''), 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim(); } catch(e){ return ''; } }
+function chefVacRev(){ return strHash(JSON.stringify(VC().reqs.map(r => [r.id, r.updatedAt || 0, r.decidedAt || 0, r.seenAt || 0, r.from, r.to, r.prio]).concat([vacSortKey()]))); }
+function chefVacReqs(o){
+  if (!chefVis() || !vacChef()) return null;
+  o = o && typeof o === 'object' ? o : {};
+  const v = VC(), t = today(), k = vacSortKey(), cmp = vacCmp(k), by = (a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0;
+  const from = apoIso(o.from) ? o.from : '', to = apoIso(o.to) ? o.to : '', inR = r => !from || !to || (r.to >= from && r.from <= to);
+  const names = [...new Set(vacPeople().map(p => p.name).concat(v.reqs.map(r => r.who)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+  const keep = vacWhoF; vacWhoF = typeof o.who === 'string' && names.includes(o.who) ? o.who : ''; vacUnderC = new Map();
+  try {
+    const f = r => vacFiltOk(r, k) && inR(r);
+    const row = r => { const st = vacStatus(r), n = r.kind === 'krank' || r.decidedAt ? r.ok.length : vacWorkDays(r.who, r.from, r.to).length;
+      return { id: r.id, who: r.who || r.short || '', short: r.short && r.short !== r.who ? r.short : '', kind: r.kind, ic: VAC_KINDS[r.kind][0], kn: VAC_KINDS[r.kind][1], from: r.from, to: r.to,
+        range: chefTxt(vacRange(r.from, r.to)), days: vacDaysTxt(r, n), st, stTxt: VAC_ST[st], prio: !r.decidedAt && r.prio !== 'normal' ? VAC_PRIO[r.prio] : '', imp: vacImpOpen(r),
+        under: vacUnderN(r), underIs: !!r.decidedAt, made: chefTxt(createdLine(r)), swap: !!r.swap, fromChef: !!r.fromChef }; };
+    const open = v.reqs.filter(r => vacStatus(r) === 'neu' && f(r)).sort(cmp), seen = v.reqs.filter(r => vacStatus(r) === 'gesehen' && f(r)).sort(cmp);
+    const dec = v.reqs.filter(r => r.kind !== 'krank' && r.decidedAt).concat(v.reqs.filter(r => r.kind === 'krank'));
+    const decUp = dec.filter(r => r.to >= t && f(r)).sort(cmp), decOld = dec.filter(r => r.to < t && f(r)).sort((a, b) => by(b, a)).slice(0, 40).sort(cmp);
+    return { sort: k, sorts: VAC_SORTS.map(x => x.slice()), names, who: vacWhoF, rev: chefVacRev(),
+      openN: v.reqs.filter(r => vacStatus(r) === 'neu').length, seenN: v.reqs.filter(r => vacStatus(r) === 'gesehen').length,
+      sections: [['neu', '🔔 Noch zu bearbeiten', open.map(row)], ['seen', '👀 Angesehen, noch nicht entschieden', seen.map(row)], ['dec', '✅ Entschieden – kommende und laufende', decUp.map(row)], ['old', '🗂️ Vergangene', decOld.map(row)]] };
+  } finally { vacWhoF = keep; vacUnderC = null; }
+}
+function chefVacSort(k){ if (!chefVis() || !VAC_SORTS.some(x => x[0] === k)) return; lsSet('vacSort', k === 'prio' ? null : k); }
+function chefVacOpen(id){ if (!chefVis() || !vacChef()) return; vacOpen(String(id || '')); }
+
 /* ---------- Meldungen (Bereich 🏖️ in NCATS) ---------- */
 function vacSnap(d){
   const v = d && d.vac && typeof d.vac === 'object' ? d.vac : {}, s = {};
@@ -11270,7 +11311,7 @@ function dialog(title, body, buttons, wide){
   document.getElementById('dlgB').innerHTML = body;
   dlgActions = buttons.map(b => b[2]);
   document.getElementById('dlgF').innerHTML = buttons.map((b, i) => `<button class="btn ${b[1]}" onclick="dlgActions[${i}]()">${b[0]}</button>`).join('');
-  if (!dl.open) { dl.style.translate = ''; dlgPos = [0, 0]; dl.show(); document.getElementById('dlgShade').classList.add('on'); dlgOpenAt = Date.now(); }   // jedes neue Fenster startet in der Mitte
+  if (!dl.open) { dl.style.translate = ''; dlgPos = [0, 0]; dl.show(); document.getElementById('dlgShade').classList.add('on'); document.body.classList.add('dlgon'); dlgOpenAt = Date.now(); }   // jedes neue Fenster startet in der Mitte
 }
 function closeDlg(){ const dl = document.getElementById('dlg'); if (dl.open) dl.close(); }
 /* ab 7.34: Fenster an der oberen Leiste verschieben wie bei Windows. Der Kalender dahinter bleibt sichtbar; bedienen lassen sich dort nur
@@ -11305,7 +11346,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeDlg(); return; }
   if (dlgBlocked(e.target) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
-document.getElementById('dlg').addEventListener('close', () => { document.getElementById('dlgShade').classList.remove('on'); dlgDrag = null; });
+document.getElementById('dlg').addEventListener('close', () => { document.getElementById('dlgShade').classList.remove('on'); document.body.classList.remove('dlgon'); dlgDrag = null; });
 function alertBox(t, html){ dialog(t, `<p>${html}</p>`, [['OK', 'gold', closeDlg]]); }
 
 /* ---------- Automatisch aktualisieren ---------- */

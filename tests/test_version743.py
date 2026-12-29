@@ -8,7 +8,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.58', "Version 7.43")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.59', "Version 7.43")
 
         # 1. eingebaute Liste = Liste im Chefkalender (amtliche Ferienordnung)
         src = open(os.path.join(HERE, '..', 'chef', 'js', 'views', 'events.js'), encoding='utf-8').read()
