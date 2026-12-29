@@ -365,3 +365,29 @@ textarea.input.pe-note { flex: 1; min-width: 0; width: auto; min-height: 44px; h
 .pl-table .grp-mv button { border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-2); border-radius: 4px; font-size: 9px; line-height: 1; padding: 2px 4px; cursor: pointer; }
 .pl-table .grp-mv button:hover { background: var(--gold-soft); color: var(--text); }
 @media print { .pl-table .grp-mv { display: none; } }
+
+/* ab 7.62: Fadenkreuz – Klick auf Namen markiert die Zeile, Klick auf Datum/Wochentag die Spalte (bleibt, bis man es wieder anklickt) */
+.pl-table th.pn .pn-open { float: right; border: 0; background: transparent; cursor: pointer; font-size: 12px; line-height: 1; padding: 2px 3px; margin: 0 -2px 0 4px; border-radius: 6px; opacity: .55; }
+.pl-table th.pn .pn-open:hover, .pl-table th.pn .pn-open:focus-visible { opacity: 1; background: var(--surface-2, #eef1f6); outline: 1px solid var(--border-strong, #aab); }
+.pl-table tr.xr > th.name { background: #f3e7c9 !important; box-shadow: inset 4px 0 0 #b8975a; }
+.pl-table tr.xr > th.name .pn-t { font-weight: 700; }
+.pl-table tr.xr > td { background-image: linear-gradient(rgba(184, 151, 90, .40), rgba(184, 151, 90, .40)); box-shadow: inset 0 2px 0 #b8975a, inset 0 -2px 0 #b8975a; }
+.pl-table .xc { background-image: linear-gradient(rgba(184, 151, 90, .40), rgba(184, 151, 90, .40)) !important; background-size: 100% 100% !important; box-shadow: inset 2px 0 0 #b8975a, inset -2px 0 0 #b8975a; }
+.pl-table thead .xc { background-color: #e7d3a4 !important; font-weight: 700; }
+.pl-table td.xx { box-shadow: inset 0 0 0 3px #1f2a44 !important; }
+[data-theme="dark"] .pl-table tr.xr > th.name { background: #4a3f27 !important; }
+[data-theme="dark"] .pl-table thead .xc { background-color: #5a4b2c !important; }
+@media print { .pl-table th.pn .pn-open { display: none; } .pl-table .xr > *, .pl-table .xc { background-image: none !important; box-shadow: none !important; } }
+
+/* ab 7.62: Notdienst so deutlich wie ein Feiertag – die ganze Spalte in der Farbe des Notdienst-Apothekers (--ndc, Schrift --ndt) */
+.pl-table td.ndc { background-image: linear-gradient(color-mix(in srgb, var(--ndc) 32%, transparent), color-mix(in srgb, var(--ndc) 32%, transparent)); background-size: 100% 100%; }
+.pl-table td.ndc:not(.has):not(.nda) { background-color: color-mix(in srgb, var(--ndc) 10%, var(--surface)); }
+.pl-table thead td.ndc { background-color: color-mix(in srgb, var(--ndc) 58%, var(--surface)); background-image: none; font-weight: 700; }
+.pl-table tr.r-date td.ndc, .pl-table tr.r-wd td.ndc { background: var(--ndc) !important; color: var(--ndt) !important; font-weight: 800; }
+.pl-table tr.r-date td.nd.ndc::after { content: "🚑"; font-size: 9px; position: static; margin: 0 0 0 1px; vertical-align: 1px; }
+.pl-table tr.r-wd td { cursor: pointer; }
+.pl-table tr.r-date td.ndc { position: relative; }
+.pl-table td.c.nda { background: var(--ndc) !important; color: var(--ndt) !important; box-shadow: inset 0 0 0 3px #1f2a44, inset 0 0 0 5px #fff !important; font-weight: 800; }
+.pl-table td.c.nda .cd, .pl-table td.c.nda .pl { color: var(--ndt) !important; }
+[data-theme="dark"] .pl-table td.c.nda { box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px #000 !important; }
+@media print { .pl-table td.ndc { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

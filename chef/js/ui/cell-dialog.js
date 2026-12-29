@@ -25,6 +25,12 @@ const WORKS = [['vm', 'Vormittag (v)'], ['nm', 'Nachmittag (n)'], ['full', 'Ganz
 const HALF = { t: ['vm', 'nm'], v: ['vm'], n: ['nm'], '': [] };
 const QUICK = [[0.25, '+15 min'], [0.5, '+30 min'], [1, '+1 h'], [2, '+2 h'], [4, '+4 h'], [-0.5, '−30 min'], [-1, '−1 h'], [-4, '−4 h']];
 const MAX_H = 24;
+// ab 7.62: Fenster verschiebbar (an der oberen Leiste ziehen, wie bei Windows) – Stelle je PC gemerkt
+const POS_KEY = 'kalchef_cd_pos';
+function posGet() { try { const p = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? p : null; } catch { return null; } }
+function posSet(p) { try { if (p) localStorage.setItem(POS_KEY, JSON.stringify(p)); else localStorage.removeItem(POS_KEY); } catch { /* egal */ } }
+// ab 7.62: Schnellwahl oben im Fenster (ein Klick = eintragen und schließen)
+const QUICK_CODES = [['u', '🏖️ Urlaub', 'Ganzer Tag Urlaub – sofort eintragen'], ['k', '🤒 Krank', 'Ganzer Tag krank – sofort eintragen']];
 
 /** Kürzel → Zustand des Fensters */
 function modeOf(code) {
@@ -187,7 +193,7 @@ export function cellDialog(o) {
       info.textContent = !planned ? 'Hinweis: Laut Wochenplan arbeitet die Person an diesem Tag ohnehin nicht.' : REASONS.find((r) => r.id === st.reason)?.minus ? 'Minusstunden können Sie unten dazu eintragen. Den Grund (z. B. „bwl“) bitte in die Notiz schreiben.' : '';
       return;
     }
-    info.textContent = st.mode === 'plan' ? (shared ? 'Hier steht Urlaub aus dem Urlaubskalender – ändern Sie ihn dort (oder tragen Sie hier etwas anderes ein).' : 'Es gilt der Wochenplan.') : '';
+    info.textContent = st.mode === 'plan' ? (shared ? 'Hier steht ein Eintrag aus dem Urlaubskalender. Ändern oder löschen Sie ihn hier, fragt das Programm, ob er auch im Urlaubskalender geändert werden soll.' : 'Es gilt der Wochenplan.') : '';
   }
   function paint() { paintMode(); paintInfo(); }
 
@@ -207,7 +213,13 @@ export function cellDialog(o) {
       h('button.btn.btn-small.cd-clr', { type: 'button', dataset: { what: 'note' }, onclick: () => closeFn({ action: 'clear', what: 'note' }) }, '📝 Alle Notizen löschen'),
       h('button.btn.btn-small.btn-danger.cd-clr', { type: 'button', dataset: { what: 'all' }, onclick: () => closeFn({ action: 'clear', what: 'all' }) }, '🧹 Alles löschen (Wochenplan gilt)'))) : null;
 
-  body.append(...[head, modeBox, detail, info, hoursBox,
+  const quickRow = h('div.cd-sec.cd-quickpick', h('div.cd-title', 'Schnellwahl ', h('span.cd-sd', '(ein Klick trägt ein und schließt)')),
+    h('div.cd-qrow', QUICK_CODES.filter(([c]) => state.codes.some((x) => x.id === c)).map(([c, label, tip]) => {
+      const def = state.codes.find((x) => x.id === c);
+      return h('button.cd-qc', { type: 'button', dataset: { code: c }, title: tip + (multi ? ` (${cells.length} Felder)` : ''), 'aria-pressed': String(!shared && code0 === c),
+        style: def ? `--qc:${def.color};--qt:${def.text || '#000'}` : '', onclick: () => closeFn({ action: 'save', patch: { code: c } }) }, label);
+    })));
+  body.append(...[head, quickRow, modeBox, detail, info, hoursBox,
     h('div.cd-sec', h('div.cd-title', 'Notiz'), noteIn),
     h('div.cd-sec', h('div.cd-title', 'Markierung'), markRow),
     phSel ? h('div.cd-sec', h('div.cd-title', 'Einsatz in'), phSel) : null,
@@ -246,6 +258,8 @@ export function cellDialog(o) {
     dlgEl = body.closest('.modal');
     if (!dlgEl) return;
     dlgEl.classList.add('cd-modal');
+    dlgEl.parentElement?.classList.add('cd-backdrop');   // ab 7.62: Planer dahinter gut sichtbar
+    makeMovable(dlgEl);
     const btns = dlgEl.querySelectorAll('.modal-actions .btn');
     btns[btns.length - 1]?.classList.add('cd-save');
     if (!multi) btns[0]?.classList.add('cd-del');
@@ -253,4 +267,31 @@ export function cellDialog(o) {
     else dlgEl.querySelector('.cd-modes [aria-pressed="true"]')?.focus();
   }, 40);
   return pr;
+}
+
+/** ab 7.62: Fenster an der Kopfzeile ziehen; die Stelle wird gemerkt (Doppelklick auf die Kopfzeile = wieder in die Mitte) */
+function makeMovable(dlg) {
+  const bar = dlg.querySelector('.modal-head'); if (!bar) return;
+  bar.classList.add('cd-drag');
+  bar.title = 'Zum Verschieben hier ziehen · Doppelklick: wieder in die Mitte';
+  let x = 0, y = 0;
+  const clamp = () => {
+    const r = dlg.getBoundingClientRect(), bx = r.left - x, by = r.top - y;   // Lage ohne Verschiebung
+    const minX = -bx - r.width + 120, maxX = innerWidth - bx - 120, minY = -by, maxY = innerHeight - by - 48;
+    x = Math.round(Math.min(maxX, Math.max(minX, x))); y = Math.round(Math.min(maxY, Math.max(minY, y)));
+  };
+  const set = () => { dlg.style.translate = x || y ? `${x}px ${y}px` : ''; dlg.dataset.pos = `${x},${y}`; };
+  const p0 = posGet(); if (p0) { x = p0.x; y = p0.y; set(); clamp(); set(); }
+  let drag = null;
+  bar.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || e.target.closest('button, input, select, a')) return;
+    e.preventDefault();
+    drag = { sx: e.clientX - x, sy: e.clientY - y, id: e.pointerId };
+    try { bar.setPointerCapture(e.pointerId); } catch { /* egal */ }
+    dlg.classList.add('cd-moving');
+  });
+  bar.addEventListener('pointermove', (e) => { if (!drag) return; x = e.clientX - drag.sx; y = e.clientY - drag.sy; clamp(); set(); });
+  const end = () => { if (!drag) return; drag = null; dlg.classList.remove('cd-moving'); posSet(x || y ? { x, y } : null); };
+  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+  bar.addEventListener('dblclick', (e) => { if (e.target.closest('button')) return; x = 0; y = 0; set(); posSet(null); });
 }

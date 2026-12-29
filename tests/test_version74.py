@@ -95,8 +95,8 @@ async def main():
         await sync(hv)
         check(await hv.evaluate("pref('chatLevel')") == 'wichtig', "HV-PC übernimmt die Einstellung vom Chef")
         check(await hv.evaluate("(()=>{ setSec='nc_chat'; openSettings(); return document.getElementById('npSel') === null && document.querySelector('.npbar').textContent.includes('HV'); })()"), "Mitarbeiter-PC: keine Auswahl anderer Arbeitsplätze")
-        await hv.click("text=← Zurück")
-        await chef.click("text=← Zurück")
+        await hv.evaluate("setView(prevView)")
+        await chef.evaluate("setView(prevView)")
         check(await chef.evaluate("npEdit") == '', "Beim Verlassen der Einstellungen wieder der eigene Arbeitsplatz")
         # Umzug: alte PC-Einstellungen werden Arbeitsplatz-Einstellungen
         await chef.evaluate("lsSet('npMig', null); lsSet('vol', 'sehrlaut'); lsSet('tonTermin', 'glocke'); npMigrate()"); await chef.wait_for_timeout(500)
@@ -166,7 +166,7 @@ async def main():
         await fresh(wawi); await wawi.click("#gearBtn"); await wawi.evaluate("goSec('nc_areas')")
         await wawi.click("text=🔊 Probe-Meldung anzeigen"); await wawi.wait_for_timeout(200)
         check(await wawi.locator(".toast").count() == 1 and len(await wawi.evaluate("window.__plays")) == 1, "Probe-Meldung je Bereich")
-        await wawi.click("text=← Zurück")
+        await wawi.evaluate("setView(prevView)")
 
         # ================= 6. + 7. Arbeitsbereiche: tägliche Aufgaben auf einen Blick, Nummern =================
         await wawi.click(".tab[data-view=areas]"); await wawi.wait_for_timeout(300)
@@ -204,7 +204,7 @@ async def main():
         # Reihenfolge im Abschnitt: Zustand, dann Nummer
         r = await chef.evaluate("(() => { const r = arRows().filter(x => x.st === 'now' && ['weekly','wdays'].includes(x.it.freq)).sort(arSort); return r.map(x => x.num); })()")
         check(r == sorted(r), f"Innerhalb 'jetzt dran' nach Nummer sortiert {r}")
-        await chef.click("text=← Zurück")
+        await chef.evaluate("setView(prevView)")
 
         # ================= 4. Desktop-Verknüpfung & Autostart =================
         await chef.evaluate("setSec='pc'; openSettings()"); await chef.wait_for_timeout(200)
@@ -229,14 +229,14 @@ async def main():
         check('Löschen' in await chef.inner_text("#dlgB") and 'bleibt installiert' in await chef.inner_text("#dlgB"), "Anleitung Desktop-Verknüpfung entfernen")
         await chef.click("#dlgF >> text=OK")
         await chef.screenshot(path='/tmp/claude-0/s/869541871872/scratchpad/v74_set_pc.png', full_page=True)
-        await chef.click("text=← Zurück")
+        await chef.evaluate("setView(prevView)")
 
         # ================= 5. Rote Zahl: Hinweis zur Farbe =================
         await chef.evaluate("setSec='notif'; openSettings()"); await chef.wait_for_timeout(200)
         await chef.screenshot(path='/tmp/claude-0/s/869541871872/scratchpad/v74_set_notif.png', full_page=True)
         await chef.click(".srow:has(#p_chBadge) .q")
         check('kann kein Programm ändern' in await chef.inner_text(".help[data-help=h_badge]"), "Erklärung zur Farbe der Taskleisten-Zahl")
-        await chef.click("text=← Zurück")
+        await chef.evaluate("setView(prevView)")
 
         # ================= Begrüßung 7.5 =================
         await hv.evaluate("lsSet('welcome75', null); enterApp()"); await hv.wait_for_timeout(500)

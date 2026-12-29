@@ -49,7 +49,7 @@ async def main():
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         hv = await open_pc(b, 'http://pc3.localhost:8765', 'HV', errs)
         await chef.set_viewport_size({'width': 1500, 'height': 1000})
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.61', "Version 7.61")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.62', "Version 7.61")
 
         # Montag einer Woche ohne Feiertag (Mo–Fr) in einem GERADEN Monat, mindestens 7 Tage voraus
         MON = await chef.evaluate("""(() => { for (let i = 7; i < 200; i++) { const d = isoFromDnum(dnum(today()) + i); if (wdIdx(d) !== 0 || +d.slice(5, 7) % 2) continue;

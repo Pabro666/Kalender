@@ -61,7 +61,7 @@ async def main():
         await wawi.evaluate("goSec('notif')")
         await wawi.click("text=Test-Benachrichtigung senden"); await wawi.wait_for_timeout(300)
         await wawi.screenshot(path='screenshot_benachr_1.png')
-        await wawi.click("text=← Zurück")
+        await wawi.evaluate("setView(prevView)")
         check(await wawi.evaluate("pref('vol')") == 'sehrlaut', "Lautstärke 'Sehr laut' gespeichert")
         n = await wawi.evaluate("window.__notifs")
         check(len(n) == 1 and n[0]['title'] == 'Test-Benachrichtigung' and n[0]['requireInteraction'], f"Test-Benachrichtigung geht an Windows ({len(n)})")

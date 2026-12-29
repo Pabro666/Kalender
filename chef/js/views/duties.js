@@ -7,6 +7,7 @@ import { statNumber, emptyHint } from '../ui/common.js';
 import * as E from '../core/engine.js';
 import * as D from '../core/dates.js';
 import { uid, DEFAULT_DUTY_TYPES } from '../core/model.js';
+import { dutyPharmacists, dutyColor, dutyText, DUTY_PALETTE } from '../core/dutycolor.js';   // ab 7.62
 
 // ---------- Hilfen ----------
 function parseNum(s) {
@@ -435,6 +436,22 @@ function renderTypes(root, ctx) {
             upd((l) => { l.splice(i, 1); }, 'Notdienst-Typ gelöscht');
           },
         }, '🗑')))))))));
+
+  // ab 7.62: Farbe je Apotheker für die Notdienst-Markierung im Planer
+  const phs = dutyPharmacists(state);
+  const setCol = (id, v, label) => store.update((d) => { d.settings.dutyColors = { ...(d.settings.dutyColors || {}) }; if (v) d.settings.dutyColors[id] = v; else delete d.settings.dutyColors[id]; }, label);
+  root.append(h('div.card.dut-colors',
+    h('h3', '🎨 Farben im Planer'),
+    h('p.muted', 'Im Arbeitsplaner ist die ganze Spalte eines Notdienst-Tages in der Farbe des Apothekers eingefärbt (so deutlich wie ein Feiertag, mit 🚑 oben). Die Zelle des Apothekers selbst ist zusätzlich ganz in seiner Farbe und dick umrandet.'),
+    phs.length ? h('div.dut-col-list', phs.map((st) => {
+      const c = dutyColor(state, st.id), own = !!state.settings.dutyColors?.[st.id];
+      return h('div.dut-col-row', { dataset: { id: st.id } },
+        h('span.dut-col-prev', { style: `background:${c};color:${dutyText(c)}` }, '🚑 ' + (st.short || st.name || '?')),
+        h('span.dut-col-name', st.name || st.short || '?'),
+        h('input.dut-col-in', { type: 'color', value: c, 'aria-label': `Farbe für ${st.name || st.short}`, onchange: (e) => setCol(st.id, e.target.value.toLowerCase(), `Notdienst-Farbe für ${st.name || st.short} geändert`) }),
+        h('div.dut-col-pal', DUTY_PALETTE.map((p) => h('button.dut-col-sw' + (p === c ? '.on' : ''), { type: 'button', title: p, 'aria-label': `Farbe ${p}`, style: `background:${p}`, onclick: () => setCol(st.id, p, `Notdienst-Farbe für ${st.name || st.short} geändert`) }))),
+        own ? h('button.btn.btn-small.btn-ghost.dut-col-reset', { title: 'Wieder die Standardfarbe nehmen', onclick: () => setCol(st.id, '', `Notdienst-Farbe für ${st.name || st.short} zurückgesetzt`) }, 'Standard') : null);
+    })) : h('p.muted', 'Noch keine Apotheker angelegt (Rolle Apotheker oder „darf Notdienst“).')));
 
   root.append(h('div.card.dut-credit',
     h('h3', 'Überstunden'),

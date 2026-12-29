@@ -48,6 +48,8 @@ if (!EMBED) window.chefApi = {
   setDayHours: (name, iso, hours, note) => setDayHours(name, iso, hours, note),
   // ab 7.60: Resturlaub für die E-Mail im Urlaubskalender – strikt aus dem Urlaubskonto des Chefkalenders (inkl. gerade genehmigter Tage)
   vacRest: (name, years) => vacRest(name, years),
+  // ab 7.62: Kürzel einzelner Tage (eigene Einträge vor Urlaub aus dem Urlaubskalender) – z. B. „ul“ = Urlaub ohne Berechnung für die E-Mail
+  codesOf: (name, days) => codesOf(name, days),
   // Für das stille Update des Hauptprogramms: nicht neu laden, solange gespeichert wird oder ein Fenster/Eingabefeld offen ist
   busy: () => store.hasPendingWrites() || !!document.querySelector('.modal-backdrop') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || ''),
 };
@@ -72,6 +74,15 @@ function hoursOf(name, from, to) {
     }
   }
   return { found: true, days };
+}
+function codesOf(name, days) {
+  const s = store.get();
+  if (!s || store.needsUnlock() || !Array.isArray(days)) return null;
+  const st = staffByName(s, String(name || ''));
+  if (!st) return null;
+  const out = {};
+  for (const d of days.slice(0, 800)) if (ISO.test(d || '')) { const e = E.entryFor(s, st.id, d); if (e && e.code) out[d] = e.code; }
+  return out;
 }
 function vacRest(name, years) {
   const s = store.get();   // legt die gemeinsamen Daten (auch gerade genehmigten Urlaub) frisch darüber

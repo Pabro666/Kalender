@@ -3,7 +3,7 @@
 // und über wenige delegierte Ereignis-Listener bedient (kein Listener pro Zelle).
 // Routen-Parameter: m=YYYY-MM, mode=month|quarter|year, role=<Rolle>, all=1 (Ausgeschiedene), sv=abs (Ist/Soll),
 // aus=<ausgeblendete Filter, kommagetrennt – gleiche IDs wie im Kalender>, p=<Person>
-import { h, toast, popover, closePopover, esc, num, select, checkbox, input } from '../ui/dom.js';
+import { h, toast, popover, closePopover, esc, num, select, checkbox, input, modal } from '../ui/dom.js';
 import { codePicker, dayDetails, codeChip, statusBadge, editDayNote, markColors } from '../ui/common.js';
 import * as E from '../core/engine.js';
 import * as D from '../core/dates.js';
@@ -11,6 +11,7 @@ import { METRICS } from '../core/model.js';
 import { formatDuration } from '../core/duration.js';
 import { upcomingPanel, upcClosed } from '../ui/upcoming.js';
 import { cellDialog } from '../ui/cell-dialog.js';
+import { dutyColor, dutyText } from '../core/dutycolor.js';
 
 // ---------- UI-Gedächtnis (überlebt das Neu-Rendern, nicht das Neuladen) ----------
 const mem = {
@@ -29,6 +30,7 @@ const mem = {
   vacOpen: false, // ab 7.59: Feld „Urlaubsanträge“ unter dem Planer aufgeklappt?
   vacWho: '', // … Filter Mitarbeiter (Name wie im Urlaubskalender)
   vacRange: '', // … '' = alle Zeiträume, 'view' = nur im angezeigten Zeitraum
+  cross: { sid: '', iso: '' }, // ab 7.62: markierte Zeile (Mitarbeiter) und Spalte (Tag) – Fadenkreuz zum Finden
 };
 let cur = null; // aktueller Render-Kontext
 let drag = null; // laufende Mausauswahl
@@ -217,6 +219,9 @@ export default {
       const note = F.note ? info.note : '';
       const duties = dutyByDay.get(iso) || [];
       const dutyStaff = new Set(duties.flatMap((d) => [d.apoId, d.ptaId, d.driverId]).filter(Boolean));
+      // ab 7.62: Spalte in der Farbe des Notdienst-Apothekers (erster Notdienst des Tages mit Apotheker)
+      const dApo = duties.find((d) => d.apoId)?.apoId || '';
+      const dCol = duties.length ? dutyColor(state, dApo) : '';
       const sd = E.staffingDay(state, iso, pid);
       let cls = '';
       if (iso >= wkStart && iso <= wkEnd) cls += ' wk';
@@ -226,7 +231,8 @@ export default {
       if (wd === 6) cls += ' su';
       if (wd === 0) cls += ' mo';
       if (iso.endsWith('-01')) cls += ' m1';
-      return { iso, wd, info, legal, custom, events, birthdays, school, note, duties, dutyStaff, sd, cls };
+      if (dCol) cls += ' ndc';
+      return { iso, wd, info, legal, custom, events, birthdays, school, note, duties, dutyStaff, dApo, dCol, sd, cls, nds: dCol ? `--ndc:${dCol};--ndt:${dutyText(dCol)}` : '' };
     });
 
     cur = { ctx, R, rows, meta, state, pid, root, F };
@@ -255,9 +261,10 @@ export default {
     plZoomApply(); plZoomListen();   // ab 7.58
     wrap.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); plZoomStep(e.deltaY < 0 ? 1 : -1); }, { passive: false });
 
-    // Suche anwenden, Fokus-Zelle markieren
+    // Suche anwenden, Fokus-Zelle und Fadenkreuz markieren
     applySearch();
     markFocus();
+    markCross();
 
     // Ereignisse (delegiert)
     wrap.addEventListener('pointerdown', onPointerDown);
@@ -449,7 +456,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
     const m = meta[i];
     const st = m.sd.status;
     const risk = m.sd.riskIfApproved;
-    out.push(`<td class="ah${m.cls}" data-i="${i}" title="${esc(D.fmt(m.iso, { weekday: true }) + ': ' + E.STATUS_LABEL[st] + (risk ? ' – ⚠ knapp, wenn offene Urlaubsanfragen genehmigt werden' : ''))}"><i class="amp amp-${st}${risk ? ' risk' : ''}"></i></td>`);
+    out.push(`<td class="ah${m.cls}"${m.nds ? ` style="${m.nds}"` : ''} data-i="${i}" title="${esc(D.fmt(m.iso, { weekday: true }) + ': ' + E.STATUS_LABEL[st] + (risk ? ' – ⚠ knapp, wenn offene Urlaubsanfragen genehmigt werden' : ''))}"><i class="amp amp-${st}${risk ? ' risk' : ''}"></i></td>`);
   }
   out.push('</tr>');
   // Ereignisse
@@ -467,7 +474,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
     const dots = items.filter(([k]) => k !== 'dn');
     const marks = dots.slice(0, max).map(([k]) => `<i class="mk mk-${k}"></i>`).join('') + (dots.length > max ? `<i class="mk-more">+</i>` : '');
     const tip = items.length ? D.fmt(m.iso, { weekday: true }) + '\n' + items.map((x) => x[1]).join('\n') : '';
-    out.push(`<td class="eh${m.cls}" data-i="${i}"${tip ? ` title="${esc(tip)}"` : ''}>${marks}</td>`);
+    out.push(`<td class="eh${m.cls}"${m.nds ? ` style="${m.nds}"` : ''} data-i="${i}"${tip ? ` title="${esc(tip)}"` : ''}>${marks}</td>`);
   }
   out.push('</tr>');
   // Tagesinfo (Zeile entfällt, wenn der Filter „Tagesinfos“ aus ist)
@@ -477,7 +484,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
       const m = meta[i];
       const note = m.note;
       const tip = note ? `📝 Tagesinfo · ${D.fmt(m.iso, { weekday: true })}\n${note}\n(Klicken zum Bearbeiten)` : `Tagesinfo für ${D.fmt(m.iso, { weekday: true })} schreiben (klicken)`;
-      out.push(`<td class="nh${m.cls}${note ? ' hdn' : ''}" data-i="${i}" title="${esc(tip)}">${note ? (compact ? '<span class="dn dn-i">i</span>' : `<span class="dn">${esc(note)}</span>`) : ''}</td>`);
+      out.push(`<td class="nh${m.cls}${note ? ' hdn' : ''}"${m.nds ? ` style="${m.nds}"` : ''} data-i="${i}" title="${esc(tip)}">${note ? (compact ? '<span class="dn dn-i">i</span>' : `<span class="dn">${esc(note)}</span>`) : ''}</td>`);
     }
     out.push('</tr>');
   }
@@ -486,7 +493,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
   for (let i = 0; i < n; i++) {
     const m = meta[i];
     const show = m.wd === 0;
-    out.push(`<td class="kh${m.cls}">${show ? `<span>${compact ? '' : 'KW '}${String(D.isoWeek(m.iso)).padStart(2, '0')}</span>` : ''}</td>`);
+    out.push(`<td class="kh${m.cls}"${m.nds ? ` style="${m.nds}"` : ''}>${show ? `<span>${compact ? '' : 'KW '}${String(D.isoWeek(m.iso)).padStart(2, '0')}</span>` : ''}</td>`);
   }
   out.push('</tr>');
   // Datum
@@ -498,14 +505,15 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
     if (m.school) { cls += ' sf'; tip.push('Schulferien: ' + (m.school.name || '')); }
     if (m.duties.length) { cls += ' nd'; for (const d of m.duties) tip.push('Notdienst: ' + dutyNames(state, d)); }
     if (m.note) tip.push('📝 ' + m.note);
-    out.push(`<td class="dh${cls}" data-i="${i}" title="${esc(tip.join('\n'))}">${Number(m.iso.slice(8))}</td>`);
+    tip.push('(Anklicken markiert die Spalte – noch einmal klicken: aus)');
+    out.push(`<td class="dh${cls}"${m.nds ? ` style="${m.nds}"` : ''} data-i="${i}" title="${esc(tip.join('\n'))}">${Number(m.iso.slice(8))}</td>`);
   }
   out.push('</tr>');
   // Wochentag
   out.push('<tr class="r-wd"><th class="name corner">Tag</th>');
   for (let i = 0; i < n; i++) {
     const m = meta[i];
-    out.push(`<td class="wh${m.cls}${m.school ? ' sf' : ''}">${D.WEEKDAYS_SHORT[m.wd]}</td>`);
+    out.push(`<td class="wh${m.cls}${m.school ? ' sf' : ''}"${m.nds ? ` style="${m.nds}"` : ''} data-i="${i}" title="Anklicken markiert die Spalte">${D.WEEKDAYS_SHORT[m.wd]}</td>`);
   }
   const range = R.mode === 'month' ? 'im Monat' : R.mode === 'quarter' ? 'im Quartal' : 'im Jahr';
   out.push('</tr>');   // ab 7.59: Spalten U / K / Ü entfernt (Wunsch des Nutzers) – mehr Platz für die Tage
@@ -525,7 +533,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
       const ent = E.entriesOf(state, st.id);   // ab 7.46 inkl. Urlaub aus dem Urlaubskalender
       let sv = 0, sk = 0, so = 0;
       const sub = [st.short && st.short !== nm ? st.short : '', st.active === false ? 'ausgeschieden' : '', st.endDate && st.endDate >= first && st.endDate <= lastD ? 'bis ' + D.fmt(st.endDate, { short: true }) : '', st.startDate && st.startDate >= first && st.startDate <= lastD ? 'ab ' + D.fmt(st.startDate, { short: true }) : ''].filter(Boolean).join(' · ');
-      out.push(`<tr class="srow" data-s="${si}" data-name="${esc((nm + ' ' + (st.short || '')).toLowerCase())}"><th class="name pn" title="${esc(nm + ' – Mitarbeiter-Daten öffnen')}">${st.color ? `<i class="pdot" style="background:${esc(st.color)}"></i>` : ''}<span class="pn-t">${esc(nm)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</th>`);
+      out.push(`<tr class="srow" data-s="${si}" data-name="${esc((nm + ' ' + (st.short || '')).toLowerCase())}"><th class="name pn" title="${esc(nm + ' – anklicken markiert die Zeile (noch einmal klicken: aus). 👤 öffnet die Mitarbeiter-Daten.')}">${st.color ? `<i class="pdot" style="background:${esc(st.color)}"></i>` : ''}<span class="pn-t">${esc(nm)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}<button type="button" class="pn-open" title="${esc(nm)} – Mitarbeiter-Daten öffnen" aria-label="${esc(nm)} – Mitarbeiter-Daten öffnen">👤</button></th>`);
       for (let i = 0; i < n; i++) {
         const m = meta[i];
         const iso = m.iso;
@@ -550,7 +558,7 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
           inner = `<span class="cd">${esc(ds.code)}</span>`;
           cls += ' has';
           tip.push((def?.label || 'Kürzel ' + ds.code) + (ds.planned ? ` (Plan: ${ds.planned})` : ''));
-          if (ds.entry?.shared) { cls += ' shv'; tip.push('🏖️ aus dem Urlaubskalender (ändern dort; ein eigenes Kürzel hier geht vor)'); }
+          if (ds.entry?.shared) { cls += ' shv'; tip.push('🏖️ aus dem Urlaubskalender (ändern oder löschen hier fragt, ob es auch im Urlaubskalender geändert werden soll)'); }
           if (def?.request) cls += ' rq';
           if (def?.vacation && !def.request) sv += def.vacation;
           if (def?.sick) sk += def.sick;
@@ -575,9 +583,11 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
         if (e?.pharmacyId && cur.ctx.multiPharmacy) { const ph = E.getPharmacy(state, e.pharmacyId); if (ph) tip.push('Einsatz: ' + ph.name); }
         if (m.dutyStaff.has(st.id)) {
           cls += ' dt';
-          tip.push('🌙 Notdienst');
+          if (st.id === m.dApo) cls += ' nda';   // ab 7.62: Zelle des Notdienst-Apothekers ganz in seiner Farbe
+          tip.push(st.id === m.dApo ? '🚑 Notdienst (Apotheker)' : '🚑 Notdienst');
           if (ds.codeDef?.absent && !ds.request) { cls += ' conf'; tip.push('⚠ Notdienst eingeteilt, aber abwesend!'); }
         }
+        if (m.nds) style = m.nds + (style ? ';' + style : '');
         out.push(`<td class="${cls}"${style ? ` style="${style}"` : ''} title="${esc(tip.join('\n'))}">${inner}</td>`);
       }
       out.push('</tr>');
@@ -677,7 +687,12 @@ function buildToolbar(ctx, R, state, meta) {
     h('span.btn.btn-small.pl-zoom-val', { title: 'Zoom des Planers' }, '100 %'),
     h('button.btn.btn-small.pl-zoom-in', { title: 'Größer – zum genauen Ansehen (Strg + Mausrad)', 'aria-label': 'Größer', onclick: () => plZoomStep(1) }, '+'),
     h('button.btn.btn-small.pl-zoom-fit', { title: 'Den ganzen Monat ohne Scrollen zeigen', 'aria-pressed': String(plZoomPref() === 'fit'), onclick: () => plZoomFit() }, '↔ Ganzer Monat'));
-  const tools = h('div.pl-tools', zoom,
+  // ab 7.62 (Wunsch des Nutzers): Rückgängig / Wiederholen wie in Excel – deutlich im Planer (auch Strg+Z / Strg+Y)
+  const st = ctx.store, cu = st.canUndo(), cr = st.canRedo();
+  const undo = h('div.btn-group.pl-undo', { role: 'group', 'aria-label': 'Rückgängig und Wiederholen' },
+    h('button.btn.btn-small.pl-undo-b', { disabled: !cu || null, title: cu ? `Rückgängig: ${st.undoLabel()} (Strg+Z)` : 'Nichts rückgängig zu machen', 'aria-label': 'Rückgängig', onclick: () => st.undo() }, '↶ Rückgängig'),
+    h('button.btn.btn-small.pl-redo-b', { disabled: !cr || null, title: cr ? `Wiederholen: ${st.redoLabel()} (Strg+Y)` : 'Nichts zu wiederholen', 'aria-label': 'Wiederholen', onclick: () => st.redo() }, '↷ Wiederholen'));
+  const tools = h('div.pl-tools', undo, zoom,
     h('button.btn.btn-small', { 'aria-pressed': String(mem.legend), onclick: (e) => { mem.legend = !mem.legend; e.currentTarget.setAttribute('aria-pressed', String(mem.legend)); cur.root.querySelector('.pl-legend')?.classList.toggle('hidden', !mem.legend); } }, 'Legende'),
     h('button.btn.btn-small.pl-paint-toggle', { 'aria-pressed': String(mem.paintOn), title: 'Malmodus: Kürzel wählen, dann Tage anklicken oder überstreichen', onclick: (e) => togglePaint(e.currentTarget) }, '🖌 Malmodus'),
     h('button.btn.btn-small', { title: 'Drucken (A4 quer)', onclick: () => window.print() }, '🖨 Drucken'));
@@ -871,6 +886,23 @@ function cellPos(td) {
 function tdAt(p) { return cur.trs[p.s]?.cells[p.d + 1] || null; }
 function posToCell(p) { return { st: cur.rows[p.s], iso: cur.meta[p.d].iso, td: tdAt(p) }; }
 
+/** ab 7.62: Fadenkreuz – markierte Zeile (Klasse xr am tr) und Spalte (Klasse xc an jeder Zelle des Tages) */
+function markCross() {
+  if (!cur?.wrap) return;
+  for (const el of cur.wrap.querySelectorAll('.xr, .xc, .xx')) el.classList.remove('xr', 'xc', 'xx');
+  const s = mem.cross.sid ? cur.rows.findIndex((r) => r.id === mem.cross.sid) : -1;
+  const d = mem.cross.iso ? dayIndex(mem.cross.iso) : -1;
+  if (s >= 0) cur.trs[s]?.classList.add('xr');
+  if (d >= 0) {
+    for (const tr of cur.wrap.querySelectorAll('tr')) {
+      if (tr.classList.contains('r-mon') || tr.classList.contains('grp')) continue;
+      const c = tr.cells[d + 1]; if (c) c.classList.add('xc');
+    }
+    if (s >= 0) cur.trs[s]?.cells[d + 1]?.classList.add('xx');
+  }
+  cur.wrap.classList.toggle('crossing', s >= 0 || d >= 0);
+}
+
 function markFocus() {
   cur.wrap.querySelector('td.kf')?.classList.remove('kf');
   const p = focusPos(false);
@@ -971,14 +1003,21 @@ function onClick(e) {
   // ab 7.60: Gruppe im Planer nach oben/unten
   const gm = t.closest('.grp-mv button');
   if (gm) { moveGroup(gm.dataset.role, Number(gm.dataset.mv)); return; }
-  // Name -> Mitarbeiter
+  // Name: 👤 -> Mitarbeiter-Daten; sonst Zeile markieren (ab 7.62)
   const pn = t.closest('th.pn');
-  if (pn) { const st = cur.rows[Number(pn.parentElement.dataset.s)]; if (st) cur.ctx.nav('personal', { id: st.id }); return; }
+  if (pn) {
+    const st = cur.rows[Number(pn.parentElement.dataset.s)]; if (!st) return;
+    if (t.closest('.pn-open')) { cur.ctx.nav('personal', { id: st.id }); return; }
+    mem.cross.sid = mem.cross.sid === st.id ? '' : st.id; markCross(); return;
+  }
+  // Datum / Wochentag: Spalte markieren (ab 7.62)
+  const dh = t.closest('td.dh, td.wh');
+  if (dh) { const m = cur.meta[Number(dh.dataset.i)]; if (m) { mem.cross.iso = mem.cross.iso === m.iso ? '' : m.iso; markCross(); } return; }
   const mon = t.closest('th.mon');
   if (mon) { cur.ctx.setParams({ m: mon.dataset.ym, mode: '' }); return; }
   const dn = t.closest('td.nh');
   if (dn) { const i = Number(dn.dataset.i); if (cur.meta[i]) editDayNote(cur.state, cur.ctx.store, cur.meta[i].iso, dn); return; }
-  const info = t.closest('td.ah, td.eh, td.dh, td.bc');
+  const info = t.closest('td.ah, td.eh, td.bc');
   if (info) { const i = Number(info.dataset.i); if (cur.meta[i]) dayPopover(info, cur.meta[i].iso); return; }
   // Touch: Tippen auf eine Zelle
   if (lastPointer === 'touch' && !mem.paintOn) {
@@ -1046,8 +1085,57 @@ function openPicker(cells, anchor, { focus = null, initial = null } = {}) {
   });
 }
 
+// ---------- ab 7.62: Urlaub/Fortbildung/Krank aus dem Urlaubskalender im Planer ändern oder löschen ----------
+// Wunsch des Nutzers: einmal fragen, ob die Änderung auch im Urlaubskalender erfolgen soll. „Ja“ nimmt genau diese Tage aus dem
+// genehmigten Antrag (die übrigen bleiben genehmigt; ohne Tage ist der Antrag weg) – das macht das Hauptprogramm (KCHEF.vacChange).
+const VAC_KN = { u: 'Urlaub', uv: 'Urlaub (vormittags)', un: 'Urlaub (nachmittags)', s: 'Fortbildung', k: 'Krank' };
+/** Zellen, in denen ein entschiedener Eintrag aus dem Urlaubskalender steht, der sich durch newCode ändern würde */
+export function vacTouched(state, cells, newCode) {
+  const out = [];
+  for (const c of cells) {
+    if (!c?.st?.shared) continue;
+    const e = E.entryFor(state, c.st.id, c.iso);
+    if (e?.shared && e.code && e.code !== '?' && e.code !== (newCode || '')) out.push({ ...c, code: e.code });
+  }
+  return out;
+}
+/** Fragt einmal nach. Ergebnis: 'yes' (auch im Urlaubskalender), 'no' (nur im Planer), 'cancel' – oder null, wenn es nichts zu fragen gibt */
+async function askVac(touched, del) {
+  const host = vacHost();
+  if (!touched.length || !host || typeof host.vacChange !== 'function') return null;
+  const by = new Map();
+  for (const t of touched) { const k = t.st.name || t.st.short; (by.get(k) || by.set(k, []).get(k)).push(t); }
+  const lines = [...by].map(([n, l]) => {
+    const isos = l.map((t) => t.iso).sort(), kinds = [...new Set(l.map((t) => VAC_KN[t.code] || t.code))].join(', ');
+    return h('li', h('b', n), ` – ${kinds}: ${isos.length === 1 ? D.fmt(isos[0], { weekday: true }) : `${isos.length} Tage (${D.fmt(isos[0], { short: true })}–${D.fmt(isos.at(-1), { short: true })})`}`);
+  });
+  const v = await modal({
+    title: '🏖️ Auch im Urlaubskalender ändern?',
+    body: h('div.vac-ask',
+      h('p', del ? 'Hier steht ein Eintrag aus dem Urlaubskalender:' : 'Sie ändern einen Eintrag aus dem Urlaubskalender:'), h('ul', lines),
+      h('p', 'Soll die Änderung auch im Urlaubskalender erfolgen? Dann werden genau diese Tage aus dem Antrag genommen. Die übrigen Tage bleiben genehmigt. Sind keine Tage mehr übrig, ist der Antrag weg.'),
+      h('p.muted', 'Der Mitarbeiter sieht die Änderung unter „📬 Meine Meldungen“ (bei Krank nicht).'),
+      del ? h('p.muted', 'Ohne Änderung im Urlaubskalender kann der Eintrag hier nicht gelöscht werden – er kommt aus dem Urlaubskalender.')
+        : h('p.muted', '„Nur im Planer“: Ihr Kürzel steht dann über dem Eintrag aus dem Urlaubskalender; dort bleibt alles, wie es ist.')),
+    actions: [
+      { label: 'Abbrechen', kind: 'ghost', value: 'cancel' },
+      ...(del ? [] : [{ label: 'Nur im Planer', kind: 'ghost', value: 'no' }]),
+      { label: del ? 'Ja, im Urlaubskalender löschen' : 'Ja, auch im Urlaubskalender', kind: 'primary', value: 'yes' },
+    ],
+  });
+  return v === 'yes' || v === 'no' ? v : 'cancel';
+}
+async function vacApply(touched) {
+  const host = vacHost();
+  let ok = false;
+  try { ok = await host.vacChange(touched.map((t) => ({ name: t.st.shared, iso: t.iso }))); } catch (e) { console.warn('Urlaubskalender ändern', e); }
+  if (ok) toast(`Auch im Urlaubskalender geändert (${touched.length} ${touched.length === 1 ? 'Tag' : 'Tage'}).`, { type: 'success' });
+  else toast('Im Urlaubskalender konnte nichts geändert werden (Antrag schon geändert oder Laufwerk X: nicht erreichbar).', { type: 'warn', timeout: 5000 });
+  return ok;
+}
+
 /** Ergebnis des Eintrage-Fensters speichern (ein Schritt, rückgängig möglich) */
-function applyPatch(cells, patch) {
+async function applyPatch(cells, patch) {
   const { state, ctx } = cur;
   if (!Object.keys(patch).length) { clearSel(); return; }
   const multi = cells.length > 1;
@@ -1061,6 +1149,9 @@ function applyPatch(cells, patch) {
     skipped = before - targets.length;
   }
   if (!targets.length) { clearSel(); toast('Keine passenden Tage – alle markierten Tage sind frei, Sonn-/Feiertage oder außerhalb der Beschäftigung.', { type: 'warn' }); return; }
+  const touched = 'code' in patch ? vacTouched(state, targets, patch.code) : [];
+  const ans = await askVac(touched, !patch.code);
+  if (ans === 'cancel' || !cur) { clearSel(); return; }
   const parts = [];
   if ('code' in patch) parts.push(patch.code ? `${def?.label || patch.code}` : 'Wochenplan');
   if ('hours' in patch) parts.push(patch.hours ? formatDuration(patch.hours, { signed: true }) : 'Stunden entfernt');
@@ -1077,21 +1168,28 @@ function applyPatch(cells, patch) {
   }, `${parts.join(', ')}: ${whoWhen(targets)}`);
   const extra = [skipped ? `${skipped} freie Tage übersprungen` : '', notEmployed ? `${notEmployed} außerhalb der Beschäftigung` : ''].filter(Boolean).join(', ');
   toast(`Gespeichert${targets.length > 1 ? ` (${targets.length} Felder)` : ''}${extra ? ' – ' + extra : ''}.`, { type: 'success', timeout: 2500, action: { label: 'Rückgängig', run: () => ctx.store.undo() } });
+  if (ans === 'yes') await vacApply(touched);
 }
 
 /** Aufräumen: Markierungen / Stunden / Notizen / alles (der Wochenplan bleibt immer) */
-function clearCells(cells, what) {
+async function clearCells(cells, what) {
   const { state, ctx } = cur;
   const keys = { mark: ['mark'], hours: ['hours'], note: ['note'], all: ['code', 'hours', 'note', 'mark', 'pharmacyId'] }[what];
   if (!keys) return;
   const has = (c) => { const e = state.entries?.[c.st.id]?.[c.iso]; return e && keys.some((k) => e[k]); };
   const targets = cells.filter(has);
   const NAMES = { mark: 'Markierungen', hours: 'Stunden', note: 'Notizen', all: 'Einträge' };
-  if (!targets.length) { clearSel(); toast(`Hier gibt es keine ${NAMES[what]} zu löschen.`, { timeout: 2500 }); return; }
+  // ab 7.62: „Alles löschen“ fragt bei Urlaub aus dem Urlaubskalender nach (nur Tage ohne eigenes Kürzel – das eigene wird ohnehin gelöscht)
+  const touched = what === 'all' ? vacTouched(state, cells.filter((c) => !state.entries?.[c.st.id]?.[c.iso]?.code), '') : [];
+  if (!targets.length && !touched.length) { clearSel(); toast(`Hier gibt es keine ${NAMES[what]} zu löschen.`, { timeout: 2500 }); return; }
+  const ans = await askVac(touched, true);
+  if (ans === 'cancel' || !cur) { clearSel(); return; }
+  if (!targets.length) { clearSel(); if (ans === 'yes') await vacApply(touched); return; }
   ctx.store.update((draft) => {
     for (const t of targets) setEntry(draft, t.st.id, t.iso, (e) => { for (const k of keys) delete e[k]; });
   }, `${NAMES[what]} gelöscht: ${whoWhen(targets)}`);
   toast(`${NAMES[what]} gelöscht (${targets.length} ${targets.length === 1 ? 'Feld' : 'Felder'}). Der Wochenplan gilt weiter.`, { type: 'success', action: { label: 'Rückgängig', run: () => ctx.store.undo() } });
+  if (ans === 'yes') await vacApply(touched);
 }
 
 /** Gemeinsamer Wert aller Felder (oder null, wenn unterschiedlich) */
@@ -1150,7 +1248,7 @@ function skipDay(c) {
   return D.weekday(c.iso) === 6 || E.isClosedHoliday(state, c.iso) || !E.plannedCode(state, c.st, c.iso);
 }
 
-function applyCode(cells, code) {
+async function applyCode(cells, code) {
   const { state, ctx } = cur;
   const def = code ? E.getCode(state, code) : null;
   let targets = cells.filter((c) => E.isEmployed(c.st, c.iso));
@@ -1169,8 +1267,15 @@ function applyCode(cells, code) {
     else if (skipped || notEmployed) toast('Keine passenden Tage – alle markierten Tage sind frei, Sonn-/Feiertage oder außerhalb der Beschäftigung.', { type: 'warn' });
     return;
   }
+  const refocus = document.activeElement === cur.wrap || cur.wrap.contains(document.activeElement) || !!document.activeElement?.closest?.('.popover');
+  // ab 7.62: Urlaub aus dem Urlaubskalender → einmal nachfragen
+  const touched = vacTouched(state, targets, code);
+  const ans = await askVac(touched, !code);
+  if (ans === 'cancel' || !cur) { clearSel(); if (cur && refocus) cur.wrap.focus({ preventScroll: true }); return; }
+  if (!code) targets = targets.filter((t) => !touched.some((x) => x.st.id === t.st.id && x.iso === t.iso));   // dort steht kein eigenes Kürzel
+  if (!targets.length) { clearSel(); if (ans === 'yes') await vacApply(touched); if (cur && refocus) cur.wrap.focus({ preventScroll: true }); return; }
   const label = code ? `${def?.label || code} eingetragen: ${whoWhen(targets)}` : `Eintrag gelöscht: ${whoWhen(targets)}`;
-  mem.refocus = document.activeElement === cur.wrap || cur.wrap.contains(document.activeElement) || !!document.activeElement?.closest?.('.popover');
+  mem.refocus = refocus;
   ctx.store.update((draft) => {
     for (const t of targets) setEntry(draft, t.st.id, t.iso, (e) => { if (code) e.code = code; else delete e.code; });
   }, label);
@@ -1178,6 +1283,7 @@ function applyCode(cells, code) {
     const extra = [skipped ? `${skipped} freie Tage übersprungen` : '', notEmployed ? `${notEmployed} außerhalb der Beschäftigung` : ''].filter(Boolean).join(', ');
     toast(`${targets.length} ${targets.length === 1 ? 'Tag' : 'Tage'} ${code ? 'eingetragen' : 'gelöscht'}${extra ? ' (' + extra + ')' : ''}.`, { type: 'success', action: { label: 'Rückgängig', run: () => ctx.store.undo() } });
   }
+  if (ans === 'yes') await vacApply(touched);
 }
 
 /** Markierung (Person + Tag) setzen/entfernen – gilt für jede markierte Zelle, auch Sonn-/Feiertage. */

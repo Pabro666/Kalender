@@ -109,3 +109,12 @@
 /* Zahlen rechtsbündig (überstimmt .table td { text-align:left }) */
 .dut-view td.num, .dut-view th.num, .dut-dialog td.num, .dut-bulk td.num { text-align: right; }
 .dut-calc-template { grid-column: 1 / -1; }
+/* ab 7.62: Farben der Notdienst-Markierung im Planer */
+.dut-col-list { display: grid; gap: 8px; margin-top: 8px; }
+.dut-col-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dut-col-prev { min-width: 70px; padding: 4px 10px; border-radius: 8px; font-weight: 700; text-align: center; }
+.dut-col-name { min-width: 150px; }
+.dut-col-in { width: 42px; height: 30px; padding: 0; border: 1px solid var(--border-strong); border-radius: 6px; background: none; cursor: pointer; }
+.dut-col-pal { display: flex; gap: 4px; }
+.dut-col-sw { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border-strong); cursor: pointer; padding: 0; }
+.dut-col-sw.on { box-shadow: 0 0 0 2px #1f2a44; }

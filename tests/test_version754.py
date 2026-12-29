@@ -63,7 +63,7 @@ async def main():
         await chef.set_viewport_size({'width': 1600, 'height': 1000})
         ferrs = []
         chef.on('console', lambda m: ferrs.append(m.text) if m.type == 'error' and 'chef/' in (m.location or {}).get('url', '') else None)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.61', "Version 7.54")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.62', "Version 7.54")
 
         await chef.evaluate("""async () => { await mutate(x => {
           x.areas ||= {}; x.areas.people = [{name: 'Anna Apo', short: 'AA', grp: 'apo'}, {name: 'Pia Pta', short: 'PP', grp: 'pta'}, {name: 'Karl Pka', short: 'KP', grp: 'pka'}];
@@ -120,7 +120,7 @@ async def main():
 
         # ================= 3. Name im Arbeitsplaner → Person unter ⚙️ → 👥 =================
         await go(f, chef, '#/planer', 1200)
-        await f.locator('th.pn', has_text='Pia').first.click(); await chef.wait_for_timeout(1800)
+        await f.locator('th.pn', has_text='Pia').first.locator('.pn-open').click(); await chef.wait_for_timeout(1800)
         e = await wait_e(chef, '.staff-detail-title h1')
         check(await chef.evaluate("view === 'settings' && setSec === 'team' && setSubTab.team === 'c:personal'"), "Klick auf den Namen im Planer → ⚙️ → 👥 → 👔 Nur für den Chef")
         check(e is not None and await e.evaluate("document.querySelector('.staff-detail-title h1').textContent") == 'Pia Pta', "Die richtige Person ist offen")

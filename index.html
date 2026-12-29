@@ -290,6 +290,10 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   /* Einstellungen */
   .set-head{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
   .set-head h2{margin:0;flex:1;font-size:23px}
+  #setBackBtn{max-width:320px;flex:0 1 auto;min-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
+  .set-head h2{flex:0 0 auto}
+  .set-head > .sd{flex:1 1 240px;min-width:0;text-align:right}
+  .set-head > .help{flex-basis:100%}   /* ab 7.62: langer Text „← Zurück zu …“ bricht die Kopfzeile nicht um */
   .set-wrap{display:grid;grid-template-columns:250px 1fr;gap:16px;align-items:start}
   .set-nav{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;position:sticky;top:12px;max-height:calc((100vh - 24px) / var(--zf, 1));overflow-y:auto;overscroll-behavior:contain}
   .set-nav .navrow{display:flex;align-items:center;gap:2px}.set-nav .navrow > button:first-child{flex:1}
@@ -1007,7 +1011,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.61';
+const APP_VERSION = '7.62';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1020,7 +1024,7 @@ function worker(){ return !!role && role !== 'chef'; }
 
 let dirHandle = null, demo = false, data = emptyData(), lastMod = 0;
 let view = 'cal', chefFilter = 'offen', calMonth = firstOfMonth(new Date()), selDay = isoDate(new Date());
-let role = lsGet('rolle'), connected = false, queue = Promise.resolve(), lastSaveOk = true;
+let role = lsGet('rolle'), connected = false, queue = Promise.resolve(), lastSaveOk = true, diskErr = null;   // ab 7.62 diskErr: letzter Lesefehler (leere/kaputte Datei)
 let entered = false, prevView = 'cal', setSec = 'home', setUnlocked = false;
 
 function emptyData(){ return { format: 1, tasks: [], events: [], taskSeries: [], settings: {} }; }
@@ -1195,9 +1199,9 @@ function mutate(fn){
       await sleepMs(80 + Math.random() * 200);   // ein anderer PC hat gleichzeitig geschrieben → noch einmal
       }
       pendingMut = Math.max(0, pendingMut - 1);
-      data = fresh; npPend.forEach(t => npApply(data, t.r, t.vals)); takeSnapshot(fresh); setStatus(true); lastSaveOk = true; notesFromInbox(); render(); chatSync();
+      data = fresh; npPend.forEach(t => npApply(data, t.r, t.vals)); takeSnapshot(fresh); diskErr = null; setStatus(true); lastSaveOk = true; notesFromInbox(); render(); chatSync();
       if (role) setTimeout(checkReminders, 50); // z. B. Termin in 1 Minute: Erinnerung sofort, nicht erst beim nächsten Takt
-    } catch(e){ console.error(e); lastSaveOk = false; setStatus(false, e); pendingMut = Math.max(0, pendingMut - 1); alertBox('Speichern hat nicht geklappt', e && e.name === 'EmptyDataError' ? 'Die Datendatei auf X: ist <b>leer</b> (z. B. nach einem Netzwerkfehler). Damit nichts verloren geht, wurde <b>nicht</b> gespeichert. Bitte die neueste Sicherung aus dem Ordner „Sicherungen“ zurückkopieren lassen (siehe 📖 Anleitung → „Datendatei leer oder beschädigt“).' : 'Die Änderung konnte nicht gespeichert werden. Ist das Laufwerk X: erreichbar?<br><br><small>' + esc(e.message || e) + '</small>'); }
+    } catch(e){ console.error(e); lastSaveOk = false; if (e && (e.name === 'EmptyDataError' || e.name === 'SyntaxError')) diskErr = e; setStatus(false, e); pendingMut = Math.max(0, pendingMut - 1); alertBox('Speichern hat nicht geklappt', e && e.name === 'EmptyDataError' ? 'Die Datendatei auf X: ist <b>leer</b> (z. B. nach einem Netzwerkfehler). Damit nichts verloren geht, wurde <b>nicht</b> gespeichert. Bitte die neueste Sicherung aus dem Ordner „Sicherungen“ zurückkopieren lassen (siehe 📖 Anleitung → „Datendatei leer oder beschädigt“).' : 'Die Änderung konnte nicht gespeichert werden. Ist das Laufwerk X: erreichbar?<br><br><small>' + esc(e.message || e) + '</small>'); }
   });
   return queue;
 }
@@ -1218,11 +1222,11 @@ function reload(force){
     if (!demo && !force) {
       const fh = await dirHandle.getFileHandle(DATA_FILE, { create: true });
       const f = await fh.getFile();
-      if (f.lastModified === lastMod) { setStatus(true); return; }
+      if (f.lastModified === lastMod) { if (diskErr) setStatus(false, diskErr); else setStatus(true); return; }   // ab 7.62: unveränderte leere/kaputte Datei bleibt als Fehler angezeigt
     }
     if (pendingMut > 0) return;   // gleich wird ohnehin gespeichert (und dabei frisch gelesen) – sonst sähe man kurz den alten Stand
-    data = await readDisk(); setStatus(true); notesFromInbox(); detectChanges(data); render(); checkReminders(); ensureSeries(); chatSync();
-  } catch(e){ console.error(e); setStatus(false, e); }
+    data = await readDisk(); diskErr = null; setStatus(true); notesFromInbox(); detectChanges(data); render(); checkReminders(); ensureSeries(); chatSync();
+  } catch(e){ console.error(e); if (e && (e.name === 'EmptyDataError' || e.name === 'SyntaxError')) diskErr = e; setStatus(false, e); }
   });
   return queue;
 }
@@ -1699,7 +1703,29 @@ function openSettings(sec){
   if (sec && sec !== setSec && document.getElementById('chefEmb')) return chefEmbLeave(() => openSettingsNow(sec));   // ab 7.47: eingebettete Chefkalender-Seite erst speichern
   openSettingsNow(sec);
 }
+/* ab 7.62: Verlauf im Einstellungsmenü – „← Zurück“ geht genau EINEN Schritt zurück (Bereich, Reiter oder Seite), erst ganz am Anfang aus den Einstellungen hinaus */
+let setHist = [];
+function setHistCur(){ return { sec: setSec, tab: setSubTab[setSec] || '', page: setSubPage[setSec] || '' }; }
+function setHistPush(){
+  if (view !== 'settings') return;
+  const c = setHistCur(), l = setHist[setHist.length - 1];
+  if (l && l.sec === c.sec && l.tab === c.tab && l.page === c.page) return;
+  setHist.push(c); if (setHist.length > 60) setHist.shift();
+}
+function setBack(){
+  if (!setHist.length) return setView(prevView);
+  const st = setHist.pop();
+  chefEmbLeave(() => { setSec = st.sec; if (st.tab) setSubTab[st.sec] = st.tab; else delete setSubTab[st.sec]; setSubPage[st.sec] = st.page; setSubOpen = null; render(); window.scrollTo(0, 0); });
+}
+function setBackLabel(){
+  if (!setHist.length) return '← Zurück zu ' + (({ ...GV, chefcal: '👔 Chefkalender', guide: '📖 Anleitung' })[prevView] || '📅 Kalender & Aufgaben');
+  const k = setHist[setHist.length - 1].sec;
+  if (k === 'home') return '← Zurück zur Übersicht';
+  if (k.startsWith('th_')) { const t = SET_THEMES.find(x => x[0] === k.slice(3)); return '← Zurück zu ' + (t ? t[2] : 'Übersicht'); }
+  const i = setSecInfo(k); return '← Zurück zu ' + (i && i[1] ? i[1] : 'vorheriger Seite');
+}
 function openSettingsNow(sec){
+  if (view !== 'settings') setHist = []; else if (sec && sec !== setSec) setHistPush();
   if (sec) setSec = sec;
   if (data.settings.pinHash && data.settings.settingsLock && !setUnlocked && !(role === 'chef' && ssGet('chefOk') === '1')) return askSetPin();
   if (view !== 'settings') prevView = view;
@@ -1853,7 +1879,7 @@ function setCrumb(th, t){
 }
 function goTheme(k){ goSec('th_' + k); }
 function setHeadHtml(){
-  return `${chefSharedBar()}<div class="set-head"><button class="btn ghost" onclick="setView(prevView)">← Zurück</button><h2>⚙️ Einstellungen</h2>
+  return `${chefSharedBar()}<div class="set-head"><button class="btn ghost" id="setBackBtn" onclick="setBack()" title="${esc(setBackLabel().replace('←', '').trim())} – einen Schritt zurück">${esc(setBackLabel())}</button><h2>⚙️ Einstellungen</h2>
       <span class="sd">Jede Änderung wird <b>sofort gespeichert</b> – kein Speichern-Knopf nötig. ${qBtn('h_scope')}</span>
       ${helpBox('h_scope', SCOPE_HELP)}</div>`;
 }
@@ -2047,7 +2073,7 @@ function catSummary(c){
     '💬 ' + (epOn(K('Popup')) ? 'Hinweisfenster ' + (sec === '0' ? 'bleibt stehen' : 'für ' + (+sec >= 60 ? +sec / 60 + ' Min.' : sec + ' Sek.')) : 'kein Hinweisfenster'),
     '🪟 ' + (epOn(K('Win')) ? 'Windows-Meldung' + (epOn(K('WinStay')) ? ' (bleibt stehen)' : '') : 'keine Windows-Meldung')];
 }
-function goSec(s){ chefEmbLeave(() => { setSec = s; setSubOpen = null; render(); window.scrollTo(0, 0); }); }
+function goSec(s){ chefEmbLeave(() => { if (s !== setSec) setHistPush(); setSec = s; setSubOpen = null; render(); window.scrollTo(0, 0); }); }
 
 function secNotif(){
   const u = pauseUntil(), perm = !('Notification' in window) ? 'na' : Notification.permission;
@@ -2839,9 +2865,9 @@ function GUIDE(){
       <li><b>Jeden Eintrag anklicken</b> öffnet ihn: Urlaub/Fortbildung (Antrag mit Zeitraum und Stand) oder Schichttausch (wer, wann, wie getauscht wird). Klick auf eine freie Stelle zeigt den Tag, Doppelklick trägt ein.</li>
       <li>Rosa Chip <b>🔄 Überschrift: Name für Name</b> = vereinbarter Schichttausch (z. B. „🔄 Notdienst-Tausch: Bert für Anna“). „(V)“/„(N)“ = nur vormittags/nachmittags. Ein „(V)“/„(N)“ an einem Urlaubs-Chip heißt: halber Urlaubstag.</li>
       <li>„V“ und „N“ an jedem Tag = wie viele <b>vormittags</b> und <b>nachmittags</b> da sind, verglichen mit der Mindestbesetzung: <b>rot</b> = zu wenig, <b>gelb</b> = genau genug, <b>grün</b> = genug. Beantragte Urlaube zählen schon als „nicht da“, vereinbarte Schichtwechsel sind eingerechnet.</li></ul>`, 'farben besetzung rot gelb grün v n vormittags nachmittags mindestbesetzung legende schichttausch rosa halber tag anklicken öffnen eintrag'],
-    ['Entscheidung, Meldungen, Zurückziehen', `<ul class="glist"><li>Rechts unter <b>„📬 Meine Meldungen“</b> erscheinen Entscheidungen zu Ihren Anträgen und alles zum Schichttausch (neue Anfragen, Gegenvorschläge, Antworten). Mit ${gk('✓ Gelesen')} bestätigen.</li>
+    ['Entscheidung, Meldungen, Zurückziehen', `<ul class="glist"><li>Rechts unter <b>„📬 Meine Meldungen“</b> erscheinen Entscheidungen zu Ihren Anträgen und alles zum Schichttausch (neue Anfragen, Gegenvorschläge, Antworten). Hat das Chef-Büro einen genehmigten Urlaub im Planer geändert, steht dort <b>„vom Chef-Büro geändert“</b> mit den Tagen, die nicht mehr eingetragen sind. Mit ${gk('✓ Gelesen')} bestätigen.</li>
       <li>Solange noch nicht entschieden ist, kann <b>nur die Person selbst</b> ihren Antrag zurückziehen (Antrag anklicken).</li>
-      <li>Die rechte Leiste lässt sich mit ${gk('›')} einklappen, der Knopf mit den zwei Pfeilen zeigt den Urlaubskalender bildschirmfüllend (2–4 Monate).</li></ul>`, 'entscheidung genehmigt abgelehnt meldungen gelesen zurückziehen zurücknehmen vollbild'],
+      <li>Die rechte Leiste lässt sich mit ${gk('›')} einklappen, der Knopf mit den zwei Pfeilen zeigt den Urlaubskalender bildschirmfüllend (2–4 Monate).</li></ul>`, 'entscheidung genehmigt abgelehnt meldungen gelesen zurückziehen zurücknehmen vollbild urlaub geändert chef-büro geändert'],
     ['Urlaubsanträge und Genehmigter Urlaub (rechte Leiste)', `Rechts neben dem Urlaubskalender stehen zwei aufklappbare Felder – zuerst sieht man nur die Überschrift mit der Anzahl:
       <ul class="glist"><li><b>📨 Urlaubsanträge</b> – alle beantragten, noch nicht entschiedenen (und abgelehnten) Anträge.</li>
       <li><b>✅ Genehmigter Urlaub</b> – genehmigter (auch teilweise genehmigter) Urlaub und Fortbildungen.</li></ul>
@@ -2984,9 +3010,9 @@ function GUIDE(){
       Anders als „📅 Auch im Personalkalender anzeigen“ ist die Kopie ein ganz normaler Termin – mit eigener Erinnerung, bearbeitbar an den Arbeitsplätzen.`, 'kopieren verschieben übertragen termin personalkalender chefkalender verknüpfung kopie mitändern mitlöschen', 1],
     ['🏖️ Urlaub aus dem Urlaubskalender', `Nach dem Umstieg auf die gemeinsamen Einstellungen zeigt der Planer des Chefkalenders bei verbundenen Mitarbeitern <b>automatisch</b>, was im 🏖️ Urlaubskalender steht: genehmigter Urlaub (auch halbe Tage), Fortbildung, offene Anträge (als „?“) und eingetragene Krankmeldungen.
       <ul class="glist"><li>Solche Felder sind <b>gold umrandet</b>; der Hinweistext sagt „aus dem Urlaubskalender“. Sie zählen in Besetzung und Urlaubskonto mit.</li>
-      <li>Tragen Sie im Planer selbst ein Kürzel ein, <b>gilt Ihres</b> (z. B. eine Korrektur).</li>
+      <li>Ändern oder löschen Sie so ein Feld im Planer, <b>fragt das Programm einmal</b>, ob die Änderung auch im Urlaubskalender erfolgen soll (siehe „✏️ Urlaub im Planer ändern – auch im Urlaubskalender?“). Mit „Nur im Planer“ <b>gilt Ihr Kürzel</b> (z. B. eine Korrektur), der Urlaubskalender bleibt, wie er ist.</li>
       <li>Urlaub und Fortbildung, die Sie im Planer eintragen (u, uv, un, ul, s), erscheinen im Urlaubskalender als <b>genehmigt</b> („👔 aus dem Chefkalender“, dort nur ansehen).</li>
-      <li><b>Krankmeldungen aus dem Chefkalender bleiben privat</b> – sie gehen nie in den Urlaubskalender.</li></ul>`, 'urlaub urlaubskalender planer krank privat genehmigt anträge übernehmen gold fortbildung', 1],
+      <li><b>Krankmeldungen aus dem Chefkalender bleiben privat</b> – sie gehen nie in den Urlaubskalender.</li></ul>`, 'urlaub urlaubskalender planer krank privat genehmigt anträge übernehmen gold fortbildung ändern löschen rückfrage', 1],
     ['🚑 Notdienste gemeinsam', `Nach dem Umstieg gleichen sich die Notdienste der Hauptapotheke mit den 💊 Apothekenaufgaben „Notdienst“ ab (Datum und Apotheker; neu, verschoben, gelöscht). Oben in den Notdiensten steht dazu ein Hinweis. PTA, Fahrer, Art und Stunden bleiben nur hier. ${gl('apo', 'Mehr bei den Apothekenaufgaben')}`, 'notdienst gemeinsam apothekenaufgaben abgleich apotheker', 1],
     ['Öffnen und zurück zum Personalkalender', `<ol class="gsteps"><li>Oben auf den Reiter ${gk('👔 Chefkalender')} klicken. Die <b>ganze Ansicht</b> wechselt zum Chefkalender.</li>
       <li>Zurück geht es oben mit dem goldenen Knopf ${gk('← Personalkalender')} – Sie landen wieder dort, wo Sie vorher waren.</li></ol>
@@ -3030,13 +3056,14 @@ function GUIDE(){
       <li><b>Einen Antrag anklicken</b> öffnet dasselbe Fenster wie in der Urlaubsplanung: alle oder einzelne Tage ankreuzen, ${gk('✓ Genehmigen')}, ${gk('✕ Ablehnen')}, ${gk('👀 Angesehen')}, ${gk('↩ Zurücknehmen')}, löschen, eigene Notiz und Nachricht an den Mitarbeiter. Danach bietet das Programm ${gk('📧 E-Mail … vorbereiten')} an – Outlook öffnet sich mit fertigem Text.</li></ol>
       <ul class="glist"><li>Die Entscheidung gilt sofort überall: im Urlaubskalender, bei den Mitarbeitern und (bei verbundenen Mitarbeitern) im Planer.</li><li>Rot umrandet = offener Antrag mit „wichtig“ oder „sehr wichtig“; das orange Schild zeigt, an wie vielen Tagen die Mindestbesetzung unterschritten wäre.</li><li>Die rechten Spalten U / K / Ü gibt es im Planer nicht mehr – Urlaub, Krank und Stunden je Person stehen unter ⏱️ Überstunden &amp; Urlaube.</li></ul>`, 'urlaubsantrag urlaubsanträge planer arbeitsplaner genehmigen ablehnen abgleichen filter sortieren mitarbeiter mail email angesehen zurücknehmen u k ü spalten', 1],
     ['✏️ Arbeitsplaner: Eintrag bearbeiten (Fenster)', `Ein <b>Klick auf ein Feld</b> (Person + Tag) im Arbeitsplaner öffnet das Fenster <b>„✏️ Eintrag bearbeiten“</b>:
-      <ol class="gsteps"><li><b>Was ist an diesem Tag?</b> ${gk('Wie geplant')} (es gilt der Wochenplan) · ${gk('💼 Arbeitet')} mit Vormittag / Nachmittag / ganzer Tag – arbeitet jemand <b>außerplanmäßig</b>, steht das im Fenster gelb dabei · ${gk('🚫 Fehlt')} mit ${gk('Ganzer Tag')}, ${gk('Nur vormittags')} oder ${gk('Nur nachmittags')} und dem Grund (Urlaub, Krank, Schule / Fortbildung, Frei / Überstundenabbau oder „Fehlt“ mit dem Grund in der Notiz) · ${gk('… weitere Kürzel')} (z. B. Urlaub ohne Berechnung, Urlaubsanfrage).</li>
+      <ol class="gsteps"><li><b>Schnellwahl</b> ganz oben: ${gk('🏖️ Urlaub')} oder ${gk('🤒 Krank')} – <b>ein Klick</b> trägt den ganzen Tag ein und schließt das Fenster.</li><li><b>Was ist an diesem Tag?</b> ${gk('Wie geplant')} (es gilt der Wochenplan) · ${gk('💼 Arbeitet')} mit Vormittag / Nachmittag / ganzer Tag – arbeitet jemand <b>außerplanmäßig</b>, steht das im Fenster gelb dabei · ${gk('🚫 Fehlt')} mit ${gk('Ganzer Tag')}, ${gk('Nur vormittags')} oder ${gk('Nur nachmittags')} und dem Grund (Urlaub, Krank, Schule / Fortbildung, Frei / Überstundenabbau oder „Fehlt“ mit dem Grund in der Notiz) · ${gk('… weitere Kürzel')} (z. B. Urlaub ohne Berechnung, Urlaubsanfrage).</li>
       <li><b>Über- / Minusstunden</b> (freiwillig): Zahl eintippen (30 min, 1h, 4,5h, 1:15) oder die Schnellknöpfe nehmen. Bei „Arbeitet zusätzlich“ ist ${gk('+ Überstunden')} vorgewählt, bei „Frei“ und „Fehlt“ ${gk('− Minusstunden')} – Sie können es umstellen.</li>
       <li><b>Notiz</b> (z. B. „bwl“, „Arzttermin“) und <b>Markierung</b>.</li>
       <li>Unten rechts ${gk('💾 Speichern')} – das Fenster schließt sich und alles ist gespeichert. ${gk('Abbrechen')} oder Esc speichert nichts, ${gk('🗑 Eintrag löschen')} entfernt Kürzel, Stunden, Notiz und Markierung (der Wochenplan gilt wieder).</li></ol>
       <ul class="glist"><li><b>Mehrere Felder:</b> Maus gedrückt halten und ziehen. Im Fenster wird nur übernommen, was Sie ändern. Unten unter <b>„Aufräumen“</b>: ${gk('🏷 Alle Markierungen löschen')}, ${gk('⏱ Alle Stunden löschen')}, ${gk('📝 Alle Notizen löschen')}, ${gk('🧹 Alles löschen (Wochenplan gilt)')} – der Wochenplan bleibt dabei immer.</li>
-      <li>Schneller ohne Fenster: Buchstabe tippen (u, k, v …), Entf löscht das Kürzel, ${gk('🖌 Malmodus')} wie bisher. Jede Änderung lässt sich mit ↶ rückgängig machen.</li>
-      <li>Ab Version 7.60 gibt es dafür auch halbe Tage: <b>-v / -n</b> (fehlt V/N), <b>sv / sn</b> (Schule V/N), <b>fv / fn</b> (Frei V/N).</li></ul>`, 'eintrag bearbeiten fenster zelle klick speichern fehlt vormittag nachmittag notiz bwl außerplanmäßig überstunden minusstunden aufräumen markierungen löschen stunden löschen mehrere felder', true],
+      <li><b>Fenster verschieben:</b> an der oberen Leiste (mit der Überschrift) die Maus gedrückt halten und ziehen – wie bei Windows. So sehen Sie den Planer dahinter. Das Fenster öffnet beim nächsten Mal an derselben Stelle; <b>Doppelklick</b> auf die obere Leiste stellt es wieder in die Mitte.</li>
+      <li>Schneller ohne Fenster: Buchstabe tippen (u, k, v …), Entf löscht das Kürzel, ${gk('🖌 Malmodus')} wie bisher. Jede Änderung lässt sich mit ${gk('↶ Rückgängig')} zurücknehmen.</li>
+      <li>Ab Version 7.60 gibt es dafür auch halbe Tage: <b>-v / -n</b> (fehlt V/N), <b>sv / sn</b> (Schule V/N), <b>fv / fn</b> (Frei V/N).</li></ul>`, 'eintrag bearbeiten fenster zelle klick speichern fehlt vormittag nachmittag notiz bwl außerplanmäßig überstunden minusstunden aufräumen markierungen löschen stunden löschen mehrere felder schnellwahl urlaub krank verschieben ziehen', true],
     ['🔁 Import-Kürzel wurden zu „Fehlt“ mit Notiz', `Beim Einlesen der Excel waren unbekannte Kürzel (z. B. „bwl“, „arzt“, „sem“) bis Version 7.59 als eigene Kürzel <b>„Import: …“</b> angelegt worden. Seit 7.60 werden solche Tage <b>einmal automatisch</b> zu <b>„Fehlt (ganzer Tag)“</b> mit dem alten Kürzel als <b>Notiz</b> – vorher legt das Programm eine Sicherung an (Chef-Kalender/Sicherungen, Name mit „vor-umwandlung“). Die Besetzung bleibt gleich. Die Import-Kürzel verschwinden aus der Liste. Auch neue Excel-Übernahmen machen es so.`, 'import kürzel bwl arzt sem umgewandelt fehlt notiz excel', true],
     ['🚚 Fahrer im Arbeitsplaner', `Fahrer legen Sie wie alle Mitarbeiter unter ⚙️ → 👔 Chef · Personal → 👥 an, mit der Berufsgruppe <b>„Fahrer“</b>. Die Arbeitszeiten (Vormittag/Nachmittag je Wochentag, auch mit Rhythmus) stehen unter ⚙️ → 🕐 Arbeitszeiten. Im Arbeitsplaner stehen die Fahrer ab Werk <b>ganz oben</b> (über den Apothekern). Mit ▲ ▼ rechts in der Gruppenzeile verschieben Sie eine Gruppe nach oben oder unten, z. B. die Fahrer unter „Sonstige“ – das gilt dann auf allen Chef-PCs. Fahrer zählen <b>nicht</b> zur Besetzung der Apotheke (auch nicht im Urlaubskalender). ${gs('team', 'Mitarbeiter öffnen')}`, 'fahrer bote berufsgruppe planer oben verschieben gruppe reihenfolge arbeitszeiten', true],
     ['🤝 Planer und Urlaubskalender zeigen dieselbe Besetzung', `Für <b>verbundene Mitarbeiter</b> (nach dem Umstieg auf die gemeinsamen Einstellungen) gilt:
@@ -3044,7 +3071,28 @@ function GUIDE(){
       <li>Tragen Sie im Planer jemanden <b>außerplanmäßig</b> ein (z. B. „v“ an einem freien Tag), zählt die Person auch im <b>Urlaubskalender</b> mit. Dort steht sie im Tag als <b>„➕ Name (V)“</b> und in der Tagesansicht unter „➕ Außerplanmäßig da“.</li>
       <li><b>Krank, Frei, Schule halber Tag, „Fehlt“</b> aus dem Planer zählen im Urlaubskalender als <b>„nicht da“</b> – <b>ohne Grund</b>, das Wort „Krank“ oder die Notiz erscheint dort nie.</li>
       <li>Der Abgleich läuft automatisch, solange der Chefkalender im Chef-Büro entsperrt ist.</li></ul>`, 'besetzung abgleich urlaubskalender außerplanmäßig krank nicht da beide kalender genehmigt sync', true],
-    ['📧 Resturlaub in der E-Mail', `Die E-Mail nach einer Entscheidung nennt die restlichen Urlaubstage <b>genau so wie im Chefkalender</b> (⏱️ Überstunden &amp; Urlaube → 🏖️ Urlaube): Verfügbar − genommen − eingeplant, schon mit der gerade genehmigten Zeit. Ist der Chefkalender gesperrt oder die Person dort nicht verbunden, schreibt die Mail <b>keine</b> Zahl hinein (Hinweis unten am Bildschirm).`, 'mail email resturlaub urlaubstage rest chefkalender', true] ]},
+    ['📧 Resturlaub in der E-Mail', `Die E-Mail nach einer Entscheidung nennt die restlichen Urlaubstage <b>genau so wie im Chefkalender</b> (⏱️ Überstunden &amp; Urlaube → 🏖️ Urlaube): Verfügbar − genommen − eingeplant, schon mit der gerade genehmigten Zeit. Ist der Chefkalender gesperrt oder die Person dort nicht verbunden, schreibt die Mail <b>keine</b> Zahl hinein (Hinweis unten am Bildschirm).`, 'mail email resturlaub urlaubstage rest chefkalender', true],
+    ['🎯 Zeile und Spalte markieren (Fadenkreuz)', `Damit Sie im Arbeitsplaner Tag und Mitarbeiter schnell finden:
+      <ul class="glist"><li><b>Klick auf einen Namen</b> markiert die <b>ganze Zeile</b> (gold).</li>
+      <li><b>Klick auf ein Datum</b> (oder den Wochentag darunter) markiert die <b>ganze Spalte</b>. Mit beidem zusammen ist das Feld an der Kreuzung dunkel umrandet.</li>
+      <li>Die Markierung bleibt, bis Sie einen anderen Namen bzw. Tag anklicken. Noch einmal auf denselben Namen bzw. Tag klicken nimmt sie weg.</li>
+      <li>Die <b>Mitarbeiter-Daten</b> öffnet jetzt das kleine 👤 rechts neben dem Namen.</li></ul>`, 'markieren fadenkreuz zeile spalte name datum finden hervorheben mitarbeiter daten öffnen', true],
+    ['↶ Rückgängig und ↷ Wiederholen', `Oben im Arbeitsplaner stehen – wie in Excel – ${gk('↶ Rückgängig')} und ${gk('↷ Wiederholen')}. Fährt man mit der Maus darüber, steht da, <b>was</b> zurückgenommen bzw. wiederholt wird. Das geht auch mit <b>Strg + Z</b> und <b>Strg + Y</b>.
+      <ul class="glist"><li>Es gilt für alles, was im Chefkalender gespeichert wird (Planer, Stunden, Notdienste, Einstellungen des Chefkalenders).</li>
+      <li>Nach dem Neuladen bzw. Schließen des Programms beginnt die Liste neu.</li>
+      <li>Was Sie <b>im Urlaubskalender</b> mitgeändert haben (siehe „✏️ Urlaub im Planer ändern …“), nimmt ↶ <b>nicht</b> zurück – das tragen Sie bei Bedarf dort wieder ein.</li></ul>`, 'rückgängig wiederholen undo redo strg z y pfeile zurück excel', true],
+    ['✏️ Urlaub im Planer ändern – auch im Urlaubskalender?', `Ändern oder löschen Sie im Arbeitsplaner einen <b>genehmigten Urlaub, eine Fortbildung oder eine Krankmeldung aus dem Urlaubskalender</b> (gold umrandete Felder), fragt das Programm <b>einmal</b>:
+      <ul class="glist"><li>${gk('Ja, auch im Urlaubskalender')} – genau diese Tage werden aus dem Antrag genommen. <b>Die übrigen Tage bleiben genehmigt.</b> Sind keine Tage mehr übrig, ist der Antrag weg. Der Mitarbeiter sieht unter „📬 Meine Meldungen“, dass sein Urlaub geändert wurde (bei Krank nicht).</li>
+      <li>${gk('Nur im Planer')} – Ihr Kürzel steht über dem Eintrag aus dem Urlaubskalender; dort bleibt alles, wie es ist.</li>
+      <li>${gk('Abbrechen')} – nichts wird geändert.</li>
+      <li>Beim <b>Löschen</b> (Entf, ${gk('🗑 Eintrag löschen')}, „Alles löschen“) gibt es nur „Ja, im Urlaubskalender löschen“ oder „Abbrechen“ – der Eintrag kommt ja aus dem Urlaubskalender.</li>
+      <li>Offene Anträge („?“) fragen nicht nach: Die entscheiden Sie wie gewohnt.</li></ul>`, 'urlaub ändern löschen planer urlaubskalender rückfrage genehmigt einzelne tage meldung mitarbeiter', true],
+    ['🚑 Notdienst im Arbeitsplaner (Farbe je Apotheker)', `Ein Notdienst-Tag ist im Arbeitsplaner <b>so deutlich wie ein Feiertag</b> markiert: Die ganze Spalte ist in der <b>Farbe des Notdienst-Apothekers</b> eingefärbt, das Datum oben steht ganz in dieser Farbe mit 🚑. Die Zelle des Apothekers selbst ist zusätzlich <b>ganz in seiner Farbe</b> und dick umrandet.
+      <ol class="gsteps"><li>Die Farbe je Apotheker stellen Sie unter ${gs('c_notdienst', '⚙️ → 👔 Chef · Planung → 🚑 Notdienst-Arten &amp; Stunden')} in der Karte <b>„🎨 Farben im Planer“</b> ein.</li>
+      <li>Auf einen Farbpunkt klicken oder das Farbfeld öffnen und eine eigene Farbe wählen – gespeichert wird sofort.</li>
+      <li>${gk('Standard')} nimmt wieder die vorgegebene Farbe.</li></ol>
+      Ausblenden lässt sich die Markierung wie bisher mit dem Filter <b>„Notdienste“</b> über dem Planer.`, 'notdienst farbe apotheker planer markierung spalte deutlich krankenwagen einstellen', true],
+    ['🏖️ Urlaub ohne Berechnung („ul“) in der E-Mail', `Tragen Sie im Planer <b>„ul“ (Urlaub ohne Berechnung)</b> ein, zählt der Tag wie bisher <b>nicht</b> im Urlaubskonto. Jetzt auch nicht in der <b>E-Mail an den Mitarbeiter</b>: Solche Tage stehen dort extra unter „Urlaub ohne Berechnung (zählt nicht als Urlaubstag)“ und nicht bei den genehmigten Urlaubstagen. Im Urlaubskalender steht ein ul-Tag als „ohne Berechnung“.`, 'ul urlaub ohne berechnung unbezahlt mail email urlaubstag zählen', true] ]},
   { k: 'notif', ic: '🔔', n: 'Meldungen & Töne', d: 'Glocke, rote Zahl, Stummschalten, Windows-Meldungen, Ton einstellen', s: [
     ['Wie meldet sich das Programm?', `<ul class="glist"><li><b>Ton</b> – je Bereich ein eigener Ton.</li><li><b>Hinweisfenster</b> unten rechts mit Knöpfen wie ${gk('Ansehen')}, ${gk('✓ Abhaken')} oder ${gk('OK')}.</li><li><b>Windows-Meldung</b> am Bildschirmrand (wenn in Edge erlaubt).</li><li><b>🔔 Meldungen</b> oben mit roter Zahl – dort sammeln sich alle Meldungen (${gl('notif', 'neu und gelesen')}).</li><li><b>Rote Zahl</b> am Programm-Symbol in der Taskleiste (bei installierter App).</li></ul>
       Erinnerungen klingeln jede Minute erneut, bis man sie bestätigt.`, 'melden meldung benachrichtigung ton hinweisfenster windows glocke rote zahl taskleiste klingeln'],
@@ -3080,6 +3128,7 @@ function GUIDE(){
     ['Einstellungen öffnen und finden', `Oben auf ${gk('⚙️ Einstellungen')} klicken. Zuerst sehen Sie die <b>Übersicht</b>: acht große <b>Themen</b> als Kacheln. Ein Klick auf ein Thema zeigt seine <b>Unterpunkte</b>; die kleinen Knöpfe in einer Kachel führen gleich zum Unterpunkt.
       <ol class="gsteps"><li>Thema anklicken (z. B. <b>🎨 Design &amp; Layout</b>).</li><li>Unterpunkt anklicken (z. B. <b>🖥️ Anzeige &amp; Bedienung</b>).</li><li>Ändern – gespeichert wird sofort, ohne Knopf.</li></ol>
       Oben steht immer, wo Sie gerade sind (z. B. <b>⚙️ Übersicht › 🎨 Design &amp; Layout › 🖥️ Anzeige &amp; Bedienung</b>) – ein Klick darauf führt zurück. Links steht die Liste aller Themen; das aktuelle Thema ist aufgeklappt, ein anderes klappt man mit einem Klick auf. <b>🏠 Übersicht – alle Themen</b> führt zurück zu den Kacheln.
+      Der Knopf <b>„← Zurück zu …“</b> oben rechts geht <b>genau einen Schritt</b> zurück – dorthin, wo Sie vorher in den Einstellungen waren (sein Text sagt, wohin). Auf der ersten Seite führt er zurück in den Reiter, aus dem Sie gekommen sind.
       <br><b>🔎 Suchen:</b> Auf der Übersicht steht ein großes Suchfeld, auf allen anderen Seiten links oben „🔎 Einstellung suchen …“. Ein Stichwort reicht (z. B. „Ton“, „PIN“, „Ferien“) – ein Klick auf den Treffer springt genau zur Einstellung. ${gs('notif', 'Einstellungen öffnen')}`, 'einstellungen öffnen finden suchen übersicht kacheln themen unterpunkte überthemen zurück wo bin ich'],
     ['Die acht Themen', `<ul class="glist"><li><b>⚙️ Allgemeine Einstellungen</b> – 🛠️ Erste Einrichtung dieses PCs (installieren, Desktop-Verknüpfung, automatisch starten, Windows-Meldungen erlauben) · 💻 Arbeitsplatz &amp; Programm (Arbeitsplatz, PC-Name, Datenordner, Version, „Nach Updates suchen“).</li>
       <li><b>🎨 Design &amp; Layout</b> – 🖥️ Anzeige &amp; Bedienung (Startseite, <b>Kalender-Ansicht</b> mit Monat/Liste, Feiertagen und Kalenderwochen, Schriftgröße, Nachfrage beim Schließen, Kürzel beim Abhaken – nur dieser PC) · 🖌️ Aussehen des Chefkalenders (hell/dunkel, Farben, <b>Markierungsfarben</b>, Legende). ${GCHEF}</li>
@@ -3255,6 +3304,7 @@ window.KCHEF = Object.freeze({
   openShared: sec => chefOpenShared(sec),
   applyShared: plan => chefSharedApply(plan),
   vacFromChef: list => chefVacSync(list),
+  vacChange: list => chefVacChange(list),   // ab 7.62: im Planer geänderte/gelöschte Urlaubstage auch im Urlaubskalender ändern (nach Rückfrage)
   vacDays: m => chefVacDaysSet(m),
   dayAdj: (m, from) => chefDaySync(m, from),   // ab 7.60: Abweichungen vom Wochenplan (außerplanmäßig / fehlt, ohne Grund) für die Besetzung im Urlaubskalender
   absent: m => chefAbsSync(m),   // ab 7.56: ganze Fehltage (ohne Grund) für die Vertretung bei den Arbeitsbereichen   // ab 7.55: Urlaubstage aus dem Urlaubskonto des Chefkalenders
@@ -3366,17 +3416,17 @@ function chefVacList(){
   });
   return out;
 }
-const CHEF_VK = { u: ['urlaub', ''], uv: ['urlaub', 'v'], un: ['urlaub', 'n'], ul: ['urlaub', ''], s: ['fortb', ''] };
+const CHEF_VK = { u: ['urlaub', ''], uv: ['urlaub', 'v'], un: ['urlaub', 'n'], ul: ['urlaub', '', 1], s: ['fortb', ''] };   // ab 7.62: ul = Urlaub ohne Berechnung (unpaid)
 function chefVacPlan(list){
   const by = new Map(), cov = new Set();   // Tage, die schon im Urlaubskalender stehen (Antrag/Genehmigung/Krank), nicht doppelt
   VC().reqs.forEach(r => { if (r.fromChef) return; const st = vacStatus(r); (r.kind === 'krank' || st === 'ok' || st === 'teils' ? r.ok : st === 'neu' || st === 'gesehen' ? vacDayList(r.from, r.to) : []).forEach(d => cov.add(r.who + '|' + d)); });
   for (const x of list) { if (!isObj(x) || !apoIso(x.iso) || !CHEF_VK[x.code]) continue; const n = String(x.name || '').slice(0, 25); if (!n || badKey(n) || cov.has(n + '|' + x.iso)) continue;
-    const [kind, half] = CHEF_VK[x.code], k = n + '|' + kind + '|' + half; if (!by.has(k)) by.set(k, { n, kind, half, days: new Set() }); by.get(k).days.add(x.iso); }
+    const [kind, half, up] = CHEF_VK[x.code], k = n + '|' + kind + '|' + half + (up ? '|ul' : ''); if (!by.has(k)) by.set(k, { n, kind, half, up: !!up, days: new Set() }); by.get(k).days.add(x.iso); }
   const want = [];
   for (const g of by.values()) {
     const days = [...g.days].sort(); let run = [];
     const flush = () => { if (!run.length) return; const from = run[0], to = run[run.length - 1];
-      want.push({ id: 'vc' + strHash('chefvac|' + g.n + '|' + g.kind + '|' + g.half + '|' + from), who: g.n, kind: g.kind, half: g.half, from, to, ok: run.slice() }); run = []; };
+      want.push({ id: 'vc' + strHash('chefvac|' + g.n + '|' + g.kind + (g.up ? 'ul' : '') + '|' + g.half + '|' + from), who: g.n, kind: g.kind, half: g.half, up: g.up, from, to, ok: run.slice() }); run = []; };
     for (const d of days) {
       if (run.length) { const prev = run[run.length - 1]; let gapOk = !g.half;   // halbe Tage: jeder Tag ein eigener Eintrag
         for (let x = dnum(prev) + 1; gapOk && x < dnum(d); x++) { const iso = isoFromDnum(x); if (!(wdIdx(iso) === 6 || vacLegalHol(iso) || !vacWorks(g.n, iso))) gapOk = false; }
@@ -3389,7 +3439,7 @@ function chefVacPlan(list){
 }
 function chefVacSync(list){
   if (!chefVis() || !Array.isArray(list) || list.length > 20000) return;
-  const want = chefVacPlan(list), sig = w => strHash(JSON.stringify([w.who, w.kind, w.half, w.from, w.to, w.ok]));
+  const want = chefVacPlan(list), sig = w => strHash(JSON.stringify([w.who, w.kind, w.half, w.from, w.to, w.ok].concat(w.up ? ['ul'] : [])));
   const have = new Map(VC().reqs.filter(r => r.fromChef).map(r => [r.id, r]));
   const wm = new Map(want.map(w => [w.id, w]));
   if (![...wm.values()].some(w => !have.has(w.id) || have.get(w.id).chefSig !== sig(w)) && ![...have.keys()].some(k => !wm.has(k))) return;
@@ -3399,11 +3449,35 @@ function chefVacSync(list){
     v.reqs = v.reqs.filter(r => !(r && r.fromChef && !wm.has(r.id)));
     for (const w of wm.values()) {
       const x = v.reqs.find(r => r && r.id === w.id), g = sig(w);
-      const rec = { who: w.who, short: short(w.who), kind: w.kind, from: w.from, to: w.to, ok: w.ok, no: [], ...(w.half ? { half: w.half } : {}), prio: 'normal', fromChef: true, chefSig: g };
+      const rec = { who: w.who, short: short(w.who), kind: w.kind, from: w.from, to: w.to, ok: w.ok, no: [], ...(w.half ? { half: w.half } : {}), ...(w.up ? { unpaid: true } : {}), prio: 'normal', fromChef: true, chefSig: g };
       if (!x) v.reqs.push({ id: w.id, ...rec, note: '', noteChef: '', noteMa: '', seenAt: now, decidedAt: now, ackAt: 0, createdAt: now, createdBy: 'Chefkalender', createdByRole: 'chef', updatedAt: now, updatedByPc: PC });
-      else if (x.chefSig !== g) { if (!w.half) delete x.half; Object.assign(x, rec, { decidedAt: now, ackAt: 0, updatedAt: now, updatedByPc: PC, lastEditBy: 'Chefkalender' }); }
+      else if (x.chefSig !== g) { if (!w.half) delete x.half; if (!w.up) delete x.unpaid; Object.assign(x, rec, { decidedAt: now, ackAt: 0, updatedAt: now, updatedByPc: PC, lastEditBy: 'Chefkalender' }); }
     }
   });
+}
+/* ab 7.62 (Wunsch des Nutzers): Im Planer einen Urlaub/eine Fortbildung/Krank aus dem Urlaubskalender ändern oder löschen → nach Rückfrage
+   werden genau diese Tage aus dem Antrag genommen (die übrigen bleiben genehmigt); sind keine Tage mehr übrig, ist der Antrag weg.
+   Der Mitarbeiter bekommt unter „📬 Meine Meldungen“ eine Meldung (data.vac.chg, nur Ergänzung; Krank ohne Meldung). */
+async function chefVacChange(list){
+  if (!chefVis() || !Array.isArray(list) || !list.length || list.length > 2000) return false;
+  const want = new Map();
+  for (const x of list) { if (!isObj(x) || !apoIso(x.iso)) continue; const n = String(x.name || '').slice(0, 25); if (!n || badKey(n)) continue; (want.get(n) || want.set(n, new Set()).get(n)).add(x.iso); }
+  if (!want.size) return false;
+  let n = 0;
+  await vacMut(v => {
+    const now = Date.now(); if (!Array.isArray(v.chg)) v.chg = [];
+    v.reqs = v.reqs.filter(r => {
+      if (!r || r.fromChef || !want.has(r.who) || !(r.decidedAt || r.kind === 'krank') || !Array.isArray(r.ok)) return true;
+      const ds = want.get(r.who), gone = r.ok.filter(d => ds.has(d)); if (!gone.length) return true;
+      n += gone.length; r.ok = r.ok.filter(d => !ds.has(d));
+      const del = !r.ok.length;
+      if (r.kind !== 'krank') v.chg.push({ id: 'vg' + uid(), who: r.who, kind: r.kind, from: r.from, to: r.to, days: gone.sort(), del, at: now, ackAt: 0 });
+      if (del) return false;
+      r.updatedAt = now; r.updatedByPc = PC; r.lastEditBy = 'Chefkalender (Planer)'; r.lastEditAt = now; return true;
+    });
+    const old = now - 180 * 864e5; v.chg = v.chg.filter(c => isObj(c) && c.at > old).slice(-300);
+  });
+  return lastSaveOk && n > 0;
 }
 /* ab 7.46: Notdienste gemeinsam – 💊 Apothekenaufgaben „Notdienst“ (Daten + Apotheker im Notdienst, ndPh) und die Notdienste der
    Hauptapotheke im Chefkalender. Abgleich in beide Richtungen über den zuletzt gemeinsamen Stand data.apo.ndChef = {Datum: Apotheker}:
@@ -3560,11 +3634,11 @@ function secChefSub(k, mainFn){
 /* ab 7.54: genaue Seite (setSubPage) und Kennung der eingebetteten Seite – gleiche Kennung = beim Neuzeichnen nicht neu laden */
 function chefEmbPage(k, cur){ return setSubPage[k] && setSubPage[k].split('?')[0] === cur[0].slice(2).split('?')[0] ? setSubPage[k] : cur[0].slice(2); }
 function chefEmbKey(k, cur){ const pg = chefEmbPage(k, cur); return k + '|' + cur[0] + (pg !== cur[0].slice(2) ? '|' + pg : ''); }
-function chefSubGo(k, sub){ chefEmbLeave(() => { setSubTab[k] = sub; setSubPage[k] = ''; render(); }); }
+function chefSubGo(k, sub){ chefEmbLeave(() => { if ((setSubTab[k] || '') !== sub) setHistPush(); setSubTab[k] = sub; setSubPage[k] = ''; render(); }); }
 /* ab 7.54: 👥 → „👔“ bei einer Person: ihre Angaben, die nur der Chef sieht (eingebettet aus dem Chefkalender) */
 function chefTeamOpen(name, tab){
   if (!chefEmbOk()) return;
-  chefEmbLeave(() => { setSubTab.team = 'c:personal'; setSubPage.team = 'personal?shared=' + encodeURIComponent(name) + (/^(plan|urlaub|apotheken)$/.test(tab || '') ? '&tab=' + tab : ''); setSec = 'team'; if (view !== 'settings') { openSettings('team'); return; } render(); window.scrollTo(0, 0); });
+  chefEmbLeave(() => { setHistPush(); setSubTab.team = 'c:personal'; setSubPage.team = 'personal?shared=' + encodeURIComponent(name) + (/^(plan|urlaub|apotheken)$/.test(tab || '') ? '&tab=' + tab : ''); setSec = 'team'; if (view !== 'settings') { openSettings('team'); return; } render(); window.scrollTo(0, 0); });
 }
 function chefEmbHtml(key, page){
   const view = page.split('?')[0], isPage = page.includes('?') || view === 'personal' || view === 'termine';
@@ -6962,7 +7036,14 @@ const APO_OVER_DAYS = 31;      // so lange gilt Nicht-Abgehaktes als „überfä
 const APO_RESP_SUGG = ['Notdienst', 'Notdienstbestellung', 'Rezeptabrechnung', 'Betäubungsmittel (BtM)', 'Rezeptur & Labor', 'Qualitätsmanagement'];
 let apoFilter = 'offen', apoDraft = null, apoPending = null;
 
-function apoIso(s){ return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && isoDate(new Date(s + 'T12:00')) === s; }
+/* ab 7.62: Ergebnis wird gemerkt (die Prüfung lief bei jedem Zeichnen zehntausendfach und machte Planer und Urlaubskalender langsam) */
+const APO_ISO_C = new Map();
+function apoIso(s){
+  if (typeof s !== 'string' || s.length !== 10) return false;
+  let v = APO_ISO_C.get(s); if (v !== undefined) return v;
+  v = /^\d{4}-\d{2}-\d{2}$/.test(s) && isoDate(new Date(s + 'T12:00')) === s;
+  if (APO_ISO_C.size > 60000) APO_ISO_C.clear(); APO_ISO_C.set(s, v); return v;
+}
 function apoTime(s){ return typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s) ? s : ''; }
 function apoRemV(v, def){ const n = v === '' || v == null ? NaN : +v; return APO_REM.some(r => r[0] === n) ? n : def; }
 function apoDefault(id){
@@ -10138,15 +10219,23 @@ function vacNorm(r){
   const days = a => (Array.isArray(a) ? a : []).filter(apoIso).filter((x, i, l) => l.indexOf(x) === i).sort();
   return { ...r, id: String(r.id), who: String(r.who), short: String(r.short || ''), kind: VAC_KINDS[r.kind] ? r.kind : 'urlaub', prio: VAC_PRIO[r.prio] ? r.prio : 'normal',
     note: String(r.note || ''), noteChef: String(r.noteChef || ''), noteMa: String(r.noteMa || ''), seenAt: +r.seenAt || 0, decidedAt: +r.decidedAt || 0, ok: days(r.ok), no: days(r.no),
-    half: r.half === 'v' || r.half === 'n' ? r.half : '' };   // ab 7.28: halber Urlaubstag (aus einem Schichttausch)
+    half: r.half === 'v' || r.half === 'n' ? r.half : '', unpaid: !!r.unpaid };   // ab 7.62 unpaid: Urlaub ohne Berechnung (ul aus dem Chefkalender) · ab 7.28: halber Urlaubstag (aus einem Schichttausch)
 }
+/* ab 7.62: VC() wird gemerkt, solange dieselbe Datei im Speicher ist (data wird bei jedem Lesen/Speichern neu erzeugt, vorher wurde
+   bei JEDER Abfrage – tausendfach je Zeichnen – der ganze Urlaubsbestand neu aufbereitet). Die Rückgabe nur lesen, nie verändern. */
+let vcC = { d: null, v: null, r: null };
 function VC(){
+  if (vcC.r && vcC.d === data && vcC.v === data.vac) return vcC.r;
+  const r = VC0(); vcC = { d: data, v: data.vac, r }; return r;
+}
+function VC0(){
   const v = data.vac && typeof data.vac === 'object' && !Array.isArray(data.vac) ? data.vac : {}, mo = n => { n = Math.round(+n); return n >= 1 && n <= 12 ? n : 0; };
   return { reqs: (Array.isArray(v.reqs) ? v.reqs : []).filter(r => r && typeof r === 'object' && r.id && r.who && apoIso(r.from) && apoIso(r.to) && r.from <= r.to).map(vacNorm),
     min: v.min && typeof v.min === 'object' ? v.min : {}, minR: isObj(v.minR) ? v.minR : {}, sumFrom: mo(v.sumFrom) || 4, sumTo: mo(v.sumTo) || 9,
     people: v.people && typeof v.people === 'object' && !Array.isArray(v.people) ? v.people : {},
     ferien: (Array.isArray(v.ferien) ? v.ferien : []).filter(f => f && f.id && f.name && apoIso(f.from) && apoIso(f.to) && f.from <= f.to).map(f => ({ id: String(f.id), name: String(f.name).slice(0, 60), from: f.from, to: f.to })),
-    ferienOff: !!v.ferienOff, swaps: swList(v), minSp: vacSpList(v) };
+    ferienOff: !!v.ferienOff, swaps: swList(v), minSp: vacSpList(v),
+    chg: (Array.isArray(v.chg) ? v.chg : []).filter(c => isObj(c) && c.id && c.who && apoIso(c.from) && apoIso(c.to) && Array.isArray(c.days)).map(c => ({ id: String(c.id), who: String(c.who), kind: VAC_KINDS[c.kind] ? c.kind : 'urlaub', from: c.from, to: c.to, days: c.days.filter(apoIso), del: !!c.del, at: +c.at || 0, ackAt: +c.ackAt || 0 })) };
 }
 function vacMut(fn){
   return mutate(d => {
@@ -10573,8 +10662,8 @@ function vacStaff(iso, extra){
   return res;
 }
 function vacUsed(name, year){ let n = 0; VC().reqs.forEach(r => { if (r.who === name && r.kind === 'urlaub') n += r.ok.filter(d => +d.slice(0, 4) === year).length * vacW(r); }); return n; }
-function vacW(r){ return r && r.half ? 0.5 : 1; }   // halber Urlaubstag zählt ½
-function vacDaysTxt(r, n){ return r.half ? '½ Tag (' + (r.half === 'v' ? 'nur vormittags' : 'nur nachmittags') + ')' : n + ' Tag' + (n === 1 ? '' : 'e'); }
+function vacW(r){ return r && r.unpaid ? 0 : r && r.half ? 0.5 : 1; }   // halber Urlaubstag zählt ½, ab 7.62: Urlaub ohne Berechnung zählt nicht
+function vacDaysTxt(r, n){ return r.unpaid ? n + ' Tag' + (n === 1 ? '' : 'e') + ' ohne Berechnung' : r.half ? '½ Tag (' + (r.half === 'v' ? 'nur vormittags' : 'nur nachmittags') + ')' : n + ' Tag' + (n === 1 ? '' : 'e'); }
 function vacPending(name, year){
   let n = 0; VC().reqs.forEach(r => { if (r.who === name && r.kind === 'urlaub' && !r.decidedAt) n += vacWorkDays(name, r.from, r.to).filter(d => +d.slice(0, 4) === year).length * vacW(r); });
   return n;
@@ -10773,11 +10862,19 @@ function vacPickerHtml(){
 }
 function vacMine(){ return VC().reqs.filter(r => r.kind !== 'krank' && r.decidedAt && !r.ackAt && (!vacUser || r.who === vacUser)); }
 function vacAck(id){ vacMut(v => { const x = vacRaw(v, id); if (x) x.ackAt = Date.now(); }); }
+/* ab 7.62: Meldungen „Ihr Urlaub wurde im Planer geändert“ */
+function vacChgMine(){ return vacUser ? VC().chg.filter(c => c.who === vacUser && !c.ackAt) : []; }
+function vacChgAck(id){ vacMut(v => { const x = (Array.isArray(v.chg) ? v.chg : []).find(c => c && c.id === id); if (x) x.ackAt = Date.now(); }); }
+function vacChgRow(c){
+  return `<div class="vrow s-no vchg"><div><b>${VAC_KINDS[c.kind][0]} ${VAC_KINDS[c.kind][1]}</b> ${vacRange(c.from, c.to)} · <b>vom Chef-Büro geändert</b></div>
+    <div class="sd">${c.del ? 'Der Antrag wurde ganz herausgenommen.' : 'Nicht mehr eingetragen: ' + esc(vacRuns(c.who, c.days).map(x => vacRange(x[0], x[1])).join(', '))} · ${esc(fmtDate(isoDate(new Date(c.at))))}</div>
+    <div class="row" style="gap:6px;margin-top:6px"><button class="btn gold small" data-id="${esc(c.id)}" onclick="vacChgAck(this.dataset.id)">✓ Gelesen</button></div></div>`;
+}
 function vacMineHtml(){
   if (vacChef()) return swChefMineHtml();
   if (!vacUser) return '';
-  const l = vacMine().sort((a, b) => a.from < b.from ? -1 : 1), sw = swMsgs(vacUser);
-  return `<div class="card vside vmine" id="vsMine"><h2>📬 Meine Meldungen (${l.length + sw.length})</h2>${sw.map(swMsgRow).join('')}${l.length || sw.length ? l.map(r => `<div class="vrow s-${vacStatus(r)}"><div><b>${VAC_KINDS[r.kind][0]} ${VAC_KINDS[r.kind][1]}</b> ${vacRange(r.from, r.to)} · ${vacBadge(r)}${r.noteMa ? `<div class="sd">💬 ${esc(r.noteMa)}</div>` : ''}</div>
+  const l = vacMine().sort((a, b) => a.from < b.from ? -1 : 1), sw = swMsgs(vacUser), cg = vacChgMine();
+  return `<div class="card vside vmine" id="vsMine"><h2>📬 Meine Meldungen (${l.length + sw.length + cg.length})</h2>${cg.map(vacChgRow).join('')}${sw.map(swMsgRow).join('')}${l.length || sw.length || cg.length ? l.map(r => `<div class="vrow s-${vacStatus(r)}"><div><b>${VAC_KINDS[r.kind][0]} ${VAC_KINDS[r.kind][1]}</b> ${vacRange(r.from, r.to)} · ${vacBadge(r)}${r.noteMa ? `<div class="sd">💬 ${esc(r.noteMa)}</div>` : ''}</div>
     <div class="row" style="gap:6px;margin-top:6px"><button class="btn ghost small" data-id="${esc(r.id)}" onclick="vacOpen(this.dataset.id)">Ansehen</button><button class="btn gold small" data-id="${esc(r.id)}" onclick="vacAck(this.dataset.id)">✓ Gelesen</button></div></div>`).join('') : '<div class="empty">Keine neuen Meldungen.</div>'}</div>`;
 }
 function renderVac(){
@@ -10961,14 +11058,17 @@ function vacDelete(id){
 function vacMailText(r){
   const first = String(r.who).trim().split(/\s+/)[0], k = VAC_KINDS[r.kind][1], s = vacStatus(r), L = [];
   const sum = l => l.reduce((n, x) => n + x[2], 0), line = (t, l) => l.length ? t + ': ' + l.map(x => vacRange(x[0], x[1]) + ' (' + x[2] + ' Tag' + (x[2] === 1 ? '' : 'e') + ')').join(', ') : '';
-  const ok = vacRuns(r.who, r.ok), no = vacRuns(r.who, r.no);
+  // ab 7.62: Tage „Urlaub ohne Berechnung“ (ul im Chefkalender bzw. unbezahlter Urlaub aus dem Planer) zählen nicht als Urlaubstag
+  const ulSet = new Set(r.kind === 'urlaub' ? (r.unpaid ? r.ok : vacUlDays(r.who, r.ok)) : []);
+  const ok = vacRuns(r.who, r.ok.filter(d => !ulSet.has(d))), ul = vacRuns(r.who, [...ulSet]), no = vacRuns(r.who, r.no);
   const head = s === 'ok' ? `dein ${k}-Antrag vom ${vacRange(r.from, r.to)} wurde genehmigt.` : s === 'teils' ? `dein ${k}-Antrag vom ${vacRange(r.from, r.to)} wurde teilweise genehmigt.` : `dein ${k}-Antrag vom ${vacRange(r.from, r.to)} konnte leider nicht genehmigt werden.`;
   L.push('Hallo ' + first + ',', '', head, '');
   if (ok.length) L.push(line('Genehmigt', ok));
+  if (ul.length) L.push(line('Urlaub ohne Berechnung (zählt nicht als Urlaubstag)', ul));
   if (no.length) L.push(line('Nicht genehmigt', no));
   if (String(r.noteMa || '').trim()) L.push('', 'Nachricht vom Chef-Büro:', String(r.noteMa).trim());
   let restInfo = '';
-  if (r.kind === 'urlaub' && ok.length) { const ys = [...new Set(r.ok.map(d => +d.slice(0, 4)))].sort();
+  if (r.kind === 'urlaub' && ok.length) { const ys = [...new Set(r.ok.filter(d => !ulSet.has(d)).map(d => +d.slice(0, 4)))].sort();
     if (role === 'chef' && chefOn()) {
       // ab 7.60 (Wunsch des Nutzers): strikt aus dem Urlaubskonto des Chefkalenders (Verfügbar − genommen − eingeplant, inkl. dieser Genehmigung)
       const R = vacRestChef(r.who, ys);
@@ -10980,6 +11080,12 @@ function vacMailText(r){
         L.push('Wichtig: Die Zahl der restlichen Urlaubstage ist nur eine Orientierung aus der Urlaubsplanung und nicht zwingend zutreffend (z. B. wenn Urlaub anders eingetragen oder übertragen wurde). Verbindlich ist die Personalabrechnung.'); } } }
   L.push('', 'Viele Grüße');
   return { subject: 'Luisen-Apotheke: ' + (s === 'no' ? k + ' nicht genehmigt' : s === 'teils' ? k + ' teilweise genehmigt' : k + ' genehmigt') + ' – ' + vacRange(r.from, r.to), body: L.join('\n'), to: vacMailOf(r.who), nOk: sum(ok), nNo: sum(no), restInfo };
+}
+/** ab 7.62: Welche dieser Tage stehen im Chefkalender als „Urlaub ohne Berechnung“ (ul)? Nur Chef-Büro mit entsperrtem Chefkalender, sonst keine */
+function vacUlDays(name, days){
+  if (role !== 'chef' || !chefOn() || !days.length) return [];
+  try { const a = chefApiGet(); if (!a || !a.codesOf || (a.isLocked && a.isLocked())) return []; const c = a.codesOf(name, days) || {}; return days.filter(d => c[d] === 'ul'); }
+  catch (e) { console.warn('Kürzel aus dem Chefkalender', e); return []; }
 }
 /** ab 7.60: Resturlaub je Jahr live aus dem Chefkalender ({Jahr: {av, used, rest}}) oder null (gesperrt / nicht verbunden) */
 function vacRestChef(name, ys){ try { const a = chefApiGet(); if (!a || !a.vacRest || (a.isLocked && a.isLocked())) return null; const R = a.vacRest(name, ys); return R && ys.every(y => R[y] && Number.isFinite(R[y].rest)) ? R : null; } catch (e) { console.warn('Resturlaub aus dem Chefkalender', e); return null; } }
@@ -11115,7 +11221,7 @@ function swMsgs(name){
 }
 function swChefMsgs(){ return swAll().filter(s => s.state === 'ok' && !s.ackChef && !s.archChef).sort(swByDate); }
 /* Zahl am Reiter und am eingeklappten Streifen */
-function vacMsgCount(){ return vacChef() ? vacOpenCount() + swChefMsgs().length : vacMine().length + swMsgs(vacUser).length; }
+function vacMsgCount(){ return vacChef() ? vacOpenCount() + swChefMsgs().length : vacMine().length + swMsgs(vacUser).length + vacChgMine().length; }
 
 function swMut(id, fn){
   return vacMut(v => { if (!Array.isArray(v.swaps)) v.swaps = []; fn(v, id ? v.swaps.find(s => s && s.id === id) : null); });

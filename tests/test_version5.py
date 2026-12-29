@@ -53,7 +53,7 @@ async def main():
         await wawi.click(".srow:has(#p_tonAufgabe) >> text=Anhören")
         check(await wawi.evaluate("window.__plays.at(-1)") == ['rem', 'marimba'], "▶ Anhören spielt den gewählten Ton")
         await wawi.screenshot(path='screenshot_v5_1.png')
-        await wawi.click("text=← Zurück")
+        await wawi.evaluate("setView(prevView)")
         check(await wawi.evaluate("[toneFor('tonTermin'),toneFor('tonAufgabe'),toneFor('tonWichtig')]") == ['glocke', 'marimba', 'signal'], "Töne gespeichert (Glocke / Marimba / Signal)")
 
         # ---------- 4. WaWi legt eigene Aufgabe an, bearbeitet sie; Chef sieht es ----------

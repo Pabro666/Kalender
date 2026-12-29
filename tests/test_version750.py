@@ -23,7 +23,7 @@ async def main():
         hv = await open_pc(b, 'http://127.0.0.1:8765', 'HV', errs)
         ww = await open_pc(b, 'http://pc3.localhost:8765', 'Warenwirtschaft', errs)
         pcs = [chef, hv, ww]
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.61', "Version 7.50 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.62', "Version 7.50 in index.html und version.json")
         await chef.evaluate("(async () => { await mutate(d => { d.chat ||= []; d.chat.push({ id: 'cR1', at: Date.now(), pc: PC, role: 'chef', name: 'Chef-Büro', text: 'Lieferung ist da, bitte einräumen', to: '', imp: false }); }); })()")
         await chef.wait_for_timeout(300); await sync(*pcs)
         for pg in pcs:

@@ -92,7 +92,7 @@ async def main():
         check(await chef.evaluate("window.__plays") == [], "… und macht keinen Ton")
 
         # ---------- Stumm-Knopf ----------
-        await chef.click("text=← Zurück"); await chef.wait_for_timeout(200)
+        await chef.evaluate("setView(prevView)"); await chef.wait_for_timeout(200)
         await chef.click("#muteBtn"); await chef.wait_for_timeout(200)
         check('stumm' in (await chef.evaluate("document.getElementById('dlgH').textContent")), "🔕 öffnet die Auswahl 'Für wie lange?'")
         await chef.screenshot(path='screenshot_v6_2_stumm.png')
@@ -168,13 +168,13 @@ async def main():
         # Einstellungen schützen
         await chef.click(".srow:has(#p_setLock) .switch"); await chef.wait_for_timeout(400)
         await sync(wawi)
-        await wawi.click("text=← Zurück"); await wawi.click("#gearBtn"); await wawi.wait_for_timeout(200)
+        await wawi.evaluate("setView(prevView)"); await wawi.click("#gearBtn"); await wawi.wait_for_timeout(200)
         check(await wawi.evaluate("document.getElementById('dlg').open && view !== 'settings'"), "WaWi: Einstellungen fragen nach der PIN")
         await wawi.fill("#setPinIn", "0000"); await wawi.click("#dlgF >> text=Öffnen"); await wawi.wait_for_timeout(200)
         check(await wawi.is_visible("#setPinErr .warn"), "Falsche PIN → 'PIN falsch'")
         await wawi.fill("#setPinIn", "9999"); await wawi.click("#dlgF >> text=Öffnen"); await wawi.wait_for_timeout(200)
         check(await wawi.evaluate("view") == 'settings', "Richtige PIN öffnet die Einstellungen")
-        await wawi.click("text=← Zurück"); await wawi.click("#gearBtn"); await wawi.wait_for_timeout(200)
+        await wawi.evaluate("setView(prevView)"); await wawi.click("#gearBtn"); await wawi.wait_for_timeout(200)
         check(await wawi.evaluate("document.getElementById('dlg').open"), "Nach dem Verlassen wird wieder gefragt"); await wawi.click("#dlgF >> text=Abbrechen")
         check(await wawi.evaluate("typeof muteMenu") == 'function' and await wawi.is_visible("#muteBtn"), "Stumm-Knopf an der WaWi geht trotzdem")
         # Sperren / Auto-Sperre
@@ -206,7 +206,7 @@ async def main():
         check(await chef.locator("#bkList .bk").count() >= 2 and await chef.locator("#bkList >> text=Wiederherstellen").count() >= 2, "Liste der Sicherungen mit 'Wiederherstellen'")
         await chef.screenshot(path='screenshot_v6_5_sicherung.png', full_page=True)
         # Wiederherstellen: Stand mit 'Chef-Aufgabe B' sichern, dann löschen, dann zurückholen
-        await chef.click("text=← Zurück"); await chef.fill("#nTitle", "Chef-Aufgabe B"); await chef.click("button:text-is('Aufgabe anlegen')"); await chef.wait_for_timeout(400)
+        await chef.evaluate("setView(prevView)"); await chef.fill("#nTitle", "Chef-Aufgabe B"); await chef.click("button:text-is('Aufgabe anlegen')"); await chef.wait_for_timeout(400)
         await chef.wait_for_timeout(60500 - (await chef.evaluate("Date.now() % 60000")) if await chef.evaluate("Date.now() % 60000") > 57000 else 0)
         await chef.click("#saveBtn"); await chef.wait_for_timeout(600)
         nb = await chef.evaluate("listBackups().then(l=>l.find(x=>x.name.endsWith('-manuell.json')).name)")
@@ -238,7 +238,7 @@ async def main():
         check(await chef.evaluate("document.body.style.zoom") == '1.15', "Schriftgröße 'Groß' wird sofort angewendet")
         await chef.screenshot(path='screenshot_v6_6_kalender_einst.png', full_page=True)
         await chef.select_option("#p_zoom", "100")
-        await chef.click("text=← Zurück")
+        await chef.evaluate("setView(prevView)")
         check(await chef.input_value("#nRem") == '60', "Neue Aufgabe: Erinnerung-Vorschlag '1 Stunde vorher'")
         await chef.click(".tab[data-view=cal]"); await chef.evaluate("calMonth=new Date(2026,1,1); selDay='2026-02-16'; render()")
         check(await chef.locator(".day .hol >> text=Rosenmontag").count() == 1 and await chef.locator(".kw >> text=KW 8").count() == 1, "Monatskalender zeigt Rosenmontag und KW")
@@ -255,7 +255,7 @@ async def main():
         await wawi.evaluate("setSec='pc'; openSettings()"); await wawi.wait_for_timeout(200)
         await wawi.fill("#p_pcName", "WaWi 2"); await wawi.press("#p_pcName", "Tab"); await wawi.wait_for_timeout(200)
         check('WaWi 2' in await wawi.inner_text("#roleLbl"), "Name des PCs erscheint oben")
-        await wawi.click("text=← Zurück")
+        await wawi.evaluate("setView(prevView)")
         await wawi.fill("#wTitle", "Mit Namen"); await wawi.click("#wNew button:text-is('Aufgabe anlegen')"); await wawi.wait_for_timeout(400)
         check(await wawi.evaluate("data.tasks.find(t=>t.title==='Mit Namen').createdBy") == 'WaWi 2', "'Angelegt von WaWi 2'")
         await wawi.evaluate("lsSet('startView','cal'); entered=false; enterApp()"); await wawi.wait_for_timeout(300)
