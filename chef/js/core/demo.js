@@ -28,7 +28,7 @@ export function demoState(year = new Date().getFullYear()) {
   const people = [
     ['Chef (Ich)', 'Ich', 'apo', ['t', 't', 'v', 't', 'v', '', ''], 34, true],
     ['Anna Beispiel', 'AB', 'apo', ['t', 't', 'v', 't', 't', 'v/2/1', ''], 33],
-    ['Petra Muster', 'PM', 'apo', ['n', '', 'v', 'n', '', 'v/2/0', ''], 34],
+    ['Lena Linde', 'LL', 'apo', ['n', '', 'v', 'n', '', 'v/2/0', ''], 34],
     ['Clara Quelle', 'CQ', 'pta', ['t', 't', 'v', 't', 't', 'v/4/1', ''], 34],
     ['Hanna Hügel', 'HH', 'pta', ['v', 't', 'v', 'v', 'v', 'v/2/0', ''], 34],
     ['Paula Pfad', 'PP', 'pta', ['t', 't', '', 't', '', 'v/4/3', ''], 33],

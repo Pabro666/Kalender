@@ -71,7 +71,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         await chef.set_viewport_size({'width': 1500, 'height': 1000})
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.63', "Version 7.57")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.64', "Version 7.57")
         await chef.evaluate("""async () => { await mutate(x => {
           x.areas = { people: [{name: 'Anna Apo', short: 'AA', grp: 'apo'}, {name: 'Pia Pta', short: 'PP', grp: 'pta'}],
             groups: ['A', 'B'], rotCycle: 12, rot: { A: Array(12).fill('Anna Apo'), B: Array(12).fill('Pia Pta') },
