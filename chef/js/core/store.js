@@ -325,6 +325,18 @@ async function refreshBackups() {
     if (changed) emit({ label: 'Sicherungen', silent: true });
   } catch { backupCache = []; }
 }
+/** Ab 7.57: benannte Sicherung vor großen Änderungen (z. B. Excel zusammenführen):
+ *  Chef-Kalender/Sicherungen/chef-sicherung-JJJJ-MM-TT-HHMM-<tag>.json. Wird nicht automatisch gelöscht. Liefert den Dateinamen oder '' (Demo/Fehler). */
+export async function backupNow(tag = 'manuell') {
+  if (isDemo() || !state) return '';
+  await flushPending();
+  const t = new Date(), hm = String(t.getHours()).padStart(2, '0') + String(t.getMinutes()).padStart(2, '0');
+  const name = 'chef-sicherung-' + today() + '-' + hm + '-' + String(tag).replace(/[^a-z0-9-]/gi, '').slice(0, 30) + '.json';
+  const bd = await (await folder(true)).getDirectoryHandle(BACKUP_DIR, { create: true });
+  const w = await (await bd.getFileHandle(name, { create: true })).createWritable();
+  await w.write(exportJSON()); await w.close();
+  return name;
+}
 /** [{day, at, size, encrypted}] – neueste zuerst (wird im Hintergrund aufgefrischt) */
 export function listBackups() { setTimeout(refreshBackups, 0); return backupCache.slice(); }
 export async function restoreBackup(day) {

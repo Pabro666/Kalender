@@ -1,3 +1,5 @@
 __pycache__/
 tests/screenshot_*.png
 /screenshot_*.png
+*.xlsx
+*.xlsm

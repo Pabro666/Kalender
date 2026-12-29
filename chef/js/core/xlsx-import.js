@@ -324,9 +324,32 @@ function fmtNum(n) { return String(Math.round(n * 100) / 100).replace('.', ',');
  * @param {{forceRegex?: boolean, sheetName?: string}} opts
  * @returns {Promise<{state, report: string[], warnings: string[], meta: object}>}
  */
+/** Ab 7.57: alle passenden Jahres-Blätter einer Datei einlesen (je Blatt ein eigener, frischer Zustand). */
+export async function importExcelAll(arrayBuffer, opts = {}) {
+  const wb = await readWorkbook(arrayBuffer, opts);
+  const names = [];
+  for (const name of wb.sheetNames) {
+    const cells = await wb.sheet(name);
+    if (!cells) continue;
+    const g = new Grid(cells, wb.date1904);
+    if (g.find(/wochenplan/i, { rowMax: 10, colMax: 12 }) || (g.num('C', 1) >= 2000 && g.num('C', 1) <= 2100)) names.push(name);
+  }
+  if (!names.length) throw new Error('In dieser Datei wurde kein Kalender-Blatt gefunden (erwartet: Wochenplan oben links und das Jahr in C1).');
+  const out = [];
+  for (const sheetName of names) {
+    const r = await importExcel(arrayBuffer, null, { ...opts, sheetName });
+    out.push({ sheet: sheetName, year: r.meta.year, ...r });
+  }
+  const seen = new Set();
+  for (const y of out) { if (seen.has(y.year)) y.dupYear = true; seen.add(y.year); }
+  return out;
+}
+
 export async function importExcel(arrayBuffer, currentState = null, opts = {}) {
   const report = [];
   const warnings = [];
+  const unmatched = [];   // ab 7.57: Namen ohne Person im Wochenplan (für die Zuordnung beim Zusammenführen)
+  const vacDays = {};     // ab 7.57: Urlaubsanspruch laut Excel je Person {staffId: Tage}
   const wb = await readWorkbook(arrayBuffer, opts);
 
   // ---- Blatt wählen ----
@@ -622,9 +645,13 @@ export async function importExcel(arrayBuffer, currentState = null, opts = {}) {
           let h = 0;
           for (let c = zc; c < Math.min(next, zc + 2); c++) { const v = G.num(c, r); if (v !== null) h += v; }
           if (!h) continue;
-          if (!st) { warnings.push(`Sondereintragung „${L.k}“ (${fmtNum(h)} Std.) konnte keiner Person zugeordnet werden.`); continue; }
           let date = null;
           for (let c = L.c; c < zc && !date; c++) date = cellDate(G, c, r, year);
+          if (!st) {
+            warnings.push(`Sondereintragung „${L.k}“ (${fmtNum(h)} Std.) konnte keiner Person zugeordnet werden.`);
+            unmatched.push({ tok: L.k, kind: 'ot', date: date && date.startsWith(String(year)) ? date : `${year}-01-01`, hours: Math.round(h * 100) / 100, note: 'Sondereintragung aus Excel' + (date ? '' : ' (ohne Datum)') });
+            continue;
+          }
           if (!date) { date = `${year}-01-01`; noDate++; }
           else if (!date.startsWith(String(year))) { date = String(year) + date.slice(4); moved++; }
           state.overtimeExtra.push({ id: uid('ue'), staffId: st.id, date, hours: Math.round(h * 100) / 100, note: 'Sondereintragung aus Excel' + (date === `${year}-01-01` && noDate ? ' (ohne Datum)' : '') });
@@ -652,6 +679,7 @@ export async function importExcel(arrayBuffer, currentState = null, opts = {}) {
         if (!st) { warnings.push(`Urlaubsanspruch „${k}“ konnte keiner Person zugeordnet werden.`); continue; }
         addAlias(P.find((x) => x.staff === st).idx, k);
         const hDays = G.num(c + 1, r);
+        if (hDays !== null) vacDays[st.id] = hDays;
         const calc = G.text(c + 2, r);
         const m = /^\s*(\d+(?:[.,]\d+)?)\s*\*\s*(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)\s*$/.exec(calc);
         if (m) {
@@ -689,7 +717,7 @@ export async function importExcel(arrayBuffer, currentState = null, opts = {}) {
           const st = find(k, null) || null;
           const v = G.num(c, rest.r);
           const sv = selfRow ? G.num(c, selfRow) : null;
-          if ((v || sv) && !st) { warnings.push(`Resturlaub „${k}“ konnte keiner Person zugeordnet werden.`); continue; }
+          if ((v || sv) && !st) { warnings.push(`Resturlaub „${k}“ konnte keiner Person zugeordnet werden.`); unmatched.push({ tok: k, kind: 'carry', year, v: v || 0, sv: sv || 0 }); continue; }
           if (st && v) { st.vacation.carryOver[year] = v; n++; }
           if (st && sv) st.vacation.selfDeclared[year] = sv;
           i++;
@@ -855,6 +883,8 @@ export async function importExcel(arrayBuffer, currentState = null, opts = {}) {
         const wd = D.weekday(date);
         const typeId = wd === 6 ? 'so_komplett' : wd === 5 || wd === 2 ? 'mi_ab13' : 'wt_ab1830';
         const note = [apoName && !apo ? `Apotheker: ${apoName}` : '', ptaName && !pta ? `PTA: ${ptaName}` : ''].filter(Boolean).join(', ');
+        if (apoName && !apo) unmatched.push({ tok: apoName, kind: 'dutyApo', date });
+        if (ptaName && !pta) unmatched.push({ tok: ptaName, kind: 'dutyPta', date });
         state.duties.push({ id: uid('nd'), date, pharmacyId: ph, typeId, apoId: apo?.id || '', ptaId: pta?.id || '', driverId: '', note });
         n++;
       }
@@ -952,6 +982,8 @@ export async function importExcel(arrayBuffer, currentState = null, opts = {}) {
     state,
     report,
     warnings,
+    unmatched,
+    vacDays,
     meta: { sheetName, year, staffCount: staff.length, entryCount: nEntries, plannedCells: nPlannedCells, dateRow, calRows: Object.fromEntries([...calRowOf].map(([idx, r]) => [byIdx(idx)?.id, r])) },
   };
 }

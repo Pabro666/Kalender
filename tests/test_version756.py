@@ -62,7 +62,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         await chef.set_viewport_size({'width': 1500, 'height': 1000})
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.56', "Version 7.56")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.57', "Version 7.56")
         T = await chef.evaluate("arRef()")
         CM = int(T[5:7]) - 1
         await chef.evaluate("""async (cm) => { await mutate(x => {

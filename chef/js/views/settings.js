@@ -932,6 +932,113 @@ async function importExcel(ctx) {
   });
 }
 
+/* ---------- Ab 7.57: Excel ZUSAMMENFÜHREN mit Zuordnung der Namen (nichts wird gelöscht) ---------- */
+const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+function nameInfo(n) {
+  const p = [];
+  if (n.role) p.push(n.role === 'apo' ? 'Apotheker' : n.role === 'pta' ? 'PTA' : n.role === 'pka' ? 'PKA' : n.role);
+  if (n.days) p.push(plural(n.days, 'Tag mit Kürzel', 'Tage mit Kürzel'));
+  if (n.hours) p.push(plural(n.hours, 'Tag mit Stunden', 'Tage mit Stunden'));
+  if (n.ot) p.push(plural(n.ot, 'Sondereintragung', 'Sondereintragungen'));
+  if (n.duty) p.push(plural(n.duty, 'Notdienst', 'Notdienste'));
+  if (n.carry) p.push('Resturlaub');
+  return p.join(' · ');
+}
+function mergeSummary(r) {
+  const out = [];
+  out.push(`${plural(r.people.size, 'Mitarbeiter', 'Mitarbeiter')} bekommen Daten.`);
+  out.push(`${plural(r.days, 'Planer-Tag', 'Planer-Tage')} (Urlaub, Krank, Schicht, Stunden)` + (r.overwritten ? ` – davon ${r.overwritten} ersetzen einen anderen Eintrag am selben Tag (die Excel gewinnt)` : ''));
+  if (r.ot || r.otSkip) out.push(`${plural(r.ot, 'Über-/Minusstunden-Eintrag', 'Über-/Minusstunden-Einträge')} aus „Sondereintragungen“` + (r.otSkip ? ` (${r.otSkip} schon vorhanden – nicht doppelt)` : ''));
+  if (r.vac) out.push(`Urlaubsanspruch für ${plural(r.vac, 'Jahr/Person', 'Jahre/Personen')}`);
+  if (r.carry) out.push(`Resturlaub aus dem Vorjahr: ${r.carry}×`);
+  if (r.duty || r.dutyUpd) out.push(`${plural(r.duty, 'neuer Notdienst', 'neue Notdienste')}` + (r.dutyUpd ? `, ${r.dutyUpd} vorhandene ergänzt` : ''));
+  if (r.events) out.push(plural(r.events, 'Termin', 'Termine'));
+  if (r.bdays) out.push(plural(r.bdays, 'Geburtstag', 'Geburtstage'));
+  if (r.infos) out.push(plural(r.infos, 'Monatsnotiz/Info', 'Monatsnotizen/Infos'));
+  if (r.codes) out.push(plural(r.codes, 'neues Kürzel', 'neue Kürzel') + ' (z. B. aus der Excel-Legende)');
+  return out;
+}
+async function mergeExcel(ctx) {
+  const f = await pickFile('.xlsx,.xlsm', 'buffer');
+  if (!f) return;
+  const t = toast('Excel-Datei wird gelesen …', { timeout: 60000 });
+  let years, X, M;
+  try {
+    X = await import('../core/xlsx-import.js'); M = await import('../core/xlsx-merge.js');
+    years = await X.importExcelAll(f.data);
+  } catch (e) {
+    t.remove(); console.error(e);
+    modal({ title: 'Excel konnte nicht gelesen werden', body: h('div.stack', h('p', 'Die Datei konnte nicht gelesen werden:'), h('pre.set-pre', String(e?.message || e)), h('p.muted', 'Tipp: Nehmen Sie die Original-Datei (.xlsx, nicht als .xls oder .csv gespeichert).')), actions: [{ label: 'OK', kind: 'primary' }] });
+    return;
+  }
+  t.remove();
+  const cur = ctx.store.get();
+  const staff = cur.staff.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'de'));
+  const names = M.excelNames(years);
+  const remembered = cur.settings?.xlsMap || {};
+  const map = M.suggestMap(names, staff, remembered);
+  const sel = new Set(years.filter((y) => !y.dupYear).map((y) => y.year));
+  const sum = h('div.xm-sum');
+  const dupWarn = h('div.xm-dup');
+  const redraw = () => {
+    const r = M.mergePreview(ctx.store.get(), years, map, sel);
+    sum.replaceChildren(h('h3', '✓ Das wird übernommen'), sel.size && r.people.size ? h('ul.set-report', mergeSummary(r).map((x) => h('li', x))) : h('p.warn', sel.size ? 'Noch niemand zugeordnet – bitte oben bei den Namen auswählen, zu wem sie gehören.' : 'Bitte mindestens ein Jahr ankreuzen.'),
+      r.skipped.size ? h('p.muted', `Nicht übernommen (keine Zuordnung): ${[...r.skipped].join(', ')}`) : null);
+    const by = new Map();
+    for (const n of names) { const id = map[n.key]; if (id) by.set(id, [...(by.get(id) || []), n.name]); }
+    const dups = [...by.entries()].filter(([, l]) => l.length > 1);
+    dupWarn.replaceChildren(...dups.map(([id, l]) => h('p.warn', `⚠ ${l.join(' und ')} gehören beide zu „${staff.find((s) => s.id === id)?.name || '?'}“ – ist das richtig? Am selben Tag gewinnt der zuletzt gelesene Eintrag.`)));
+  };
+  const yearBoxes = years.map((y) => {
+    const n = Object.values(y.state.entries || {}).reduce((a, d) => a + Object.keys(d || {}).length, 0);
+    const cb = checkbox(`${y.year} (Blatt „${y.sheet}“): ${plural(n, 'Planer-Eintrag', 'Planer-Einträge')}, ${plural((y.state.duties || []).length, 'Notdienst', 'Notdienste')}${y.dupYear ? ' – ⚠ dieses Jahr steht doppelt in der Datei' : ''}`, sel.has(y.year), { 'data-year': y.year });
+    cb.input.addEventListener('change', () => { if (cb.input.checked) sel.add(y.year); else sel.delete(y.year); redraw(); });
+    return cb.el;
+  });
+  const opts = [{ value: '', label: '– nicht übernehmen –' }].concat(staff.map((s) => ({ value: s.id, label: s.name + (s.shared && s.shared !== s.name ? ` (im Personalkalender: ${s.shared})` : '') + (s.isOwner ? ' – Inhaber' : '') })));
+  const rows = names.map((n) => {
+    const sl = select(opts, map[n.key] || '', { 'data-xname': n.key, 'aria-label': `${n.name} gehört zu` });
+    sl.addEventListener('change', () => { map[n.key] = sl.value; tr.classList.toggle('xm-off', !sl.value); redraw(); });
+    const tr = h('tr' + (map[n.key] ? '' : '.xm-off'), h('td', h('strong', n.name), n.token ? h('div.muted', 'nur in Sondereintragungen / Resturlaub / Notdiensten') : null),
+      h('td.muted', nameInfo(n) || '–', h('div', 'Jahr: ' + n.years.join(', '))), h('td', sl));
+    return tr;
+  });
+  const warns = years.flatMap((y) => (y.warnings || []).map((w) => `${y.year}: ${w}`));
+  redraw();
+  modal({
+    title: '📊 Excel übernehmen – Mitarbeiter zuordnen',
+    wide: true,
+    body: h('div.stack.xm',
+      h('p', h('strong', f.file.name), ` – ${plural(years.length, 'Jahres-Blatt', 'Jahres-Blätter')} gefunden.`),
+      h('div.set-explain', h('strong', 'So funktioniert es: '), 'Ihre vorhandenen Daten bleiben erhalten – es wird nichts gelöscht. Urlaub, Krank, Schichten, Stunden, Über-/Minusstunden, Urlaubsanspruch, Resturlaub und Notdienste werden ', h('strong', 'dazugeschrieben'), '. Steht an einem Tag schon etwas, gilt der Eintrag aus der Excel. Wochenpläne, Mindestbesetzung, Schulferien und Mitarbeiter-Stammdaten werden ', h('strong', 'nicht'), ' verändert. Vorher wird automatisch eine Sicherung angelegt.'),
+      h('h3', '1. Welche Jahre?'), h('div.xm-years', yearBoxes),
+      h('h3', '2. Wer ist wer?'),
+      h('p.muted', 'In der Excel stehen Nachnamen, im Programm oft Vornamen. Wählen Sie bei jedem Namen aus, zu welchem Mitarbeiter er gehört. Ihre Auswahl wird gemerkt und beim nächsten Mal vorgeschlagen. „– nicht übernehmen –“ = diese Daten werden übersprungen.'),
+      h('div.xm-wrap', h('table.xm-tab', h('thead', h('tr', h('th', 'Name in der Excel'), h('th', 'Was steht dabei?'), h('th', 'Gehört zu …'))), h('tbody', rows))),
+      dupWarn,
+      h('h3', '3. Prüfen'), sum,
+      warns.length ? h('details.set-details.xm-warn', h('summary', `⚠ Hinweise beim Lesen (${warns.length})`), h('ul.set-report', warns.map((w) => h('li', w)))) : null),
+    actions: [
+      { label: 'Abbrechen', kind: 'ghost' },
+      { label: 'Vorher sichern', onClick: () => { exportNow(ctx); return false; } },
+      { label: 'Zusammenführen', kind: 'primary', onClick: async () => {
+        const r = M.mergePreview(ctx.store.get(), years, map, sel);
+        if (!sel.size || !r.people.size) { toast(sel.size ? 'Bitte mindestens einen Namen zuordnen.' : 'Bitte mindestens ein Jahr ankreuzen.', { type: 'error' }); return false; }
+        let bk = '';
+        try { bk = await ctx.store.backupNow?.('vor-excel') || ''; } catch (e) {
+          console.error(e);
+          const go = await confirmDialog('Die automatische Sicherung konnte nicht angelegt werden (' + (e?.message || e) + '). Trotzdem zusammenführen? „Rückgängig“ geht danach trotzdem.', { title: 'Sicherung fehlgeschlagen', ok: 'Trotzdem zusammenführen', danger: true });
+          if (!go) return false;
+        }
+        const mapCopy = { ...map }, selCopy = new Set(sel);
+        ctx.store.update((s) => { M.mergeInto(s, years, mapCopy, selCopy); s.settings ||= {}; s.settings.xlsMap = { ...(s.settings.xlsMap || {}), ...mapCopy }; }, 'Excel zusammengeführt');
+        toast(`Excel übernommen: ${plural(r.days, 'Planer-Tag', 'Planer-Tage')} für ${plural(r.people.size, 'Mitarbeiter', 'Mitarbeiter')}.` + (bk ? ' Sicherung vorher: ' + bk : ''), { type: 'success', timeout: 9000, action: { label: 'Rückgängig', run: () => ctx.store.undo() } });
+        return true;
+      } },
+    ],
+  });
+}
+
 async function loadDemo(ctx) {
   const ok = await confirmDialog('Demo-Daten mit erfundenen Namen laden? Ihre aktuellen Daten werden ersetzt (Rückgängig ist möglich). Sichern Sie vorher, wenn Sie echte Daten eingegeben haben!', { title: 'Demo-Daten laden', ok: 'Demo laden', danger: true });
   if (!ok) return;
@@ -991,9 +1098,12 @@ function renderData(root, ctx) {
       h('button.btn.btn-primary', { type: 'button', onclick: () => exportNow(ctx) }, '💾 Sicherung herunterladen'),
       h('button.btn', { type: 'button', onclick: () => importJSON(ctx) }, '📂 Sicherung einspielen …')));
 
-  const excelCard = card('Aus der alten Excel übernehmen',
-    explain('Liest die Excel-Datei „Chef_Kalender.xlsx“ ein: Mitarbeiter, Wochenpläne, Soll-Besetzung, Urlaub, Krankheit, Überstunden, Notdienste, Termine, Geburtstage und Schulferien. Sie sehen vorher eine Vorschau mit allen Hinweisen.'),
-    h('div.row.set-actions', h('button.btn.btn-gold', { type: 'button', onclick: () => importExcel(ctx) }, '📊 Excel-Datei auswählen …')));
+  const excelCard = card('Excel-Kalender übernehmen',
+    explain('Liest Ihre Excel-Datei mit allen Jahres-Blättern (z. B. 2026 und 2027) und schreibt Urlaub, Krankheit, Schichten, Stunden, Über-/Minusstunden, Urlaubsanspruch, Resturlaub und Notdienste zu Ihren vorhandenen Mitarbeitern dazu. Vorher ordnen Sie jeden Namen aus der Excel einem Mitarbeiter zu. Es wird nichts gelöscht; vorher wird automatisch gesichert.'),
+    h('div.row.set-actions', h('button.btn.btn-gold.xm-start', { type: 'button', onclick: () => mergeExcel(ctx) }, '📊 Excel-Datei auswählen …')),
+    h('details.set-details.xm-replace', h('summary', 'Für einen ganz neuen Anfang: alles durch die Excel ersetzen …'),
+      h('p.set-explain', 'Nur für einen Neubeginn: Liest EIN Blatt und ersetzt dabei ALLE Daten des Chefkalenders (Mitarbeiter, Wochenpläne, Soll-Besetzung, Urlaub, Termine …). Mit „Rückgängig“ (↶) zurücknehmbar. Für das normale Übernehmen nehmen Sie den Knopf oben.'),
+      h('button.btn.btn-danger', { type: 'button', onclick: () => importExcel(ctx) }, '⚠ Alles ersetzen …')));
 
   let fileCard;
   if (store.fileSyncSupported()) {
