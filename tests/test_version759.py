@@ -42,12 +42,12 @@ async def main():
         await pg.set_viewport_size({'width': 1600, 'height': 1000})
         check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.60', "Version 7.59")
         await pg.evaluate("""async () => { const now = Date.now(); await mutate(x => {
-          x.areas ||= {}; x.areas.people = [{name: 'Anna Beispiel', short: 'AB', grp: 'apo', mail: 'anna@example.org'}, {name: 'Petra Muster', short: 'PM', grp: 'apo'}, {name: 'Clara Quelle', short: 'CQ', grp: 'pta'}];
+          x.areas ||= {}; x.areas.people = [{name: 'Anna Beispiel', short: 'AB', grp: 'apo', mail: 'anna@example.org'}, {name: 'Paula Muster', short: 'PM', grp: 'apo'}, {name: 'Clara Quelle', short: 'CQ', grp: 'pta'}];
           x.vac ||= {}; const all = {}; for (let i = 0; i < 6; i++) all[i] = [1, 1];
-          x.vac.people = {'Anna Beispiel': {sched: all}, 'Petra Muster': {sched: all}, 'Clara Quelle': {sched: all}};
+          x.vac.people = {'Anna Beispiel': {sched: all}, 'Paula Muster': {sched: all}, 'Clara Quelle': {sched: all}};
           x.vac.reqs = [
             {id: 'va', who: 'Anna Beispiel', short: 'AB', kind: 'urlaub', from: '2027-01-11', to: '2027-01-15', prio: 'wichtig', note: 'Hochzeit', ok: [], no: [], createdAt: now - 5000},
-            {id: 'vp', who: 'Petra Muster', short: 'PM', kind: 'urlaub', from: '2027-01-20', to: '2027-01-21', prio: 'normal', seenAt: now - 1000, ok: [], no: [], createdAt: now - 9000},
+            {id: 'vp', who: 'Paula Muster', short: 'PM', kind: 'urlaub', from: '2027-01-20', to: '2027-01-21', prio: 'normal', seenAt: now - 1000, ok: [], no: [], createdAt: now - 9000},
             {id: 'vc', who: 'Clara Quelle', short: 'CQ', kind: 'urlaub', from: '2027-02-01', to: '2027-02-02', prio: 'normal', seenAt: now, decidedAt: now, ok: ['2027-02-01', '2027-02-02'], no: [], createdAt: now - 20000}];
         }); }""")
         await pg.evaluate("""async () => {
@@ -79,7 +79,7 @@ async def main():
         check('1 neu' in cnt and '1 angesehen' in cnt, f"Zusammenfassung zeigt offene Anträge: {' '.join(cnt.split())}")
         await f.click('.pl-vac > summary'); await pg.wait_for_timeout(300)
         sec = await f.evaluate(SECS)
-        check(sec.get('neu') == ['Anna Beispiel'] and sec.get('seen') == ['Petra Muster'] and sec.get('dec') == ['Clara Quelle'], f"Listen wie in der Urlaubsplanung {sec}")
+        check(sec.get('neu') == ['Anna Beispiel'] and sec.get('seen') == ['Paula Muster'] and sec.get('dec') == ['Clara Quelle'], f"Listen wie in der Urlaubsplanung {sec}")
         row = await f.locator('.plv-row[data-id="va"]').inner_text()
         check('wichtig' in row and '11.01.' in row and '5 Tage' in row, f"Zeile: Wichtigkeit, Zeitraum, Tage ({' '.join(row.split())[:120]})")
         check(await f.locator('.plv-row[data-id="va"].plv-imp').count() == 1, "Wichtiger offener Antrag rot hervorgehoben")
@@ -87,9 +87,9 @@ async def main():
         await pg.screenshot(path=SHOT.format('liste'), full_page=False)
 
         # 3. Filter
-        await f.select_option('.plv-who', 'Petra Muster'); await pg.wait_for_timeout(300)
+        await f.select_option('.plv-who', 'Paula Muster'); await pg.wait_for_timeout(300)
         sec = await f.evaluate(SECS)
-        check(sec == {'neu': [], 'seen': ['Petra Muster'], 'dec': [], 'old': []}, f"Filter Mitarbeiter {sec}")
+        check(sec == {'neu': [], 'seen': ['Paula Muster'], 'dec': [], 'old': []}, f"Filter Mitarbeiter {sec}")
         check(await f.locator('.plv-on').count() == 1, "Hinweis „Gefiltert“")
         await f.click('.plv-reset'); await pg.wait_for_timeout(300)
         check(len((await f.evaluate(SECS))['dec']) == 1, "„Alle zeigen“ setzt zurück")
@@ -137,7 +137,7 @@ async def main():
         await pg.locator('#dlgF button', has_text='Ablehnen').click(); await pg.wait_for_timeout(600)
         check((await pg.evaluate(REQ, 'vp'))[0] == 'no', "Abgelehnt")
         await pg.locator('#dlgF button', has_text='OK').click(); await pg.wait_for_timeout(300)
-        await until(lambda: f.evaluate(SECS + ".dec.includes('Petra Muster')"))
+        await until(lambda: f.evaluate(SECS + ".dec.includes('Paula Muster')"))
         await f.click('.plv-row[data-id="vc"]'); await pg.wait_for_timeout(400)
         await pg.locator('#dlgF button', has_text='Zurücknehmen').click(); await pg.wait_for_timeout(600)
         check((await pg.evaluate(REQ, 'vc'))[0] == 'gesehen', "Zurückgenommen → wieder offen")
