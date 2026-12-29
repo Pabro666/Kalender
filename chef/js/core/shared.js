@@ -32,6 +32,7 @@ export const sharedStaffId = (name) => 'st_sh_' + hash(String(name).toLowerCase(
 /** Berufsgruppe (Hauptprogramm) → Rolle (Chefkalender). Sonstige: eigene Rolle behalten, wenn sie nicht zur Besetzung zählt. */
 export function roleFor(state, grp, cur, anyGrp) {
   if (grp === 'apo' || grp === 'pta' || grp === 'pka') return grp;
+  if (grp === 'fahrer' && state.roles.some((x) => x.id === 'fahrer')) return 'fahrer';   // ab 7.60
   const r = state.roles.find((x) => x.id === cur);
   if (!anyGrp && r) return cur;   // noch niemand hat eine Berufsgruppe: wie bisher
   if (r && !r.staffing && !r.inTotal) return cur;

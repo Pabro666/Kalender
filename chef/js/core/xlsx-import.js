@@ -294,7 +294,6 @@ const ROLE_MAP = { apo: 'apo', apotheker: 'apo', apothekerin: 'apo', pta: 'pta',
 const METRIC_LABELS = { vormittag: 'vm', nachmittag: 'nm', 'v pta': 'vPta', 'n pta': 'nPta', 'v apo': 'vApo', 'n apo': 'nApo' };
 const WD = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
 const SHIFT = new Set(['t', 'v', 'n']);
-const IMPORT_COLORS = ['#fde68a', '#c7d2fe', '#fbcfe8', '#a7f3d0', '#fed7aa', '#ddd6fe'];
 
 /** Wochenplan-Code der Excel („t“, „v“, „v/2/1“) → Regel {code, every, anchor} */
 export function parseWeekCode(raw, year) {
@@ -564,15 +563,12 @@ export async function importExcel(arrayBuffer, currentState = null, opts = {}) {
   const newCodes = new Map();
   let nEntries = 0, nCodes = 0, nHours = 0, nShiftOverride = 0, deleted = [], nPlannedCells = 0;
   const codeCount = {};
+  // ab 7.60: unbekannte Kürzel (z. B. „bwl“) werden kein neues Kürzel mehr, sondern „Fehlt (ganzer Tag)“ mit dem Kürzel als Notiz
   const ensureCode = (code, where) => {
     if (codeIds.has(code)) return code;
-    if (!newCodes.has(code)) {
-      newCodes.set(code, { where, n: 0 });
-      state.codes.push({ id: code, label: `Import: ${code}`, group: 'Sonstiges', absent: 'full', color: IMPORT_COLORS[newCodes.size % IMPORT_COLORS.length], text: '#1f2937', system: false });
-      codeIds.add(code);
-    }
+    if (!newCodes.has(code)) newCodes.set(code, { where, n: 0 });
     newCodes.get(code).n++;
-    return code;
+    return null;
   };
   const tmpState = { ...state, staff };
   const entries = {};
@@ -606,7 +602,10 @@ export async function importExcel(arrayBuffer, currentState = null, opts = {}) {
         if (SHIFT.has(code) && code === planned) code = null; // von Hand eingetippt, aber gleich dem Plan
         else if (SHIFT.has(code)) nShiftOverride++;
       }
-      if (code) { ensureCode(code, `${st.name} ${D.fmt(iso)}`); put(iso, { code }); nCodes++; codeCount[code] = (codeCount[code] || 0) + 1; }
+      if (code) {
+        if (!ensureCode(code, `${st.name} ${D.fmt(iso)}`)) { notes.unshift(code); code = '-'; }
+        put(iso, { code }); nCodes++; codeCount[code] = (codeCount[code] || 0) + 1;
+      }
       if (hours) { put(iso, { hours: Math.round(hours * 100) / 100 }); nHours++; }
       if (notes.length) put(iso, { note: notes.join(' / ') });
       if (code || hours || notes.length) nEntries++;
@@ -620,7 +619,7 @@ export async function importExcel(arrayBuffer, currentState = null, opts = {}) {
   }
   if (nShiftOverride) report.push(`${nShiftOverride} von Hand geänderte Schichten (t/v/n abweichend vom Wochenplan) übernommen`);
   if (nHours) report.push('Hinweis: In Excel löschte eine Stundenzahl die Schicht des Tages. In der App bleibt die Schicht erhalten und die Stunden werden zusätzlich gezählt.');
-  if (newCodes.size) warnings.push(`Unbekannte Kürzel als neue Kürzel angelegt (zählen als „abwesend“, bitte unter Einstellungen → Kürzel prüfen): ${[...newCodes].map(([k, x]) => `„${k}“ (${x.n}×, z. B. ${x.where})`).join(', ')}`);
+  if (newCodes.size) warnings.push(`Unbekannte Kürzel als „Fehlt (ganzer Tag)“ mit Notiz übernommen (z. B. Notiz „bwl“): ${[...newCodes].map(([k, x]) => `„${k}“ (${x.n}×, z. B. ${x.where})`).join(', ')}`);
   if (deleted.length) warnings.push(`An ${deleted.length} Tagen war in Excel die Wochenplan-Formel gelöscht (Zelle leer, z. B. ${deleted.slice(0, 3).map((d) => D.fmt(d)).join(', ')}). In Excel galt die Person dort als nicht da – die App zeigt wieder die Schicht laut Wochenplan. Bitte prüfen.`);
 
   // ---- Überstunden-Sondereintragungen ----

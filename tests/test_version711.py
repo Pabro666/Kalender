@@ -24,7 +24,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.59', "Version 7.37 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.60', "Version 7.37 in index.html und version.json")
         await chef.click(".tab[data-view=cal]"); await chef.wait_for_timeout(300)
         bx = await chef.evaluate("(()=>{const l=[...document.querySelectorAll('.cal-head .navpair button')].map(b=>b.getBoundingClientRect());return l.length==2?[l[0].right,l[1].left,l[0].left<l[1].left]:null})()")
         check(bx and bx[2] and 0 <= bx[1]-bx[0] <= 12, f"Kalender: Pfeile ‹ › direkt nebeneinander {bx}")
@@ -170,7 +170,10 @@ async def main():
         mail = urllib.parse.unquote(await chef.evaluate("window.__mail"))
         check(mail.startswith('mailto:anna@beispiel.de?subject=') and 'teilweise genehmigt' in mail, f"Outlook-Aufruf an die hinterlegte Adresse mit Betreff ({mail[:90]!r})")
         check('Hallo Anna,' in mail and 'Genehmigt: ' in mail and 'Nicht genehmigt: ' in mail and 'Do/Fr leider nicht möglich' in mail, "Text: genehmigt/nicht genehmigt + Nachricht")
-        check('Urlaubstage 2027: 3 von 30' in mail and 'bleiben voraussichtlich noch 27 Urlaubstage' in mail and 'nicht zwingend zutreffend' in mail and 'Nachricht vom Chef-Büro:' in mail and 'subject=Luisen-Apotheke: ' in mail, "Text: Resturlaub (30 − 3 = 27) mit Hinweis, Nachricht mit Überschrift, Betreff mit Luisen-Apotheke")
+        # ab 7.60: Resturlaub strikt aus dem Chefkalender – hier ist er eingeschaltet, aber nicht entsperrt → keine Zahl
+        check('Urlaubstage 2027' not in mail and 'Nachricht vom Chef-Büro:' in mail and 'subject=Luisen-Apotheke: ' in mail, "Text: ohne entsperrten Chefkalender kein Resturlaub, Nachricht mit Überschrift, Betreff mit Luisen-Apotheke")
+        m2 = await chef.evaluate("(() => { data.settings.chefCal = { off: true }; try { return vacMailText(VC().reqs.find(x => x.who === 'Anna Beispiel')).body; } finally { delete data.settings.chefCal; } })()")
+        check('Urlaubstage 2027: 3 von 30' in m2 and 'bleiben voraussichtlich noch 27 Urlaubstage' in m2 and 'nicht zwingend zutreffend' in m2, "Chefkalender ausgeschaltet: Resturlaub wie bisher (30 − 3 = 27) mit Hinweis")
         check('Hochzeit' not in mail and 'letztes Jahr' not in mail, "Weder Grund noch private Notiz in der Mail")
         check(await chef.evaluate("window.__mail.includes('%0D%0A')"), "Zeilenumbrüche für Outlook")
         # Mitarbeiter sieht das Ergebnis
@@ -216,7 +219,7 @@ async def main():
         await chef.click("#vsSeen .vrow:has-text('Anna')"); await chef.wait_for_timeout(250)
         await chef.click("#dlgF >> text=Genehmigen"); await chef.wait_for_timeout(500)
         check(await chef.evaluate("vacStatus(VC().reqs.find(x => x.who === 'Anna Beispiel'))") == 'ok' and await chef.evaluate("VC().reqs.find(x => x.who === 'Anna Beispiel').ok.length") == 5, "Ganz genehmigt (alle 5 Tage)")
-        mail = urllib.parse.unquote(await chef.evaluate("(() => { const m = vacMailText(VC().reqs.find(x => x.who === 'Anna Beispiel')); return m.subject + '\\n' + m.body; })()"))
+        mail = urllib.parse.unquote(await chef.evaluate("(() => { data.settings.chefCal = { off: true }; try { const m = vacMailText(VC().reqs.find(x => x.who === 'Anna Beispiel')); return m.subject + '\\n' + m.body; } finally { delete data.settings.chefCal; } })()"))
         check('Urlaub genehmigt' in mail and 'Urlaubstage 2027: 5 von 30' in mail and 'bleiben voraussichtlich noch 25' in mail and 'Nicht genehmigt' not in mail, f"Mail 'genehmigt', Rest 25")
         await chef.evaluate("closeDlg()")
 

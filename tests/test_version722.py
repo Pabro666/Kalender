@@ -13,7 +13,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=900)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs, h=900)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.59', "Version 7.30")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.60', "Version 7.30")
         for pg in (chef, wawi):
             await pg.set_viewport_size({'width': 1280, 'height': 900}); await pg.evaluate("lsSet('ntOpen', null); setView('cal')"); await pg.wait_for_timeout(250)
         # ================= 1. Chat unter dem Kalender =================
@@ -116,7 +116,7 @@ async def main():
         check(await wawi.evaluate("!VC().reqs.some(r => r.id === 'vB1')"), "… und hat zurückgezogen")
         # ================= 9. Mail-Text =================
         await chef.evaluate(f"mutate(d => {{ d.vac.people['Anna Beispiel'] = Object.assign(d.vac.people['Anna Beispiel'] || {{}}, {{ days: 30 }}); d.vac.reqs.push({{id:'vA9', who:'Anna Beispiel', short:'AB', kind:'urlaub', from:'{w[0]}', to:'{(mon + datetime.timedelta(days=4)).isoformat()}', prio:'normal', note:'', ok:['{w[0]}'], no:['{(mon + datetime.timedelta(days=2)).isoformat()}'], decidedAt: Date.now(), noteMa:'k', createdAt: Date.now(), updatedAt: Date.now()}}); }})"); await chef.wait_for_timeout(400)
-        m = await chef.evaluate("vacMailText(vacGet('vA9'))")
+        m = await chef.evaluate("(() => { data.settings.chefCal = { off: true }; try { return vacMailText(vacGet('vA9')); } finally { delete data.settings.chefCal; } })()")   # ab 7.60: Rest sonst aus dem Chefkalender
         L = m['body'].split('\n')
         check(m['subject'].startswith('Luisen-Apotheke: Urlaub teilweise genehmigt'), f"Betreff mit „Luisen-Apotheke“ ({m['subject']})")
         check('k' not in L or L[L.index('k') - 1] == 'Nachricht vom Chef-Büro:', "Nachricht steht nicht mehr allein im Text, sondern unter „Nachricht vom Chef-Büro:“")

@@ -6,7 +6,7 @@ import { suggestType } from '../views/duties.js';
 import * as SH from './shared.js';
 import * as store from './store.js';
 import * as D from './dates.js';
-import { dayInfo, accounts, getCode } from './engine.js';
+import { dayInfo, accounts, getCode, dayStatus, plannedCode } from './engine.js';
 
 const host = store.hostApi();
 let last = '';
@@ -143,7 +143,43 @@ function pushAbs(force) {
   try { host.absent(out); } catch (e) { console.warn('Chefkalender: Fehltage an die Arbeitsbereiche', e); }
 }
 
+/* ab 7.60 (Wunsch des Nutzers): Abweichungen vom Wochenplan (z. B. „v“ außerplanmäßig, Krank, Frei, fehlt nur V/N) – OHNE Grund –
+   an das Hauptprogramm, damit der Urlaubskalender dieselbe Besetzung zeigt. Je Tag 'w' + V + N (arbeitet genau so) bzw. 'a' + V + N
+   (fehlt in diesen Hälften). Urlaub/Fortbildung (u, uv, un, ul, s) laufen weiter als Anträge über pushVac, Anfragen „?“ zählen nicht.
+   Nur verbundene Mitarbeiter, nur eigene Einträge des Chefkalenders, von vor 60 Tagen bis 400 Tage voraus. */
+let lastDay = '';
+const VAC_SENT = new Set(['u', 'uv', 'un', 'ul', 's']);
+function pushDayAdj(force) {
+  if (!host || typeof host.dayAdj !== 'function' || store.needsUnlock()) return;
+  const s = store.get(); if (!s || !SH.on(s)) return;
+  const t = D.today(), from = D.addDays(t, -60), to = D.addDays(t, 400), out = {};
+  const half = (c) => c === 't' ? [1, 1] : c === 'v' ? [1, 0] : c === 'n' ? [0, 1] : [0, 0];
+  for (const st of s.staff) {
+    if (!st.shared || st.sharedGone) continue;
+    const days = {};
+    for (const [iso, e] of Object.entries(s.entries?.[st.id] || {})) {
+      if (!e || !e.code || iso < from || iso > to || VAC_SENT.has(e.code)) continue;
+      const c = getCode(s, e.code);
+      if (!c || c.request) continue;
+      const plan = half(plannedCode(s, st, iso));
+      if (c.work) {
+        const ds = dayStatus(s, st, iso), now = [ds.vm ? 1 : 0, ds.nm ? 1 : 0];
+        if (now[0] !== plan[0] || now[1] !== plan[1]) days[iso] = 'w' + now.join('');
+      } else if (c.absent) {
+        const off = c.absent === 'full' || !s.settings.partialAbsenceKeepsRest ? [1, 1] : c.absent === 'vm' ? [1, 0] : [0, 1];
+        const hit = [off[0] & plan[0], off[1] & plan[1]];
+        if (hit[0] || hit[1]) days[iso] = 'a' + hit.join('');
+      }
+    }
+    if (Object.keys(days).length) out[st.shared] = days;
+  }
+  const sig = JSON.stringify(out);
+  if (sig === lastDay && !force) return;
+  lastDay = sig;
+  try { host.dayAdj(out, from); } catch (e) { console.warn('Chefkalender: Abweichungen an den Urlaubskalender', e); }
+}
+
 if (host && !EMBED) {
-  store.subscribe((st, meta) => setTimeout(() => { const f = !!(meta && meta.shared); push(); pushShare(); pushVac(f); pushDuty(f); pushDays(f); pushAbs(f); }, 0));   // shared = im Hauptprogramm hat sich etwas Gemeinsames geändert
-  setInterval(() => { push(); pushShare(true); pushVac(true); pushDuty(true); pushDays(true); pushAbs(true); }, 60000);   // Tageswechsel; Abgleich, falls ein anderer PC etwas verändert hat
+  store.subscribe((st, meta) => setTimeout(() => { const f = !!(meta && meta.shared); push(); pushShare(); pushVac(f); pushDuty(f); pushDays(f); pushAbs(f); pushDayAdj(f); }, 0));   // shared = im Hauptprogramm hat sich etwas Gemeinsames geändert
+  setInterval(() => { push(); pushShare(true); pushVac(true); pushDuty(true); pushDays(true); pushAbs(true); pushDayAdj(true); }, 60000);   // Tageswechsel; Abgleich, falls ein anderer PC etwas verändert hat
 }

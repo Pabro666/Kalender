@@ -10,6 +10,7 @@ import * as D from '../core/dates.js';
 import { METRICS } from '../core/model.js';
 import { formatDuration } from '../core/duration.js';
 import { upcomingPanel, upcClosed } from '../ui/upcoming.js';
+import { cellDialog } from '../ui/cell-dialog.js';
 
 // ---------- UI-Gedächtnis (überlebt das Neu-Rendern, nicht das Neuladen) ----------
 const mem = {
@@ -107,6 +108,27 @@ function setMonth(ctx, ym) {
   if (y !== ctx.year) ctx.setYear(y);
 }
 
+// ---------- Reihenfolge der Gruppen (ab 7.60) ----------
+/** Rollen in der Reihenfolge des Planers: settings.plOrder (nur Ergänzung), sonst Fahrer zuerst, dann wie unter Rollen */
+export function plRoles(state) {
+  const roles = state.roles || [];
+  const ord = Array.isArray(state.settings?.plOrder) ? state.settings.plOrder : ['fahrer'];
+  const pos = new Map(ord.map((id, i) => [id, i]));
+  return roles.map((r, i) => ({ r, i })).sort((a, b) => (pos.has(a.r.id) ? pos.get(a.r.id) : ord.length + a.i) - (pos.has(b.r.id) ? pos.get(b.r.id) : ord.length + b.i)).map((x) => x.r);
+}
+function moveGroup(roleId, dir) {
+  const { state, ctx } = cur;
+  // nur sichtbare Gruppen tauschen (leere Rollen werden übersprungen)
+  const shown = [...cur.root.querySelectorAll('tr.grp[data-role]')].map((tr) => tr.dataset.role).filter(Boolean);
+  const i = shown.indexOf(roleId), j = i + dir;
+  if (i < 0 || j < 0 || j >= shown.length) return;
+  const all = plRoles(state).map((r) => r.id);
+  const a = all.indexOf(shown[i]), b = all.indexOf(shown[j]);
+  [all[a], all[b]] = [all[b], all[a]];
+  const name = state.roles.find((r) => r.id === roleId)?.name || roleId;
+  ctx.store.update((d) => { d.settings ||= {}; d.settings.plOrder = all; }, `Gruppe „${name}“ ${dir < 0 ? 'nach oben' : 'nach unten'} verschoben`);
+}
+
 // ---------- Daten-Helfer ----------
 function setEntry(draft, sid, iso, fn) {
   draft.entries ||= {};
@@ -159,7 +181,7 @@ export default {
     if (pf) list = list.filter((s) => s.id === pf);
     const groups = [];
     const roleIdx = new Map(state.roles.map((r, i) => [r.id, i]));
-    for (const r of state.roles) {
+    for (const r of plRoles(state)) {   // ab 7.60: Reihenfolge der Gruppen änderbar (Fahrer ab Werk ganz oben)
       const members = list.filter((s) => s.roleId === r.id);
       if (members.length) groups.push({ role: r, members });
     }
@@ -495,7 +517,9 @@ function buildTable(state, R, rows, groups, meta, showAbs, F) {
   const first = R.days[0], lastD = R.days.at(-1);
   const markById = new Map(markColors(state).map((m) => [m.id, m]));
   for (const g of groups) {
-    out.push(`<tr class="grp" data-role="${esc(g.role.id)}"><th class="name grp-name"${g.role.color ? ` style="--rc:${esc(g.role.color)}"` : ''}>${esc(g.role.name)} <small>${g.members.length}</small></th><td class="grp-fill" colspan="${n}"></td></tr>`);
+    const gi = groups.indexOf(g), mv = g.role.id && groups.length > 1
+      ? `<span class="grp-mv">${gi > 0 ? `<button type="button" class="grp-up" data-mv="-1" data-role="${esc(g.role.id)}" title="Gruppe „${esc(g.role.name)}“ im Planer eine Stelle nach oben" aria-label="${esc(g.role.name)} nach oben">▲</button>` : ''}${gi < groups.length - 1 && groups[gi + 1].role.id ? `<button type="button" class="grp-dn" data-mv="1" data-role="${esc(g.role.id)}" title="Gruppe „${esc(g.role.name)}“ im Planer eine Stelle nach unten" aria-label="${esc(g.role.name)} nach unten">▼</button>` : ''}</span>` : '';
+    out.push(`<tr class="grp" data-role="${esc(g.role.id)}"><th class="name grp-name"${g.role.color ? ` style="--rc:${esc(g.role.color)}"` : ''}>${esc(g.role.name)} <small>${g.members.length}</small>${mv}</th><td class="grp-fill" colspan="${n}"></td></tr>`);
     for (const st of g.members) {
       const nm = st.name || '(ohne Name)';
       const ent = E.entriesOf(state, st.id);   // ab 7.46 inkl. Urlaub aus dem Urlaubskalender
@@ -753,9 +777,10 @@ function buildLegend(state) {
       h('span.lg-item', h('b.lg-hr.pos', '+1,5'), 'Überstunden'), h('span.lg-item', h('b.lg-hr.neg', '−2'), 'Minusstunden'),
       h('span.lg-item', h('i.lg-note'), 'Notiz zu Person & Tag (Maus darauf)'), h('span.lg-item', h('i.lg-sw.lg-dt'), 'hat Notdienst'))),
     h('div.lg-block', h('h3', 'Bedienung'), h('p.lg-help',
-      'Klick auf ein Feld: Kürzel wählen. Maus gedrückt halten und ziehen: mehrere Tage/Personen auf einmal. ',
-      'Im Auswahlfenster: Über-/Minusstunden frei eintragen (30 min, 1h, 0,5h, 1:15, -45 min oder Schnellknöpfe) und eine Notiz schreiben – auch für mehrere markierte Felder auf einmal. ',
-      'Tastatur: Pfeile bewegen, Buchstabe setzt Kürzel (u, k, uv …), Ziffer oder + öffnet Überstunden, − öffnet Minusstunden, Entf löscht das Kürzel (Stunden und Notiz bleiben), Enter öffnet die Auswahl. ',
+      'Klick auf ein Feld öffnet das Fenster „✏️ Eintrag bearbeiten“: Arbeitet (V / N / ganzer Tag, auch außerplanmäßig), Fehlt (ganzer Tag / nur V / nur N) mit Grund, weitere Kürzel, Über-/Minusstunden, Notiz (z. B. „bwl“) und Markierung – unten rechts „💾 Speichern“. ',
+      'Maus gedrückt halten und ziehen: mehrere Tage/Personen auf einmal – im Fenster dann zusätzlich „Aufräumen“ (alle Markierungen / Stunden / Notizen / alles löschen; der Wochenplan bleibt). ',
+      'Tastatur: Pfeile bewegen, Buchstabe setzt Kürzel (u, k, uv …), Ziffer oder + öffnet das Fenster mit Überstunden, − mit Minusstunden, Entf löscht das Kürzel (Stunden und Notiz bleiben), Enter öffnet das Fenster. ',
+      'Gruppen (z. B. Fahrer) verschieben: ▲ ▼ rechts in der Gruppenzeile. ',
       'Umschalt+1…6 setzt eine Markierung, Umschalt+0 entfernt sie. Bild ↑/↓ wechselt den Monat. ',
       'Zeile „Info“ oder Datum anklicken: Tagesinfo schreiben. Farben und Namen der Markierungen: Einstellungen.')));
 }
@@ -943,6 +968,9 @@ function onPointerUp() {
 
 function onClick(e) {
   const t = e.target;
+  // ab 7.60: Gruppe im Planer nach oben/unten
+  const gm = t.closest('.grp-mv button');
+  if (gm) { moveGroup(gm.dataset.role, Number(gm.dataset.mv)); return; }
   // Name -> Mitarbeiter
   const pn = t.closest('th.pn');
   if (pn) { const st = cur.rows[Number(pn.parentElement.dataset.s)]; if (st) cur.ctx.nav('personal', { id: st.id }); return; }
@@ -981,32 +1009,89 @@ function reposition(pop, anchor) {
 }
 
 function openPicker(cells, anchor, { focus = null, initial = null } = {}) {
-  if (!anchor) return;
+  // ab 7.60: großes Eintrage-Fenster (Wunsch des Nutzers) statt der kleinen Kürzel-Liste
+  if (!cells.length) return;
   const { state, ctx } = cur;
   const multi = cells.length > 1;
-  const curEnt = !multi ? E.entryFor(state, cells[0].st.id, cells[0].iso) : null;
-  const curCode = curEnt?.code || null;
-  const curMark = multi ? (new Set(cells.map((c) => E.entryFor(state, c.st.id, c.iso)?.mark || '')).size === 1 ? E.entryFor(state, cells[0].st.id, cells[0].iso)?.mark || null : null) : curEnt?.mark || null;
-  const pop = codePicker(anchor, state, (code, opt) => {
-    if (opt && 'mark' in opt) { applyMark(cells, opt.mark); return; }
-    applyCode(cells, code);
-  }, { allowHours: true, current: curCode, allowMark: true, currentMark: curMark, entry: entryConfig(cells, { focus, initial }) });
-  let head;
+  let title, sub;
   if (multi) {
     const persons = new Set(cells.map((c) => c.st.id)).size;
     const days = new Set(cells.map((c) => c.iso)).size;
-    const cb = checkbox('Freie Tage, Sonn- & Feiertage überspringen (bei Urlaub, Krank …)', mem.skip, { onchange: (e) => { mem.skip = e.target.checked; const g = cur.root.querySelector('.pl-skip input'); if (g) g.checked = mem.skip; } });
-    head = h('div.pl-pick-head', h('strong', `${cells.length} Felder markiert`), h('span.muted', ` · ${persons} ${persons === 1 ? 'Person' : 'Personen'}, ${days} ${days === 1 ? 'Tag' : 'Tage'}`), cb.el);
+    title = `${cells.length} Felder markiert`;
+    sub = `${persons} ${persons === 1 ? 'Person' : 'Personen'}, ${days} ${days === 1 ? 'Tag' : 'Tage'}`;
   } else {
     const c = cells[0];
     const ds = E.dayStatus(state, c.st, c.iso);
-    head = h('div.pl-pick-head', h('strong', c.st.name || c.st.short), h('span.muted', ' · ' + D.fmt(c.iso, { weekday: true })),
-      ds.planned ? h('span.muted', ` · Plan: ${ds.planned}`) : null,
-      !E.isEmployed(c.st, c.iso) ? h('div.warn', 'An diesem Tag nicht beschäftigt.') : null);
+    title = c.st.name || c.st.short;
+    sub = D.fmt(c.iso, { weekday: true }) + (ds.planned ? ` · Plan: ${ds.planned}` : ' · laut Plan frei') + (!E.isEmployed(c.st, c.iso) ? ' · ⚠ an diesem Tag nicht beschäftigt' : '');
   }
-  pop.querySelector('.code-picker').prepend(head);
-  reposition(pop, anchor);
-  armSelClear();
+  const pharmacy = ctx.multiPharmacy ? {
+    options: [{ value: '', label: 'Stamm-Apotheke (Standard)' }, ...state.pharmacies.filter((p) => p.active !== false).map((p) => ({ value: p.id, label: p.name }))],
+    value: common(cells, (e) => e.pharmacyId || '') || '',
+  } : null;
+  closePopover();
+  const keep = cells.map((c) => ({ st: c.st, iso: c.iso }));
+  cellDialog({
+    state, cells, title, sub, focus, initial, pharmacy,
+    entryOf: (c) => E.entryFor(state, c.st.id, c.iso),
+    plannedOf: (c) => E.plannedCode(state, c.st, c.iso),
+    skip: multi ? { value: mem.skip, onChange: (v) => { mem.skip = v; const g = cur?.root?.querySelector('.pl-skip input'); if (g) g.checked = v; } } : null,
+  }).then((r) => {
+    if (!cur) return;
+    mem.refocus = true;
+    if (r?.action === 'save') applyPatch(keep, r.patch);
+    else if (r?.action === 'clear') clearCells(keep, r.what);
+    else clearSel();
+    requestAnimationFrame(() => cur?.wrap?.focus({ preventScroll: true }));
+  });
+}
+
+/** Ergebnis des Eintrage-Fensters speichern (ein Schritt, rückgängig möglich) */
+function applyPatch(cells, patch) {
+  const { state, ctx } = cur;
+  if (!Object.keys(patch).length) { clearSel(); return; }
+  const multi = cells.length > 1;
+  let targets = cells.filter((c) => E.isEmployed(c.st, c.iso) || !multi);
+  const notEmployed = cells.length - targets.length;
+  let skipped = 0;
+  const def = patch.code ? E.getCode(state, patch.code) : null;
+  if (multi && def?.absent && mem.skip && 'code' in patch) {
+    const before = targets.length;
+    targets = targets.filter((c) => !skipDay(c));
+    skipped = before - targets.length;
+  }
+  if (!targets.length) { clearSel(); toast('Keine passenden Tage – alle markierten Tage sind frei, Sonn-/Feiertage oder außerhalb der Beschäftigung.', { type: 'warn' }); return; }
+  const parts = [];
+  if ('code' in patch) parts.push(patch.code ? `${def?.label || patch.code}` : 'Wochenplan');
+  if ('hours' in patch) parts.push(patch.hours ? formatDuration(patch.hours, { signed: true }) : 'Stunden entfernt');
+  if ('note' in patch) parts.push(patch.note ? 'Notiz' : 'Notiz gelöscht');
+  if ('mark' in patch) parts.push(patch.mark ? 'Markierung' : 'Markierung entfernt');
+  ctx.store.update((draft) => {
+    for (const t of targets) setEntry(draft, t.st.id, t.iso, (e) => {
+      if ('code' in patch) { if (patch.code) e.code = patch.code; else delete e.code; }
+      if ('hours' in patch) e.hours = patch.hours;
+      if ('note' in patch) e.note = patch.note;
+      if ('mark' in patch) e.mark = patch.mark;
+      if ('pharmacyId' in patch) e.pharmacyId = patch.pharmacyId;
+    });
+  }, `${parts.join(', ')}: ${whoWhen(targets)}`);
+  const extra = [skipped ? `${skipped} freie Tage übersprungen` : '', notEmployed ? `${notEmployed} außerhalb der Beschäftigung` : ''].filter(Boolean).join(', ');
+  toast(`Gespeichert${targets.length > 1 ? ` (${targets.length} Felder)` : ''}${extra ? ' – ' + extra : ''}.`, { type: 'success', timeout: 2500, action: { label: 'Rückgängig', run: () => ctx.store.undo() } });
+}
+
+/** Aufräumen: Markierungen / Stunden / Notizen / alles (der Wochenplan bleibt immer) */
+function clearCells(cells, what) {
+  const { state, ctx } = cur;
+  const keys = { mark: ['mark'], hours: ['hours'], note: ['note'], all: ['code', 'hours', 'note', 'mark', 'pharmacyId'] }[what];
+  if (!keys) return;
+  const has = (c) => { const e = state.entries?.[c.st.id]?.[c.iso]; return e && keys.some((k) => e[k]); };
+  const targets = cells.filter(has);
+  const NAMES = { mark: 'Markierungen', hours: 'Stunden', note: 'Notizen', all: 'Einträge' };
+  if (!targets.length) { clearSel(); toast(`Hier gibt es keine ${NAMES[what]} zu löschen.`, { timeout: 2500 }); return; }
+  ctx.store.update((draft) => {
+    for (const t of targets) setEntry(draft, t.st.id, t.iso, (e) => { for (const k of keys) delete e[k]; });
+  }, `${NAMES[what]} gelöscht: ${whoWhen(targets)}`);
+  toast(`${NAMES[what]} gelöscht (${targets.length} ${targets.length === 1 ? 'Feld' : 'Felder'}). Der Wochenplan gilt weiter.`, { type: 'success', action: { label: 'Rückgängig', run: () => ctx.store.undo() } });
 }
 
 /** Gemeinsamer Wert aller Felder (oder null, wenn unterschiedlich) */

@@ -2,7 +2,7 @@
 import * as store from './core/store.js';
 import * as D from './core/dates.js';
 import { h, clear, toast, $, modal } from './ui/dom.js';
-import { THEME_PRESETS } from './core/model.js';
+import { THEME_PRESETS, isImportCode, importCodeFix } from './core/model.js';
 
 // Ansichten (jede Datei exportiert default {id, title, icon, render(root, ctx)})
 import dashboard from './views/dashboard.js';
@@ -46,6 +46,8 @@ if (!EMBED) window.chefApi = {
   // ab 7.55: Abgleich der Über-/Minusstunden, die Mitarbeiter im Personalkalender eintragen (nur auf Knopfdruck im Chef-Büro)
   hoursOf: (name, from, to) => hoursOf(name, from, to),
   setDayHours: (name, iso, hours, note) => setDayHours(name, iso, hours, note),
+  // ab 7.60: Resturlaub für die E-Mail im Urlaubskalender – strikt aus dem Urlaubskonto des Chefkalenders (inkl. gerade genehmigter Tage)
+  vacRest: (name, years) => vacRest(name, years),
   // Für das stille Update des Hauptprogramms: nicht neu laden, solange gespeichert wird oder ein Fenster/Eingabefeld offen ist
   busy: () => store.hasPendingWrites() || !!document.querySelector('.modal-backdrop') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || ''),
 };
@@ -70,6 +72,22 @@ function hoursOf(name, from, to) {
     }
   }
   return { found: true, days };
+}
+function vacRest(name, years) {
+  const s = store.get();   // legt die gemeinsamen Daten (auch gerade genehmigten Urlaub) frisch darüber
+  if (!s || store.needsUnlock()) return null;
+  const st = staffByName(s, String(name || ''));
+  if (!st) return null;
+  const out = {};
+  for (const y of years || []) {
+    if (!/^\d{4}$/.test(String(y))) continue;
+    try {
+      const a = E.accounts(s, st, Number(y));
+      const r2 = (x) => Math.round((x || 0) * 100) / 100;
+      out[y] = { av: r2(a.vacAvailable), taken: r2(a.vacTaken), planned: r2(a.vacPlanned), used: r2(a.vacTotal), rest: r2(a.vacRemaining), req: r2(a.vacRequested) };
+    } catch (e) { /* Jahr nicht berechenbar */ }
+  }
+  return out;
 }
 /** Tag auf genau `hours` setzen: der Planer-Eintrag des Tages wird so geändert, dass die Summe stimmt (Notdienst/Korrektur bleiben) */
 function setDayHours(name, iso, hours, note) {
@@ -552,6 +570,21 @@ function rgbToHex(r) { return '#' + r.map((v) => Math.round(Math.max(0, Math.min
 function mix(a, b, t) { const x = hexToRgb(a), y = hexToRgb(b); return rgbToHex(x.map((v, i) => v + (y[i] - v) * t)); }
 function shade(c, t) { return mix(c, '#ffffff', t); }
 store.subscribe(applyTheme);
+// ab 7.60 (Wunsch des Nutzers): Import-Kürzel aus dem Excel-Einlesen („Import: bwl“ …) einmal in „Fehlt“ + Notiz umwandeln – vorher Sicherung
+let impFixBusy = false;
+store.subscribe(async () => {
+  if (EMBED || impFixBusy || !host) return;
+  const s = store.get();
+  if (!s || store.needsUnlock() || store.isEmpty() || store.needsPassword() || !(s.codes || []).some(isImportCode)) return;
+  impFixBusy = true;
+  try {
+    let bk = '';
+    try { bk = await store.backupNow('vor-umwandlung'); } catch (e) { console.warn('Sicherung vor Umwandlung', e); impFixBusy = false; return; }   // ohne Sicherung nichts umwandeln
+    let n = 0;
+    store.update((d) => { n = importCodeFix(d); }, 'Import-Kürzel in „Fehlt“ mit Notiz umgewandelt');
+    if (n) toast(`${n} Tage mit Import-Kürzeln (z. B. „bwl“) stehen jetzt als „Fehlt“ mit Notiz im Planer.` + (bk ? ' Sicherung vorher: ' + bk : ''), { type: 'success', timeout: 9000 });
+  } finally { setTimeout(() => { impFixBusy = false; }, 1500); }
+});
 // ab 7.47: als Einstellungsseite eingebettet – jede Änderung sofort speichern und dem Hauptprogramm Bescheid geben
 if (EMBED) {
   let t = 0;

@@ -29,6 +29,13 @@ export const DEFAULT_CODES = [
   { id: 'f', label: 'Frei / Überstundenabbau', group: 'Sonstiges', absent: 'full', color: '#e5e7eb', text: '#374151', system: false },
   { id: 's', label: 'Schule / Fortbildung', group: 'Sonstiges', absent: 'full', color: '#fde68a', text: '#78350f', system: false },
   { id: '-', label: 'Nicht da (ohne Grund)', group: 'Sonstiges', absent: 'full', color: '#f3f4f6', text: '#6b7280', system: true },
+  // ab 7.60: halbe Tage für „fehlt“, Schule/Fortbildung und Frei (Eintrage-Fenster im Planer; Grund z. B. „bwl“ steht in der Notiz)
+  { id: '-v', label: 'Fehlt Vormittag', group: 'Sonstiges', absent: 'vm', color: '#f3f4f6', text: '#6b7280', system: true },
+  { id: '-n', label: 'Fehlt Nachmittag', group: 'Sonstiges', absent: 'nm', color: '#f3f4f6', text: '#6b7280', system: true },
+  { id: 'sv', label: 'Schule / Fortbildung Vormittag', group: 'Sonstiges', absent: 'vm', color: '#fef3c7', text: '#78350f', system: true },
+  { id: 'sn', label: 'Schule / Fortbildung Nachmittag', group: 'Sonstiges', absent: 'nm', color: '#fef3c7', text: '#78350f', system: true },
+  { id: 'fv', label: 'Frei Vormittag', group: 'Sonstiges', absent: 'vm', color: '#f1f5f9', text: '#374151', system: true },
+  { id: 'fn', label: 'Frei Nachmittag', group: 'Sonstiges', absent: 'nm', color: '#f1f5f9', text: '#374151', system: true },
 ];
 
 /** Rollen/Berufsgruppen. staffing: zu welcher Besetzungsgruppe die Rolle zählt. inTotal: zählt zur Gesamtbesetzung. */
@@ -246,6 +253,30 @@ export function emptyState() {
     // Monatsnotizen: {'2028-05': 'Text'}
     monthNotes: {},
   };
+}
+
+/** ab 7.60: Kürzel, die das Excel-Einlesen für unbekannte Einträge angelegt hat („Import: bwl“ …) */
+export const isImportCode = (c) => !!c && !c.system && /^Import: /.test(c.label || '');
+/**
+ * ab 7.60 (Wunsch des Nutzers): Einträge mit Import-Kürzeln werden zu „Fehlt (ganzer Tag)“ ('-') mit dem Kürzel als Notiz
+ * (z. B. „bwl“); die Import-Kürzel verschwinden aus der Liste. Die Besetzung bleibt gleich (Import-Kürzel zählten schon als abwesend).
+ * Ändert den übergebenen Zustand. Rückgabe: Anzahl umgewandelter Tage.
+ */
+export function importCodeFix(state) {
+  const ids = new Set((state.codes || []).filter(isImportCode).map((c) => c.id));
+  if (!ids.size) return 0;
+  let n = 0;
+  for (const map of Object.values(state.entries || {})) {
+    for (const e of Object.values(map || {})) {
+      if (!e || !ids.has(e.code)) continue;
+      const why = e.code, note = String(e.note || '').trim();
+      e.code = '-';
+      if (!note.split(/\s*\/\s*/).some((x) => x.toLowerCase() === why.toLowerCase())) e.note = note ? `${why} / ${note}` : why;
+      n++;
+    }
+  }
+  state.codes = state.codes.filter((c) => !ids.has(c.id));
+  return n;
 }
 
 /** Bringt einen geladenen Zustand auf den aktuellen Stand (fehlende Felder ergänzen). */
