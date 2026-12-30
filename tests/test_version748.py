@@ -19,7 +19,7 @@ async def main():
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         hv = await open_pc(b, 'http://pc3.localhost:8765', 'HV', errs)
         ww = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.70', "Version 7.48 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.71', "Version 7.48 in index.html und version.json")
         await chef.evaluate("arMut(a => { a.people = [{name:'Anna Beispiel', short:'AB'}, {name:'Bert Muster', short:'BM'}]; a.items.push({id:'aK1', title:'Kaffeemaschine entkalken', short:'Alter Kurztext', freq:'weekly', assign:'none', order:1}); })")
         await chef.wait_for_timeout(300); await sync(hv, ww)
 

@@ -973,7 +973,13 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .apg-s{border:1px solid;border-radius:5px;padding:3px 0;font:inherit;font-size:11px;font-weight:700;text-align:center;cursor:pointer;min-width:0;overflow:hidden}
   .apg-s0{border-color:#e4e7ec;color:#98a2b3;cursor:default;background:#f9fafb}.apg-s.cur{outline:2px solid #b8975a;outline-offset:1px}
   .apg-next{font-size:12.5px}.apg-g{border:1px solid;border-radius:6px;padding:1px 7px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
-  .apg-fix{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.apg-none{margin-top:10px}
+  .apg-fix{border:2px dashed #98a2b3;border-radius:10px;padding:7px 10px;cursor:pointer;font-size:13px;background:#f8fafc}.apg-fix:hover{background:#eef2f6}
+  .apg-lg0{background:#f8fafc;color:#344054;border-color:#98a2b3;border-style:dashed}.apg-dh0{background:#f8fafc;border-color:#98a2b3}
+  #arAll{margin-top:14px}#arAll h2 small{margin-left:10px}.apg-nog{font-style:italic}.apa-bar{justify-content:space-between;flex-wrap:wrap;gap:8px;margin:10px 0}.apa-notes{margin:8px 0;border:1px solid #e4e7ec;border-radius:8px;padding:6px 10px}.apa-notes summary{cursor:pointer;font-weight:600}
+  .apa-sec h3{font-size:15px;margin:14px 0 6px;border-bottom:2px solid #e4e7ec;padding-bottom:3px}
+  .apa-row{border:1px solid #e4e7ec;border-radius:9px;padding:8px 11px;margin-bottom:6px;cursor:pointer;background:#fff}.apa-row:hover{background:#f7f8fa}
+  .apa-h{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.apa-nr{color:#98a2b3;min-width:18px;font-size:13px}.apa-g{border:1px solid}
+  .apa-s{font-size:13px;margin:3px 0 0 25px;color:#475467}.apa-d{font-size:13px;margin:4px 0 0 25px;line-height:1.45;color:#344054}.apg-none{margin-top:10px}
   .apg-dh{border:2px solid;border-radius:10px;padding:8px 12px;margin-bottom:10px}
   .apg-tab{width:100%;border-collapse:collapse}.apg-row{cursor:pointer;border-bottom:1px solid #eef0f3}.apg-row:hover{background:#f7f8fa}.apg-row td{padding:7px 6px;vertical-align:top}
   .apg-nr{color:#98a2b3;width:28px}.apg-go{color:#98a2b3;font-size:18px;width:16px}.apg-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
@@ -1052,7 +1058,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.70';
+const APP_VERSION = '7.71';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -2832,10 +2838,11 @@ function GUIDE(){
     ['🗓️ Einteilung Arbeitsbereiche – wer hat in welchem Monat welche Gruppe?', `Oben im Reiter ${gb('areas', AR)} auf ${gk('🗓️ Einteilung Arbeitsbereiche')} klicken. Dort steht für <b>jede Person eine Karte</b>:
       <ul class="glist"><li>Groß oben: <b>„Dezember: Gruppe D“</b> (der aktuelle Monat) mit den ersten Bereichen dieser Gruppe.</li>
       <li>Darunter ein <b>Farbstreifen</b> über die nächsten 12 Monate – jede Gruppe hat ihre eigene Farbe, der aktuelle Monat ist gold umrandet. Darunter: welche Gruppe im nächsten Monat dran ist.</li>
-      <li>Bereiche, für die jemand <b>immer</b> zuständig ist (feste Person), stehen unten in seiner Karte.</li></ul>
+      <li>Aufgaben, für die jemand <b>immer</b> zuständig ist (feste Person oder Tagesplan, z. B. bei der PKA), stehen unten in seiner Karte im Kasten <b>„📌 Feste Aufgaben“</b>. Klick darauf zeigt sie alle vollständig – genau wie bei einer Gruppe. Oben bei den Gruppen-Farben zeigt <b>„📌 Ohne Gruppe“</b> alle Aufgaben, die keiner Gruppe zugeteilt sind.</li></ul>
       <b>Klick auf eine Gruppe</b> (im großen Kasten, im Farbstreifen, bei „Danach“ oder in der Farb-Legende oben) öffnet ein Fenster mit <b>allen Bereichen dieser Gruppe</b> – mit Anleitungs-Nr. und Zeitaufwand – und zeigt, wer die Gruppe in den nächsten Monaten hat. Klick auf einen Bereich darin: genaue Ansicht mit Anleitung.
       <br>Mit ‹ › blättern Sie monatsweise; ${gk('Ab diesem Monat')} springt zurück. Wählen Sie oben ${gk('👤 Nur …')} Ihren Namen, steht Ihre Karte vorn und gold umrandet.
-      <br>Das ist nur eine Ansicht. Eingeteilt wird im Chef-Büro unter ${gs('areas', '⚙️ → 🧹 → Monats-Zuteilung')}. (Nicht verwechseln mit ${gk('🧭 Zuständigkeiten')} – das ist die Verteilung nach Wochentagen.)`, 'einteilung arbeitsbereiche monat monate gruppe gruppen wer wann zuständig übersicht karte farbe farbstreifen monats-zuteilung rotation jahr plan'],
+      <br><b>Ganz unten: „📋 Alle Aufgaben in der Apotheke“</b> – jede Aufgabe mit ihrem <b>Hinweis</b>, wie oft sie anfällt (täglich, wöchentlich, monatlich …), wer sie macht, Zeitaufwand und Anleitungs-Nr. Mit den Knöpfen ${gk('Täglich')}, ${gk('Wöchentlich')} … zeigen Sie nur diese; im Feld ${gk('🔎 Aufgabe suchen …')} finden Sie eine Aufgabe schnell. Klick auf eine Aufgabe: genaue Ansicht mit Anleitung.
+      <br>Das ist nur eine Ansicht. Eingeteilt wird im Chef-Büro unter ${gs('areas', '⚙️ → 🧹 → Monats-Zuteilung')}. (Nicht verwechseln mit ${gk('🧭 Zuständigkeiten')} – das ist die Verteilung nach Wochentagen.)`, 'einteilung arbeitsbereiche monat monate gruppe gruppen wer wann zuständig übersicht karte farbe farbstreifen monats-zuteilung rotation jahr plan alle aufgaben liste hinweise täglich wöchentlich feste aufgaben pka ohne gruppe tagesplan suchen'],
     ['🧭 Zuständigkeiten – wer ist wann wofür verantwortlich?', `Oben im Reiter stehen zwei Knöpfe: ${gk('✅ Aufgaben abhaken')} (wie bisher) und ${gk('🧭 Zuständigkeiten')}. Die Zuständigkeiten (z. B. Rezeptur, Schicker, Kühlschrankdoku) sind ab Version 7.61 ein <b>eigenes System</b> – getrennt von den Aufgaben zum Abhaken. Hier wird <b>nichts abgehakt</b>.
       <ul class="glist"><li><b>Auf einen Blick:</b> eine Tabelle für die ganze Woche – links die Zuständigkeiten, oben die Tage mit <b>vormittags / nachmittags</b>. In jedem Feld steht, wer zuständig ist. Der heutige Tag ist gelb.</li>
       <li>Mit ${gk('‹')} ${gk('›')} oder dem Datumsfeld eine andere Woche wählen, ${gk('Diese Woche')} springt zurück.</li>
@@ -4093,7 +4100,7 @@ function renderMain(){
   if (chefFrame && !chefVis()) chefDrop(true);
   { const tc = document.getElementById('tabChef'); if (tc) tc.style.display = role === 'chef' && chefOn() ? '' : 'none'; }
   document.body.classList.toggle('chefv', view === 'chefcal');
-  if (view !== 'cal') calFull = false; if (view !== 'areas') { arMode = ''; arRespDay = ''; zuWeek = ''; arPlanOff = 0; } if (view !== 'settings') arDndPick = null; if (view !== 'vac') { vacFull = false; vacUser = ''; vacMode = ''; hrsOk = ''; vacWhoF = ''; swPickFor = null; swPend = ''; } if (view !== 'memo') { memoUser = ''; memoPend = ''; }
+  if (view !== 'cal') calFull = false; if (view !== 'areas') { arMode = ''; arRespDay = ''; zuWeek = ''; arPlanOff = 0; arAllF = ''; arAllQ = ''; } if (view !== 'settings') arDndPick = null; if (view !== 'vac') { vacFull = false; vacUser = ''; vacMode = ''; hrsOk = ''; vacWhoF = ''; swPickFor = null; swPend = ''; } if (view !== 'memo') { memoUser = ''; memoPend = ''; }
   { const ri = document.getElementById('roleIc'); if (ri) ri.innerHTML = roleImgHtml(role, 22); }
   document.body.classList.toggle('wide', view === 'cal' || view === 'vac');
   document.body.classList.toggle('fs', (view === 'cal' && calFull) || (view === 'vac' && vacFull));
@@ -5575,14 +5582,14 @@ function arPlanHtml(){
   const names = [], seen = new Set(), add = n => { n = arCl(n); if (n && !seen.has(n.toLowerCase())) { seen.add(n.toLowerCase()); names.push(n); } };
   a.people.forEach(p => p && add(p.name)); a.groups.forEach(g => (a.rot[g] || []).forEach(add));
   const pOf = n => a.people.find(p => p && arSame(p.name, n)) || { name: n };
-  const has = n => ms.some(m => arPlanGroupsOf(n, m.mi).length) || a.items.some(it => !it.off && !it.resp && it.assign === 'person' && arSame(it.person, n));
+  const has = n => ms.some(m => arPlanGroupsOf(n, m.mi).length) || arPlanFixedOf(n).length;
   let list = names.filter(has); const none = names.filter(n => !has(n));
   if (me) list = list.filter(n => arSame(n, me)).concat(list.filter(n => !arSame(n, me)));
   const mName = m => MONTHS[m.mi] + (m.y !== +today().slice(0, 4) ? ' ' + m.y : '');
   const gBtn = (g, m, extra) => `<button type="button" class="apg-g" data-g="${esc(g)}" data-mi="${m.mi}" data-y="${m.y}" style="${arGStyle(g)}" onclick="arPlanGroup(this.dataset.g, +this.dataset.mi, +this.dataset.y)" title="Alle Bereiche der Gruppe ${esc(g)} ansehen">${extra || 'Gruppe ' + esc(g)}</button>`;
   const card = n => {
     const p = pOf(n), mine = me && arSame(n, me), now = arPlanGroupsOf(n, m0.mi), nx = ms[1], nxG = arPlanGroupsOf(n, nx.mi);
-    const fixed = a.items.filter(it => !it.off && !it.resp && it.assign === 'person' && arSame(it.person, n)).sort(arOrd);
+    const fixed = arPlanFixedOf(n), anyG = ms.some(m => arPlanGroupsOf(n, m.mi).length);
     const nowHtml = now.length ? now.map(g => { const its = arGItems(g);
         return `<div class="apg-now" data-g="${esc(g)}" style="${arGStyle(g)}" role="button" tabindex="0" onclick="arPlanGroup(${jsq(g)}, ${m0.mi}, ${m0.y})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" title="Klicken: alle Bereiche der Gruppe ${esc(g)}">
           <b>${esc(mName(m0))}: Gruppe ${esc(g)}</b><span class="apg-n">${its.length} Bereich${its.length === 1 ? '' : 'e'} ›</span>
@@ -5592,30 +5599,89 @@ function arPlanHtml(){
       return g ? `<button type="button" class="apg-s${m.cur ? ' cur' : ''}" data-mi="${m.mi}" style="${arGStyle(g)}" title="${esc(mName(m))}: Gruppe ${esc(gs.join(' + '))} – klicken zeigt die Bereiche" onclick="arPlanGroup(${jsq(g)}, ${m.mi}, ${m.y})">${esc(gs.join('+'))}</button>`
         : `<span class="apg-s apg-s0${m.cur ? ' cur' : ''}" data-mi="${m.mi}" title="${esc(mName(m))}: keine Gruppe">–</span>`; }).join('');
     return `<div class="apg-card${mine ? ' me' : ''}" data-n="${esc(n)}"><div class="apg-h">${personImgHtml(p, 34)}<div><b>${esc(n)}</b>${p.short ? ` <span class="sd">(${esc(p.short)})</span>` : ''}${mine ? ' <span class="apg-me">👤 ausgewählt</span>' : ''}</div></div>
-      ${nowHtml}
+      ${anyG ? `${nowHtml}
       <div class="apg-strip">${strip}</div><div class="apg-ml">${ms.map(m => `<span${m.cur ? ' class="cur"' : ''}>${MONTHS[m.mi].slice(0, 3)}</span>`).join('')}</div>
-      <div class="sd apg-next">Danach – ${esc(mName(nx))}: ${nxG.length ? nxG.map(g => gBtn(g, nx)).join(' ') : 'keine Gruppe'}</div>
-      ${fixed.length ? `<div class="apg-fix"><span class="sd">📌 Immer zuständig (feste Person):</span> ${fixed.map(it => `<button type="button" class="rsp-li apg-fi${arColCls(it)}"${arColStyle(it)} data-id="${esc(it.id)}" onclick="arRespShow(this.dataset.id)">${esc(it.title)}</button>`).join('')}</div>` : ''}</div>`;
+      <div class="sd apg-next">Danach – ${esc(mName(nx))}: ${nxG.length ? nxG.map(g => gBtn(g, nx)).join(' ') : 'keine Gruppe'}</div>` : '<div class="sd apg-nog">Keine Gruppe in den nächsten 12 Monaten – nur feste Aufgaben.</div>'}
+      ${fixed.length ? `<div class="apg-fix" role="button" tabindex="0" data-n="${esc(n)}" onclick="arPlanFixed(this.dataset.n)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" title="Klicken: alle festen Aufgaben von ${esc(n)} ansehen">
+        <b>📌 Feste Aufgaben (immer ${esc(n)})</b><span class="apg-n">${fixed.length} Aufgabe${fixed.length === 1 ? '' : 'n'} ›</span>
+        <div class="apg-its">${fixed.slice(0, 4).map(it => esc(it.title)).join(' · ')}${fixed.length > 4 ? ` <span class="apg-more">+ ${fixed.length - 4} weitere</span>` : ''}</div></div>` : ''}</div>`;
   };
   const legend = a.groups.map(g => { const its = arGItems(g), w = arPlanWho(g, m0.mi);
     return `<button type="button" class="apg-lg" data-g="${esc(g)}" style="${arGStyle(g)}" onclick="arPlanGroup(this.dataset.g, ${m0.mi}, ${m0.y})"><b>Gruppe ${esc(g)}</b> · ${its.length} Bereich${its.length === 1 ? '' : 'e'}${w ? ` · ${esc(mName(m0))}: ${esc(w)}` : ''}<span>${its.slice(0, 3).map(it => esc(it.title)).join(', ')}${its.length > 3 ? ' …' : ''}</span></button>`; }).join('');
+  const loose = arPlanLoose();
+  const legend2 = legend + (loose.length ? `<button type="button" class="apg-lg apg-lg0" id="apgLoose" onclick="arPlanFixed('')"><b>📌 Ohne Gruppe</b> · ${loose.length} Aufgabe${loose.length === 1 ? '' : 'n'}<span>feste Person, Tagesplan oder frei: ${loose.slice(0, 3).map(it => esc(it.title)).join(', ')}${loose.length > 3 ? ' …' : ''}</span></button>` : '');
   const range = MONTHS[ms[0].mi] + ' ' + ms[0].y + ' – ' + MONTHS[ms[11].mi] + ' ' + ms[11].y;
   return `<div class="card" id="arPlan"><div class="apg-top"><h2>🗓️ Einteilung ${esc(areasName())}</h2>
       <span class="row rsp-nav"><button class="btn ghost small" id="apgPrev" onclick="arPlanOff--; render()" title="Einen Monat zurück">‹</button><b class="apg-range">${esc(range)}</b>
       <button class="btn ghost small" id="apgNext" onclick="arPlanOff++; render()" title="Einen Monat weiter">›</button>${arPlanOff ? '<button class="btn ghost small" id="apgNow" onclick="arPlanOff = 0; render()">Ab diesem Monat</button>' : ''}</span>
       ${chef ? `<button class="btn ghost small" onclick="openSettings('areas')" title="Monats-Zuteilung unter ⚙️ → 🧹 ändern">⚙️ Einteilung ändern</button>` : ''}</div>
     <div class="sd">Wer ist in welchem Monat für welche Gruppe zuständig? Jede Gruppe hat ihre Farbe. <b>Klick auf eine Gruppe</b> zeigt alle Bereiche dieser Gruppe. ${me ? 'Die Karte von <b>' + esc(me) + '</b> steht vorn (Auswahl oben „👤 Nur …“).' : 'Tipp: Oben „👤 Nur …“ wählen – dann steht Ihre Karte vorn.'}</div>
-    <div class="apg-legend">${legend}</div>
+    <div class="apg-legend">${legend2}</div>
     ${list.length ? `<div class="apg-cards">${list.map(card).join('')}</div>` : `<div class="empty">Noch keine Monats-Zuteilung eingetragen.${chef ? ' Einrichten unter ⚙️ → 🧹 → „Monats-Zuteilung“.' : ''}</div>`}
-    ${none.length ? `<div class="sd apg-none">Ohne Einteilung in diesen 12 Monaten: ${none.map(esc).join(', ')}</div>` : ''}</div>`;
+    ${none.length ? `<div class="sd apg-none">Ohne Einteilung in diesen 12 Monaten: ${none.map(esc).join(', ')}</div>` : ''}</div>
+    ${arPlanAllHtml()}`;
+}
+/* ab 7.71: Aufgaben, für die eine Person fest zuständig ist – feste Person oder im Tagesplan (Wunsch des Nutzers: „wie bei den Gruppen vollständig sehen“) */
+function arPlanFixedOf(n){
+  return A().items.filter(it => !it.off && !it.resp && (it.assign === 'person' && arSame(it.person, n)
+    || it.assign === 'plan' && it.plan && ['odd', 'even'].some(k => (it.plan[k] || []).some(r => (r || []).some(v => arSame(arCl(v), n)))))).sort(arOrd);
+}
+function arPlanLoose(){ const gs = A().groups; return A().items.filter(it => !it.off && !it.resp && arInCol(it, '', gs)).sort(arOrd); }
+function arPlanAssign(it){   // für die Einteilung (eigene Wörter; arAssignText ist die ältere Kurzform)
+  const gs = A().groups;
+  if (it.assign === 'group' && gs.includes(it.group)) return 'Gruppe ' + it.group;
+  if (it.assign === 'person' && arCl(it.person)) return 'Immer ' + arCl(it.person);
+  if (it.assign === 'plan') return 'Nach Tagesplan';
+  return 'Ohne feste Zuteilung';
+}
+/** Tabelle mit Aufgaben (Fenster der Gruppe bzw. der festen Aufgaben); who = Spalte „Zuständig“ zeigen */
+function arPlanRows(its, who){
+  return its.map((it, i) => { const c = arColOf(it), g = it.assign === 'group' ? it.group : '';
+    return `<tr class="apg-row" data-id="${esc(it.id)}" tabindex="0" onclick="arRespShow(this.dataset.id)" onkeydown="if(event.key==='Enter'){arRespShow(this.dataset.id)}" title="Klicken: Bereich genau ansehen (Anleitung)">
+      <td class="apg-nr">${i + 1}.</td><td><span class="apg-dot" style="background:${c ? c[2] : g ? arGCol(g)[2] : '#98a2b3'}"></span><b>${esc(it.title)}</b>${it.short && it.short !== it.title ? `<div class="sd">${esc(it.short)}</div>` : ''}</td>
+      <td class="sd">${esc(arWhenText(it))}${it.mins ? ' · ca. ' + esc(String(it.mins)) + ' Min.' : ''}${who ? '<br>' + esc(arPlanAssign(it)) : ''}</td><td class="sd">${it.no ? 'Anl. ' + esc(String(it.no)) : ''}</td><td class="apg-go">›</td></tr>`; }).join('');
+}
+/** Fenster: feste Aufgaben einer Person (n) bzw. alle Aufgaben ohne Gruppe (n = '') */
+function arPlanFixed(n){
+  const its = n ? arPlanFixedOf(n) : arPlanLoose();
+  dialog(n ? `📌 Feste Aufgaben – ${esc(n)}` : '📌 Aufgaben ohne Gruppe', `<div class="apg-dh apg-dh0"><b>${its.length} Aufgabe${its.length === 1 ? '' : 'n'}</b> · ${n ? 'für die <b>' + esc(n) + '</b> immer zuständig ist (feste Person oder Tagesplan) – unabhängig von der Monats-Zuteilung.' : 'die keiner Gruppe zugeteilt sind (feste Person, Tagesplan oder ohne feste Zuteilung).'}</div>
+    ${its.length ? `<table class="apg-tab"><tbody>${arPlanRows(its, !n || its.some(it => it.assign === 'plan'))}</tbody></table><div class="sd" style="margin-top:4px">Klick auf eine Aufgabe: genaue Ansicht mit Anleitung.</div>` : '<div class="empty">Keine.</div>'}`, [['Schließen', 'gold', closeDlg]]);
+}
+/* ab 7.71: Liste ALLER Aufgaben mit Hinweisen und Häufigkeit (Wunsch des Nutzers) – Filter nach Häufigkeit (arAllF, nur im Speicher) und Suche (nur Anzeige) */
+let arAllF = '', arAllQ = '';
+const arAllHit = (q, ws) => !ws.length || ws.every(w => q.includes(w));
+function arPlanAllHtml(){
+  const a = A(), all = a.items.filter(it => !it.off), nums = arNums();
+  const secs = AR_SECS.map(([k, label]) => [k, label, all.filter(it => arSecKey(it) === k).sort(arOrd)]).filter(x => x[2].length);
+  const btn = (k, label, n) => `<button class="${arAllF === k ? 'active' : ''}" data-f="${k}" onclick="arAllF=this.dataset.f;render()">${label} (${n})</button>`;
+  const row = it => { const c = arColOf(it), g = it.assign === 'group' ? it.group : '';
+    const q = memoFoldN([it.title, it.short, it.desc, it.no, arWhenText(it), arPlanAssign(it)].join(' '));
+    return `<div class="apa-row" data-id="${esc(it.id)}" data-q="${esc(q)}"${arAllHit(q, ws) ? '' : ' style="display:none"'} role="button" tabindex="0" onclick="arRespShow(this.dataset.id)" onkeydown="if(event.key==='Enter'){arRespShow(this.dataset.id)}" title="Klicken: genaue Ansicht">
+      <div class="apa-h"><span class="apa-nr">${nums[it.id] || ''}</span><span class="apg-dot" style="background:${c ? c[2] : g ? arGCol(g)[2] : '#98a2b3'}"></span><b>${esc(it.title)}</b>
+        <span class="badge apa-when">${esc(arWhenText(it))}</span>${g && a.groups.includes(g) ? `<span class="badge apa-g" style="${arGStyle(g)}">Gruppe ${esc(g)}</span>` : `<span class="badge">${esc(arPlanAssign(it))}</span>`}
+        ${it.mins ? `<span class="sd">ca. ${esc(String(it.mins))} Min.</span>` : ''}${it.no ? `<span class="sd">Anl. ${esc(String(it.no))}</span>` : ''}${arImp(it) ? '<span class="badge b-imp">❗ wichtig</span>' : ''}</div>
+      ${it.short && it.short !== it.title ? `<div class="apa-s">${esc(it.short)}</div>` : ''}
+      <div class="apa-d">${it.desc ? arTxtHtml(it.desc) : '<span class="sd">Kein Hinweis eingetragen.</span>'}</div></div>`; };
+  const ws = memoWords(arAllQ), shown = secs.filter(x => !arAllF || x[0] === arAllF), hits = l => l.filter(it => arAllHit(memoFoldN([it.title, it.short, it.desc, it.no, arWhenText(it), arPlanAssign(it)].join(' ')), ws)).length;
+  return `<div class="card" id="arAll"><h2>📋 Alle Aufgaben in der Apotheke<small>${all.length} Aufgabe${all.length === 1 ? '' : 'n'} · mit Hinweisen</small></h2>
+    <div class="sd">Hier steht jede Aufgabe mit ihrem Hinweis, wie oft sie anfällt und wer sie macht. Klick auf eine Aufgabe: genaue Ansicht mit Anleitung.</div>
+    ${a.notes ? `<details class="apa-notes"><summary>📌 Allgemeine Hinweise</summary><div style="white-space:pre-wrap;line-height:1.55">${esc(a.notes)}</div></details>` : ''}
+    <div class="row apa-bar"><div class="sub" id="apaF">${btn('', 'Alle', all.length)}${secs.map(([k, label, l]) => btn(k, label.replace(/ \(.*\)$/, ''), l.length)).join('')}</div>
+      <input type="search" id="apaQ" data-pref="1" placeholder="🔎 Aufgabe suchen …" value="${esc(arAllQ)}" oninput="arAllSearch(this.value)" style="min-width:220px"></div>
+    ${shown.length ? shown.map(([k, label, l]) => `<div class="apa-sec" data-sec="${k}"${hits(l) ? '' : ' style="display:none"'}><h3>${esc(label)} <span class="sd">(${l.length})</span></h3>${l.map(row).join('')}</div>`).join('') : '<div class="empty">Noch keine Aufgaben eingetragen.</div>'}
+    <div class="empty" id="apaNo"${!shown.length || shown.some(x => hits(x[2])) ? ' style="display:none"' : ''}>Keine Aufgabe gefunden.</div></div>`;
+}
+function arAllSearch(v){
+  arAllQ = v; const ws = memoWords(v); let any = 0;
+  document.querySelectorAll('#arAll .apa-sec').forEach(sec => { let n = 0;
+    sec.querySelectorAll('.apa-row').forEach(r => { const ok = arAllHit(r.dataset.q, ws); r.style.display = ok ? '' : 'none'; if (ok) n++; });
+    sec.style.display = n ? '' : 'none'; any += n; });
+  const no = document.getElementById('apaNo'); if (no) no.style.display = any ? 'none' : '';
 }
 /** Fenster: alle Bereiche einer Gruppe in einem Monat, dazu wer sie in den 12 Monaten hat */
 function arPlanGroup(g, mi, y){
   const its = arGItems(g), who = arPlanWho(g, mi), ms = arPlanMonths(), yy = y && y !== +today().slice(0, 4) ? ' ' + y : '';
-  const rows = its.map((it, i) => { const c = arColOf(it);
-    return `<tr class="apg-row" data-id="${esc(it.id)}" tabindex="0" onclick="arRespShow(this.dataset.id)" onkeydown="if(event.key==='Enter'){arRespShow(this.dataset.id)}" title="Klicken: Bereich genau ansehen (Anleitung)">
-      <td class="apg-nr">${i + 1}.</td><td><span class="apg-dot" style="background:${c ? c[2] : arGCol(g)[2]}"></span><b>${esc(it.title)}</b>${it.short && it.short !== it.title ? `<div class="sd">${esc(it.short)}</div>` : ''}</td>
-      <td class="sd">${esc(arWhenText(it))}${it.mins ? ' · ca. ' + esc(String(it.mins)) + ' Min.' : ''}</td><td class="sd">${it.no ? 'Anl. ' + esc(String(it.no)) : ''}</td><td class="apg-go">›</td></tr>`; }).join('');
+  const rows = arPlanRows(its, false);
   const strip = ms.map(m => { const w = arPlanWho(g, m.mi); return `<div class="apg-w${m.cur ? ' cur' : ''}${m.mi === mi ? ' sel' : ''}"><span>${MONTHS[m.mi].slice(0, 3)}</span><b>${w ? esc(w) : '–'}</b></div>`; }).join('');
   dialog(`🗓️ Gruppe ${esc(g)} – ${esc(MONTHS[mi] + yy)}`, `<div class="apg-dh" style="${arGStyle(g)}"><b>Gruppe ${esc(g)}</b> · ${its.length} Bereich${its.length === 1 ? '' : 'e'}<br>Zuständig im ${esc(MONTHS[mi] + yy)}: <b>${who ? esc(who) : 'noch niemand eingeteilt'}</b></div>
     ${its.length ? `<table class="apg-tab"><tbody>${rows}</tbody></table><div class="sd" style="margin-top:4px">Klick auf einen Bereich: genaue Ansicht mit Anleitung.</div>` : '<div class="empty">In dieser Gruppe sind noch keine Bereiche.</div>'}

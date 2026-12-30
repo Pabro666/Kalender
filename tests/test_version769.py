@@ -11,7 +11,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.70', "Version 7.69 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.71', "Version 7.69 in index.html und version.json")
         # Monats-Zuteilung im Rhythmus „alle 4 Monate“: A: Anna, Dora, Cleo, Bert … (je Monat verschoben), Emil hat nichts
         await chef.evaluate("""arMut(a => {
           const P = ['Anna Beispiel', 'Bert Muster', 'Cleo Probe', 'Dora Test'];
@@ -45,7 +45,7 @@ async def main():
         exp = ['ABCD'[(0 - (mi + k)) % 4] for k in range(12)]
         check(strip == exp, f"Farbstreifen über 12 Monate ab jetzt {strip}")
         check(await wawi.locator(".apg-card[data-n='Anna Beispiel'] .apg-strip .apg-s.cur").count() == 1 and await wawi.evaluate("document.querySelector('.apg-card .apg-strip > *').classList.contains('cur')"), "Aktueller Monat gold umrandet, steht vorn")
-        cols = await wawi.evaluate("[...new Set([...document.querySelectorAll('.apg-lg')].map(b => getComputedStyle(b).backgroundColor))].length")
+        cols = await wawi.evaluate("[...new Set([...document.querySelectorAll('.apg-lg:not(.apg-lg0)')].map(b => getComputedStyle(b).backgroundColor))].length")
         check(cols == 4, f"Jede Gruppe hat ihre eigene Farbe ({cols})")
         a_now = [n for n in PPL if want_now[n] == 'A'][0]
         t = await wawi.inner_text(f".apg-card[data-n='{a_now}'] .apg-now")
