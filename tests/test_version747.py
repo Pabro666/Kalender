@@ -61,7 +61,7 @@ async def main():
         ferrs = []
         chef.on('console', lambda m: ferrs.append(m.text) if m.type == 'error' and 'chef/' in (m.location or {}).get('url', '') else None)
         await chef.set_viewport_size({'width': 1400, 'height': 900})
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.67', "Version 7.47")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.68', "Version 7.47")
 
         await chef.evaluate("""async () => { await mutate(x => { x.areas ||= {}; x.areas.people = [{name: 'Anna Apo', short: 'AA', grp: 'apo'}, {name: 'Pia Pta', short: 'PP', grp: 'pta'}]; }); }""")
         # Chefkalender mit Passwort anlegen (erfundene Daten)
@@ -82,7 +82,7 @@ async def main():
         check(await chef.evaluate("themeOf('min')[0]") == 'cpers', "Mindestbesetzung steht unter 👔 Chef · Personal")
         # 🏖️ Urlaubsplanung: nur noch Hinweis + Knöpfe zu den neuen Stellen
         await chef.evaluate("goSec('vac')"); await chef.wait_for_timeout(300)
-        check(await chef.evaluate("setSec") == 'work' and await chef.locator('.set-nav button[data-sec=vac]').count() == 0, "Der frühere Punkt 🏖️ Urlaubsplanung (nur Verweise) ist weg – alte Links führen zu 🕐 Arbeitszeiten (ab 7.49)")
+        check(await chef.evaluate("setSec") == 'vac' and await chef.locator('#vacMoved [data-go=work]').count() == 1, "🏖️ Urlaubskalender (ab 7.68 wieder eigene Seite) mit Knopf zu 🕐 Arbeitszeiten")
         await chef.evaluate("goSec('min')"); await chef.wait_for_timeout(300)
         check(await chef.evaluate("setSec") == 'min' and await chef.locator('.vmintab[data-season=winter]').count() == 1 and await chef.locator('.vmintab[data-season=sommer]').count() == 1 and await chef.locator('#vspAddR').count() == 1, "📊 Mindestbesetzung: Sommer/Winter-Tabellen und besondere Zeiträume")
         await chef.evaluate("goSec('work')"); await chef.wait_for_timeout(300)

@@ -49,12 +49,13 @@ async def main():
         hv = await open_pc(b, 'http://pc3.localhost:8765', 'HV', errs)
         ferrs = []
         chef.on('console', lambda m: ferrs.append(m.text) if m.type == 'error' and 'chef/' in (m.location or {}).get('url', '') else None)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.67', "Version 7.46")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.68', "Version 7.46")
 
         # Arbeitstage ab morgen (Mo–Fr, kein Feiertag)
         W = await chef.evaluate("(() => { const o = []; for (let i = 1; o.length < 12 && i < 90; i++) { const d = isoFromDnum(dnum(today()) + i); if (wdIdx(d) < 5 && !vacLegalHol(d)) o.push(d); } return o; })()")
         D1, D2, N1, N2, N3 = W[0], W[1], W[5], W[6], W[7]
-        D3, D4 = await chef.evaluate("(() => { for (let i = 3; i < 60; i++) { const a = isoFromDnum(dnum(today()) + i), b = isoFromDnum(dnum(today()) + i + 1); if (wdIdx(a) < 5 && wdIdx(b) < 5 && !vacLegalHol(a) && !vacLegalHol(b)) return [a, b]; } })()")
+        # ab 7.68: D3/D4 immer NACH D2 (zum Jahreswechsel fiel D3 sonst auf denselben Tag wie D2 – Testfehler, nicht im Programm)
+        D3, D4 = await chef.evaluate("(d2 => { for (let i = 3; i < 60; i++) { const a = isoFromDnum(dnum(today()) + i), b = isoFromDnum(dnum(today()) + i + 1); if (a > d2 && wdIdx(a) < 5 && wdIdx(b) < 5 && !vacLegalHol(a) && !vacLegalHol(b)) return [a, b]; } })", W[1])
         await chef.evaluate("""(async a => { const [D1, D2] = a; await mutate(x => {
           x.areas ||= {}; x.areas.people = [{name: 'Anna Apo', short: 'AA', grp: 'apo'}, {name: 'Bert Apo', short: 'BA', grp: 'apo'}, {name: 'Pia Pta', short: 'PP', grp: 'pta'}, {name: 'Karl Pka', short: 'KP', grp: 'pka'}];
           x.vac ||= {}; const all = {}; for (let i = 0; i < 6; i++) all[i] = [1, 1];
@@ -95,7 +96,8 @@ async def main():
         if D1[:4] == (await f.evaluate("(async () => (await import('./js/core/dates.js')).today().slice(0, 4))()")):
             await f.evaluate(f"location.hash = '#/planer?m={D1[:7]}'"); await chef.wait_for_timeout(700)
             n = await f.locator('td.shv').count()
-            check(n >= 4, f"Planer: Felder aus dem Urlaubskalender gold umrandet ({n})")
+            need = 4 if D2[:7] == D1[:7] else 3   # liegt D2 schon im nächsten Monat (Jahreswechsel), steht im Monat von D1 ein Feld weniger
+            check(n >= need, f"Planer: Felder aus dem Urlaubskalender gold umrandet ({n})")
             tip = await f.evaluate("(document.querySelector('td.shv') || {}).title || ''")
             check('aus dem Urlaubskalender' in tip, f"Hinweistext „aus dem Urlaubskalender“ ({tip[:80]})")
         # eigenes Kürzel des Chefs geht vor

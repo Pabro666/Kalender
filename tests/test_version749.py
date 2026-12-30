@@ -14,7 +14,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         hv = await open_pc(b, 'http://pc3.localhost:8765', 'HV', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.67', "Version 7.49 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.68', "Version 7.49 in index.html und version.json")
 
         # ---------- 1. Übersicht ----------
         await chef.evaluate("openSettings('pin')"); await chef.wait_for_timeout(200)
@@ -28,11 +28,11 @@ async def main():
         chips = await chef.evaluate("Object.fromEntries([...document.querySelectorAll('#setHome .settile')].map(t => [t.dataset.th, [...t.querySelectorAll('.stchip[data-go]')].map(c => c.dataset.go)]))")
         check(chips['allg'] == ['setup', 'pc'] and chips['design'] == ['disp', 'c_aussehen'] and chips['cpers'] == ['team', 'work', 'min', 'vacrules'], f"Kacheln zeigen ihre Unterpunkte {chips}")
         check(chips['cplan'] == ['chefcal', 'ferien', 'c_notdienst', 'c_apotheken', 'c_kuerzel'] and chips['secu'] == ['rights', 'pin', 'c_sicher', 'save', 'c_daten'], "Chef · Planung und Sicherheit & Daten vollständig")
-        check(chips['notif'] == ['notif', 'tone'] and chips['tabs'] == ['cal', 'areas', 'apo', 'memo'] and chips['help'] == ['info'], "Benachrichtigungen, Kalender-Bereiche (Reiter), Fragen & Anleitung")
+        check(chips['notif'] == ['notif', 'tone'] and chips['tabs'] == ['cal', 'areas', 'apo', 'memo', 'vac'] and chips['help'] == ['info'], "Benachrichtigungen, Kalender-Bereiche (Reiter), Fragen & Anleitung")
         allk = await chef.evaluate("SET_THEMES.flatMap(t => themeSecs(t))")
         vis = await chef.evaluate("SET_SECS.filter(setVis).map(x => x[0]).concat(NCV().map(c => 'nc_' + c.k))")
         check(sorted(allk) == sorted(vis) and len(allk) == len(set(allk)), f"Jeder Bereich steht in genau einem Thema (nichts fehlt, nichts doppelt)")
-        check('vac' not in allk, "Der Punkt 🏖️ Urlaubsplanung (nur Verweise) ist weg")
+        check('vac' in allk, "🏖️ Urlaubskalender ist ab 7.68 wieder ein eigener Bereich (mit E-Mail-Vorlagen)")
         await chef.screenshot(path=os.path.join(HERE, 'screenshot_v749_uebersicht.png'), full_page=True)
 
         # ---------- 2. Thema → Unterpunkte → Bereich ----------
@@ -97,7 +97,7 @@ async def main():
         check(await chef.evaluate("CHEF_SUBS.c_sicher[0][0]") == 'c:sicherheit' and await chef.evaluate("CHEF_SUBS.c_aussehen.map(x => x[0])") == ['c:darstellung', 'c:kalenderfarben', 'c:markierungen', 'c:legende'], "Passwort eigener Punkt, Markierungsfarben beim Aussehen")
         check(await chef.evaluate("[CHEF_TAB2SEC.sicherheit, CHEF_TAB2SEC.markierungen]") == ['c_sicher', 'c_aussehen'], "Links aus dem Chefkalender führen an die neuen Stellen")
         await chef.evaluate("goSec('vac')"); await chef.wait_for_timeout(200)
-        check(await chef.evaluate("setSec") == 'work', "Alter Punkt 🏖️ → 🕐 Arbeitszeiten & Urlaubstage")
+        check(await chef.evaluate("setSec") == 'vac', "Punkt 🏖️ → ab 7.68 eigene Seite Urlaubskalender (unter 🗂️ Kalender-Bereiche)")
         await chef.evaluate("goSec('gibtsnicht')"); await chef.wait_for_timeout(200)
         check(await chef.evaluate("setSec") == 'home' and await chef.locator('#setHome').count() == 1, "Unbekannter Bereich → Übersicht")
 

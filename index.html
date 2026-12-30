@@ -611,7 +611,20 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .vprev{margin-top:10px;padding:8px 10px;border-radius:8px;background:#f7f6f2}.vwarn{margin-top:6px;padding:6px 10px;border-radius:6px}.vwarn.rot{background:#fbe0dc;color:#7e1d12}.vwarn.gelb{background:#fff1c2}.vwarn.gruen{background:#e1f3e6;color:#1f5130}
   .vquick{margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
   .vinfo{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}.vrun{padding:6px 10px;border-radius:6px;margin:4px 0}.vrun.ok{background:#e1f3e6;color:#1f5130}.vrun.no{background:#fbe0dc;color:#7e1d12}
-  .vmsg{background:#eef3fb;border-radius:8px;padding:8px 10px;margin:6px 0}.vgrund{background:#fff8e6;border:1px solid #f0d78a;border-radius:8px;padding:8px 10px;margin:8px 0}
+  .vmsg{background:#eef3fb;border-radius:8px;padding:8px 10px;margin:6px 0}
+  /* ab 7.68: Genehmigter Urlaub (Verlauf), Fenster „wann beantragt/genehmigt“, Markierung im Kalender, E-Mail-Vorlagen */
+  .vwhen{border-collapse:collapse;margin:6px 0 2px;font-size:14px}.vwhen th{text-align:left;font-weight:600;padding:2px 12px 2px 0;color:#344054;white-space:nowrap}.vwhen td{padding:2px 0}
+  .vokf{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px}.vokf select{max-width:100%}
+  .vokg h3{font-size:13px;margin:10px 0 4px;color:var(--navy,#1f2a44);border-bottom:1px solid #e4e7ec;padding-bottom:2px}
+  .vday.vmarkd{box-shadow:inset 0 0 0 3px #b8975a;background:#fff6dc}
+  .vch.vmark{outline:3px solid #b8975a;outline-offset:1px;animation:vmarkPulse 1.2s ease-in-out 2}
+  @keyframes vmarkPulse{50%{outline-color:#f5d78e}}
+  .vmtabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.vmown{font-size:11px}
+  .vmlbl{display:block;font-weight:600;margin:8px 0 3px}.vmsubj{width:100%}.vmbody{width:100%;min-height:220px;font-family:inherit;line-height:1.45}
+  .vmph{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:8px 0 4px}.vmphb{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+  .vmhint{margin:2px 0 8px}.vmbtns{margin:6px 0}.vmph3{margin:14px 0 6px;font-size:15px}
+  .vmprev{border:1px solid #d0d5dd;border-radius:8px;background:#fafbfc;padding:10px 12px}.vmprevs{font-weight:600;margin-bottom:6px;border-bottom:1px dashed #d0d5dd;padding-bottom:6px}
+  .vmprev pre{white-space:pre-wrap;font-family:inherit;margin:0;font-size:14px;line-height:1.45}.vgrund{background:#fff8e6;border:1px solid #f0d78a;border-radius:8px;padding:8px 10px;margin:8px 0}
   .vdays-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.vdays{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px;margin:6px 0}
   .vdr{display:flex;gap:8px;align-items:center;padding:4px 8px;border-radius:6px;margin:0;cursor:pointer;font-weight:400}.vdr.rot{background:#fbe9e7}.vdr.gelb{background:#fff8dd}.vdr input{width:auto;margin:0}
   .vscroll{overflow-x:auto}.vnum{width:70px}.vperson{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}.vsch{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.vsd{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;background:#f7f6f2;border-radius:6px;padding:4px 8px}
@@ -1017,7 +1030,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.67';
+const APP_VERSION = '7.68';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1774,6 +1787,7 @@ const SET_SECS = [
   ['areas', '🧹', 'Arbeitsbereiche', 'Aufgaben, Zuteilung nach Monaten, Tagesplan, Import', 1],
   ['apo', '💊', 'Apothekenaufgaben', 'Rezeptabholung, Notdienst, verantwortliche Apotheker, Verantwortungsbereiche', 1],
   ['memo', '🗒️', 'Memos', 'Automatisch archivieren, alte Memos übernehmen', 1],
+  ['vac', '🏖️', 'Urlaubskalender', 'Text der E-Mail an die Mitarbeiter (genehmigt, teilweise, abgelehnt) und Wege zu Arbeitszeiten, Mindestbesetzung, Ferien, Benachrichtigungen', 1],
   ['team', '👥', 'Mitarbeiter & Arbeitsplätze', 'Wer arbeitet hier? Namen, Kürzel, Berufsgruppe, E-Mail, Bilder', 1],
   ['work', '🕐', 'Arbeitszeiten & Urlaubstage', 'Wann arbeitet wer (vormittags/nachmittags, jede 2. Woche …), Urlaubstage im Jahr', 1],
   ['min', '📊', 'Mindestbesetzung', 'Wie viele müssen da sein – gesamt, PTA/PKA, Apotheker; Sommer/Winter, besondere Zeiträume', 1],
@@ -1798,9 +1812,9 @@ const SET_THEMES = [
   ['cplan', '🗓️', 'Chef · Planung & Kalender', 'Chefkalender ein/aus, Ferien & Feiertage, Notdienste, Apotheken, Kürzel', ['chefcal', 'ferien', 'c_notdienst', 'c_apotheken', 'c_kuerzel']],
   ['secu', '🔒', 'Sicherheit & Daten', 'Berechtigungen, PIN, Passwort des Chefkalenders, Speichern und Sicherungen', ['rights', 'pin', 'c_sicher', 'save', 'c_daten']],
   ['notif', '🔔', 'Benachrichtigungen', 'Was sich wann und wie meldet, Töne und Lautstärke – je Bereich', ['notif', 'tone', 'nc']],
-  ['tabs', '🗂️', 'Kalender-Bereiche', 'Einstellungen der einzelnen Reiter: Kalender & Aufgaben, Arbeitsbereiche, Apothekenaufgaben, Memos', ['cal', 'areas', 'apo', 'memo']],
+  ['tabs', '🗂️', 'Kalender-Bereiche', 'Einstellungen der einzelnen Reiter: Kalender & Aufgaben, Arbeitsbereiche, Apothekenaufgaben, Memos, Urlaubskalender', ['cal', 'areas', 'apo', 'memo', 'vac']],
   ['help', '❓', 'Fragen & Anleitung', 'Anleitung mit Suche, Hilfe zu den Knöpfen, so funktioniert das Programm', ['info']]];
-const SET_ALIAS = { vac: 'work', chat: 'nc_chat' };   // frühere Bereiche (Links, gemerkte Seiten)
+const SET_ALIAS = { chat: 'nc_chat' };   // ab 7.68 ist 🏖️ (vac) wieder ein eigener Bereich (Urlaubskalender)   // frühere Bereiche (Links, gemerkte Seiten)
 function themeSecs(t){ return t[4].flatMap(k => k === 'nc' ? NCV().map(c => 'nc_' + c.k) : [k]).filter(k => k.startsWith('nc_') || setVis(SET_SECS.find(x => x[0] === k) || [k])); }
 function themeOf(k){ if (k.startsWith('nc_')) return SET_THEMES.find(t => t[0] === 'notif'); return SET_THEMES.find(t => t[4].includes(k)) || null; }
 function themesVis(){ return SET_THEMES.filter(t => themeSecs(t).length); }
@@ -1847,7 +1861,7 @@ const SEC_HELP = {
   areas: 'Der Reiter mit den wiederkehrenden Arbeiten (z. B. Putzen, Ordner prüfen): Aufgaben anlegen, wer in welchem Monat zuständig ist, Tagesplan, Hinweise und Import aus einer Datei. Ab 7.56: Bereiche per <b>Ziehen</b> den Gruppen zuordnen, Personen per Ziehen auf Gruppe und Monat verteilen, Ab 7.57: <b>Farbe</b> je Bereich (🎨) und <b>Reihenfolge</b> innerhalb einer Gruppe (ziehen oder ▲ ▼). Ab 7.61: die Karte <b>„🧭 Zuständigkeiten (nach Wochentagen)“</b> – wer an welchem Tag vormittags/nachmittags wofür verantwortlich ist, mit Vertretung, Rhythmus (jeden Monat gleich, gerade/ungerade, alle 3 oder 4 Monate) und Excel-Übernahme; getrennt von den Aufgaben zum Abhaken. Einrichten kann nur das Chef-Büro. Ob Mitarbeiter Aufgaben vorschlagen dürfen (sie gelten erst nach Ihrer Freigabe), steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
   apo: 'Rezeptabholung, Notdienst mit automatischer Notdienstbestellung, eigene Apothekenaufgaben, verantwortliche Apotheker und Verantwortungsbereiche. <b>Wer einrichten darf</b>, steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
   memo: 'Wann Memos automatisch ins Archiv kommen und wie Sie alte Memos (Word-Dateien) übernehmen. <b>Wer Memos verwalten oder vorschlagen darf</b>, steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
-  vac: 'Die Einstellungen der Urlaubsplanung stehen unter 👔 Chef · Personal (Arbeitszeiten, Mindestbesetzung) und 👔 Chef · Planung (Ferien).',
+  vac: 'Hier stellen Sie ein, <b>was in der E-Mail an den Mitarbeiter steht</b>, wenn Sie einen Urlaubsantrag genehmigen, teilweise genehmigen oder ablehnen (Betreff und Text mit Platzhaltern, Vorschau). Arbeitszeiten &amp; Urlaubstage, Mindestbesetzung und Ferien gelten auch für den 👔 Chefkalender und stehen deshalb unter 👔 Chef – die Knöpfe unten führen direkt dorthin.',
   team: 'Alle Mitarbeiter an <b>einer</b> Stelle: Name, Kürzel, Berufsgruppe (Apotheker, PTA, PKA, Fahrer, Sonstige) und ein kleines Bild. Im Chef-Büro (mit Chefkalender) zusätzlich die Reiter <b>„👔 Nur für den Chef“</b> (Geburtstag, Notizen, Wünsche, Wochenstunden, Eintritt/Austritt, Urlaubsanspruch – sieht nur das Chef-Büro) und <b>„🎂 Weitere Geburtstage“</b>. Diese Liste wird überall benutzt: Arbeitsbereiche, Memos (Gelesen-Kürzel), Apothekenaufgaben (Abhaken) und Urlaubsplanung (Namensabfrage). Dazu die Arbeitsplätze mit ihren Bildern.',
   pin: 'Eine PIN schützt das Chef-Büro (und auf Wunsch die Einstellungen) vor versehentlichen Änderungen. Sie ist ein Komfortschutz, keine echte Sicherheit.',
   save: 'Gespeichert wird <b>automatisch</b> bei jeder Änderung. Hier legen Sie zusätzlich Sicherungskopien an, laden die Daten herunter oder holen eine ältere Sicherung zurück (nur Chef-Büro).',
@@ -2893,8 +2907,14 @@ function GUIDE(){
       <li>Die rechte Leiste lässt sich mit ${gk('›')} einklappen, der Knopf mit den zwei Pfeilen zeigt den Urlaubskalender bildschirmfüllend (2–4 Monate).</li></ul>`, 'entscheidung genehmigt abgelehnt meldungen gelesen zurückziehen zurücknehmen vollbild urlaub geändert chef-büro geändert'],
     ['Urlaubsanträge und Genehmigter Urlaub (rechte Leiste)', `Rechts neben dem Urlaubskalender stehen zwei aufklappbare Felder – zuerst sieht man nur die Überschrift mit der Anzahl:
       <ul class="glist"><li><b>📨 Urlaubsanträge</b> – alle beantragten, noch nicht entschiedenen (und abgelehnten) Anträge.</li>
-      <li><b>✅ Genehmigter Urlaub</b> – genehmigter (auch teilweise genehmigter) Urlaub und Fortbildungen.</li></ul>
+      <li><b>✅ Genehmigter Urlaub</b> – genehmigter (auch teilweise genehmigter) Urlaub und Fortbildungen. Nach der Anmeldung mit Ihrem Namen stehen dort <b>ab Werk nur Ihre eigenen</b> – auch frühere (siehe „✅ Meine genehmigten Urlaube – mein Verlauf“).</li></ul>
       Auf den kleinen Pfeil <b>▾</b> (oder die Überschrift) klicken: die Liste klappt auf. Noch einmal klicken: wieder zu. Ein Eintrag lässt sich anklicken und ansehen.`, 'urlaubsanträge genehmigter urlaub aufklappen pfeil liste rechts beantragt genehmigt'],
+    ['✅ Meine genehmigten Urlaube – mein Verlauf', `Melden Sie sich oben mit Ihrem Namen an und klappen Sie rechts <b>„✅ Genehmigter Urlaub“</b> auf. Ab Werk steht dort ${gk('👤 Meine genehmigten Urlaube (mit früheren)')}:
+      <ul class="glist"><li>Zuerst <b>„📅 Kommend und laufend“</b> – Ihr nächster Urlaub steht oben.</li>
+      <li>Darunter Ihre <b>früheren</b> genehmigten Urlaube und Fortbildungen, nach <b>Jahren</b> geordnet (das neueste zuerst). So haben Sie eine schöne Übersicht. Das Programm hebt Urlaube etwa zwei Jahre lang auf.</li>
+      <li>Mit der Auswahl darüber schalten Sie auf ${gk('👥 Alle Mitarbeiter (kommende)')} um – dann sehen Sie wie früher den kommenden genehmigten Urlaub aller. Nach dem Abmelden steht die Auswahl wieder auf „Meine“.</li></ul>
+      <b>Einen Urlaub anklicken</b> öffnet ein Fenster mit <b>„📨 Beantragt am …“</b> und <b>„✅ Genehmigt am …“</b> (jeweils mit Uhrzeit), den genehmigten und nicht genehmigten Tagen und – wenn das Chef-Büro Ihnen etwas dazu geschrieben hat – der <b>„💬 Nachricht vom Chef-Büro an Sie“</b>. Diese Nachricht sehen nur Sie und das Chef-Büro.
+      <br>${gk('📅 Im Kalender zeigen')} schließt das Fenster, blättert den Urlaubskalender zum Monat des Urlaubs und <b>markiert</b> ihn gold (Tage und Eintrag). Die Markierung bleibt, bis Sie irgendwo anders hinklicken.`, 'genehmigter urlaub meine verlauf historie früher frühere vergangene filter beantragt am genehmigt am wann nachricht chef im kalender zeigen markiert markierung springen'],
     ['Tauschanfrage stellen', `Rechts unter den Urlaubslisten steht das Feld <b>„🔄 Tauschanfrage“</b> (nach der Anmeldung mit Ihrem Namen).
       <ol class="gsteps"><li>Am besten zuerst im Kalender den Tag anklicken, den Sie abgeben möchten. Dann ${gk('➕ Neue Tauschanfrage')} klicken (oder in der Tagesansicht ${gk('🔄 Tauschanfrage für diesen Tag')}, oder Doppelklick auf den Tag und bei „2. Was?“ ${gk('🔄 Tauschanfrage')} wählen).</li>
       <li><b>Überschrift</b> anpassen, z. B. „Notdienst-Tausch“ – so steht es später im Kalender und alle verstehen es.</li>
@@ -2943,6 +2963,13 @@ function GUIDE(){
       <br><b>Farben:</b> <b>Rot</b> sind nur offene Anträge, die als „wichtig“ oder „sehr wichtig“ markiert sind. Würde ein Antrag die Mindestbesetzung unterschreiten, steht ein <b>oranges Schild</b> „⚠️ Unterbesetzt an N Tagen“ dabei.
       <br><b>🔎 Sortieren &amp; Filtern</b> (oben in der rechten Leiste): links wählen, wie sortiert wird – wichtigste zuerst, nach dem <b>Zeitpunkt der Anfrage</b> (älteste/neueste zuerst), nach dem <b>Urlaubsbeginn</b> – oder nur <b>wichtige</b> bzw. nur <b>unterbesetzte</b> Anträge. Darunter ${gk('👥 Alle Mitarbeiter')} → <b>einen Mitarbeiter</b> wählen, dann stehen nur seine Anträge in allen Listen. Beides lässt sich kombinieren; ${gk('Alle zeigen')} hebt die Filter auf. Der Kalender zeigt weiter alle, damit die Besetzung stimmt. Die Reihenfolge merkt sich der PC, der Mitarbeiter-Filter gilt nur, bis Sie den Reiter verlassen.
       <br>Mindestbesetzung, Wochenplan, Urlaubstage, Ferien und der <b>Rhythmus je Wochentag</b> (z. B. „samstags nur jede 2. Woche“) stehen unter ⚙️ → <b>👔 Chef</b> (📊 Mindestbesetzung, 🕐 Arbeitszeiten &amp; Urlaubstage, 🏫 Ferien &amp; Feiertage). ${gs('work', 'Arbeitszeiten öffnen')} ${gs('min', 'Mindestbesetzung öffnen')}`, 'entscheiden genehmigen ablehnen chef mail email rhythmus wochenplan mindestbesetzung urlaubstage ferien samstag jede zweite woche sortieren filtern filter reihenfolge wichtig rot orange unterbesetzt mitarbeiter anfrage zeitpunkt eingereicht urlaubsbeginn', true],
+    ['📧 Text der E-Mail an den Mitarbeiter einstellen ' + GCHEF, `Nach einer Entscheidung bietet das Programm ${gk('📧 E-Mail an … vorbereiten')} an – Outlook öffnet sich mit fertigem Text. <b>Was standardmäßig drinsteht</b>, stellen Sie unter ${gs('vac', '⚙️ → 🗂️ Kalender-Bereiche → 🏖️ Urlaubskalender')} ein:
+      <ol class="gsteps"><li>Oben den Fall wählen: ${gk('✅ Genehmigt')}, ${gk('🟡 Teilweise genehmigt')} oder ${gk('✕ Nicht genehmigt')}.</li>
+      <li><b>Betreff</b> und <b>Text</b> ändern. Mit den Knöpfen darunter fügen Sie Platzhalter an der Stelle des Cursors ein, z. B. <b>[Vorname]</b>, <b>[Art]</b>, <b>[Zeitraum]</b>, <b>[Genehmigte Tage]</b>, <b>[Abgelehnte Tage]</b>, <b>[Nachricht vom Chef]</b>, <b>[Resturlaub]</b>. Beim Vorbereiten der E-Mail setzt das Programm die echten Angaben ein.</li>
+      <li>Steht ein Platzhalter <b>allein in einer Zeile</b> und gibt es dazu nichts (z. B. keine abgelehnten Tage, keine Nachricht von Ihnen), fällt die Zeile weg. Allein in einer Zeile bekommen [Nachricht vom Chef] und [Resturlaub] auch ihre Überschrift bzw. den Hinweis „Verbindlich ist die Personalabrechnung“.</li>
+      <li>Darunter zeigt die <b>👁️ Vorschau</b> ein Beispiel (erfundene Angaben). Gespeichert wird, sobald Sie das Feld verlassen; die Vorlage gilt für alle Chef-PCs.</li>
+      <li>${gk('↺ Auf Standard zurücksetzen')} stellt den Text dieses Falls wieder wie ab Werk her. Ein Reiter mit eigenem Text trägt ein ✎.</li></ol>
+      Grund des Antrags und Ihre private Notiz kommen nie in die E-Mail. In Outlook können Sie den Text vor dem Senden noch ändern.`, 'e-mail mail text vorlage betreff platzhalter vorname genehmigt abgelehnt teilweise ändern einstellen outlook urlaubskalender vorschau zurücksetzen'],
     ['⏱️ Eigene Über- und Minusstunden eintragen', `Oben im Reiter ${gk('🏖️ Urlaub & Stunden')} stehen zwei Knöpfe: ${gk('🏖️ Urlaubsplanung')} und ${gk('⏱️ Über-/Minusstunden 🔒')}.
       <ol class="gsteps"><li>Wie gewohnt mit dem eigenen Namen anmelden.</li><li>Auf ${gk('⏱️ Über-/Minusstunden')} klicken und <b>Ihr Passwort</b> eingeben (bekommen Sie vom Chef-Büro). Ohne Passwort steht dort ein Hinweis.</li>
       <li>Tag, <b>Überstunden</b> oder <b>Minusstunden</b>, Stunden (in Viertelstunden, z. B. 1,5) und auf Wunsch eine Bemerkung eintragen → ${gk('➕ Eintragen')}.</li>
@@ -3213,15 +3240,15 @@ function GUIDE(){
       <li><b>👔 Chef · Planung &amp; Kalender</b> – 👔 Chefkalender: Ein/Aus &amp; Verbindung · 🏫 Ferien &amp; Feiertage · 🚑 Notdienst-Arten &amp; Stunden · 🏥 Apotheken &amp; Filialen · 🔤 Kürzel für den Planer. ${GCHEF}</li>
       <li><b>🔒 Sicherheit &amp; Daten</b> – 🛡️ Berechtigungen (wer darf was?) · 🔒 PIN &amp; Schutz · 🔐 Passwort des Chefkalenders · 💾 Speichern &amp; Sicherung · 💾 Chefkalender: Daten &amp; Sicherung.</li>
       <li><b>🔔 Benachrichtigungen</b> – 🔔 Benachrichtigungen (Hauptschalter) · 🎵 Töne &amp; Lautstärke · je Bereich eine eigene Seite (📝 Aufgaben, 📅 Termine, 💬 Chat …).</li>
-      <li><b>🗂️ Kalender-Bereiche</b> – die einzelnen Reiter: 📅 Kalender &amp; Aufgaben (Vorschläge für neue Einträge, „Wichtig“ erkennen) · 🧹 ${AR} · 💊 Apothekenaufgaben · 🗒️ Memos.</li>
+      <li><b>🗂️ Kalender-Bereiche</b> – die einzelnen Reiter: 📅 Kalender &amp; Aufgaben (Vorschläge für neue Einträge, „Wichtig“ erkennen) · 🧹 ${AR} · 💊 Apothekenaufgaben · 🗒️ Memos · 🏖️ Urlaubskalender (Text der E-Mail an die Mitarbeiter, Knöpfe zu Arbeitszeiten, Mindestbesetzung, Ferien und Benachrichtigungen ${GCHEF}).</li>
       <li><b>❓ Fragen &amp; Anleitung</b> – diese Anleitung, die Hilfe zu den Knöpfen und „So funktioniert es“.</li></ul>
-      Die Mitarbeiter-PCs sehen nur, was sie betrifft; was das Chef-Büro einrichtet, trägt ein 🔒 und lässt sich dort nur ansehen.`, 'bereiche übersicht themen acht schriftgröße schrift größer startansicht mitarbeiter kürzel pin sicherung installation initialisierung erste einrichtung anzeige bedienung design layout sicherheit berechtigungen kalender-bereiche reiter fragen'],
+      Die Mitarbeiter-PCs sehen nur, was sie betrifft; was das Chef-Büro einrichtet, trägt ein 🔒 und lässt sich dort nur ansehen.`, 'bereiche übersicht themen acht urlaubskalender schriftgröße schrift größer startansicht mitarbeiter kürzel pin sicherung installation initialisierung erste einrichtung anzeige bedienung design layout sicherheit berechtigungen kalender-bereiche reiter fragen'],
     ['Was ist seit Version 7.49 umgezogen?', `Damit jede Einstellung nur <b>einmal</b> und am passenden Ort steht, wurde aufgeräumt:
       <ul class="glist"><li><b>Monat/Liste, Feiertage, Kalenderwochen</b> (früher 📅 Kalender &amp; Aufgaben) → 🎨 Design &amp; Layout → 🖥️ Anzeige &amp; Bedienung.</li>
       <li><b>Wer darf Memos verwalten, wer darf Apothekenaufgaben einrichten, dürfen Mitarbeiter vorschlagen</b> (früher 🗒️, 💊, 🧹) → 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen – mit einer Übersicht „Wer darf was?“.</li>
       <li><b>Passwort des Chefkalenders</b> (früher bei 👔 Chefkalender) → 🔒 Sicherheit &amp; Daten → 🔐 Passwort des Chefkalenders.</li>
       <li><b>Markierungsfarben</b> (früher bei den Kürzeln) → 🎨 Design &amp; Layout → 🖌️ Aussehen des Chefkalenders.</li>
-      <li>Weggefallen sind reine Verweis-Zeilen, die doppelt waren (z. B. „Kürzel beim Abhaken“ unter 🧹/💊, „Benachrichtigungen“ unter 💊/🗒️, „Als App installiert“ unter 💻, der Punkt 🏖️ Urlaubsplanung mit seinen Verweisen). Die Einstellungen selbst sind alle noch da – die Suche findet sie.</li></ul>`, 'umgezogen verschoben wo ist wo finde früher neu 7.49 aufgeräumt doppelt kalenderwochen feiertage berechtigungen passwort markierungsfarben urlaubsplanung'],
+      <li>Weggefallen sind reine Verweis-Zeilen, die doppelt waren (z. B. „Kürzel beim Abhaken“ unter 🧹/💊, „Benachrichtigungen“ unter 💊/🗒️, „Als App installiert“ unter 💻, der Punkt 🏖️ Urlaubsplanung mit seinen Verweisen – seit Version 7.68 gibt es unter 🗂️ Kalender-Bereiche wieder eine Seite <b>🏖️ Urlaubskalender</b>, jetzt mit dem Text der E-Mail an die Mitarbeiter). Die Einstellungen selbst sind alle noch da – die Suche findet sie.</li></ul>`, 'umgezogen verschoben wo ist wo finde früher neu 7.49 aufgeräumt doppelt kalenderwochen feiertage berechtigungen passwort markierungsfarben urlaubsplanung'],
     ['👔 Chef – ein Einstellungsmenü für Personal- und Chefkalender ' + GCHEF, `Es gibt nur <b>ein</b> Einstellungsmenü – für den Personalkalender und den Chefkalender. Was der Chef einstellt, steht in den Themen <b>👔 Chef · Personal</b>, <b>👔 Chef · Planung &amp; Kalender</b> sowie (Aussehen) <b>🎨 Design &amp; Layout</b> und (Passwort, Daten) <b>🔒 Sicherheit &amp; Daten</b>.
       <ol class="gsteps"><li>Im Personalkalender oben auf ${gk('⚙️ Einstellungen')} klicken – <b>oder</b> im Chefkalender auf ⚙️. Es öffnet sich <b>dasselbe</b> Menü; aus dem Chefkalender steht oben ${gk('← Zurück zum Chefkalender')}.</li>
       <li>Thema und Unterpunkt wählen. Manche Unterpunkte haben oben <b>Reiter</b> (z. B. 🖌️ Aussehen: „Darstellung“, „Kalenderfarben“, „Markierungsfarben“, „Legende“) – darauf klicken.</li>
@@ -10521,7 +10548,7 @@ function VC0(){
     min: v.min && typeof v.min === 'object' ? v.min : {}, minR: isObj(v.minR) ? v.minR : {}, sumFrom: mo(v.sumFrom) || 4, sumTo: mo(v.sumTo) || 9,
     people: v.people && typeof v.people === 'object' && !Array.isArray(v.people) ? v.people : {},
     ferien: (Array.isArray(v.ferien) ? v.ferien : []).filter(f => f && f.id && f.name && apoIso(f.from) && apoIso(f.to) && f.from <= f.to).map(f => ({ id: String(f.id), name: String(f.name).slice(0, 60), from: f.from, to: f.to })),
-    ferienOff: !!v.ferienOff, swaps: swList(v), minSp: vacSpList(v),
+    ferienOff: !!v.ferienOff, swaps: swList(v), minSp: vacSpList(v), mailTpl: vacMailTplRead(v),
     chg: (Array.isArray(v.chg) ? v.chg : []).filter(c => isObj(c) && c.id && c.who && apoIso(c.from) && apoIso(c.to) && Array.isArray(c.days)).map(c => ({ id: String(c.id), who: String(c.who), kind: VAC_KINDS[c.kind] ? c.kind : 'urlaub', from: c.from, to: c.to, days: c.days.filter(apoIso), del: !!c.del, at: +c.at || 0, ackAt: +c.ackAt || 0 })) };
 }
 function vacMut(fn){
@@ -10974,7 +11001,7 @@ function vacMonthHtml(first){
 }
 function vacChip(iso, name, e){
   const r = e.r, k = r ? r.kind : 'urlaub', lab = (r && r.who) || name;
-  return `<span class="vch s-${e.s} k-${k}" ${r ? `data-id="${esc(r.id)}" onclick="vacChipClick(event,'req',this.dataset.id)"` : `data-n="${esc(name)}" data-d="${iso}" onclick="vacChipClick(event,'abs',this.dataset.n,this.dataset.d)"`} title="Klicken = öffnen · ${esc(name)} – ${e.s === 'abs' ? 'Krank/Urlaub (Arbeitsbereiche)' : esc(VAC_KINDS[k][1] + (r.half ? ' (' + (r.half === 'v' ? 'nur vormittags' : 'nur nachmittags') + ')' : '') + ': ' + VAC_ST[vacStatus(r)]) + ' · ' + createdTip(r)}">${k === 'fortb' ? '🎓' : ''}${esc(lab)}${r && r.half ? (r.half === 'v' ? ' (V)' : ' (N)') : ''}</span>`;
+  return `<span class="vch s-${e.s} k-${k}${r && r.id === vacMark ? ' vmark' : ''}" ${r ? `data-id="${esc(r.id)}" onclick="vacChipClick(event,'req',this.dataset.id)"` : `data-n="${esc(name)}" data-d="${iso}" onclick="vacChipClick(event,'abs',this.dataset.n,this.dataset.d)"`} title="Klicken = öffnen · ${esc(name)} – ${e.s === 'abs' ? 'Krank/Urlaub (Arbeitsbereiche)' : esc(VAC_KINDS[k][1] + (r.half ? ' (' + (r.half === 'v' ? 'nur vormittags' : 'nur nachmittags') + ')' : '') + ': ' + VAC_ST[vacStatus(r)]) + ' · ' + createdTip(r)}">${k === 'fortb' ? '🎓' : ''}${esc(lab)}${r && r.half ? (r.half === 'v' ? ' (V)' : ' (N)') : ''}</span>`;
 }
 /* ab 7.29: Eintrag im Urlaubskalender anklicken → öffnen (beim „Im Kalender anklicken“ für die Tauschanfrage zählt der Klick für den Tag) */
 function vacChipClick(ev, kind, id, iso){
@@ -10993,7 +11020,7 @@ function vacDayHtml(iso, t){
   const all = away.map(([n, e]) => vacChip(iso, n, e)).concat(cdC, swOn(iso).map(swChip), noC.map(r => `<span class="vch s-no" data-id="${esc(r.id)}" onclick="vacChipClick(event,'req',this.dataset.id)" title="Klicken = öffnen · ${esc(r.who)} – nicht genehmigt">${esc(r.who || r.short)}</span>`));
   let chips = all.slice(0, 6).join(''); if (all.length > 6) chips += `<span class="vch more">+${all.length - 6}</span>`;
   const sc = h => `<span class="vs ${st.st[h]}" data-d="${iso}" onclick="vacWhoClick(event, this.dataset.d)" title="Klicken = wer ist da? · ${h ? 'Nachmittags' : 'Vormittags'}: ${st.pres[h]} da${st.min[h] ? ', mindestens ' + st.min[h] : ''}${['pta', 'apo'].map(g => st.gmin[h][g] ? ` · ${VAC_GN[g]} ${st.grp[h][g]} (mind. ${st.gmin[h][g]})` : '').join('')}${st.lack[h].length ? ' · zu wenig: ' + st.lack[h].join(', ') : ''}">${h ? 'N' : 'V'} ${st.pres[h]}${st.min[h] ? '/' + st.min[h] : ''}</span>`;
-  return `<div class="vday ${wd > 4 ? 'we' : ''} ${hol && !hol.spec ? 'hol' : ''} ${fer.length ? 'fer' : ''} ${iso === t ? 'today' : ''} ${iso === vacSel ? 'sel' : ''}" data-d="${iso}" onclick="vacPick(this.dataset.d)" title="${esc([hol && hol.n, ...fer].filter(Boolean).join(' · '))}">
+  return `<div class="vday ${wd > 4 ? 'we' : ''} ${hol && !hol.spec ? 'hol' : ''} ${fer.length ? 'fer' : ''} ${iso === t ? 'today' : ''} ${iso === vacSel ? 'sel' : ''}${vacMark && vacMarkSet.has(iso) ? ' vmarkd' : ''}" data-d="${iso}" onclick="vacPick(this.dataset.d)" title="${esc([hol && hol.n, ...fer].filter(Boolean).join(' · '))}">
     <div class="vdn"><b>${+iso.slice(8)}</b>${hol && !hol.spec ? `<small>${esc(hol.n)}</small>` : ''}</div>
     ${!st.free && st.sched.some(x => x) ? `<div class="vst">${sc(0)}${sc(1)}</div>` : ''}<div class="vchips">${chips}</div></div>`;
 }
@@ -11072,7 +11099,46 @@ function vacSideHtml(){
   const drop = (id, title, l, empty, hint) => `<details class="card vside vdrop" id="${id}"><summary><h2>${title} (${l.length})</h2><span class="vdarr" aria-hidden="true">▾</span></summary>
     <div class="sd" style="margin-bottom:8px">${hint}</div>${l.length ? l.map(r => vacListRow(r, chef)).join('') : `<div class="empty">${empty}</div>`}</details>`;
   return drop('vsReq', '📨 Urlaubsanträge', req, 'Keine offenen Anträge.', 'Beantragt und noch nicht entschieden (und abgelehnte) – von allen Mitarbeitern.')
-    + drop('vsOk', '✅ Genehmigter Urlaub', ok, 'Noch kein genehmigter Urlaub.', 'Genehmigter (auch teilweise genehmigter) Urlaub und Fortbildungen – von allen Mitarbeitern.');
+    + vacOkHtml(v, t, ok, by, chef);
+}
+/* ab 7.68 (Wunsch des Nutzers): „✅ Genehmigter Urlaub“ – ab Werk nur die EIGENEN genehmigten Urlaube, auch frühere (Verlauf nach Jahren);
+   „Alle Mitarbeiter“ zeigt wie bisher die kommenden aller. Filter nur im Speicher (vacOkF), nach dem Anmelden wieder „Meine“. */
+let vacOkF = 'me';
+function vacOkHtml(v, t, okAll, by, chef){
+  const me = vacUser && vacOkF !== 'all';
+  const isOk = r => r.kind !== 'krank' && (vacStatus(r) === 'ok' || vacStatus(r) === 'teils');
+  const sel = vacUser ? `<label class="vokf"><span class="sd">Anzeigen:</span> <select id="vsOkF" data-pref="1" onchange="vacOkF = this.value; render()">
+      <option value="me" ${me ? 'selected' : ''}>👤 Meine genehmigten Urlaube (mit früheren)</option><option value="all" ${me ? '' : 'selected'}>👥 Alle Mitarbeiter (kommende)</option></select></label>` : '';
+  let list, inner;
+  if (me) {
+    list = v.reqs.filter(r => r.who === vacUser && isOk(r));
+    const up = list.filter(r => r.to >= t).sort(by), past = list.filter(r => r.to < t).sort((a, b) => by(b, a));
+    const ys = [...new Set(past.map(r => r.from.slice(0, 4)))];
+    inner = (up.length ? `<div class="vokg" data-g="up"><h3>📅 Kommend und laufend</h3>${up.map(r => vacListRow(r, chef)).join('')}</div>` : '')
+      + ys.map(y => `<div class="vokg" data-g="${y}"><h3>🗂️ ${y}</h3>${past.filter(r => r.from.slice(0, 4) === y).map(r => vacListRow(r, chef)).join('')}</div>`).join('')
+      || `<div class="empty">Sie haben noch keinen genehmigten Urlaub.</div>`;
+  } else { list = okAll; inner = list.length ? list.map(r => vacListRow(r, chef)).join('') : '<div class="empty">Noch kein genehmigter Urlaub.</div>'; }
+  const hint = me ? `Ihre genehmigten (auch teilweise genehmigten) Urlaube und Fortbildungen – auch frühere. Klick auf einen Urlaub: wann beantragt, wann genehmigt, Nachricht vom Chef-Büro, „📅 Im Kalender zeigen“.`
+    : 'Genehmigter (auch teilweise genehmigter) Urlaub und Fortbildungen – von allen Mitarbeitern, ab heute.';
+  return `<details class="card vside vdrop" id="vsOk"><summary><h2>✅ Genehmigter Urlaub (${list.length})</h2><span class="vdarr" aria-hidden="true">▾</span></summary>
+    ${sel}<div class="sd" style="margin-bottom:8px">${hint}</div>${inner}</details>`;
+}
+/* ab 7.68: Urlaub im Urlaubskalender zeigen – hinblättern, Tage und Einträge markieren, bis man irgendwo anders klickt */
+let vacMark = '', vacMarkSet = new Set(), vacMarkArmed = false;
+function vacShowCal(id){
+  const r = vacGet(id); if (!r) return;
+  closeDlg();
+  vacMode = ''; vacFull = false;
+  vacMonth = firstOfMonth(new Date(r.from + 'T12:00')); vacSel = r.from;
+  vacMark = r.id; vacMarkSet = new Set(r.decidedAt && r.ok.length ? r.ok : vacDayList(r.from, r.to));
+  if (view !== 'vac') setView('vac'); else render();
+  setTimeout(() => { const el = document.querySelector('.vch.vmark') || document.querySelector('.vday.vmarkd'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60);
+  if (!vacMarkArmed) { vacMarkArmed = true;
+    setTimeout(() => document.addEventListener('pointerdown', function off(e){
+      if (e.target.closest && e.target.closest('#dlg')) return;   // Fenster darüber: Markierung bleibt
+      document.removeEventListener('pointerdown', off, true); vacMarkArmed = false; vacMark = ''; vacMarkSet = new Set();
+      document.querySelectorAll('.vmark, .vmarkd').forEach(el => el.classList.remove('vmark', 'vmarkd'));   // ohne Neuzeichnen, damit der Klick ankommt
+    }, true), 350); }
 }
 function vacStatHtml(){
   const v = VC(), y = vacYear, ppl = vacPeople();
@@ -11139,7 +11205,7 @@ function vacMiniHtml(){
   return `<button class="tcmini vsmini" id="vsMini" onclick="toggleVacSide()" title="Seitenleiste ausklappen"><span class="tcarr">‹</span>${n ? `<span class="tcn">${n}</span>` : ''}<span class="tcv">${chef ? '🔔 Meldungen · Anträge' : '📬 Meine Meldungen · Anträge · Tausch'}</span></button>`;
 }
 function vacLogin(n){ vacUser = n; hrsOk = ''; render(); if (swPend) { const id = swPend; swPend = ''; setTimeout(() => swGoto(id), 30); } }
-function vacLogout(){ vacUser = ''; hrsOk = ''; render(); }
+function vacLogout(){ vacUser = ''; hrsOk = ''; vacOkF = 'me'; render(); }
 function vacPickerHtml(){
   const ppl = vacPeople(), G = {}; ppl.forEach(p => (G[AR_GRPS.some(g => g[0] === p.grp) ? p.grp : 'sonst'] ||= []).push(p));
   return `<div class="vac-page"><div class="card vpick" id="vPick"><h2>${roleImgHtml(role, 40)} 🏖️ Urlaubsplanung – wer sind Sie?</h2>
@@ -11274,22 +11340,30 @@ async function vacSaveNew(){
 }
 
 /* ---------- Antrag ansehen / entscheiden ---------- */
+/** ab 7.68 (Wunsch des Nutzers): wann beantragt, wann entschieden – deutlich im Antragsfenster */
+function vacWhenHtml(r){
+  const s = vacStatus(r), dec = r.decidedAt ? (s === 'ok' ? '✅ Genehmigt am' : s === 'teils' ? '🟡 Teilweise genehmigt am' : s === 'no' ? '✕ Abgelehnt am' : '') : '';
+  const rows = [r.kind === 'krank' ? null : [r.fromChef ? '👔 Im Chefkalender eingetragen am' : '📨 Beantragt am', r.createdAt], dec && r.kind !== 'krank' ? [dec, r.decidedAt] : null,
+    !r.decidedAt && r.kind !== 'krank' ? ['⏳ Entscheidung', 0] : null].filter(Boolean);
+  if (!rows.length) return '';
+  return `<table class="vwhen">${rows.map(([l, ts]) => `<tr><th>${l}</th><td>${ts ? esc(fmtDT(ts)) : l.startsWith('⏳') ? 'steht noch aus' : '–'}</td></tr>`).join('')}</table>`;
+}
 function vacOpen(id){
   const r = vacGet(id); if (!r) return flash('Diesen Antrag gibt es nicht mehr');
   const chef = vacChef(), k = VAC_KINDS[r.kind], s = vacStatus(r), days = r.decidedAt || r.kind === 'krank' ? null : vacWorkDays(r.who, r.from, r.to);
   const runs = (l, cls, t) => l.length ? `<div class="vrun ${cls}"><b>${t}</b>: ${vacRuns(r.who, l).map(x => vacRange(x[0], x[1]) + ' (' + x[2] + ' Tag' + (x[2] === 1 ? '' : 'e') + ')').join(', ')}</div>` : '';
-  if (r.fromChef && !r.chefReq) return dialog('🏖️ ' + k[1] + ' – ' + (r.who || r.short), `<div class="vinfo"><div><b>${esc(r.who)}</b> · ${k[0]} ${k[1]}</div><div>Zeitraum: <b>${vacRange(r.from, r.to)}</b>${r.half ? ' · ' + vacDaysTxt(r) : ''}</div><div>${vacBadge(r)}</div></div>
+  if (r.fromChef && !r.chefReq) return dialog('🏖️ ' + k[1] + ' – ' + (r.who || r.short), `<div class="vinfo"><div><b>${esc(r.who)}</b> · ${k[0]} ${k[1]}</div><div>Zeitraum: <b>${vacRange(r.from, r.to)}</b>${r.half ? ' · ' + vacDaysTxt(r) : ''}</div><div>${vacBadge(r)}</div>${vacWhenHtml(r)}</div>
     <p class="sd">👔 Im <b>Chefkalender</b> (Planer) eingetragen. Ändern oder löschen kann ihn nur das Chef-Büro – dort im Planer.</p>`,
-    [...(chef && chefVis() ? [['👔 Im Chefkalender öffnen', 'ghost', () => { closeDlg(); setView('chefcal'); }]] : []), ['Schließen', 'gold', closeDlg]]);
+    [...(chef && chefVis() ? [['👔 Im Chefkalender öffnen', 'ghost', () => { closeDlg(); setView('chefcal'); }]] : []), ['📅 Im Kalender zeigen', 'ghost', () => vacShowCal(id)], ['Schließen', 'gold', closeDlg]]);
   let body = `<div class="vinfo"><div><b>${esc(r.who)}</b> · ${k[0]} ${k[1]}</div><div>Zeitraum: <b>${vacRange(r.from, r.to)}</b>${r.half ? ' · ' + vacDaysTxt(r) : days ? ` · ${days.length} Arbeitstag${days.length === 1 ? '' : 'e'}` : ''}${r.swap ? ' · 🔄 aus einem Schichttausch' : ''}</div>
-    <div>${vacBadge(r)}</div><div class="sd vmade">${createdLine(r)}</div></div>
+    <div>${vacBadge(r)}</div><div class="sd vmade">${createdLine(r)}</div>${vacWhenHtml(r)}</div>
     ${r.chefReq ? `<p class="sd vchefreq">👔 Als <b>Urlaubsanfrage</b> im Planer des Chefkalenders eingetragen.${chef ? ' Entscheiden Sie hier wie bei jedem Antrag – der Planer passt sich an (genehmigte Tage werden Urlaub, abgelehnte verschwinden).' : ''}</p>` : ''}
     ${runs(r.ok, 'ok', r.kind === 'krank' ? 'Krank' : 'Genehmigt')}${runs(r.no, 'no', 'Nicht genehmigt')}
-    ${r.noteMa && r.decidedAt ? `<div class="vmsg">💬 <b>Nachricht vom Chef-Büro:</b><br>${esc(r.noteMa).replace(/\n/g, '<br>')}</div>` : ''}`;
+    ${r.noteMa && r.decidedAt && (chef || (vacUser && vacUser === r.who)) ? `<div class="vmsg">💬 <b>Nachricht vom Chef-Büro${chef ? '' : ' an Sie'}:</b><br>${esc(r.noteMa).replace(/\n/g, '<br>')}</div>` : ''}`;   // ab 7.68: die Nachricht sieht nur der Mitarbeiter selbst (und das Chef-Büro)
   if (!chef) {
     const own = !!vacUser && vacUser === r.who, canWd = own && !r.decidedAt && r.kind !== 'krank' && !r.fromChef;   // ab 7.65: Anfragen aus dem Chefkalender nicht zurückziehen   // ab 7.22: zurückziehen nur, wer den Urlaub beantragt hat
     return dialog('🏖️ ' + k[1] + ' – ' + (r.who || r.short), body + (canWd ? '<p class="sd">Dieser Antrag wurde noch nicht entschieden. Sie können ihn zurückziehen (und neu stellen).</p>' : !own && !r.decidedAt && r.kind !== 'krank' ? '<p class="sd">Zurückziehen kann diesen Antrag nur <b>' + esc(r.who) + '</b> selbst (oben in der Urlaubsplanung mit dem eigenen Namen angemeldet).</p>' : ''),
-      [...(canWd ? [['↩ Antrag zurückziehen', 'danger', () => vacWithdraw(id)]] : []), ['Schließen', 'gold', closeDlg]]);
+      [...(canWd ? [['↩ Antrag zurückziehen', 'danger', () => vacWithdraw(id)]] : []), ['📅 Im Kalender zeigen', 'ghost', () => vacShowCal(id)], ['Schließen', 'gold', closeDlg]]);
   }
   /* Chef-Büro: Entscheidung */
   const dl = r.kind === 'krank' ? [] : vacWorkDays(r.who, r.from, r.to), okSet = new Set(r.decidedAt ? r.ok : dl), yrs = [...new Set(dl.map(d => +d.slice(0, 4)))];
@@ -11359,31 +11433,60 @@ function vacDelete(id){
 }
 
 /* ---------- E-Mail an den Mitarbeiter (öffnet Outlook mit fertigem Text; gesendet wird dort) ---------- */
+/* ab 7.68 (Wunsch des Nutzers): Text der E-Mail einstellbar – je Fall (ok = genehmigt, teils = teilweise, no = abgelehnt) Betreff und Text
+   mit Platzhaltern. data.vac.mailTpl = { ok|teils|no: { s (Betreff), b (Text) } } (nur Ergänzung; fehlt = Standard = der bisherige Text). */
+const VAC_MAIL_CASES = [['ok', '✅ Genehmigt'], ['teils', '🟡 Teilweise genehmigt'], ['no', '✕ Nicht genehmigt']];
+const VAC_MAIL_PH = [['Vorname', 'Vorname des Mitarbeiters'], ['Name', 'Voller Name'], ['Art', 'Urlaub oder Fortbildung'], ['Zeitraum', 'Beantragter Zeitraum, z. B. 03.08.–14.08.2027'],
+  ['Genehmigte Tage', 'Zeile „Genehmigt: …“ mit Tagen'], ['Ohne Berechnung', 'Zeile mit Tagen „Urlaub ohne Berechnung“ (nur wenn es welche gibt)'], ['Abgelehnte Tage', 'Zeile „Nicht genehmigt: …“ (nur wenn es welche gibt)'],
+  ['Nachricht vom Chef', 'Ihre Nachricht an den Mitarbeiter aus dem Antragsfenster (nur wenn Sie eine geschrieben haben)'], ['Resturlaub', 'Restliche Urlaubstage mit Hinweis „Verbindlich ist die Personalabrechnung“']];
+const VAC_MAIL_TAIL = '\n\n[Genehmigte Tage]\n[Ohne Berechnung]\n[Abgelehnte Tage]\n[Nachricht vom Chef]\n[Resturlaub]\n\nViele Grüße';
+const VAC_MAIL_DEF = {
+  ok: { s: 'Luisen-Apotheke: [Art] genehmigt – [Zeitraum]', b: 'Hallo [Vorname],\n\ndein [Art]-Antrag vom [Zeitraum] wurde genehmigt.' + VAC_MAIL_TAIL },
+  teils: { s: 'Luisen-Apotheke: [Art] teilweise genehmigt – [Zeitraum]', b: 'Hallo [Vorname],\n\ndein [Art]-Antrag vom [Zeitraum] wurde teilweise genehmigt.' + VAC_MAIL_TAIL },
+  no: { s: 'Luisen-Apotheke: [Art] nicht genehmigt – [Zeitraum]', b: 'Hallo [Vorname],\n\ndein [Art]-Antrag vom [Zeitraum] konnte leider nicht genehmigt werden.' + VAC_MAIL_TAIL } };
+const VAC_MAIL_MAX = { s: 200, b: 4000 };
+function vacMailTplRead(v){
+  const o = {}, t = isObj(v.mailTpl) ? v.mailTpl : {};
+  for (const [c] of VAC_MAIL_CASES) { const x = isObj(t[c]) ? t[c] : {};
+    o[c] = { s: typeof x.s === 'string' && x.s.trim() ? x.s.slice(0, VAC_MAIL_MAX.s) : VAC_MAIL_DEF[c].s, b: typeof x.b === 'string' && x.b.trim() ? x.b.slice(0, VAC_MAIL_MAX.b) : VAC_MAIL_DEF[c].b }; }
+  return o;
+}
+/** Platzhalter füllen. Steht ein Platzhalter allein in einer Zeile und ist leer, fällt die Zeile weg; „Block“-Werte (Nachricht, Resturlaub)
+    bekommen allein in einer Zeile eine Leerzeile davor und ihre Überschrift, mitten im Satz nur den Text. */
+function vacMailFill(tpl, val){
+  const key = n => { const m = VAC_MAIL_PH.find(p => p[0].toLowerCase() === String(n).trim().toLowerCase()); return m ? m[0] : null; };
+  const out = [];
+  for (const line of String(tpl).replace(/\r/g, '').split('\n')) {
+    const only = line.trim().match(/^\[([^\]]+)\]$/), k = only && key(only[1]);
+    if (k) { const v = val[k]; const blk = val['#' + k]; if (blk !== undefined) { if (blk) out.push(...blk.split('\n')); } else if (v) out.push(v); continue; }
+    out.push(line.replace(/\[([^\]\n]{1,40})\]/g, (all, n) => { const kk = key(n); return kk ? String(val[kk] || '') : all; }));
+  }
+  return out.join('\n');
+}
 function vacMailText(r){
-  const first = String(r.who).trim().split(/\s+/)[0], k = VAC_KINDS[r.kind][1], s = vacStatus(r), L = [];
+  const first = String(r.who).trim().split(/\s+/)[0], k = VAC_KINDS[r.kind][1], s = vacStatus(r);
   const sum = l => l.reduce((n, x) => n + x[2], 0), line = (t, l) => l.length ? t + ': ' + l.map(x => vacRange(x[0], x[1]) + ' (' + x[2] + ' Tag' + (x[2] === 1 ? '' : 'e') + ')').join(', ') : '';
   // ab 7.62: Tage „Urlaub ohne Berechnung“ (ul im Chefkalender bzw. unbezahlter Urlaub aus dem Planer) zählen nicht als Urlaubstag
   const ulSet = new Set(r.kind === 'urlaub' ? (r.unpaid ? r.ok : vacUlDays(r.who, r.ok)) : []);
   const ok = vacRuns(r.who, r.ok.filter(d => !ulSet.has(d))), ul = vacRuns(r.who, [...ulSet]), no = vacRuns(r.who, r.no);
-  const head = s === 'ok' ? `dein ${k}-Antrag vom ${vacRange(r.from, r.to)} wurde genehmigt.` : s === 'teils' ? `dein ${k}-Antrag vom ${vacRange(r.from, r.to)} wurde teilweise genehmigt.` : `dein ${k}-Antrag vom ${vacRange(r.from, r.to)} konnte leider nicht genehmigt werden.`;
-  L.push('Hallo ' + first + ',', '', head, '');
-  if (ok.length) L.push(line('Genehmigt', ok));
-  if (ul.length) L.push(line('Urlaub ohne Berechnung (zählt nicht als Urlaubstag)', ul));
-  if (no.length) L.push(line('Nicht genehmigt', no));
-  if (String(r.noteMa || '').trim()) L.push('', 'Nachricht vom Chef-Büro:', String(r.noteMa).trim());
+  const R = [];   // Zeilen zum Resturlaub
   let restInfo = '';
   if (r.kind === 'urlaub' && ok.length) { const ys = [...new Set(r.ok.filter(d => !ulSet.has(d)).map(d => +d.slice(0, 4)))].sort();
     if (role === 'chef' && chefOn()) {
       // ab 7.60 (Wunsch des Nutzers): strikt aus dem Urlaubskonto des Chefkalenders (Verfügbar − genommen − eingeplant, inkl. dieser Genehmigung)
-      const R = vacRestChef(r.who, ys);
-      if (R) { L.push(''); ys.forEach(y => { const x = R[y]; if (x) L.push(`Urlaubstage ${y}: ${deNum(x.used)} von ${deNum(x.av)} genommen bzw. eingeplant – es bleiben noch ${deNum(x.rest)} Urlaubstage.`); });
-        L.push('Wichtig: Die Zahl stammt aus dem Urlaubskonto des Chef-Büros (Stand heute). Verbindlich ist die Personalabrechnung.'); restInfo = 'chef'; }
+      const C = vacRestChef(r.who, ys);
+      if (C) { ys.forEach(y => { const x = C[y]; if (x) R.push(`Urlaubstage ${y}: ${deNum(x.used)} von ${deNum(x.av)} genommen bzw. eingeplant – es bleiben noch ${deNum(x.rest)} Urlaubstage.`); });
+        R.push('Wichtig: Die Zahl stammt aus dem Urlaubskonto des Chef-Büros (Stand heute). Verbindlich ist die Personalabrechnung.'); restInfo = 'chef'; }
       else restInfo = 'none';   // Chefkalender gesperrt oder Person nicht verbunden → keine (womöglich falsche) Zahl
     } else { const n = vacDaysOf(r.who, ys[0]);
-      if (n) { L.push(''); ys.forEach(y => { const ny = vacDaysOf(r.who, y); L.push(`Urlaubstage ${y}: ${vacUsed(r.who, y)} von ${deNum(ny)} genommen bzw. genehmigt – es bleiben voraussichtlich noch ${deNum(ny - vacUsed(r.who, y))} Urlaubstage.`); });
-        L.push('Wichtig: Die Zahl der restlichen Urlaubstage ist nur eine Orientierung aus der Urlaubsplanung und nicht zwingend zutreffend (z. B. wenn Urlaub anders eingetragen oder übertragen wurde). Verbindlich ist die Personalabrechnung.'); } } }
-  L.push('', 'Viele Grüße');
-  return { subject: 'Luisen-Apotheke: ' + (s === 'no' ? k + ' nicht genehmigt' : s === 'teils' ? k + ' teilweise genehmigt' : k + ' genehmigt') + ' – ' + vacRange(r.from, r.to), body: L.join('\n'), to: vacMailOf(r.who), nOk: sum(ok), nNo: sum(no), restInfo };
+      if (n) { ys.forEach(y => { const ny = vacDaysOf(r.who, y); R.push(`Urlaubstage ${y}: ${vacUsed(r.who, y)} von ${deNum(ny)} genommen bzw. genehmigt – es bleiben voraussichtlich noch ${deNum(ny - vacUsed(r.who, y))} Urlaubstage.`); });
+        R.push('Wichtig: Die Zahl der restlichen Urlaubstage ist nur eine Orientierung aus der Urlaubsplanung und nicht zwingend zutreffend (z. B. wenn Urlaub anders eingetragen oder übertragen wurde). Verbindlich ist die Personalabrechnung.'); } } }
+  const msg = String(r.noteMa || '').trim();
+  const val = { Vorname: first, Name: String(r.who), Art: k, Zeitraum: vacRange(r.from, r.to), 'Genehmigte Tage': line('Genehmigt', ok), 'Ohne Berechnung': line('Urlaub ohne Berechnung (zählt nicht als Urlaubstag)', ul),
+    'Abgelehnte Tage': line('Nicht genehmigt', no), 'Nachricht vom Chef': msg, '#Nachricht vom Chef': msg ? '\nNachricht vom Chef-Büro:\n' + msg : '', Resturlaub: R.join(' '), '#Resturlaub': R.length ? '\n' + R.join('\n') : '' };
+  const c = s === 'no' ? 'no' : s === 'teils' ? 'teils' : 'ok', T = VC().mailTpl[c];
+  const subject = vacMailFill(T.s, val).replace(/\s*\n\s*/g, ' ').trim();
+  return { subject, body: vacMailFill(T.b, val), to: vacMailOf(r.who), nOk: sum(ok), nNo: sum(no), restInfo };
 }
 /** ab 7.62: Welche dieser Tage stehen im Chefkalender als „Urlaub ohne Berechnung“ (ul)? Nur Chef-Büro mit entsperrtem Chefkalender, sonst keine */
 function vacUlDays(name, days){
@@ -11982,17 +12085,64 @@ function vacFerienPaste(){
   vacSetRaw(v => { (v.ferien ||= []).push(...r.out); }).then(() => { if (r.bad.length) alertBox('Nicht alles erkannt', 'Diese Zeilen konnte ich nicht lesen:<br>' + r.bad.map(esc).join('<br>')); });
 }
 function vacFerienToggle(on){ vacSetRaw(v => { v.ferienOff = !on; }); }
+let vacMailCase = 'ok', vacMailFoc = 'b';   // ab 7.68: gewählter Fall und zuletzt benutztes Feld (Betreff/Text) in ⚙️ → 🏖️ Urlaubskalender
 function secVac(){
-  if (!vacChef()) return '<div class="card"><h2>🏖️ Urlaubsplanung</h2><p>Diese Einstellungen sind nur im <b>Chef-Büro</b> sichtbar.</p></div>';
-  return `<div class="card"><h2>🏖️ Urlaubsplanung ${ALL}</h2>${vacFerienWarn('T')}
-    <p class="sd" style="margin-top:0">Alles hier gilt nur für das Chef-Büro. Was <b>nur das Chef-Büro</b> sieht: der Grund der Anträge, Ihre Notizen, die Urlaubstage, die Statistik und die E-Mail-Adressen. <b>Hinweis:</b> Das ist im Programm ausgeblendet, steht aber technisch in der Datendatei auf X: – eine einfache Absicherung, kein echter Schutz.</p>
-    ${srow('Benachrichtigungen', 'Ton, Fenster, Windows-Meldung bei neuen Anträgen …', `<button class="btn ghost" onclick="goSec('nc_vac')">🏖️ Benachrichtigungen einstellen</button>`)}</div>
-  <div class="card" id="vacMoved"><h2>👔 Jetzt unter „Chef“</h2>
-    <p class="sd" style="margin-top:0">Seit Version 7.47 stehen die Einstellungen für die Urlaubsplanung bei den anderen Einstellungen des Chefs (links unter <b>👔 Chef</b>) – sie gelten gleichzeitig für den 👔 Chefkalender:</p>
+  if (!vacChef()) return '<div class="card"><h2>🏖️ Urlaubskalender</h2><p>Diese Einstellungen sind nur im <b>Chef-Büro</b> sichtbar.</p></div>';
+  const T = VC().mailTpl, c = VAC_MAIL_CASES.some(x => x[0] === vacMailCase) ? vacMailCase : 'ok', t = T[c];
+  const own = k => T[k].s !== VAC_MAIL_DEF[k].s || T[k].b !== VAC_MAIL_DEF[k].b;
+  setTimeout(vacMailPrev, 0);   // Vorschau nach dem Zeichnen füllen
+  return `<div class="card" id="vacMailCard"><h2>📧 E-Mail an den Mitarbeiter ${ALL}</h2>${vacFerienWarn('T')}
+    <p class="sd" style="margin-top:0">Nach einer Entscheidung bietet das Programm <b>„📧 E-Mail … vorbereiten“</b> an – Outlook öffnet sich mit diesem Text, Sie können ihn dort noch ändern und klicken auf „Senden“. Hier legen Sie fest, <b>was standardmäßig drinsteht</b>. Grund des Antrags und Ihre private Notiz stehen nie in der E-Mail.</p>
+    <div class="vmtabs" role="tablist" aria-label="Welche E-Mail?">${VAC_MAIL_CASES.map(([k, n]) => `<button class="btn ${k === c ? 'gold' : 'ghost'} small vmtab" role="tab" aria-selected="${k === c}" data-case="${k}" onclick="document.activeElement?.blur?.(); vacMailCase = this.dataset.case; render()">${n}${own(k) ? ' <span class="vmown" title="Eigener Text">✎</span>' : ''}</button>`).join('')}</div>
+    <label class="vmlbl" for="vmSubj-${c}">Betreff</label>
+    <input id="vmSubj-${c}" class="vmsubj" maxlength="${VAC_MAIL_MAX.s}" value="${esc(t.s)}" onfocus="vacMailFoc = 's'" oninput="vacMailPrev()" onblur="vacMailSet('s', this.value)">
+    <label class="vmlbl" for="vmBody-${c}">Text</label>
+    <textarea id="vmBody-${c}" class="vmbody" rows="12" maxlength="${VAC_MAIL_MAX.b}" onfocus="vacMailFoc = 'b'" oninput="vacMailPrev()" onblur="vacMailSet('b', this.value)">${esc(t.b)}</textarea>
+    <div class="vmph"><span class="sd">Platzhalter einfügen (an der Stelle des Cursors):</span> ${VAC_MAIL_PH.map(([n, d]) => `<button class="btn ghost small vmphb" data-ph="${esc(n)}" title="${esc(d)}" onmousedown="event.preventDefault()" onclick="vacMailIns(this.dataset.ph)">[${esc(n)}]</button>`).join('')}</div>
+    <div class="sd vmhint">Ein Platzhalter allein in einer Zeile fällt weg, wenn es dazu nichts gibt (z. B. keine abgelehnten Tage, keine Nachricht von Ihnen).</div>
+    <div class="vmbtns"><button class="btn ghost" id="vmReset" onclick="vacMailReset()" ${own(c) ? '' : 'disabled'}>↺ Auf Standard zurücksetzen</button></div>
+    <h3 class="vmph3">👁️ Vorschau (Beispiel)</h3>
+    <div class="vmprev"><div class="vmprevs" id="vmPrevS"></div><pre id="vmPrev"></pre></div></div>
+  <div class="card" id="vacMoved"><h2>🔗 Weitere Einstellungen für den Urlaubskalender</h2>
+    <p class="sd" style="margin-top:0">Diese Einstellungen gelten gleichzeitig für den 👔 Chefkalender und stehen deshalb unter <b>👔 Chef</b>:</p>
     ${srow('🕐 Arbeitszeiten &amp; Urlaubstage', 'Wann arbeitet wer, in welchen Wochen, wie viele Urlaubstage', `<button class="btn ghost" data-go="work" onclick="goSec('work')">Öffnen ›</button>`)}
     ${srow('📊 Mindestbesetzung', 'Gesamt, PTA/PKA, Apotheker; Sommer/Winter, besondere Zeiträume', `<button class="btn ghost" data-go="min" onclick="goSec('min')">Öffnen ›</button>`)}
     ${srow('🏫 Ferien &amp; Feiertage', 'Schulferien NRW, eigene Ferien', `<button class="btn ghost" data-go="ferien" onclick="goSec('ferien')">Öffnen ›</button>`)}
-    ${srow('👥 Mitarbeiter &amp; E-Mail', 'Namen, Kürzel, Berufsgruppe, E-Mail-Adresse', `<button class="btn ghost" data-go="team" onclick="goSec('team')">Öffnen ›</button>`)}</div>`;
+    ${srow('👥 Mitarbeiter &amp; E-Mail-Adressen', 'Namen, Kürzel, Berufsgruppe, E-Mail-Adresse für die Mail', `<button class="btn ghost" data-go="team" onclick="goSec('team')">Öffnen ›</button>`)}
+    ${srow('🔔 Benachrichtigungen', 'Ton, Fenster, Windows-Meldung bei neuen Anträgen …', `<button class="btn ghost" data-go="nc_vac" onclick="goSec('nc_vac')">Öffnen ›</button>`)}</div>`;
+}
+/** Beispiel für die Vorschau (erfundene Angaben) */
+function vacMailDemo(c){
+  const n = c === 'no' ? '' : 'Genehmigt: 03.08.–07.08.2027 (5 Tage)', a = c === 'ok' ? '' : c === 'no' ? 'Nicht genehmigt: 03.08.–14.08.2027 (10 Tage)' : 'Nicht genehmigt: 10.08.–14.08.2027 (5 Tage)';
+  const R = c === 'no' ? [] : ['Urlaubstage 2027: 18 von 30 genommen bzw. eingeplant – es bleiben noch 12 Urlaubstage.', 'Wichtig: Die Zahl stammt aus dem Urlaubskonto des Chef-Büros (Stand heute). Verbindlich ist die Personalabrechnung.'];
+  const m = c === 'ok' ? '' : 'Bitte sprich mit mir wegen der zweiten Woche.';
+  return { Vorname: 'Erika', Name: 'Erika Beispiel', Art: 'Urlaub', Zeitraum: '03.08.–14.08.2027', 'Genehmigte Tage': n, 'Ohne Berechnung': '', 'Abgelehnte Tage': a,
+    'Nachricht vom Chef': m, '#Nachricht vom Chef': m ? '\nNachricht vom Chef-Büro:\n' + m : '', Resturlaub: R.join(' '), '#Resturlaub': R.length ? '\n' + R.join('\n') : '' };
+}
+function vacMailPrev(){
+  const S = document.getElementById('vmSubj-' + vacMailCase), B = document.getElementById('vmBody-' + vacMailCase), ps = document.getElementById('vmPrevS'), pb = document.getElementById('vmPrev'); if (!S || !B || !pb) return;
+  const v = vacMailDemo(vacMailCase);
+  ps.textContent = 'Betreff: ' + vacMailFill(S.value.trim() ? S.value : VAC_MAIL_DEF[vacMailCase].s, v).replace(/\s*\n\s*/g, ' ').trim();
+  pb.textContent = vacMailFill(B.value.trim() ? B.value : VAC_MAIL_DEF[vacMailCase].b, v);
+}
+function vacMailIns(ph){
+  const el = document.getElementById((vacMailFoc === 's' ? 'vmSubj-' : 'vmBody-') + vacMailCase); if (!el) return;
+  const t = '[' + ph + ']', a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? a;
+  el.focus(); el.setRangeText(t, a, b, 'end'); vacMailPrev();   // gespeichert wird beim Verlassen des Feldes (sonst springt der Cursor beim Neuzeichnen)
+}
+function vacMailSet(f, val){
+  const c = vacMailCase; val = String(val || '').replace(/\r/g, '').slice(0, VAC_MAIL_MAX[f]);
+  if (val.trim() === VC().mailTpl[c][f].trim() && val === VC().mailTpl[c][f]) return;
+  vacSetRaw(v => { if (!isObj(v.mailTpl)) v.mailTpl = {}; const o = isObj(v.mailTpl[c]) ? v.mailTpl[c] : (v.mailTpl[c] = {});
+    if (!val.trim() || val === VAC_MAIL_DEF[c][f]) delete o[f]; else o[f] = val;
+    if (!Object.keys(o).length) delete v.mailTpl[c]; if (!Object.keys(v.mailTpl).length) delete v.mailTpl; });
+}
+function vacMailReset(){
+  const c = vacMailCase, n = VAC_MAIL_CASES.find(x => x[0] === c)[1];
+  dialog('Auf Standard zurücksetzen?', `<p style="margin-top:0">Betreff und Text der E-Mail <b>„${esc(n)}“</b> werden wieder wie ab Werk. Ihr eigener Text geht dabei verloren.</p>`,
+    [['Abbrechen', 'ghost', closeDlg], ['↺ Zurücksetzen', 'gold', async () => { closeDlg();
+      const S = document.getElementById('vmSubj-' + c), B = document.getElementById('vmBody-' + c); if (S) S.value = VAC_MAIL_DEF[c].s; if (B) B.value = VAC_MAIL_DEF[c].b;   // sonst stellt render() den alten Text wieder her
+      await vacSetRaw(v => { if (isObj(v.mailTpl)) { delete v.mailTpl[c]; if (!Object.keys(v.mailTpl).length) delete v.mailTpl; } }); render(); }]]);
 }
 /* ab 7.47 (vorher unter 🏖️ Urlaubsplanung): Mindestbesetzung, Arbeitszeiten & Urlaubstage, Ferien – jetzt unter 👔 Chef */
 function secMin(){

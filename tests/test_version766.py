@@ -44,7 +44,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         pg = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         await pg.set_viewport_size({'width': 1600, 'height': 1000})
-        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.67', "Version 7.66")
+        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.68', "Version 7.66")
 
         # Arbeitstage (Mo–Fr, kein Feiertag) im selben Monat, ab morgen
         W = await pg.evaluate("""(() => { for (let k = 1; k < 160; k++) { const o = [], m0 = isoFromDnum(dnum(today()) + k).slice(0, 7);
@@ -91,7 +91,7 @@ async def main():
 
         await f.evaluate(f"location.hash = '#/planer?m={D1[:7]}'"); await pg.wait_for_timeout(700)
         if await f.evaluate("document.querySelector('.topbar select[aria-label=\"Jahr\"]').value") != D1[:4]:
-            await f.select_option('.topbar select[aria-label="Jahr"]', D1[:4]); await pg.wait_for_timeout(900)
+            await f.select_option('.topbar select[aria-label="Jahr"]', D1[:4]); await pg.wait_for_timeout(2500)   # ab 7.68: nach dem Jahreswechsel zeichnet der Planer noch einmal neu – sonst trifft der Klick das alte Feld
         await until(fe, "document.querySelectorAll('tr.srow').length >= 5")
         async def cell(name, iso):
             c = await f.evaluate(CELL, [name, iso])

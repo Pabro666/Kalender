@@ -40,7 +40,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         pg = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         await pg.set_viewport_size({'width': 1600, 'height': 1000})
-        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.67', "Version 7.59")
+        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.68', "Version 7.59")
         await pg.evaluate("""async () => { const now = Date.now(); await mutate(x => {
           x.areas ||= {}; x.areas.people = [{name: 'Anna Beispiel', short: 'AB', grp: 'apo', mail: 'anna@example.org'}, {name: 'Paula Muster', short: 'PM', grp: 'apo'}, {name: 'Clara Quelle', short: 'CQ', grp: 'pta'}];
           x.vac ||= {}; const all = {}; for (let i = 0; i < 6; i++) all[i] = [1, 1];
