@@ -72,6 +72,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
+        await wawi.evaluate("memoNeedLogin = () => false")   # ab 7.72 Pflicht-Anmeldung an Mitarbeiter-PCs – hier geht es um die Memos selbst (Anmeldung prüft test_version772.py)
         check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'], "Gleiche Version in index.html und version.json")
         T = await chef.evaluate("today()")
         tdate = datetime.date.fromisoformat(T)

@@ -526,7 +526,25 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .medpage table{border-collapse:collapse;width:100%;table-layout:fixed;margin:0 0 6pt}.medpage td,.medpage th{border:0.5pt solid #808080;padding:2pt 5pt;vertical-align:top}
   .medpage td p,.medpage td div{margin:0}
   .medpage hr{border:0;border-top:1px solid #000;margin:6pt 0}
-  .medpage img{max-width:100%;height:auto}
+  .medpage img{max-width:100%;height:auto;cursor:pointer}.medpage img.medsel{outline:3px solid #b8975a;outline-offset:2px}
+  .medpage.medinfo{width:auto;min-height:260px;padding:16px 20px;font-size:14px}
+  .mmodes{margin-bottom:10px}.mmodes .count{background:var(--red,#c0392b);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:4px}
+  .mhello{display:flex;align-items:center;gap:10px;background:#fff8e6;border:1px solid #ecd9a8;border-radius:12px;padding:8px 12px;margin-bottom:12px}
+  .mlbtn{position:relative}.mlnew{position:absolute;top:6px;right:6px;background:var(--red,#c0392b);color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;font-weight:700}
+  .infc{position:relative;border-left:5px solid #b8975a}.infc.pin{border-left-color:#1f2a44;background:#f6f8fc}.infc.imp{border-left-color:#c0392b}.infc.nu{box-shadow:0 0 0 2px #c0392b inset}
+  .infh{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}.infh h3{margin:0;font-size:19px;flex:1;min-width:0;color:#1f2a44}
+  .infnew{position:static}.infnew.chg{background:#e36c09}
+  .infmeta{margin:4px 0 8px}
+  .infb{font-size:15px;line-height:1.45;overflow-wrap:anywhere}.infb p{margin:0 0 6px}.infb h1{font-size:21px;margin:6px 0}.infb h2{font-size:18px;margin:6px 0}.infb h3{font-size:16px;margin:6px 0}
+  .infb img{max-width:100%;height:auto}.infb table{border-collapse:collapse;margin:6px 0}.infb td,.infb th{border:1px solid #c8ccd4;padding:4px 8px}
+  .infb.clip{max-height:260px;overflow:hidden;position:relative}.infb.clip::after{content:'';position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(rgba(255,255,255,0),#fff)}
+  .infc.pin .infb.clip::after{background:linear-gradient(rgba(246,248,252,0),#f6f8fc)}
+  .infmore{margin-top:6px}.infact{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:8px;border-top:1px dashed #e1e4ea}.infdel{color:#b42318}
+  .infst{margin:14px 4px 8px;color:#1f2a44}.infwarn{background:#fdecea;border:2px solid #c0392b;color:#7a1c12;border-radius:10px;padding:12px 14px;font-size:15px;line-height:1.45}.infwarn.sm{padding:6px 10px;font-size:13px;border-width:1px;margin-bottom:8px}
+  .inftab{width:100%;border-collapse:collapse}.inftab th,.inftab td{text-align:left;padding:6px 8px;border-bottom:1px solid #e6e8ee;vertical-align:top}
+  .infimgmiss{display:inline-block;padding:6px 10px;border:1px dashed #c8ccd4;color:#7f7f7f}
+  .medwrap{position:relative}.medimgbar{position:absolute;left:50%;transform:translateX(-50%);z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:4px;background:#fff;border:1px solid #d0d5dd;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.18);padding:5px 8px;font-size:13px;max-width:96%}
+  .medimgbar .medb.on{background:#1f2a44;color:#fff}.medimgdel{color:#b42318}
   .medpage blockquote{margin:0 0 6pt 36px}
   .dtbl{border-collapse:collapse;width:100%;margin:8px 0 12px}.dtbl td{border:1px solid #999;padding:4px 7px;vertical-align:top}.dtbl td p{margin:0 0 4px}
   .mdocmsg{text-align:center;padding:30px 10px;line-height:1.6}
@@ -1058,7 +1076,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.71';
+const APP_VERSION = '7.72';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1183,6 +1201,15 @@ function cleanData(d){
   if (d.settings.chatSeen != null) { const cs = d.settings.chatSeen; if (!isObj(cs)) d.settings.chatSeen = {}; else Object.keys(cs).forEach(r => { const o = cs[r];
     if (!ROLES[r] || !isObj(o) || typeof o.t !== 'number' || !isFinite(o.t)) { delete cs[r]; return; } cs[r] = { t: o.t, ids: Array.isArray(o.ids) ? o.ids.filter(x => typeof x === 'string' && ID_OK.test(x)).slice(-500) : [] }; }); }
   if (isObj(d.memos) && d.memos.seen != null) { const sv = d.memos.seen; if (!isObj(sv)) d.memos.seen = {}; else Object.keys(sv).forEach(r => { if (!ROLES[r] || !Array.isArray(sv[r])) delete sv[r]; else sv[r] = sv[r].filter(x => typeof x === 'string' && ID_OK.test(x)); }); }
+  if (isObj(d.memos) && d.memos.seenP != null) { const sp = d.memos.seenP; if (!isObj(sp)) d.memos.seenP = {}; else Object.keys(sp).forEach(n => { if (!Array.isArray(sp[n])) delete sp[n]; else sp[n] = sp[n].filter(x => typeof x === 'string' && ID_OK.test(x)); }); }   // ab 7.72
+  if (d.infos != null) {   // ab 7.72: 💡 Infos
+    if (!isObj(d.infos)) d.infos = {};
+    const o = d.infos; o.items = objList(o.items);
+    o.items.forEach((x, i) => { idFix(x, i); txtFix(x, ['title', 'by', 'updBy', 'pc', 'pcName', 'updPc']); if (typeof x.title !== 'string') x.title = '';
+      if (typeof x.html !== 'string') x.html = ''; if (x.hist != null) x.hist = objList(x.hist).slice(-INFO_HIST); if (x.arch != null && !isObj(x.arch)) delete x.arch; });
+    if (o.seen != null) { if (!isObj(o.seen)) o.seen = {}; else Object.keys(o.seen).forEach(k => { const m = o.seen[k]; if (!isObj(m)) delete o.seen[k]; else Object.keys(m).forEach(id => { if (typeof m[id] !== 'number') delete m[id]; }); }); }
+    if (o.archD != null && !INFO_ARCH_OPTS.some(a => a[0] === o.archD)) delete o.archD;
+  }
   return d;
 }
 /* ---------- Datei lesen / schreiben ---------- */
@@ -1367,7 +1394,7 @@ async function enterApp(){
   document.getElementById('hdr').style.display = ''; document.getElementById('ftr').style.display = '';
   document.getElementById('roleLbl').textContent = ROLES[role] + (pref('pcName') ? ' · ' + pref('pcName') : '');
   if (!entered) { entered = true; view = ['areas', 'apo', 'memo', 'vac'].includes(pref('startView')) ? pref('startView') : 'cal'; /* „Aufgaben“ (bis 7.7) = Kalender */ calMode = pref('calStart') === 'list' ? 'list' : 'month';
-    const u = ssGet('updState'); if (u) { ssSet('updState', ''); try { const o = JSON.parse(u); if (['cal', 'areas', 'apo', 'memo', 'vac'].includes(o.view) || (o.view === 'chefcal' && chefVis())) view = o.view; if (['list', 'month'].includes(o.calMode)) calMode = o.calMode; if (o.vacUser) vacUser = o.vacUser; if (o.memoUser) memoUser = o.memoUser; } catch(e){} } }   // nach stillem Update: dieselbe Ansicht wie vorher
+    const u = ssGet('updState'); if (u) { ssSet('updState', ''); try { const o = JSON.parse(u); if (['cal', 'areas', 'apo', 'memo', 'vac'].includes(o.view) || (o.view === 'chefcal' && chefVis())) view = o.view; if (['list', 'month'].includes(o.calMode)) calMode = o.calMode; if (o.vacUser) vacUser = o.vacUser; if (o.memoUser) memoUser = o.memoUser; if (o.memoMode === 'info') memoMode = 'info'; } catch(e){} } }   // nach stillem Update: dieselbe Ansicht wie vorher
   applyZoom(); updatePauseUi(); lastAct = Date.now();
   notesInit(); chatSeenInit(); memoSeenInit();   // ab 7.41: Meldungen, Chat und Memos je Arbeitsplatz
   setStatus(true); render();
@@ -1461,6 +1488,8 @@ const NTYPES = [
   ['apoDone', '✅ Apothekenaufgabe abgehakt', 'Wenn an einem anderen Arbeitsplatz eine Apothekenaufgabe abgehakt wird.', 'an', 'aus'],
   ['memoNew', '🗒️ Neue Memos', 'Wenn an einem anderen Arbeitsplatz ein Memo hochgeladen (oder aus dem Archiv geholt) wird.', 'an', 'an'],
   ['memoRead', '✓ Memo gelesen', 'Wenn jemand an einem anderen Arbeitsplatz mit seinem Kürzel bestätigt, ein Memo gelesen zu haben.', 'an', 'aus'],
+  ['infoNew', '💡 Neue Infos', 'Wenn an einem anderen Arbeitsplatz eine neue Info geschrieben wird.', 'an', 'an'],
+  ['infoChg', '✏️ Info geändert', 'Wenn an einem anderen Arbeitsplatz eine Info geändert wird.', 'an', 'an'],
   ['memoProp', '✋ Memo-Vorschlag entschieden', 'Wenn das Chef-Büro ein Memo, das dieser Arbeitsplatz vorgeschlagen hat, freigibt oder ablehnt.', 'an', 'an'],
   ['vacNew', '🏖️ Neue Urlaubsanträge', 'Wenn an einem anderen Arbeitsplatz Urlaub oder eine Fortbildung beantragt wird.', 'an', 'aus'],
   ['vacDec', '✅ Urlaub entschieden', 'Wenn das Chef-Büro einen Antrag genehmigt, teilweise genehmigt oder ablehnt.', 'aus', 'an'],
@@ -1471,6 +1500,8 @@ const NTYPES = [
   ['chefBd', '🎂 Geburtstage im Chefkalender', 'Morgens ab 8 Uhr am Geburtstag (Mitarbeiter und weitere Geburtstage aus dem Chefkalender).', 'an', 'aus'] ];
 /* Ausführliche Erklärungen zu den Arten (Fragezeichen) */
 const NT_HELP = {
+  infoNew: 'Kommt, wenn an einem anderen Arbeitsplatz jemand eine neue Info schreibt (Reiter 🗒️ Memos → 💡 Infos) – mit Überschrift und Anfang des Textes. <b>Ab Werk melden sich Infos gar nicht</b> (oben „Gar keine“); „Neu“ sieht man trotzdem im Reiter.',
+  infoChg: 'Kommt, wenn an einem anderen Arbeitsplatz jemand eine Info ändert (nicht beim Anheften oder Archivieren).',
   arProp: 'Nur für Arbeitsplätze, die (⚙️ → 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen) Aufgaben der Arbeitsbereiche <b>vorschlagen</b> dürfen (ab 7.48): Sobald das Chef-Büro Ihren Vorschlag freigibt oder ablehnt, kommt diese Meldung – bei „Abgelehnt“ mit der Begründung. Das Chef-Büro selbst bekommt für jeden Vorschlag eine <b>Aufgabe</b> „✋ Freigabe: …“ (Meldung „📝 Neue Aufgaben“).',
   memoProp: 'Nur für Arbeitsplätze, die (⚙️ → 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen) Memos <b>vorschlagen</b> dürfen (ab 7.48): Sobald das Chef-Büro Ihr Memo freigibt oder ablehnt, kommt diese Meldung – bei „Abgelehnt“ mit der Begründung. Ein freigegebenes neues Memo meldet sich zusätzlich bei allen als „🗒️ Neues Memo“.',
   chefEv: 'Kommt nur im <b>Chef-Büro</b> und nur, solange der Chefkalender an diesem PC <b>entsperrt</b> ist (das Passwort wird einmal nach dem Start gefragt). Termine mit Uhrzeit melden sich 15 Minuten vorher, ganztägige morgens ab 8 Uhr. Die Meldung steht nur an diesem PC unter der Glocke – sie wird <b>nicht</b> in die gemeinsame Datei auf X: geschrieben, damit niemand sonst den Termin lesen kann.',
@@ -1514,6 +1545,8 @@ const NCATS = [
     what: 'Erinnerungen an Rezeptabholung, Notdienst, Notdienstbestellung und weitere Apothekenaufgaben', imp: 'Notdienste mit Bestellung und alle Apothekenaufgaben, die als „❗ Wichtig“ markiert sind' },
   { k: 'memo', ic: '🗒️', name: 'Memos', tone: 'tonMemo', types: ['memoNew', 'memoRead', 'memoProp'],
     what: 'neue Memos und Lesebestätigungen', imp: 'Memos, die beim Hochladen als „❗ Wichtig“ markiert wurden' },
+  { k: 'info', ic: '💡', name: 'Infos', tone: 'tonInfo', types: ['infoNew', 'infoChg'],   // ab 7.72, ab Werk „Gar keine“
+    what: 'neue und geänderte Infos (Reiter 🗒️ Memos → 💡 Infos) – ab Werk ausgeschaltet', imp: 'Infos, die beim Schreiben als „❗ Wichtig“ markiert wurden' },
   { k: 'vac', ic: '🏖️', name: 'Urlaubsplanung', tone: 'tonVac', types: ['vacNew', 'vacDec', 'vacSwap'],
     what: 'neue Urlaubsanträge (Chef-Büro), Entscheidungen und Schichttausch', imp: 'Anträge, die mit „🔥 sehr wichtig – bitte schnell ansehen“ gestellt wurden' },
   { k: 'chat', ic: '💬', name: 'Team-Chat', tone: 'tonChat', types: [], levels: () => CHAT_LEVELS,
@@ -1550,6 +1583,7 @@ function defPref(r, k){
     if (s === 'Bell') return c.k === 'chat' ? 'aus' : 'an';
     if (s === 'WinStay') return c.k === 'tasks' || c.k === 'cal' || c.k === 'apo' ? prefFor(r, 'winStay') : 'aus';
     if (s === 'Rep') return prefFor(r, 'rep');
+    if (s === 'Level' && c.k === 'info') return 'aus';   // ab 7.72: Infos melden sich ab Werk gar nicht (Wunsch des Nutzers)
     return { Level: 'alle', ImpLoud: 'an', Chef: 'aus', Vol: '', Popup: 'an', Win: 'an', Badge: 'an' }[s] ?? '';
   }
   const ts = TONE_SLOTS.find(x => x[0] === k); if (ts) return ts[2];
@@ -1571,7 +1605,7 @@ function catLevelOk(cat, imp, chef){ if (!ncat(cat)) return true; const lv = pre
    Welcher Arbeitsplatz ein PC ist, merkt sich die Datei in settings.pcRole[PC-Kennung] (bei jedem Speichern). */
 const CHEF_WHAT = { tasks: 'Neue, geänderte und erledigte Aufgaben vom Chef-Büro sowie Erinnerungen an Aufgaben, die das Chef-Büro angelegt hat', cal: 'Neue und geänderte Termine vom Chef-Büro sowie Erinnerungen an seine Termine',
   areas: 'Änderungen an den Arbeitsbereichen durch das Chef-Büro (neue oder geänderte Aufgaben, Hinweise)', apo: 'Neue, geänderte und abgehakte Apothekenaufgaben vom Chef-Büro',
-  memo: 'Neue Memos vom Chef-Büro, aus dem Archiv geholte Memos und Lesebestätigungen des Chef-Büros', vac: 'Entscheidungen über Urlaubsanträge (trifft immer das Chef-Büro) und Anträge, die das Chef-Büro für jemanden eingetragen hat', chat: 'Chat-Nachrichten, die das Chef-Büro schreibt' };
+  memo: 'Neue Memos vom Chef-Büro, aus dem Archiv geholte Memos und Lesebestätigungen des Chef-Büros', info: 'Infos, die das Chef-Büro neu schreibt oder ändert', vac: 'Entscheidungen über Urlaubsanträge (trifft immer das Chef-Büro) und Anträge, die das Chef-Büro für jemanden eingetragen hat', chat: 'Chat-Nachrichten, die das Chef-Büro schreibt' };
 const CHEF_OPTS = [['aus', 'Wie alle anderen Meldungen'], ['mark', '👔 Deutlich markieren („vom Chef-Büro“)'], ['laut', '👔 Markieren und immer deutlich melden (wie ❗ Wichtiges)']];
 function chefOpt(cat){ const v = ncat(cat) ? pref(cat + 'Chef') : 'aus'; return v === 'mark' || v === 'laut' ? v : 'aus'; }
 function pcIsChef(pc, d){ const m = ((d || data || {}).settings || {}).pcRole; return !!pc && !!m && typeof m === 'object' && m[pc] === 'chef'; }
@@ -1888,7 +1922,7 @@ const SEC_HELP = {
   cal: 'Welche Vorschläge neue Termine und Aufgaben bekommen (Erinnerung, Farbe, für welchen Arbeitsplatz) und ob Einträge mit dem Wort „wichtig“ automatisch als wichtig gelten. Wie der Kalender <b>aussieht</b> (Monat oder Liste, Feiertage, Kalenderwochen), steht unter 🎨 Design &amp; Layout → 🖥️ Anzeige &amp; Bedienung.',
   areas: 'Der Reiter mit den wiederkehrenden Arbeiten (z. B. Putzen, Ordner prüfen): Aufgaben anlegen, wer in welchem Monat zuständig ist, Tagesplan, Hinweise und Import aus einer Datei. Ab 7.56: Bereiche per <b>Ziehen</b> den Gruppen zuordnen, Personen per Ziehen auf Gruppe und Monat verteilen, Ab 7.57: <b>Farbe</b> je Bereich (🎨) und <b>Reihenfolge</b> innerhalb einer Gruppe (ziehen oder ▲ ▼). Ab 7.61: die Karte <b>„🧭 Zuständigkeiten (nach Wochentagen)“</b> – wer an welchem Tag vormittags/nachmittags wofür verantwortlich ist, mit Vertretung, Rhythmus (jeden Monat gleich, gerade/ungerade, alle 3 oder 4 Monate) und Excel-Übernahme; getrennt von den Aufgaben zum Abhaken. Einrichten kann nur das Chef-Büro. Ob Mitarbeiter Aufgaben vorschlagen dürfen (sie gelten erst nach Ihrer Freigabe), steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
   apo: 'Rezeptabholung, Notdienst mit automatischer Notdienstbestellung, eigene Apothekenaufgaben, verantwortliche Apotheker und Verantwortungsbereiche. <b>Wer einrichten darf</b>, steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
-  memo: 'Wann Memos automatisch ins Archiv kommen und wie Sie alte Memos (Word-Dateien) übernehmen. <b>Wer Memos verwalten oder vorschlagen darf</b>, steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
+  memo: 'Wann Memos und 💡 Infos automatisch ins Archiv kommen und wie Sie alte Memos (Word-Dateien) übernehmen. <b>Wer Memos verwalten oder vorschlagen darf</b>, steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
   vac: 'Hier stellen Sie ein, <b>was in der E-Mail an den Mitarbeiter steht</b>, wenn Sie einen Urlaubsantrag genehmigen, teilweise genehmigen oder ablehnen (Betreff und Text mit Platzhaltern, Vorschau). Arbeitszeiten &amp; Urlaubstage, Mindestbesetzung und Ferien gelten auch für den 👔 Chefkalender und stehen deshalb unter 👔 Chef – die Knöpfe unten führen direkt dorthin.',
   team: 'Alle Mitarbeiter an <b>einer</b> Stelle: Name, Kürzel, Berufsgruppe (Apotheker, PTA, PKA, Fahrer, Sonstige) und ein kleines Bild. Im Chef-Büro (mit Chefkalender) zusätzlich die Reiter <b>„👔 Nur für den Chef“</b> (Geburtstag, Notizen, Wünsche, Wochenstunden, Eintritt/Austritt, Urlaubsanspruch – sieht nur das Chef-Büro) und <b>„🎂 Weitere Geburtstage“</b>. Diese Liste wird überall benutzt: Arbeitsbereiche, Memos (Gelesen-Kürzel), Apothekenaufgaben (Abhaken) und Urlaubsplanung (Namensabfrage). Dazu die Arbeitsplätze mit ihren Bildern.',
   pin: 'Eine PIN schützt das Chef-Büro (und auf Wunsch die Einstellungen) vor versehentlichen Änderungen. Sie ist ein Komfortschutz, keine echte Sicherheit.',
@@ -2694,7 +2728,7 @@ function GUIDE(){
   { k: 'start', ic: '👋', n: 'Erste Schritte', d: 'Aufbau des Bildschirms, die Symbole oben, Arbeitsplatz, die wichtigsten Regeln', s: [
     ['Wofür ist das Programm?', `Das Programm heißt <b>„Kalender Apotheke“</b> (bis Version 7.29 „Kalender Büro Wawi“). Hier stehen alle <b>Termine</b>, <b>Aufgaben</b>, <b>${AR}</b>, <b>Apothekenaufgaben</b>, <b>Memos</b> und die <b>Urlaubsplanung</b> der Luisen-Apotheke – an allen PCs gleich. Was ein PC einträgt, sehen die anderen nach spätestens <b>10 Sekunden</b>.
       <div class="gtip">💡 Sie müssen nie speichern: Jede Änderung wird <b>sofort automatisch</b> gespeichert.</div>`, 'zweck überblick einführung start name kalender apotheke büro wawi umbenannt'],
-    ['Der Aufbau des Bildschirms', `<ol class="gsteps"><li><b>Ganz oben</b> stehen die <b>Reiter</b>: ${GV.cal}, ${AR}, 💊 Apothekenaufgaben, 🗒️ Memos und 🏖️ Urlaubsplanung – im Chef-Büro zusätzlich 👔 Chefkalender (${gl('chefcal', 'mehr dazu')}). Ein Klick wechselt dorthin. Eine <b>Zahl</b> am Reiter zeigt, wie viel dort offen oder neu ist.</li>
+    ['Der Aufbau des Bildschirms', `<ol class="gsteps"><li><b>Ganz oben</b> stehen die <b>Reiter</b>: ${GV.cal}, ${AR}, 💊 Apothekenaufgaben, 🗒️ Memos (mit 💡 Infos) und 🏖️ Urlaubsplanung – im Chef-Büro zusätzlich 👔 Chefkalender (${gl('chefcal', 'mehr dazu')}). Ein Klick wechselt dorthin. Eine <b>Zahl</b> am Reiter zeigt, wie viel dort offen oder neu ist.</li>
       <li><b>Darunter links</b>: der Knopf ${gk('📖 Anleitung')} – diese Seite. Sie ist von jedem Reiter aus erreichbar.</li>
       <li><b>Darunter rechts</b>: die Symbolleiste (Chat, Meldungen, Stummschalten, Speichern, Aktualisieren, Einstellungen, Hilfe), die Kalenderwoche, Ihr Arbeitsplatz und ein grüner Punkt mit Uhrzeit.</li>
       <li><b>Darunter</b>: der Inhalt des gewählten Reiters.</li></ol>`, 'reiter oben aufbau bildschirm zahl'],
@@ -2896,9 +2930,9 @@ function GUIDE(){
       <li>PTA, Fahrer, Stunden und Bezahlung bleiben nur im Chefkalender. Notdienste, die älter als 30 Tage sind, werden nicht mehr verändert.</li></ul>
       Der Abgleich läuft, sobald der Chefkalender in dieser Sitzung entsperrt ist (und danach jede Minute).`, 'notdienst gemeinsam chefkalender abgleich synchron apotheker notdienstliste doppelt einmal', true],
   ] },
-  { k: 'memo', ic: '🗒️', n: 'Memos', d: 'Memos lesen, gelesen bestätigen, suchen, Archiv, „⭐ Meine Memos“', go: 'memo', s: [
+  { k: 'memo', ic: '🗒️', n: 'Memos & Infos', d: 'Memos und 💡 Infos lesen, „Neu“ je Mitarbeiter, gelesen bestätigen, suchen, Archiv, „⭐ Meine Memos“, Bilder', go: 'memo', s: [
     ['Ein Memo lesen', `Im Reiter ${gk('🗒️ Memos')} <b>einmal</b> auf ein Memo klicken – es öffnet sich direkt im Programm. ${gk('📄 In Word öffnen')} lädt die Original-Datei (in Edge oben rechts auf „Datei öffnen“ klicken).
-      <br>„<b>Neu</b>“ und die Zahl am Reiter zeigen Memos, die an diesem <b>Arbeitsplatz</b> noch nicht geöffnet wurden – egal an welchem PC. Öffnet z. B. die HV ein Memo an einem PC, ist es an allen HV-PCs nicht mehr neu.`, 'memo lesen öffnen word neu'],
+      <br>„<b>Neu</b>“: An den Mitarbeiter-PCs melden Sie sich zuerst mit Ihrem Namen an (siehe „Wer sind Sie?“) – dann zeigt „Neu“ die Memos, die <b>Sie</b> noch nicht geöffnet oder mit Ihrem Kürzel bestätigt haben. Im Chef-Büro (ohne Anmeldung) und bei der Zahl am Reiter gilt „Neu“ für den <b>Arbeitsplatz</b>: Öffnet z. B. die HV ein Memo an einem PC, ist es an allen HV-PCs nicht mehr neu.`, 'memo lesen öffnen word neu'],
     ['Das Memo sieht aus wie in Word – größer oder kleiner stellen', `Das Memo erscheint als <b>Seite wie in Word</b>: mit Kopf- und Fußzeile, Kästen und Textfeldern (z. B. der schwarze Apotheken-Kasten), Linien, Tabellen, Listen, Schriften, Farben und Markierungen.
       <ol class="gsteps"><li>Über dem Memo steht <b>„Ansicht:“</b>. Mit ${gk('＋')} wird die Seite größer, mit ${gk('−')} kleiner.</li>
       <li>${gk('↔ Ganze Breite')} passt die Seite wieder genau ins Fenster (so ist es ab Werk).</li></ol>
@@ -2906,16 +2940,45 @@ function GUIDE(){
     ['Ältere Word-Dateien (.doc)', `Auch ältere Word-Dateien (Endung <b>.doc</b>, Word 97–2003) öffnet das Programm selbst – als <b>vereinfachte Ansicht</b>: Text, Schrift, Farben, Listen und Tabellen. Ein gelber Hinweis sagt das über dem Memo.
       <br><b>Bilder und Textfelder</b> zeigt diese Ansicht nicht (statt eines Bildes steht „[Bild]“) – dafür ${gk('📄 In Word öffnen')}. Auch die Suche findet den Text in .doc-Dateien. Tipp für neue Memos: in Word als <b>.docx</b> speichern, dann sieht alles genau aus.`, 'doc ältere word datei alt 97 2003 vereinfachte ansicht bild fehlt'],
     ['Gelesen bestätigen', `Nach dem Lesen im geöffneten Memo oben auf das eigene <b>Kürzel</b> klicken – es wird grün (✓). Zurücknehmen: zweimal klicken. An der Karte steht dann z. B. „✓ 3 / 8 gelesen“, und es ist zu sehen, wer noch fehlt.`, 'gelesen bestätigen kürzel lesebestätigung'],
-    ['Anmelden und „⭐ Meine Memos“', `Rechts steht die Leiste <b>„⭐ Meine Memos“</b>. Dort den eigenen <b>Namen</b> antippen (freiwillig).
+    ['👤 Wer sind Sie? – Anmelden vor Memos und Infos', `An den PCs der <b>Warenwirtschaft, HV und im Backoffice</b> fragt der Reiter ${gk('🗒️ Memos')} zuerst <b>„Wer sind Sie?“</b> (wie im Urlaubskalender).
+      <ol class="gsteps"><li>Auf den eigenen <b>Namen</b> tippen. Am Namen steht schon, wie viel für Sie <b>neu</b> ist (z. B. „3 neu“).</li>
+      <li>Oben steht dann <b>„Hallo …! Neu für Sie: 2 Memos · 1 Info“</b> – ein Klick darauf führt hin. Neue Memos und Infos tragen das rote Schild <b>„Neu“</b>.</li>
+      <li>Mit ${gk('🗒️ Memos')} und ${gk('💡 Infos')} oben wechseln Sie zwischen beiden; die rote Zahl am Knopf zeigt, was für Sie neu ist.</li></ol>
+      Beim Verlassen des Reiters werden Sie automatisch abgemeldet; ${gk('Wechseln')} wählt einen anderen Namen. <b>Das Chef-Büro</b> sieht alles ohne Anmeldung (es kann sich rechts unter „⭐ Meine Memos“ freiwillig anmelden). Die Namen trägt das Chef-Büro unter ⚙️ → 👥 ein; solange dort niemand steht, kommt keine Abfrage.`, 'anmelden wer sind sie name neu für mich pflicht mitarbeiter abmelden wechseln infos memos'],
+    ['Anmelden und „⭐ Meine Memos“', `Rechts steht die Leiste <b>„⭐ Meine Memos“</b>. Dort den eigenen <b>Namen</b> antippen (an den Mitarbeiter-PCs sind Sie schon angemeldet, im Chef-Büro freiwillig).
       <ol class="gsteps"><li>Danach an einer Memo-Karte oben links auf <b>☆</b> klicken – oder im geöffneten Memo auf ${gk('☆ Für mich merken')}.</li>
       <li>Das Memo steht dann rechts in Ihrer Liste. Ein Klick öffnet es, <b>✕</b> nimmt es wieder heraus (das Memo selbst bleibt).</li></ol>
       Jeder sieht nur seine eigene Liste – an jedem PC. Beim Verlassen des Reiters wird man automatisch abgemeldet. ${gk('Wechseln')} wählt einen anderen Namen. Der Pfeil ${gk('›')} klappt die Leiste ein.`, 'meine memos merken stern favorit anmelden name speichern liste'],
+    ['💡 Infos lesen', `Neben ${gk('🗒️ Memos')} gibt es oben ${gk('💡 Infos')}: kurze Hinweise für alle, die <b>kein Memo wert</b> sind (z. B. „Kaffeemaschine bitte freitags entkalken“).
+      <ul class="glist"><li>Jede Info zeigt sofort <b>Überschrift und Text</b> – man sieht auf einen Blick, worum es geht.</li>
+      <li>Nur bei <b>längeren</b> Infos ist der Text unten zugeklappt; ${gk('▾ Ganze Info anzeigen')} klappt ihn auf, ${gk('▴ Weniger anzeigen')} wieder zu.</li>
+      <li><b>Neu</b> = seit Ihrem letzten Besuch geschrieben, <b>✏️ Geändert</b> = inzwischen geändert. Das Schild bleibt stehen, solange Sie auf der Seite sind; beim nächsten Mal ist es weg.</li>
+      <li><b>📌 Angeheftete</b> Infos stehen immer ganz oben. Alle anderen kommen nach <b>1 Monat</b> unten ins <b>🗄️ Archiv der Infos</b> (aufklappen, mit Suche nach Überschrift, Text oder Name).</li></ul>`, 'infos info lesen hinweis neu geändert aufklappen ganze info anzeigen archiv angeheftet'],
+    ['💡 Eine Info schreiben', `Jeder Arbeitsplatz darf Infos schreiben:
+      <ol class="gsteps"><li>Im Reiter ${gk('🗒️ Memos')} oben ${gk('💡 Infos')} wählen und ${gk('✍️ Neue Info schreiben')} klicken.</li>
+      <li><b>Überschrift</b> eingeben (worum geht es?), dann den Text schreiben. Die Leiste ist dieselbe wie bei den Memos: <b>F</b> fett, <i>K</i> kursiv, 🎨 Farbe, 🖍️ Markieren, Schriftgröße, Listen, ▦ Tabelle, 🖼️ <b>Bild</b> (oder ein Bild mit <b>Strg+V</b> hineinkopieren).</li>
+      <li>Bei Bedarf <b>📌 Oben anheften</b> oder <b>❗ Wichtig</b> anhaken, dann ${gk('✓ Info speichern')}.</li></ol>
+      Alle sehen die Info sofort. Bilder speichert das Programm im Ordner <b>„Infos“</b> neben der Datendatei auf X:. <b>Keine Patientennamen oder Gesundheitsdaten.</b>`, 'info schreiben neue info fett farbe bild einfügen anheften wichtig'],
+    ['✏️ Infos ändern, anheften, archivieren, löschen – mit Verlauf', `Unter jeder Info stehen Knöpfe – <b>jeder</b> darf sie benutzen:
+      <ul class="glist"><li>${gk('✏️ Ändern')}: Zuerst erscheint eine <b>deutliche Warnung</b>, dass Sie die Info <b>dauerhaft für alle</b> ändern (die alte Fassung wird nicht aufbewahrt). Erst nach ${gk('✏️ Ja, dauerhaft ändern')} öffnet sich die Info zum Bearbeiten.</li>
+      <li>${gk('📌 Anheften')} / ${gk('📌 Lösen')}: ganz oben anzeigen bzw. wieder normal einsortieren.</li>
+      <li>${gk('🗄️ Archivieren')} (mit Rückfrage) legt die Info ins Archiv; dort holt ${gk('↩ Zurückholen')} sie wieder nach oben.</li>
+      <li>${gk('🗑 Löschen')}: Warnung „endgültig für alle gelöscht – nicht rückgängig“. Tipp: lieber archivieren.</li>
+      <li>${gk('🕘 Verlauf')}: Wer hat die Info wann geschrieben, geändert, angeheftet oder archiviert? Über der Info steht außerdem „zuletzt geändert von …“.</li></ul>
+      Als Name gilt der angemeldete Mitarbeiter, im Chef-Büro ohne Anmeldung „Chef-Büro“.`, 'info ändern bearbeiten löschen warnung dauerhaft verlauf wer hat geändert anheften archivieren zurückholen'],
+    ['🔔 Benachrichtigungen für Infos', `Infos haben eigene Benachrichtigungs-Einstellungen: ${gs('nc_info', '🔔 → 💡 Infos')}. <b>Ab Werk melden sich Infos gar nicht</b> (kein Ton, kein Hinweisfenster) – „Neu“ sehen Sie trotzdem im Reiter. Wer möchte, stellt dort „Alle Meldungen“ ein; dann kommen „💡 Neue Info“ und „💡 Info geändert“ (wie gewohnt je Arbeitsplatz).`, 'info benachrichtigung meldung ton aus einschalten'],
+    ['Infos: Archivzeit einstellen ' + GCHEF, `Unter ${gs('memo', '⚙️ → 🗒️ Memos')} in der Karte <b>„💡 Infos“</b>: „Infos automatisch archivieren nach“ <b>1 Woche, 2 Wochen, 1 Monat</b> (ab Werk), <b>2 oder 3 Monaten</b> oder <b>nie</b>. Die Zeit zählt ab dem Tag, an dem die Info geschrieben (oder zurückgeholt) wurde, und gilt sofort für alle Infos.`, 'info archiv zeit monat einstellen chef', true],
+    ['🖼️ Bilder: Größe und Lage ändern', `Beim Schreiben eines Memos oder einer Info steht ein Bild immer in einer <b>eigenen Zeile</b> – so sieht es im fertigen Memo genau so aus wie beim Schreiben (auch in Word).
+      <ol class="gsteps"><li>Bild mit ${gk('🖼️ Bild')} einfügen, mit <b>Strg+V</b> hineinkopieren oder hineinziehen.</li>
+      <li><b>Einmal auf das Bild klicken</b> – es wird gold umrandet und eine kleine Leiste erscheint: Größe ${gk('Klein')} ${gk('Mittel')} ${gk('Groß')} ${gk('Ganze Breite')}, Lage ${gk('⯇ Links')} ${gk('Mitte')} ${gk('Rechts ⯈')}, ${gk('↑')} ${gk('↓')} eine Zeile nach oben/unten, ${gk('🗑 Entfernen')}.</li>
+      <li>Daneben klicken oder ${gk('✕')} schließt die Leiste.</li></ol>
+      Bilder, die mitten im Text stehen (z. B. aus Word kopiert), holt das Programm beim Speichern automatisch in eine eigene Zeile.`, 'bild größe lage verschoben verschieben links rechts mitte klein groß ganze breite foto einfügen strg v kopieren'],
     ['Memos suchen', `Oben im Suchfeld ein Wort eingeben – gesucht wird in Überschrift <b>und Text</b> aller Memos, auch im Archiv. Groß/klein und Umlaute sind egal. Ein Klick auf ein Ergebnis öffnet das Memo, die Fundstellen sind <b>gelb</b> markiert (mit ▲/▼ springen).`, 'suchen suche finden wort text'],
     ['Dauerhafte Memos und Archiv', `<ul class="glist"><li><b>📌 Dauerhafte Memos</b> bleiben immer oben und kommen nie ins Archiv.</li><li>Alle anderen kommen nach dem Erstellungsdatum automatisch ins <b>🗄️ Archiv</b> (ganz unten, zum Aufklappen) – ab Werk nach <b>2 Monaten</b>. Das Chef-Büro kann unter ⚙️ → 🗒️ Memos „Automatisch archivieren nach“ <b>1, 2, 3, 6 oder 12 Monaten</b> oder <b>nie</b> einstellen; das gilt sofort für alle Memos.</li></ul>`, 'dauerhaft archiv alt 2 monate archivieren zeit einstellen nie 6 monate'],
     ['Ein Memo im Programm schreiben ' + GCHEF, `Statt eine Word-Datei hochzuladen, können Sie ein Memo <b>direkt im Programm schreiben</b> – daraus wird automatisch eine echte <b>Word-Datei</b> im Ordner „Memos“.
       <ol class="gsteps"><li>Im Reiter ${gk('🗒️ Memos')} oben auf ${gk('✍️ Memo schreiben')} klicken.</li>
       <li>Eine <b>Vorlage</b> wählen (oder gleich losschreiben): ${gk('📋 Dienstanweisung')}, ${gk('📢 Info an alle')} oder ${gk('🆕 Neue Regelung ab …')} (fragt das Datum). Die Vorlagen haben schon den Apotheken-Kopf und das heutige Datum.</li>
-      <li>Schreiben wie in Word. Die Leiste über der Seite: Überschrift 1–3, Schriftgröße, <b>F</b> fett, <i>K</i> kursiv, <u>U</u> unterstrichen, 🎨 Farbe, 🖍️ Markieren, Ausrichtung, • Liste, 1. Liste, ⇥/⇤ einrücken, ▦ Tabelle (mit ＋/− Zeile und Spalte), 🖼️ Bild, ― Linie, ↶ ↷ rückgängig/wiederholen, ⌫ Format entfernen. Text aus Word oder E-Mails einfach mit <b>Strg+V</b> hineinkopieren.</li>
+      <li>Schreiben wie in Word. Die Leiste über der Seite: Überschrift 1–3, Schriftgröße, <b>F</b> fett, <i>K</i> kursiv, <u>U</u> unterstrichen, 🎨 Farbe, 🖍️ Markieren, Ausrichtung, • Liste, 1. Liste, ⇥/⇤ einrücken, ▦ Tabelle (mit ＋/− Zeile und Spalte), 🖼️ Bild (Größe und Lage: auf das Bild klicken, siehe „🖼️ Bilder: Größe und Lage ändern“), ― Linie, ↶ ↷ rückgängig/wiederholen, ⌫ Format entfernen. Text aus Word oder E-Mails einfach mit <b>Strg+V</b> hineinkopieren.</li>
       <li>Überschrift prüfen, bei Bedarf 📌 Dauerhaft oder ❗ Wichtig anhaken, dann ${gk('✓ Memo speichern')}.</li></ol>
       Geht das Fenster versehentlich zu, ist nichts verloren: Beim nächsten ${gk('✍️ Memo schreiben')} steht oben ${gk('✍️ Weiterschreiben')}.
       <br><b>Später ändern:</b> das Memo öffnen und unten auf ${gk('✍️ Inhalt bearbeiten')} klicken (nur bei Memos, die hier geschrieben wurden; hochgeladene Word-Dateien ändern Sie in Word und laden sie neu hoch). Wer schreiben darf, ist wie beim Hochladen eingestellt (⚙️ → 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen).`, 'memo schreiben editor neu erstellen vorlage dienstanweisung info an alle neue regelung word datei bild tabelle farbe fett inhalt bearbeiten ändern entwurf', true],
@@ -3248,7 +3311,7 @@ function GUIDE(){
       <li>Eine schon bestätigte Erinnerung meldet sich an einem anderen PC desselben Arbeitsplatzes nicht noch einmal.</li>
       <li>Wechselt man oben den Arbeitsplatz (z. B. vom Chef-Büro zur HV), zeigt die Glocke sofort die Meldungen der HV.</li>
       <li>Ton, Hinweisfenster und Windows-Meldung kommen weiter an jedem PC, der gerade läuft – nur das „Gelesen“ gilt für alle.</li></ul>`, 'arbeitsplatz pc alle pcs gelesen bestätigt verschwinden wechseln je arbeitsplatz zahl rot glocke chat memo'],
-    ['Töne und Meldungen einstellen', `Unter ⚙️ → 🔔 Benachrichtigungen lässt sich <b>je Bereich</b> (Aufgaben, Kalender, ${AR}, Chat, Apothekenaufgaben, Memos, Urlaub) genau einstellen: welche Meldungen, Lautstärke, Ton, Hinweisfenster, Windows-Meldung und mehr. Hinter jedem <b>?</b> steht eine Erklärung. ${gs('notif', 'Benachrichtigungen')} ${gs('tone', 'Töne & Lautstärke')}`, 'einstellen ton ändern lauter leiser lautstärke welche meldungen'],
+    ['Töne und Meldungen einstellen', `Unter ⚙️ → 🔔 Benachrichtigungen lässt sich <b>je Bereich</b> (Aufgaben, Kalender, ${AR}, Chat, Apothekenaufgaben, Memos, 💡 Infos – ab Werk aus –, Urlaub) genau einstellen: welche Meldungen, Lautstärke, Ton, Hinweisfenster, Windows-Meldung und mehr. Hinter jedem <b>?</b> steht eine Erklärung. ${gs('notif', 'Benachrichtigungen')} ${gs('tone', 'Töne & Lautstärke')}`, 'einstellen ton ändern lauter leiser lautstärke welche meldungen'],
     ['⚡ Schnell einstellen: Laut, Normal, Leise, Aus', `Am einfachsten geht es mit den <b>vier großen Knöpfen</b> oben auf jeder Bereichs-Seite (⚙️ → 🔔 Benachrichtigungen → Bereich anklicken, z. B. 💬 Team-Chat):
       <ul class="glist"><li><b>🔊 Laut</b> – sehr laut, Hinweisfenster und Windows-Meldung bleiben stehen, bis jemand klickt; Erinnerungen klingeln bis zu 10 Minuten nach.</li>
       <li><b>🔔 Normal</b> – so, wie das Programm ab Werk eingestellt ist.</li>
@@ -4100,7 +4163,7 @@ function renderMain(){
   if (chefFrame && !chefVis()) chefDrop(true);
   { const tc = document.getElementById('tabChef'); if (tc) tc.style.display = role === 'chef' && chefOn() ? '' : 'none'; }
   document.body.classList.toggle('chefv', view === 'chefcal');
-  if (view !== 'cal') calFull = false; if (view !== 'areas') { arMode = ''; arRespDay = ''; zuWeek = ''; arPlanOff = 0; arAllF = ''; arAllQ = ''; } if (view !== 'settings') arDndPick = null; if (view !== 'vac') { vacFull = false; vacUser = ''; vacMode = ''; hrsOk = ''; vacWhoF = ''; swPickFor = null; swPend = ''; } if (view !== 'memo') { memoUser = ''; memoPend = ''; }
+  if (view !== 'cal') calFull = false; if (view !== 'areas') { arMode = ''; arRespDay = ''; zuWeek = ''; arPlanOff = 0; arAllF = ''; arAllQ = ''; } if (view !== 'settings') arDndPick = null; if (view !== 'vac') { vacFull = false; vacUser = ''; vacMode = ''; hrsOk = ''; vacWhoF = ''; swPickFor = null; swPend = ''; } if (view !== 'memo') { memoUser = ''; memoPend = ''; memoMode = ''; infoShown = null; infoQ = ''; infoOpen.clear(); memoOpenPend = ''; }
   { const ri = document.getElementById('roleIc'); if (ri) ri.innerHTML = roleImgHtml(role, 22); }
   document.body.classList.toggle('wide', view === 'cal' || view === 'vac');
   document.body.classList.toggle('fs', (view === 'cal' && calFull) || (view === 'vac' && vacFull));
@@ -4111,7 +4174,7 @@ function renderMain(){
   const arN = arDueCount(); document.getElementById('cntAreas').textContent = arN || ''; document.getElementById('cntAreas').style.display = arN ? '' : 'none';
   document.getElementById('cntOpen').style.display = open ? '' : 'none';
   const apN = apoDue(true).length; document.getElementById('cntApo').textContent = apN || ''; document.getElementById('cntApo').style.display = apN ? '' : 'none';
-  const meN = memoNewCount(); document.getElementById('cntMemo').textContent = meN || ''; document.getElementById('cntMemo').style.display = meN ? '' : 'none';   // Memos, die an diesem PC noch nicht geöffnet wurden
+  const meN = memoNewCount() + infoNewCount('@' + role); document.getElementById('cntMemo').textContent = meN || ''; document.getElementById('cntMemo').style.display = meN ? '' : 'none';   // Memos, die an diesem PC noch nicht geöffnet wurden
   const vcN = vacMsgCount(); document.getElementById('cntVac').textContent = vcN || ''; document.getElementById('cntVac').style.display = vcN ? '' : 'none';   // Chef-Büro: neue Anträge
   syncNotes(); updateBadges();
   // Was gerade eingetippt wird, bleibt beim automatischen Neuzeichnen erhalten
@@ -6486,6 +6549,11 @@ function arRename(a, from, to, d){
     ['items', 'arc'].forEach(k => (Array.isArray(hr[k]) ? hr[k] : []).forEach(x => { if (x && x.who === from) x.who = to; })); }
   const mf = d && d.memos && typeof d.memos === 'object' && d.memos.fav && typeof d.memos.fav === 'object' ? d.memos.fav : null;   // ab 7.25: „Meine Memos“ mitnehmen
   if (mf && mf[from] && !mf[to]) { mf[to] = mf[from]; delete mf[from]; }
+  const msp = d && isObj(d.memos) && isObj(d.memos.seenP) ? d.memos.seenP : null;   // ab 7.72: Memos „neu“ je Person
+  if (msp && msp[from] && !msp[to]) { msp[to] = msp[from]; delete msp[from]; }
+  const inf = d && isObj(d.infos) ? d.infos : null;   // ab 7.72: Infos (Verfasser, Verlauf, gesehen)
+  if (inf) { objList(inf.items).forEach(x => { if (x.by === from) x.by = to; if (x.updBy === from) x.updBy = to; if (isObj(x.arch) && x.arch.by === from) x.arch.by = to; objList(x.hist).forEach(h => { if (h.by === from) h.by = to; }); });
+    if (isObj(inf.seen) && inf.seen[from] && !inf.seen[to]) { inf.seen[to] = inf.seen[from]; delete inf.seen[from]; } }
   const ap = d && d.apo && typeof d.apo === 'object' ? d.apo : null;   // ab 7.38: Apothekenaufgaben (Apotheker kommen aus 👥)
   if (ap) { (Array.isArray(ap.pharmacists) ? ap.pharmacists : []).forEach(x => { if (x && x.name === from) x.name = to; });
     (Array.isArray(ap.resp) ? ap.resp : []).forEach(r => { if (r && r.main === from) r.main = to; if (r && r.dep === from) r.dep = to; });
@@ -7136,6 +7204,7 @@ const TONES = {
 const TONE_SLOTS = [['tonTermin', '📅 Kalender & Termine', 'dingdong', 'Erinnerungen an Termine, neue und geänderte Termine.'], ['tonAufgabe', '📝 Aufgaben', 'aufsteigend', 'Erinnerungen an Aufgaben, neue, geänderte und erledigte Aufgaben.'],
   ['tonAreas', '🧹 Arbeitsbereiche', 'marimba', 'Aufgaben, die neu anstehen, und Deadlines.'], ['tonChat', '💬 Team-Chat', 'harfe', 'Neue Nachrichten im Team-Chat.'], ['tonApo', '💊 Apothekenaufgaben', 'glocke', 'Rezeptabholung, Notdienst, Notdienstbestellung und weitere Apothekenaufgaben.'],
   ['tonMemo', '🗒️ Memos', 'zweiklang', 'Neue Memos und Lesebestätigungen.'],
+  ['tonInfo', '💡 Infos', 'harfe', 'Neue und geänderte Infos (ab Werk melden sich Infos gar nicht).'],
   ['tonVac', '🏖️ Urlaubsplanung', 'marimba', 'Neue Urlaubsanträge und Entscheidungen.'],
   ['tonChef', '👔 Chefkalender', 'glocke', 'Erinnerungen an Termine und Geburtstage aus dem Chefkalender (nur Chef-Büro).'],
   ['tonWichtig', '❗ Wichtiges', 'signal', 'Alles, was als „Wichtig“ markiert ist (Termine, Aufgaben, Arbeitsbereiche, Chat).'], ['tonHinweis', '🔔 Sonstige Hinweise', 'zweiklang', 'Z. B. „Neue Programmversion“ oder viele Änderungen auf einmal.']];
@@ -7209,6 +7278,7 @@ function catOf(n){
   if ((n.ref && n.ref.type === 'ev') || (n.target && n.target.view === 'cal')) return 'cal';
   if (n.target && n.target.view === 'areas') return 'areas';
   if ((n.ref && n.ref.type === 'apo') || (n.target && n.target.view === 'apo')) return 'apo';
+  if (n.target && n.target.info) return 'info';
   if (n.target && n.target.view === 'memo') return 'memo';
   if (n.target && n.target.view === 'vac') return 'vac';
   return 'sys';
@@ -7318,12 +7388,13 @@ function openNote(id){
   if (!n || !n.target) return;
   if (n.target.chat) return openChat();
   view = n.target.view === 'tasks' ? 'cal' : n.target.view;
+  if (n.target.info) { memoMode = 'info'; infoGo = n.target.info; }   // ab 7.72: Info anzeigen
   if (n.target.day) { selDay = n.target.day; calMonth = firstOfMonth(new Date(n.target.day + 'T12:00')); calMode = 'month'; }
   if (n.target.filter) { chefFilter = n.target.filter; tFiltAt = Date.now(); }
   render();
   if (n.target.req) setTimeout(() => vacOpen(n.target.req), 30);
   if (n.target.swap) setTimeout(() => swGoto(n.target.swap), 30);   // ab 7.28: Schichttausch
-  if (n.target.memo) setTimeout(() => memoOpen(n.target.memo), 30);   // „Neues Memo“ → gleich öffnen
+  if (n.target.memo) { if (memoNeedLogin()) memoOpenPend = n.target.memo; else setTimeout(() => memoOpen(n.target.memo), 30); }   // „Neues Memo“ → gleich öffnen (Mitarbeiter-PC: nach der Anmeldung)
 }
 function notesAllRead(){ notes.forEach(n => { if (!stickyOpen(n)) { n.read = true; toastOff(n); } }); saveNotes(); document.querySelectorAll('#toasts .toast:not(.chat)').forEach(t => { const n = noteById(t.dataset.id); if (!n || n.read) t.remove(); }); renderNotes(); }
 function toggleNotes(){ const p = document.getElementById('npanel'); if (p.style.display === 'none') { p.style.display = ''; renderNotes(); } else p.style.display = 'none'; }
@@ -7350,7 +7421,7 @@ function takeSnapshot(d){
   d.events.forEach(e => { if (evSees(e)) s.ev[e.id] = { u: e.updatedAt || 0, t: e.title, d: e.date, f: forList(e) }; });   // private Chef-Termine merken sich andere PCs gar nicht erst
   d.tasks.forEach(t => s.tk[t.id] = { u: t.updatedAt || 0, s: t.status, t: t.title, f: forList(t) });
   lsSet('snap', JSON.stringify(s));
-  apoSnap(d); memoSnap(d); vacSnap(d); arSnap(d); propSnap(d);
+  apoSnap(d); memoSnap(d); infoSnap(d); vacSnap(d); arSnap(d); propSnap(d);
 }
 function detectChanges(d){
   if (!role) return;
@@ -7392,6 +7463,7 @@ function detectChanges(d){
   try { out.push(...apoDetect(d)); } catch(e){ console.error(e); }
   try { out.push(...arDetect(d)); } catch(e){ console.error(e); }
   try { out.push(...memoDetect(d)); } catch(e){ console.error(e); }
+  try { out.push(...infoDetect(d)); } catch(e){ console.error(e); }
   try { out.push(...propDetect(d)); } catch(e){ console.error(e); }
   try { out.push(...vacDetect(d)); } catch(e){ console.error(e); }
   takeSnapshot(d);
@@ -8193,9 +8265,14 @@ function memoSeenPut(d, r, add, base){
 }
 function memoSeenInit(){ if (role && !memoSeenArr(data)) memoOpenedLocal(); }   // gemeinsamer Stand entsteht beim ersten Öffnen eines Memos
 function memoMarkOpened(id){
+  memoMarkOpenedP(id);
   const s = memoOpenedSet(); if (s.has(id) || !role) return;
   const r = role, base = [...s]; memoSeenPut(data, r, [id], base); if (connected) mutate(d => memoSeenPut(d, r, [id], base));
   lsSet('memoOpened', JSON.stringify([...s, id]));
+}
+function memoMarkOpenedP(id){   // ab 7.72: zusätzlich je angemeldeter Person (data.memos.seenP[Name])
+  const n = memoUser; if (!n || memoSeenP(n).includes(id)) return;
+  memoSeenPPut(data, n, id); if (connected) mutate(d => memoSeenPPut(d, n, id));
 }
 function memoNewCount(){ const s = memoOpenedSet(); return MM().items.filter(m => !memoArchived(m) && !s.has(m.id)).length; }
 
@@ -8276,8 +8353,8 @@ function memoFavToggle(id){
     if (!Object.keys(f).length) delete mm.fav[who]; })
     .then(() => { memoRefreshTop(id); if (lastSaveOk) flash(on ? '⭐ Gemerkt – steht jetzt unter „Meine Memos“' : '☆ Aus „Meine Memos“ entfernt'); });
 }
-function memoLogin(n){ memoUser = n; const p = memoPend; memoPend = ''; render(); if (p && memoGet(p) && !memoIsFav(p)) memoFavToggle(p); }
-function memoLogout(){ memoUser = ''; memoPend = ''; render(); }
+function memoLogin(n){ memoUser = n; infoShown = null; const p = memoPend, o = memoOpenPend; memoPend = ''; memoOpenPend = ''; render(); if (p && memoGet(p) && !memoIsFav(p)) memoFavToggle(p); if (o && memoGet(o)) setTimeout(() => memoOpen(o), 30); }
+function memoLogout(){ memoUser = ''; memoPend = ''; infoShown = null; render(); }
 function memoPickerHtml(){
   const ppl = memoPeople(), G = {}; ppl.forEach(p => (G[AR_GRPS.some(g => g[0] === p.grp) ? p.grp : 'sonst'] ||= []).push(p));
   if (!ppl.length) return `<div class="empty">Noch keine Mitarbeiter eingetragen.${role === 'chef' ? ' <a href="#" onclick="goSec(\'team\');return false">⚙️ → 👥 Mitarbeiter eintragen</a>' : ' Das Chef-Büro trägt sie unter ⚙️ → 👥 ein.'}</div>`;
@@ -8299,6 +8376,276 @@ function memoSideHtml(){
       <div class="mme">${personImgHtml(me, 34)}<div><b>${esc(me.name)}</b>${me.k !== me.name ? `<small>${esc(me.k)}</small>` : ''}</div><button class="btn ghost small" onclick="memoLogout()" title="Abmelden oder anderen Namen wählen">Wechseln</button></div>
       ${l.length ? l.map(memoFavRow).join('') : '<div class="empty">Noch nichts gemerkt.<br>Klicken Sie bei einem Memo auf <b>☆</b> (oben links an der Karte) oder im geöffneten Memo auf <b>„☆ Für mich merken“</b>.</div>'}`
       : `<h2>⭐ Meine Memos</h2>${memoPickerHtml()}`}</div>`;
+}
+
+/* ============================================================
+   ab 7.72: 💡 INFOS – zweiter Reiter im Reiter „🗒️ Memos“ (Wunsch des Nutzers)
+   Kurze Hinweise, die „kein Memo wert“ sind. Schreiben, ändern, anheften, archivieren und löschen darf JEDER Arbeitsplatz –
+   vor dem Ändern/Löschen kommt eine deutliche Warnung, jede Änderung steht im 🕘 Verlauf.
+   Daten (nur Ergänzung): data.infos = { items: [{id 'i…', title, html (bereinigt, Bilder als <img data-f="Datei">), at, by, role, pc, pcName,
+     upd, updBy, updRole, updPc, pin, imp, arch {at, by} | fehlt, back (zurückgeholt am), hist [{at, by, role, act}]}],
+     archD (Tage bis zum Archiv; fehlt = 30, 0 = nie), seen { <Name> | '@<Arbeitsplatz>': { Info-ID: gesehen am } } }
+   Bilder liegen als Dateien im Ordner „Infos“ neben der Datendatei (damit die gemeinsame Datei klein bleibt); im Probemodus stehen sie im Text.
+   ============================================================ */
+const INFO_DIR = 'Infos', INFO_ARCH = 30, INFO_HTML_MAX = 400000, INFO_HIST = 40;
+const INFO_ARCH_OPTS = [[7, '1 Woche'], [14, '2 Wochen'], [30, '1 Monat (Voreinstellung)'], [60, '2 Monaten'], [90, '3 Monaten'], [0, 'Nie automatisch']];
+const INFO_ACTS = { neu: '🆕 geschrieben', chg: '✏️ geändert', pin: '📌 oben angeheftet', unpin: '📌 nicht mehr angeheftet', arch: '🗄️ ins Archiv gelegt', back: '↩ aus dem Archiv geholt' };
+let memoMode = '', infoQ = '', infoOpen = new Set(), infoShown = null, infoShownKey = '', infoGo = '', memoOpenPend = '', infoSeenT = 0;
+const infoImgUrl = new Map(), infoHtmlC = new Map();
+function infoNorm(x){
+  const at = +x.at || 0, upd = +x.upd || at;
+  return { id: String(x.id), title: String(x.title || '').slice(0, 120), html: typeof x.html === 'string' ? x.html : '', at, by: String(x.by || ''), role: ROLES[x.role] ? x.role : '', pc: String(x.pc || ''),
+    upd, updBy: String(x.updBy || x.by || ''), updRole: ROLES[x.updRole] ? x.updRole : (ROLES[x.role] ? x.role : ''), updPc: String(x.updPc || x.pc || ''), pin: !!x.pin, imp: !!x.imp,
+    arch: isObj(x.arch) ? { at: +x.arch.at || 0, by: String(x.arch.by || '') } : null, back: +x.back || 0, hist: objList(x.hist) };
+}
+function IN(){
+  const o = data && isObj(data.infos) ? data.infos : {};
+  return { items: objList(o.items).filter(x => x.id && typeof x.title === 'string').map(infoNorm), archD: INFO_ARCH_OPTS.some(a => a[0] === o.archD) ? o.archD : INFO_ARCH, seen: isObj(o.seen) ? o.seen : {} };
+}
+function infoGet(id){ return IN().items.find(x => x.id === id); }
+function infoMut(fn){ return mutate(d => { const o = isObj(d.infos) ? d.infos : (d.infos = {}); if (!Array.isArray(o.items)) o.items = []; fn(o, d); }); }
+function infoRaw(o, id){ return o.items.find(x => x && x.id === id); }
+function infoArchTxt(){ const n = IN().archD; return !n ? 'nie automatisch' : (INFO_ARCH_OPTS.find(a => a[0] === n) || [0, n + ' Tagen'])[1].replace(' (Voreinstellung)', ''); }
+function infoArchAt(x){ const n = IN().archD; return n ? Math.max(x.at, x.back) + n * 864e5 : Infinity; }
+function infoArchived(x){ return !!x.arch || (!x.pin && infoArchAt(x) <= Date.now()); }
+function infoWho(){ return memoUser || (role === 'chef' ? ROLES.chef : ROLES[role] || ''); }
+function infoKey(){ return memoUser || '@' + role; }
+function infoSeenOf(key, s){ const o = own(s || IN().seen, key); return isObj(o) ? o : {}; }
+/* neu = aktuell (nicht im Archiv) und seit der letzten Änderung noch nicht gesehen; was man selbst geschrieben/geändert hat, gilt als gesehen */
+function infoState(x, key, s){ if (infoArchived(x)) return ''; const t = +infoSeenOf(key, s)[x.id] || 0; return t >= x.upd ? '' : t ? 'chg' : 'new'; }
+function infoNewCount(key){ const I = IN(); return I.items.filter(x => infoState(x, key, I.seen)).length; }
+function infoSeenPut(o, keys, ids){
+  const sv = isObj(o.seen) ? o.seen : (o.seen = {}), have = new Set(objList(o.items).map(x => x.id)), now = Date.now();
+  keys.forEach(k => { if (!k || badKey(k)) return; const m = isObj(own(sv, k)) ? sv[k] : (sv[k] = {}); ids.forEach(id => { m[id] = now; }); Object.keys(m).forEach(id => { if (!have.has(id)) delete m[id]; }); });
+}
+function infoMarkSeen(ids){
+  if (!ids.length || !role) return; const keys = [...new Set([infoKey(), '@' + role])];
+  if (data) { const o = isObj(data.infos) ? data.infos : (data.infos = {}); infoSeenPut(o, keys, ids); }
+  if (connected) infoMut(o => infoSeenPut(o, keys, ids)).then(updateBadges);
+}
+function infoText(x){ const k = x.id + '|' + x.upd; let t = infoHtmlC.get('t' + k); if (t == null) { const tp = document.createElement('template'); tp.innerHTML = x.html; t = tp.content.textContent.replace(/\s+/g, ' ').trim(); infoHtmlC.set('t' + k, t); } return t; }
+function infoHtml(x){ const k = x.id + '|' + x.upd; let h = infoHtmlC.get(k); if (h == null) { try { h = memoSanitize(x.html, document, { files: true }); } catch(e){ h = '<p>(Info zu groß)</p>'; } infoHtmlC.set(k, h); } return h; }
+function infoBodyHtml(x){ return infoHtml(x).replace(/<img data-f="([^"]+)"/g, (m, f) => infoImgUrl.has(f) ? `<img src="${esc(infoImgUrl.get(f))}" data-f="${f}"` : m); }   // schon geladene Bilder gleich anzeigen (kein Flackern)
+function infoFiles(html){ return [...String(html).matchAll(/data-f="([^"]+)"/g)].map(m => m[1]).filter(f => INFO_IMG_RE.test(f)); }
+async function infoDir(){ if (demo || !dirHandle) throw new Error('Im Probemodus können keine Bilder als Datei gespeichert werden.'); return dirHandle.getDirectoryHandle(INFO_DIR, { create: true }); }
+async function infoRm(files){ if (!files.length || demo || !dirHandle) return; let dh; try { dh = await infoDir(); } catch(e){ return; }
+  for (const f of files) { try { await dh.removeEntry(f); } catch(e){ if (!e || e.name !== 'NotFoundError') console.warn('Info-Bild nicht gelöscht', e); } const u = infoImgUrl.get(f); if (u) { URL.revokeObjectURL(u); infoImgUrl.delete(f); } } }
+/* Bilder einer Info nachladen (aus dem Ordner „Infos“) */
+async function infoImgsLoad(root){
+  const ims = [...(root || document).querySelectorAll('img[data-f]:not([src])')]; if (!ims.length) return;
+  let dh = null; try { dh = await infoDir(); } catch(e){ ims.forEach(im => { im.alt = '🖼️ Bild nicht verfügbar'; }); return; }
+  for (const im of ims) { const f = im.dataset.f;
+    try { let u = infoImgUrl.get(f); if (!u) { const file = await (await dh.getFileHandle(f)).getFile(), ext = f.split('.').pop(); u = URL.createObjectURL(new Blob([await file.arrayBuffer()], { type: 'image/' + (ext === 'jpg' ? 'jpeg' : ext) })); infoImgUrl.set(f, u); } im.src = u; }
+    catch(e){ im.alt = '🖼️ Bild fehlt'; im.classList.add('infimgmiss'); } }
+}
+function infoSort(a, b){ return (b.pin - a.pin) || (Math.max(b.at, b.back) - Math.max(a.at, a.back)); }
+function infoMetaHtml(x){
+  const ch = x.upd > x.at && (x.hist.some(h => h.act === 'chg') || x.upd > x.at + 60000);
+  return `<span class="infm">von <b>${esc(x.by || '?')}</b>${x.role && x.role !== 'chef' && x.by !== ROLES[x.role] ? ' (' + esc(ROLES[x.role]) + ')' : ''} · ${esc(fmtDT(x.at))}${ch ? ` · ✏️ zuletzt geändert von <b>${esc(x.updBy)}</b> am ${esc(fmtDT(x.upd))}` : ''}</span>`;
+}
+function infoCard(x, st){
+  const open = infoOpen.has(x.id), arch = infoArchived(x);
+  return `<div class="card infc ${x.pin ? 'pin' : ''} ${x.imp ? 'imp' : ''} ${st ? 'nu' : ''}" data-id="${esc(x.id)}" id="inf_${esc(x.id)}">
+    <div class="infh"><h3>${x.pin ? '<span title="Oben angeheftet – kommt nicht automatisch ins Archiv">📌</span> ' : ''}${x.imp ? '❗ ' : ''}${esc(x.title)}</h3>
+      ${st === 'new' ? '<span class="mnew infnew">Neu</span>' : st === 'chg' ? '<span class="mnew infnew chg">✏️ Geändert</span>' : ''}</div>
+    <div class="infmeta sd">${infoMetaHtml(x)}${arch ? ` · <span class="badge b-later">🗄️ ${x.arch ? 'archiviert am ' + esc(fmtDate(isoDate(new Date(x.arch.at)))) + (x.arch.by ? ' von ' + esc(x.arch.by) : '') : 'automatisch archiviert'}</span>` : x.pin ? '' : ` · kommt am ${esc(fmtDate(isoDate(new Date(infoArchAt(x)))))} ins Archiv`}</div>
+    <div class="infb ${open ? '' : 'clip'}" data-id="${esc(x.id)}">${infoBodyHtml(x)}</div>
+    <button class="btn ghost small infmore" data-id="${esc(x.id)}" ${open ? '' : 'hidden'} onclick="infoToggle(this.dataset.id)">${open ? '▴ Weniger anzeigen' : '▾ Ganze Info anzeigen'}</button>
+    <div class="infact"><button class="btn ghost small infed" data-id="${esc(x.id)}" onclick="infoEditAsk(this.dataset.id)" title="Text, Überschrift, Bilder ändern">✏️ Ändern</button>
+      ${arch ? '' : `<button class="btn ghost small infpin" data-id="${esc(x.id)}" onclick="infoPin(this.dataset.id)" title="${x.pin ? 'Nicht mehr oben anheften' : 'Immer ganz oben anzeigen – kommt nicht automatisch ins Archiv'}">${x.pin ? '📌 Lösen' : '📌 Anheften'}</button>`}
+      <button class="btn ghost small infarc" data-id="${esc(x.id)}" onclick="infoArch(this.dataset.id)">${arch ? '↩ Zurückholen' : '🗄️ Archivieren'}</button>
+      <button class="btn ghost small infhist" data-id="${esc(x.id)}" onclick="infoHist(this.dataset.id)" title="Wer hat die Info wann geschrieben oder geändert?">🕘 Verlauf (${x.hist.length || 1})</button>
+      <button class="btn ghost small infdel" data-id="${esc(x.id)}" onclick="infoDelAsk(this.dataset.id)" title="Endgültig löschen">🗑 Löschen</button></div></div>`;
+}
+function infoToggle(id){ if (infoOpen.has(id)) infoOpen.delete(id); else infoOpen.add(id); const x = infoGet(id), el = document.getElementById('inf_' + id); if (x && el) { el.outerHTML = infoCard(x, !infoArchived(x) && infoShown ? infoShown.get(id) || '' : ''); infoAfter(); } }
+function infoArchHit(x, w){ const t = memoFoldN(x.title + ' ' + infoText(x) + ' ' + x.by + ' ' + x.updBy + ' ' + fmtDate(isoDate(new Date(x.at)))); return w.every(z => t.includes(z)); }
+function infoArchListHtml(){
+  const arch = IN().items.filter(infoArchived).sort((a, b) => Math.max(b.at, b.back) - Math.max(a.at, a.back)), w = memoWords(infoQ), l = w.length ? arch.filter(x => infoArchHit(x, w)) : arch;
+  if (!arch.length) return '<div class="empty">Das Archiv ist leer.</div>';
+  if (!l.length) return '<div class="empty" id="infNoHit">Nichts gefunden.</div>';
+  return l.slice(0, 100).map(x => infoCard(x, '')).join('') + (l.length > 100 ? `<div class="sd">… und ${l.length - 100} weitere – bitte genauer suchen.</div>` : '');
+}
+function infoSearch(v){ infoQ = String(v || '').slice(0, 100); const el = document.getElementById('infArchList'); if (el) { el.innerHTML = infoArchListHtml(); infoAfter(); } }
+function infoPageHtml(){
+  const I = IN(), key = infoKey(), cur = I.items.filter(x => !infoArchived(x)).sort(infoSort), nArch = I.items.length - cur.length;
+  if (!infoShown || infoShownKey !== key) { infoShown = new Map(); infoShownKey = key; }
+  cur.forEach(x => { const st = infoState(x, key, I.seen); if (st && !infoShown.has(x.id)) infoShown.set(x.id, st); });   // „Neu“ bleibt sichtbar, solange man hier ist
+  const pin = cur.filter(x => x.pin), rest = cur.filter(x => !x.pin), stOf = x => infoShown.get(x.id) || '';
+  return `<div class="card infhead"><div class="mhrow"><h2>💡 Infos</h2><button class="btn gold" id="infNewBtn" onclick="infoWriteOpen()">✍️ Neue Info schreiben</button></div>
+      <p class="sd" style="margin:6px 0 0">Kurze Hinweise für alle, die kein Memo wert sind. <b>Jeder</b> darf schreiben, ändern und löschen – vorher fragt das Programm noch einmal nach, und im 🕘 Verlauf steht, wer etwas geändert hat. Infos kommen nach <b>${esc(infoArchTxt())}</b> ins Archiv (ganz unten), angeheftete 📌 bleiben oben. Keine Patientennamen oder Gesundheitsdaten.</p></div>
+    ${pin.length ? `<div class="infsec" id="infPin"><h3 class="infst">📌 Angeheftet (${pin.length})</h3>${pin.map(x => infoCard(x, stOf(x))).join('')}</div>` : ''}
+    <div class="infsec" id="infCur">${pin.length ? `<h3 class="infst">💡 Aktuelle Infos (${rest.length})</h3>` : ''}${rest.length ? rest.map(x => infoCard(x, stOf(x))).join('') : pin.length ? '' : '<div class="card"><div class="empty">Noch keine Infos. Mit <b>„✍️ Neue Info schreiben“</b> legen Sie die erste an.</div></div>'}</div>
+    <details class="card mdrop" id="infArch" ${infoQ ? 'open' : ''}><summary><h2>🗄️ Archiv der Infos (${nArch})</h2><span class="sd">ältere Infos – zum Anzeigen klicken, mit Suche</span></summary>
+      <div class="row" style="gap:8px;margin:4px 0 10px"><input id="infQ" placeholder="🔎 Im Archiv suchen (Überschrift, Text, Name) …" value="${esc(infoQ)}" oninput="infoSearch(this.value)" style="flex:1;min-width:220px">${infoQ ? '<button class="btn ghost small" onclick="infoSearch(\'\');document.getElementById(\'infQ\').value=\'\'">✕</button>' : ''}</div>
+      <div id="infArchList">${infoArchListHtml()}</div></details>`;
+}
+/* nach dem Zeichnen: Bilder laden, lange Infos zuklappen (nur dann gibt es „▾ Ganze Info anzeigen“), Gesehenes merken, ggf. zu einer Info springen */
+function infoAfter(){
+  setTimeout(() => {
+    if (view !== 'memo' || memoMode !== 'info') return;
+    document.querySelectorAll('.infb.clip').forEach(el => { const btn = el.parentNode.querySelector('.infmore'); const long = el.scrollHeight > el.clientHeight + 8; el.classList.toggle('clip', long); if (btn) btn.hidden = !long; });
+    infoImgsLoad(app());
+    const I = IN(), key = infoKey(), ids = I.items.filter(x => infoState(x, key, I.seen)).map(x => x.id);
+    if (ids.length && Date.now() - infoSeenT > 1500) { infoSeenT = Date.now(); infoMarkSeen(ids); }
+    if (infoGo) { const el = document.getElementById('inf_' + infoGo); infoGo = ''; if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('setflash'); setTimeout(() => el.classList.remove('setflash'), 2200); } }
+  }, 0);
+}
+/* ---------- Schreiben / Ändern ---------- */
+function infoEditAsk(id){
+  const x = infoGet(id); if (!x) return flash('Diese Info gibt es nicht mehr');
+  dialog('⚠️ Info dauerhaft ändern?', `<div class="infwarn" id="infWarn"><b>Achtung:</b> Sie ändern die Info <b>„${esc(x.title)}“</b> <b>dauerhaft für alle</b> Arbeitsplätze und Mitarbeiter.<br>Die bisherige Fassung wird <b>nicht</b> aufbewahrt.</div>
+    <p>Geschrieben von <b>${esc(x.by || '?')}</b> am ${esc(fmtDT(x.at))}. Im 🕘 Verlauf steht danach, dass <b>${esc(infoWho())}</b> sie geändert hat.</p>`,
+    [['Abbrechen', 'ghost', closeDlg], ['✏️ Ja, dauerhaft ändern', 'gold', () => infoWriteOpen(id)]]);
+}
+function infoWriteOpen(id){
+  const x = id ? infoGet(id) : null; if (id && !x) return flash('Diese Info gibt es nicht mehr');
+  closeDlg();
+  medSt = { id: '', info: id || 'neu', base: x ? x.upd : 0 };
+  dialog(id ? '✏️ Info ändern' : '💡 Neue Info schreiben', `${id ? `<div class="infwarn sm">⚠️ Sie ändern diese Info <b>dauerhaft für alle</b>.</div>` : ''}
+    <div class="medtop"><div style="flex:2;min-width:220px"><label>Überschrift * (worum geht es? – steht groß über der Info)</label><input id="medTitle" maxlength="120" value="${esc(x ? x.title : '')}"></div>
+      <div class="medchk"><label class="chk"><input id="infPinIn" type="checkbox" ${x && x.pin ? 'checked' : ''}> 📌 Oben anheften</label><label class="chk"><input id="infImpIn" type="checkbox" ${x && x.imp ? 'checked' : ''}> ❗ Wichtig</label></div></div>
+    ${medToolsHtml()}
+    <div class="sd" style="margin-top:6px">Fett, Farben, Listen, Tabellen und Bilder wie bei den Memos. Ein Bild einfach mit 🖼️ einfügen oder mit Strg+V hineinkopieren; ein Klick auf das Bild ändert Größe und Lage. Kurze Infos stehen ganz da, lange werden zugeklappt („▾ Ganze Info anzeigen“). <b>Keine Patientennamen oder Gesundheitsdaten.</b></div>`,
+    [['Abbrechen', 'ghost', () => { medSt = null; closeDlg(); }], [id ? '✓ Änderung speichern' : '✓ Info speichern', 'gold', infoWriteSave]], true);
+  document.getElementById('dlg').classList.add('medit');
+  const ed = medInit(); ed.classList.add('medinfo');
+  if (x) { ed.innerHTML = infoHtml(x) || '<p><br></p>'; infoImgsLoad(ed); } else ed.innerHTML = '<p><br></p>';
+  setTimeout(() => (x ? ed : document.getElementById('medTitle'))?.focus(), 50);
+}
+function infoB64(d){ const m = /^data:image\/(png|jpeg|gif);base64,(.+)$/.exec(d); if (!m) return null; const s = atob(m[2]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return { u, ext: m[1] === 'jpeg' ? 'jpg' : m[1] }; }
+let infoBusy = false;
+async function infoWriteSave(){
+  if (infoBusy || !medSt || !medSt.info) return;
+  const ed = document.getElementById('medEd'), t = document.getElementById('medTitle'), title = (t?.value || '').trim().slice(0, 120);
+  if (!title) { t?.focus(); return flash('Bitte eine Überschrift eingeben'); }
+  medFixLists(ed); medFixImgs(ed); medImgUnsel();
+  const id = medSt.info === 'neu' ? '' : medSt.info, old = id ? infoGet(id) : null;
+  if (id && !old) return alertBox('Info nicht mehr da', 'Diese Info wurde inzwischen gelöscht.');
+  const host = ed.cloneNode(true), made = [];
+  infoBusy = true;
+  try {
+    for (const im of [...host.querySelectorAll('img')]) {
+      const src = im.getAttribute('src') || '';
+      if (im.dataset.f && INFO_IMG_RE.test(im.dataset.f)) { im.removeAttribute('src'); continue; }
+      if (/^data:/.test(src) && !demo && dirHandle) { const b = infoB64(src); if (!b) { im.remove(); continue; }
+        const f = 'i' + uid() + '.' + b.ext, dh = await infoDir(), w = await (await dh.getFileHandle(f, { create: true })).createWritable(); await w.write(b.u); await w.close();
+        made.push(f); infoImgUrl.set(f, URL.createObjectURL(new Blob([b.u], { type: 'image/' + (b.ext === 'jpg' ? 'jpeg' : b.ext) }))); im.removeAttribute('src'); im.setAttribute('data-f', f); }
+      else if (!/^data:/.test(src)) im.remove();
+    }
+  } catch(e){ infoBusy = false; console.error(e); await infoRm(made); return alertBox('Bild nicht gespeichert', 'Ein Bild konnte nicht im Ordner „Infos“ gespeichert werden. Ist das Laufwerk X: erreichbar?<br><br><small>' + esc(e.message || e) + '</small>'); }
+  host.querySelectorAll('[class]').forEach(x => x.removeAttribute('class'));
+  let clean; try { clean = memoSanitize(host.innerHTML, document, { files: true }); } catch(e){ infoBusy = false; await infoRm(made); return alertBox('Info zu groß', esc(e.message || e)); }
+  const chk = document.createElement('div'); chk.innerHTML = clean;
+  if (!chk.textContent.trim() && !chk.querySelector('img')) { infoBusy = false; await infoRm(made); ed.focus(); return flash('Die Info ist noch leer'); }
+  if (clean.length > INFO_HTML_MAX && !/data-f=/.test(clean) || clean.length > INFO_HTML_MAX * 8) { infoBusy = false; await infoRm(made); return alertBox('Info zu groß', 'Diese Info ist zu lang. Bitte kürzen – oder lieber ein <b>Memo</b> daraus machen.'); }
+  const now = Date.now(), who = infoWho(), pin = !!document.getElementById('infPinIn')?.checked, imp = !!document.getElementById('infImpIn')?.checked, nid = id || 'i' + uid(), keys = [...new Set([infoKey(), '@' + role])];
+  let gone = false;
+  await infoMut(o => {
+    let x = id ? infoRaw(o, id) : null;
+    if (id && !x) { gone = true; return; }
+    if (!x) { x = { id: nid, at: now, by: who, role, pc: PC, pcName: myName(), hist: [] }; o.items.push(x); }
+    Object.assign(x, { title, html: clean, pin, imp, upd: now, updBy: who, updRole: role, updPc: PC });
+    if (!Array.isArray(x.hist)) x.hist = [];
+    x.hist.push({ at: now, by: who, role, act: id ? 'chg' : 'neu' }); if (id && old && old.pin !== pin) x.hist.push({ at: now, by: who, role, act: pin ? 'pin' : 'unpin' });
+    x.hist = x.hist.slice(-INFO_HIST);
+    infoSeenPut(o, keys, [nid]);
+  });
+  infoBusy = false;
+  if (gone) { await infoRm(made); return alertBox('Info nicht mehr da', 'Diese Info wurde inzwischen an einem anderen Arbeitsplatz gelöscht.'); }
+  if (!lastSaveOk) { await infoRm(made); return; }
+  if (old) { const now2 = new Set(infoFiles(clean)); await infoRm(infoFiles(old.html).filter(f => !now2.has(f))); }   // nicht mehr benutzte Bilder löschen
+  medSt = null; closeDlg(); memoMode = 'info'; infoGo = nid; if (view !== 'memo') setView('memo'); else render();
+  flash(id ? '✓ Info geändert – gilt für alle' : '✓ Info gespeichert – alle sehen sie jetzt');
+}
+/* ---------- Anheften, Archiv, Löschen, Verlauf ---------- */
+function infoPin(id){
+  const x = infoGet(id); if (!x) return; const on = !x.pin, who = infoWho();
+  infoMut(o => { const r = infoRaw(o, id); if (!r) return; r.pin = on; if (!Array.isArray(r.hist)) r.hist = []; r.hist.push({ at: Date.now(), by: who, role, act: on ? 'pin' : 'unpin' }); r.hist = r.hist.slice(-INFO_HIST); })
+    .then(() => { if (lastSaveOk) flash(on ? '📌 Angeheftet – steht jetzt für alle ganz oben' : '📌 Nicht mehr angeheftet'); });
+}
+function infoArch(id){
+  const x = infoGet(id); if (!x) return; const arch = infoArchived(x), who = infoWho();
+  const go = () => { closeDlg(); infoMut(o => { const r = infoRaw(o, id); if (!r) return; if (!Array.isArray(r.hist)) r.hist = [];
+      if (arch) { delete r.arch; r.back = Date.now(); r.pin = !!r.pin; r.hist.push({ at: Date.now(), by: who, role, act: 'back' }); }
+      else { r.arch = { at: Date.now(), by: who }; r.pin = false; r.hist.push({ at: Date.now(), by: who, role, act: 'arch' }); }
+      r.hist = r.hist.slice(-INFO_HIST); }).then(() => { if (lastSaveOk) flash(arch ? '↩ Info ist wieder aktuell – für alle' : '🗄️ Info liegt jetzt im Archiv – für alle'); }); };
+  if (arch) return go();
+  dialog('🗄️ Info ins Archiv legen?', `<div class="infwarn">Die Info <b>„${esc(x.title)}“</b> verschwindet damit <b>für alle</b> aus den aktuellen Infos und steht unten im Archiv (dort kann man sie jederzeit zurückholen).</div>`,
+    [['Abbrechen', 'ghost', closeDlg], ['🗄️ Ja, archivieren', 'gold', go]]);
+}
+function infoDelAsk(id){
+  const x = infoGet(id); if (!x) return flash('Diese Info gibt es nicht mehr');
+  dialog('🗑 Info endgültig löschen?', `<div class="infwarn" id="infDelWarn"><b>Achtung:</b> Die Info <b>„${esc(x.title)}“</b> wird <b>für alle Arbeitsplätze und Mitarbeiter endgültig gelöscht</b>.<br>Das lässt sich <b>nicht rückgängig</b> machen.</div>
+    <p>Tipp: Mit <b>„🗄️ Archivieren“</b> verschwindet sie auch aus den aktuellen Infos, bleibt aber im Archiv erhalten.</p>`,
+    [['Abbrechen', 'ghost', closeDlg], ...(infoArchived(x) ? [] : [['🗄️ Lieber archivieren', 'ghost', () => { closeDlg(); infoArch(id); }]]), ['🗑 Ja, endgültig löschen', 'danger', async () => {
+      closeDlg(); const files = infoFiles(x.html);
+      await infoMut(o => { o.items = o.items.filter(r => !r || r.id !== id); if (isObj(o.seen)) Object.values(o.seen).forEach(m => { if (isObj(m)) delete m[id]; }); });
+      if (lastSaveOk) { await infoRm(files); flash('🗑 Info gelöscht'); } }]]);
+}
+function infoHist(id){
+  const x = infoGet(id); if (!x) return;
+  const h = x.hist.length ? x.hist : [{ at: x.at, by: x.by, role: x.role, act: 'neu' }];
+  dialog('🕘 Verlauf: ' + x.title, `<p class="sd" style="margin-top:0">Wer hat diese Info wann geschrieben oder geändert? (neueste oben, höchstens die letzten ${INFO_HIST} Schritte)</p>
+    <table class="inftab" id="infHistTab"><tr><th>Wann</th><th>Wer</th><th>Was</th></tr>${h.slice().reverse().map(e => `<tr><td>${esc(fmtDT(+e.at))}</td><td><b>${esc(String(e.by || '?'))}</b>${ROLES[e.role] && e.by !== ROLES[e.role] ? `<br><small class="sd">${esc(ROLES[e.role])}</small>` : ''}</td><td>${INFO_ACTS[e.act] || esc(String(e.act || ''))}</td></tr>`).join('')}</table>`,
+    [['Schließen', 'gold', closeDlg]]);
+}
+function infoSetArchD(v){
+  if (role !== 'chef') return; const n = +v; if (!INFO_ARCH_OPTS.some(a => a[0] === n)) return;
+  infoMut(o => { if (n === INFO_ARCH) delete o.archD; else o.archD = n; }).then(() => { if (lastSaveOk) flash('✓ Gespeichert – gilt für alle PCs'); });
+}
+/* ---------- Benachrichtigungen (Bereich „💡 Infos“, ab Werk AUS – Wunsch des Nutzers) ---------- */
+function infoSnap(d){ const s = {}; objList(isObj(d.infos) ? d.infos.items : null).forEach(x => { if (x.id) s[x.id] = +x.upd || +x.at || 0; }); lsSet('infoSnap', JSON.stringify(s)); }
+function infoDetect(d){
+  let s = null; try { s = JSON.parse(lsGet('infoSnap') || 'null'); } catch(e){}
+  if (!isObj(s)) { infoSnap(d); return []; }
+  const out = [], list = objList(isObj(d.infos) ? d.infos.items : null).filter(x => x.id && typeof x.title === 'string').map(infoNorm);
+  list.forEach(x => {
+    if (x.updPc === PC || infoArchived(x)) return;
+    const chef = x.updRole === 'chef' || pcIsChef(x.updPc, d), t = infoText(x), tx = t.length > 160 ? t.slice(0, 157) + '…' : t;
+    if (!(x.id in s)) out.push([(x.imp ? '❗ ' : '') + '💡 Neue Info: ' + x.title, (tx ? tx + '\n' : '') + 'von ' + x.by, { view: 'memo', info: x.id }, { cat: 'info', imp: x.imp, chef }, 'infoNew']);
+    else if (s[x.id] !== x.upd && x.hist.length && x.hist[x.hist.length - 1].act === 'chg') out.push([(x.imp ? '❗ ' : '') + '💡 Info geändert: ' + x.title, 'geändert von ' + x.updBy + (tx ? '\n' + tx : ''), { view: 'memo', info: x.id }, { cat: 'info', imp: x.imp, chef }, 'infoChg']);
+  });
+  infoSnap(d);
+  return out;
+}
+
+/* ---------- ab 7.72: Anmelden vor Memos und Infos (Pflicht an den Mitarbeiter-PCs; das Chef-Büro sieht alles ohne Anmeldung) ---------- */
+function memoNeedLogin(){ return role !== 'chef' && !memoUser && memoPeople().length > 0; }
+function memoSeenP(name){ const m = data && isObj(data.memos) ? data.memos : null, a = m && isObj(m.seenP) ? own(m.seenP, name) : null; return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; }
+/* „Neu“ für eine angemeldete Person: noch nicht von ihr geöffnet und nicht mit ihrem Kürzel als gelesen bestätigt */
+function memoSeenFor(name){
+  if (!name) return memoOpenedSet();
+  const s = new Set(memoSeenP(name)), p = memoPeople().find(x => x.name === name);
+  if (p) MM().items.forEach(m => { if (memoReadKey(m, p.k)) s.add(m.id); });
+  return s;
+}
+function memoNewFor(name){ const s = memoSeenFor(name); return MM().items.filter(m => !memoArchived(m) && !s.has(m.id)).length; }
+function memoSeenPPut(d, name, id){
+  const m = isObj(d.memos) ? d.memos : (d.memos = {}), sp = isObj(m.seenP) ? m.seenP : (m.seenP = {});
+  if (badKey(name)) return; const have = new Set(objList(m.items).map(x => x.id)), a = Array.isArray(own(sp, name)) ? sp[name] : [];
+  sp[name] = [...new Set([...a, id])].filter(x => have.has(x) || x === id).slice(-2000);
+}
+function memoLoginPage(){
+  const ppl = memoPeople(), G = {}; ppl.forEach(p => (G[AR_GRPS.some(g => g[0] === p.grp) ? p.grp : 'sonst'] ||= []).push(p));
+  const nOf = n => memoNewFor(n) + infoNewCount(n);
+  return `<div class="memo-page"><div class="card vpick" id="memPick"><h2>${roleImgHtml(role, 40)} 🗒️ Memos &amp; 💡 Infos – wer sind Sie?</h2>
+    <p class="sd" style="margin-top:0">Arbeitsplatz: <b>${ROLES[role]}</b>. Bitte tippen Sie auf Ihren Namen. Danach sehen Sie sofort, welche <b>Memos</b> und <b>Infos</b> für Sie neu sind.</p>
+    ${AR_GRPS.filter(g => G[g[0]]).map(g => `<h3 class="vpg">${g[1]}</h3><div class="vpgrid">${G[g[0]].map(p => { const n = nOf(p.name);
+      return `<button class="vpbtn mlbtn" data-n="${esc(p.name)}" onclick="memoLogin(this.dataset.n)">${personImgHtml(p, 48)}<b>${esc(p.name)}</b>${p.k !== p.name ? `<small>${esc(p.k)}</small>` : ''}${n ? `<span class="mlnew" title="${n} neu für ${esc(p.name)}">${n} neu</span>` : ''}</button>`; }).join('')}</div>`).join('')}
+    <div style="margin-top:16px"><button class="btn ghost" onclick="setView('cal')">Abbrechen</button></div></div></div>`;
+}
+function memoModeBar(){
+  const key = infoKey(), mN = memoUser ? memoNewFor(memoUser) : memoNewCount(), iN = infoNewCount(key);
+  return `<div class="vmodes mmodes" id="memModes" role="tablist" aria-label="Memos oder Infos">
+    <button type="button" role="tab" class="${memoMode ? '' : 'active'}" data-m="" aria-selected="${!memoMode}" onclick="memoModeGo('')">🗒️ Memos${mN ? ` <span class="count">${mN}</span>` : ''}</button>
+    <button type="button" role="tab" class="${memoMode === 'info' ? 'active' : ''}" data-m="info" aria-selected="${memoMode === 'info'}" onclick="memoModeGo('info')">💡 Infos${iN ? ` <span class="count">${iN}</span>` : ''}</button></div>`;
+}
+function memoModeGo(m){ memoMode = m === 'info' ? 'info' : ''; render(); window.scrollTo(0, 0); }
+function memoHelloHtml(){
+  const me = memoMe(); if (!me) return '';
+  const mN = memoNewFor(me.name), iN = infoNewCount(me.name);
+  return `<div class="mhello" id="memHello">${personImgHtml(me, 30)}<div style="flex:1;min-width:0"><b>Hallo ${esc(me.name)}!</b> ${mN || iN ? `Neu für Sie: ${mN ? `<a href="#" onclick="memoModeGo('');return false"><b>${mN} Memo${mN === 1 ? '' : 's'}</b></a>` : ''}${mN && iN ? ' · ' : ''}${iN ? `<a href="#" onclick="memoModeGo('info');return false"><b>${iN} Info${iN === 1 ? '' : 's'}</b></a>` : ''} <span class="sd">(mit „Neu“ markiert)</span>` : '<span class="sd">Für Sie ist nichts Neues da ✓</span>'}</div>
+    <button class="btn ghost small" onclick="memoLogout()" title="Abmelden oder anderen Namen wählen">Wechseln</button></div>`;
 }
 
 /* ---------- Word-Datei (.docx) lesen: ZIP entpacken (ohne Bibliothek) und als Seite darstellen ---------- */
@@ -9608,12 +9955,14 @@ function memoArchList(list, ed){
   return list.length ? list.map(m => memoRow(m, ed)).join('') : '<div class="empty">Keine archivierten Memos.</div>';
 }
 function renderMemo(){
-  const all = MM().items, ed = memoCanEdit(), seen = memoOpenedSet();
+  if (memoNeedLogin()) { app().innerHTML = memoLoginPage(); return; }   // ab 7.72: Mitarbeiter-PCs melden sich zuerst mit dem Namen an
+  if (memoMode === 'info') { app().innerHTML = `<div class="memo-page">${memoModeBar()}${memoHelloHtml()}${infoPageHtml()}</div>`; infoAfter(); return; }
+  const all = MM().items, ed = memoCanEdit(), seen = memoSeenFor(memoUser);
   const act = all.filter(m => !memoArchived(m)).sort(memoByDate), perm = act.filter(m => m.perm), cur = act.filter(m => !m.perm);
   const arch = all.filter(memoArchived).sort(memoByDate), permArch = arch.filter(m => m.perm);
   const grid = l => `<div class="mgrid">${l.map(m => memoCard(m, ed, seen)).join('')}</div>`;
   const me = memoMe();
-  app().innerHTML = `<div class="memo-page"><div class="mlay ${memoSideClosed() ? 'msclosed' : ''}"><div class="mmain">
+  app().innerHTML = `<div class="memo-page">${memoModeBar()}${memoHelloHtml()}<div class="mlay ${memoSideClosed() ? 'msclosed' : ''}"><div class="mmain">
     <div class="card mhead"><div class="mhrow"><h2>🗒️ Memos</h2>${me ? `<span class="vwho" id="memWho">${personImgHtml(me, 26)} <b>${esc(me.name)}</b> <button class="btn ghost small" onclick="memoLogout()">Wechseln</button></span>` : `<button class="btn ghost" id="memLoginBtn" onclick="lsSet('memoSideClosed', null); render()" title="Mit Ihrem Namen anmelden, um sich Memos zu merken">👤 Anmelden · ⭐ Meine Memos</button>`}${ed ? '<button class="btn gold" id="memWriteBtn" onclick="memoWriteOpen()" title="Ein neues Memo direkt hier schreiben – es entsteht eine Word-Datei">✍️ Memo schreiben</button><button class="btn gold" id="memUpBtn" onclick="memoNew()">➕ Memo hochladen (Word-Datei)</button>' : memoCanProp() ? '<button class="btn gold" id="memPropWrite" onclick="memoWriteOpen()" title="Das Chef-Büro gibt das Memo frei">✋ ✍️ Memo schreiben (Vorschlag)</button><button class="btn gold" id="memPropUp" onclick="memoNew()" title="Das Chef-Büro gibt das Memo frei">✋ ➕ Memo hochladen (Vorschlag)</button>' : ''}</div>
       <p class="sd" style="margin:6px 0 0">Einmal auf ein Memo klicken = öffnen. Nach dem Lesen bitte mit Ihrem <b>Kürzel</b> bestätigen. ${memoMonths() ? 'Memos kommen ' + memoMonthsTxt() + ' nach dem Erstellungsdatum automatisch ins Archiv (ganz unten)' : 'Memos kommen nur von Hand ins Archiv (ganz unten)'} – <b>dauerhafte Memos nie</b>.${ed ? '' : ' Hochladen und Archivieren macht das Chef-Büro.'}</p>
       ${memoSearchBar()}</div>
@@ -9902,11 +10251,12 @@ const SAN_DROP = { SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, TEMPLATE
 const SAN_CSS = { color: /^(#[0-9a-f]{3,6}|rgb\(\s*\d{1,3},\s*\d{1,3},\s*\d{1,3}\s*\)|[a-z]{3,20})$/i, 'background-color': /^(#[0-9a-f]{3,6}|rgb\(\s*\d{1,3},\s*\d{1,3},\s*\d{1,3}\s*\))$/i,
   'font-size': /^\d{1,2}(\.\d)?(pt|px)$/, 'font-weight': /^(bold|[6-9]00)$/, 'font-style': /^italic$/, 'text-decoration': /^(underline|line-through)$/,
   'text-align': /^(left|center|right|justify)$/ };
+const INFO_IMG_RE = /^i[a-z0-9]{4,40}\.(jpg|png|gif)$/;   // ab 7.72: Bild einer Info (Datei im Ordner „Infos“)
 const SAN_IMG_MAX = 2 * 1048576;   // per image (base64 length)
 const SAN_HTML_MAX = 15 * 1048576, SAN_DEPTH = 60;   // whole memo; nesting
 // execCommand('fontSize') / <font size> use keyword sizes 1..7 -> pt
 const SAN_KW = { 'xx-small': 7, 'x-small': 8, small: 10, medium: 12, large: 14, 'x-large': 18, 'xx-large': 24, 'xxx-large': 36 }, SAN_FS = [0, 8, 10, 12, 14, 18, 24, 36];
-function memoSanitize(html, doc = document) {
+function memoSanitize(html, doc = document, opt = {}) {   // opt.files (ab 7.72, Infos): Bilder als Datei-Verweis data-f statt data:-Adresse
   html = String(html); if (html.length > SAN_HTML_MAX) throw new Error('Memo zu groß (max. 15 MB).');
   const tpl = doc.createElement('template'); tpl.innerHTML = html;   // template: scripts/img onerror are inert while parsing
   sanWordLists(tpl.content, doc);
@@ -9926,9 +10276,10 @@ function memoSanitize(html, doc = document) {
       if (!SAN_TAGS[t] || depth > SAN_DEPTH) { copy(n, dst, depth + 1); continue; }   // unknown wrapper (a, section, o:p …) or too deep: keep children only
       const e = doc.createElement(t === 'STRONG' ? 'B' : t === 'EM' ? 'I' : t);
       if (t === 'IMG') {
-        const src = n.getAttribute('src') || '';
-        if (!/^data:image\/(png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/.test(src) || src.length > SAN_IMG_MAX) continue;   // no file:/http: images (offline, privacy)
-        e.setAttribute('src', src);
+        const src = n.getAttribute('src') || '', f = opt.files ? n.getAttribute('data-f') || '' : '';
+        if (f) { if (!INFO_IMG_RE.test(f)) continue; e.setAttribute('data-f', f); }
+        else { if (!/^data:image\/(png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/.test(src) || src.length > SAN_IMG_MAX) continue;   // no file:/http: images (offline, privacy)
+        e.setAttribute('src', src); }
         for (const a of ['width', 'height']) { const v = parseInt(n.getAttribute(a), 10); if (v > 0 && v <= 2000) e.setAttribute(a, String(v)); }
       }
       if ((t === 'TD' || t === 'TH')) { const cs = parseInt(n.getAttribute('colspan'), 10); if (cs > 1 && cs <= 20) e.setAttribute('colspan', String(cs)); }
@@ -10014,6 +10365,9 @@ function medInit(){
   ed.addEventListener('input', () => { if (ed.querySelector('p > ul, p > ol, p > p, p > table, h1 > ul, h2 > ul, h3 > ul, p > h1, p > h2, p > h3')) medKeepCaret(ed, () => {}); memoDraftLater(); medState(); });
   const keep = () => { const s = getSelection(); if (s.rangeCount && ed.contains(s.anchorNode)) medRange = s.getRangeAt(0).cloneRange(); };
   ed.addEventListener('keyup', () => { keep(); medState(); }); ed.addEventListener('mouseup', () => { keep(); medState(); }); ed.addEventListener('input', keep);
+  ed.addEventListener('click', e => { if (e.target && e.target.nodeName === 'IMG') medImgSel(e.target); else medImgUnsel(); });   // ab 7.72
+  ed.addEventListener('keydown', e => { if (!medImgCur) return; if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); medImgDo('del'); } else if (e.key === 'Escape') { e.stopPropagation(); medImgUnsel(); } else medImgUnsel(); });
+  medImgCur = null;
   try { document.execCommand('styleWithCSS', false, true); document.execCommand('defaultParagraphSeparator', false, 'p'); } catch(e){}
   return ed;
 }
@@ -10044,7 +10398,7 @@ async function memoWriteLoad(m, ed, instrFile){
   try {
     const u8 = instrFile ? await instrRead(instrFile) : await memoBytes(m), z = await zipOpen(u8.buffer.byteLength === u8.length ? u8.buffer : u8.slice().buffer), s = await memoW.memoSourceRead(z);
     if (!medSt || document.getElementById('medEd') !== ed) return;
-    if (s) { ed.innerHTML = memoSanitize(s.html); medSt.tpl = s.tpl; }
+    if (s) { ed.innerHTML = memoSanitize(s.html); medSt.tpl = s.tpl; medFixImgs(ed); }
     else { const r = await docxRead(u8.buffer.byteLength === u8.length ? u8.buffer : u8.slice().buffer); (r.urls || []).forEach(u => URL.revokeObjectURL(u)); ed.innerHTML = memoSanitize(r.html) || '<p><br></p>'; medSt.srcOk = false;
       ed.insertAdjacentHTML('beforebegin', '<div class="mdocnote" id="medConv">⚠️ Diese Word-Datei wurde nicht (oder nicht zuletzt) hier im Programm geschrieben. Text, Überschriften, Listen und Tabellen sind übernommen – <b>besondere Gestaltung aus Word</b> (Textfelder, Kopfzeilen, Schriftarten) <b>geht beim Speichern verloren</b>. Im Zweifel lieber in Word ändern und neu hochladen.</div>'); }
   } catch(e){ console.error(e); if (document.getElementById('medEd') === ed) ed.innerHTML = '<p><br></p>', alertBox('Memo nicht lesbar', 'Die Word-Datei konnte nicht gelesen werden.<br><small>' + esc(e.message || e) + '</small>'); }
@@ -10171,35 +10525,95 @@ async function medImgData(file){
     const dw = Math.min(w, 600); return { d, w: dw, h: Math.round(h * dw / w) };
   } finally { URL.revokeObjectURL(url); }
 }
+/* ab 7.72 (Meldung des Nutzers: Bild und Text waren im fertigen Memo verschoben, Größe/Lage nicht änderbar):
+   Ein Bild steht immer in einer EIGENEN Zeile (eigener Absatz, links/mitte/rechts) – so sieht es im Editor, in der Word-Datei und in der Anzeige gleich aus.
+   Klick auf ein Bild → Leiste #medImgBar: Größe (¼ ½ ¾ ganze Breite der Seite), Ausrichtung, nach oben/unten, entfernen. */
+function medTextW(ed){ const cs = getComputedStyle(ed); return Math.max(120, ed.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)); }
+function medImgBlock(img, al){ const p = document.createElement('p'); p.style.textAlign = al || 'center'; p.appendChild(img); return p; }
 async function medImgPick(file, at){
-  try { const r = await medImgData(file); if (!at) medFocus(); document.execCommand('insertHTML', false, `<img src="${r.d}" width="${r.w}" height="${r.h}">`); memoDraftLater(); }
+  try { const r = await medImgData(file), ed = medFocus(); if (!ed) return; medFixLists(ed);
+    const im = document.createElement('img'), tw = medTextW(ed), w = Math.max(1, Math.min(r.w, Math.round(tw * 0.75)));
+    im.src = r.d; im.width = w; im.height = Math.max(1, Math.round(r.h * w / r.w));
+    medInsBlock(ed, medImgBlock(im)); medFixImgs(ed); medImgSel(im); memoDraftLater(); }
   catch(e){ flash('🖼️ ' + (e.message || e)); }
+}
+/* Bilder, die mitten im Text stehen (eingefügt aus Word/E-Mail, ältere Memos), in eigene Zeilen holen; zu breite Bilder auf die Seitenbreite verkleinern */
+function medFixImgs(ed){
+  const tw = medTextW(ed), has = n => n && (n.textContent.replace(/\u00a0/g, ' ').trim() || (n.querySelector && n.querySelector('img')));
+  for (let g = 0; g < 60; g++) {
+    const im = [...ed.querySelectorAll('img')].find(x => { const b = x.closest('p,h1,h2,h3,div,li,td,th,blockquote'); if (!b || b === ed || !/^(P|H1|H2|H3|DIV)$/.test(b.nodeName) || b.parentNode !== ed) return false;
+      return b.querySelectorAll('img').length > 1 || b.textContent.replace(/\u00a0/g, ' ').trim(); });
+    if (!im) break;
+    const b = im.closest('p,h1,h2,h3,div'), r1 = document.createRange(); r1.setStart(b, 0); r1.setEndBefore(im); const before = r1.extractContents();
+    const r2 = document.createRange(); r2.setStartAfter(im); r2.setEnd(b, b.childNodes.length); const after = r2.extractContents();
+    const out = [], mk = fr => { const x = b.cloneNode(false); x.appendChild(fr); return x; };
+    if (has(before)) out.push(mk(before)); im.remove(); out.push(medImgBlock(im, b.style.textAlign || 'left')); if (has(after)) out.push(mk(after));
+    b.replaceWith(...out);
+  }
+  ed.querySelectorAll('img').forEach(im => { const w = +im.getAttribute('width') || im.naturalWidth, h = +im.getAttribute('height') || im.naturalHeight;
+    if (w > tw && h) { im.width = Math.round(tw); im.height = Math.round(h * tw / w); } else if (!im.getAttribute('width') && w && h) { im.width = w; im.height = h; } });
+}
+let medImgCur = null;
+function medImgSel(im){
+  const ed = document.getElementById('medEd'); if (!ed || !im || !ed.contains(im)) return medImgUnsel();
+  ed.querySelectorAll('img.medsel').forEach(x => { x.classList.remove('medsel'); if (!x.classList.length) x.removeAttribute('class'); }); im.classList.add('medsel'); medImgCur = im;
+  const wrap = ed.closest('.medwrap'); let bar = document.getElementById('medImgBar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'medImgBar'; bar.className = 'medimgbar'; bar.setAttribute('onmousedown', 'event.preventDefault()');
+    bar.innerHTML = `<b>🖼️ Bild:</b> <span class="sd">Größe</span>${[[0.25, 'Klein'], [0.5, 'Mittel'], [0.75, 'Groß'], [1, 'Ganze Breite']].map(([f, n]) => `<button class="medb" data-f="${f}" onclick="medImgDo('size', ${f})">${n}</button>`).join('')}
+      <span class="medsep"></span><button class="medb" data-a="left" title="Links" onclick="medImgDo('al', 'left')">⯇ Links</button><button class="medb" data-a="center" title="In der Mitte" onclick="medImgDo('al', 'center')">Mitte</button><button class="medb" data-a="right" title="Rechts" onclick="medImgDo('al', 'right')">Rechts ⯈</button>
+      <span class="medsep"></span><button class="medb" data-mv="up" title="Bild eine Zeile nach oben" onclick="medImgDo('up')">↑</button><button class="medb" data-mv="dn" title="Bild eine Zeile nach unten" onclick="medImgDo('dn')">↓</button>
+      <button class="medb medimgdel" title="Bild entfernen" onclick="medImgDo('del')">🗑 Entfernen</button><button class="medb" title="Leiste schließen" onclick="medImgUnsel()">✕</button>`;
+    wrap.appendChild(bar); }
+  const wr = wrap.getBoundingClientRect(), ir = im.getBoundingClientRect(), z = wrap.offsetHeight ? wr.height / wrap.offsetHeight || 1 : 1;
+  const it = (ir.top - wr.top) / z + wrap.scrollTop, ih = ir.height / z; bar.style.top = Math.max(0, ih > 90 ? it + 8 : it + ih + 6) + 'px';   // auf dem Bild (kleine Bilder: darunter) – verdeckt keinen Text
+  const blk = im.closest('p,div,h1,h2,h3'), al = blk && blk !== ed ? blk.style.textAlign || 'left' : 'left';
+  bar.querySelectorAll('[data-a]').forEach(b => b.classList.toggle('on', b.dataset.a === al));
+  const f = (+im.getAttribute('width') || im.width) / medTextW(ed); bar.querySelectorAll('[data-f]').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.f - f) < 0.03));
+}
+function medImgUnsel(){ document.querySelectorAll('#medEd img.medsel').forEach(x => { x.classList.remove('medsel'); if (!x.classList.length) x.removeAttribute('class'); }); medImgCur = null; document.getElementById('medImgBar')?.remove(); }
+function medImgDo(op, v){
+  const ed = document.getElementById('medEd'), im = medImgCur; if (!ed || !im || !ed.contains(im)) return medImgUnsel();
+  medFixImgs(ed);
+  let blk = im.closest('p,div,h1,h2,h3'); if (blk === ed) blk = null;
+  let top = im; while (top && top.parentNode !== ed) top = top.parentNode;
+  if (op === 'size') { const nw = im.naturalWidth || +im.getAttribute('width'), nh = im.naturalHeight || +im.getAttribute('height'), w = Math.max(20, Math.round(medTextW(ed) * v)); im.width = w; im.height = Math.max(1, Math.round(nh * w / (nw || w))); }
+  else if (op === 'al') { if (blk) blk.style.textAlign = v; }
+  else if (op === 'up' && top && top.previousElementSibling) top.previousElementSibling.before(top);
+  else if (op === 'dn' && top && top.nextElementSibling) top.nextElementSibling.after(top);
+  else if (op === 'del') { im.remove(); if (blk && !blk.textContent.trim() && !blk.querySelector('img')) { if (ed.children.length > 1) blk.remove(); else blk.innerHTML = '<br>'; } medImgUnsel(); memoDraftLater(); return; }
+  memoDraftLater(); medImgSel(im);
 }
 function medPaste(e){
   const cd = e.clipboardData; if (!cd) return;
-  e.preventDefault();
-  const img = [...(cd.files || [])].find(f => /^image\//.test(f.type)); if (img && !cd.getData('text/html')) return medImgPick(img, true);
-  const h = cd.getData('text/html'), t = cd.getData('text/plain');
+  e.preventDefault(); medImgUnsel();
+  const img = [...(cd.files || [])].find(f => /^image\//.test(f.type)), h0 = cd.getData('text/html');
+  const htxt = h0 ? (() => { const tp = document.createElement('template'); tp.innerHTML = h0; return tp.content.textContent.replace(/\s+/g, ''); })() : '';
+  if (img && !htxt) return medImgPick(img, true);   // ab 7.72: Bild aus dem Internet/Bildschirmfoto (oft mit HTML ohne Text) → als Bild einfügen
+  const h = h0, t = cd.getData('text/plain');
   let html = '';
   try { html = h ? memoSanitize(h) : esc(t).split(/\r?\n\r?\n/).map(p => '<p>' + p.replace(/\r?\n/g, '<br>') + '</p>').join(''); } catch(err){ return flash(err.message || err); }
-  document.execCommand('insertHTML', false, html || esc(t)); memoDraftLater();
+  document.execCommand('insertHTML', false, html || esc(t));
+  const ed = document.getElementById('medEd'); if (ed) medFixImgs(ed);
+  if (img && /<img/i.test(h0) && !/<img[^>]+src=["']?data:/i.test(h0)) medImgPick(img, true);   // Bild mit Text kopiert: das Bild selbst kommt als Datei mit
+  memoDraftLater();
 }
 function medDrop(e){
+  medImgUnsel();
   const f = [...((e.dataTransfer && e.dataTransfer.files) || [])].find(x => /^image\//.test(x.type));
   if (f) { e.preventDefault(); medImgPick(f, true); return; }
-  const h = e.dataTransfer && e.dataTransfer.getData('text/html'); if (h) { e.preventDefault(); try { document.execCommand('insertHTML', false, memoSanitize(h)); } catch(_){} }
+  const h = e.dataTransfer && e.dataTransfer.getData('text/html'); if (h) { e.preventDefault(); try { document.execCommand('insertHTML', false, memoSanitize(h)); } catch(_){} const ed = document.getElementById('medEd'); if (ed) medFixImgs(ed); }
 }
 /* Entwurf je PC (localStorage memoDraft) – geht ein Fenster versehentlich zu, ist nichts verloren */
 function memoDraftGet(){ try { const d = JSON.parse(lsGet('memoDraft') || 'null'); return d && typeof d.html === 'string' && Date.now() - d.at < 14 * 864e5 && d.html.replace(/<[^>]*>|&nbsp;|\s/g, '') ? d : null; } catch(e){ return null; } }
 function memoDraftLater(){ clearTimeout(medDraftT); medDraftT = setTimeout(memoDraftSave, 600); }
 function memoDraftSave(){
-  const ed = document.getElementById('medEd'); if (!ed || !medSt || medSt.id || medSt.ins) return;   // ab 7.63 auch nicht bei Arbeitsanweisungen; Bearbeiten eines gespeicherten Memos: kein Entwurf nötig
+  const ed = document.getElementById('medEd'); if (!ed || !medSt || medSt.id || medSt.ins || medSt.info) return;   // ab 7.63 auch nicht bei Arbeitsanweisungen; Bearbeiten eines gespeicherten Memos: kein Entwurf nötig
   const html = ed.innerHTML; if (!html.replace(/<[^>]*>|&nbsp;|\s/g, '') || (medSt.tpl && html === memoTplHtml(medSt.tpl, document.getElementById('medFrom')?.value || ''))) return;
   try { lsSet('memoDraft', JSON.stringify({ at: Date.now(), title: (document.getElementById('medTitle')?.value || '').slice(0, 120), html: html.length < 4e6 ? html : '', tpl: medSt.tpl })); } catch(e){ /* Speicher voll: kein Entwurf */ }
 }
 function memoDraftUse(){
   const d = memoDraftGet(), ed = document.getElementById('medEd'); if (!d || !ed) return;
-  ed.innerHTML = memoSanitize(d.html); medSt.tpl = d.tpl || ''; const t = document.getElementById('medTitle'); if (t && d.title) t.value = d.title;
+  ed.innerHTML = memoSanitize(d.html); medFixImgs(ed); medSt.tpl = d.tpl || ''; const t = document.getElementById('medTitle'); if (t && d.title) t.value = d.title;
   document.getElementById('medDraft')?.remove();
 }
 function memoDraftDrop(){ lsSet('memoDraft', null); document.getElementById('medDraft')?.remove(); }
@@ -10207,7 +10621,7 @@ async function memoWriteSave(){
   if (memoBusy || !medSt) return;
   const ed = document.getElementById('medEd'), t = document.getElementById('medTitle'), title = (t?.value || '').trim().slice(0, 120);
   if (!title) { t?.focus(); return flash('Bitte eine Überschrift eingeben'); }
-  medFixLists(ed); let clean; try { clean = memoSanitize(ed.innerHTML); } catch(e){ return alertBox('Memo zu groß', esc(e.message || e)); }
+  medFixLists(ed); medFixImgs(ed); medImgUnsel(); let clean; try { clean = memoSanitize(ed.innerHTML); } catch(e){ return alertBox('Memo zu groß', esc(e.message || e)); }
   const host = document.createElement('div'); host.innerHTML = clean;
   if (!host.textContent.trim() && !host.querySelector('img')) { ed.focus(); return flash('Das Memo ist noch leer'); }
   const dv = document.getElementById('medDate')?.value, date = apoIso(dv) ? dv : today(), perm = !!document.getElementById('medPerm')?.checked, imp = !!document.getElementById('medImp')?.checked;
@@ -10331,6 +10745,12 @@ function secMemo(){
     ${srow('Automatisch archivieren nach ' + ALL, memoMonths() ? `Memos kommen <b>${memoMonthsTxt()} nach dem Erstellungsdatum</b> ins Archiv (holt man eines zurück, zählt die Zeit ab diesem Tag neu). <b>📌 Dauerhafte Memos</b> nie.` : 'Memos kommen <b>nie automatisch</b> ins Archiv – nur, wenn jemand auf „🗄️ Archivieren“ klickt.',
       ed ? `<select id="memArchM" data-pref="1" onchange="memoSetArchM(this.value)">${MEMO_ARCH_OPTS.map(([v, l]) => `<option value="${v}" ${v === memoMonths() ? 'selected' : ''}>${l}</option>`).join('')}</select>` : '<b>' + (memoMonths() ? memoMonthsTxt() : 'nie') + '</b>', 'h_memArchM',
       'Ändern Sie die Zeit, gilt sie sofort für <b>alle</b> Memos, auch für die schon vorhandenen: Bei „1 Monat“ wandern ältere Memos gleich ins Archiv, bei einer längeren Zeit kommen Memos aus dem automatischen Archiv wieder nach oben. Von Hand archivierte Memos bleiben im Archiv. Es wird nichts gelöscht.')}</div>
+  <div class="card" id="infoSetCard"><h2>💡 Infos ${ALL}</h2>
+    <p class="sd" style="margin-top:0">${IN().items.length} Infos gespeichert, davon ${IN().items.filter(infoArchived).length} im Archiv. Bilder der Infos liegen im Ordner <b>„${INFO_DIR}“</b> neben der Datendatei. Schreiben, ändern und löschen darf jeder Arbeitsplatz (mit Warnung und 🕘 Verlauf).</p>
+    ${srow('Infos automatisch archivieren nach ' + ALL, 'Infos kommen nach dieser Zeit (ab dem Tag, an dem sie geschrieben oder aus dem Archiv geholt wurden) unten ins Archiv. <b>📌 Angeheftete</b> nie.',
+      chef ? `<select id="infoArchD" data-pref="1" onchange="infoSetArchD(this.value)">${INFO_ARCH_OPTS.map(([v, l]) => `<option value="${v}" ${v === IN().archD ? 'selected' : ''}>${l}</option>`).join('')}</select>` : '<b>' + esc(infoArchTxt()) + '</b> <span class="sd">(stellt das Chef-Büro ein)</span>',
+      'Die Zeit gilt sofort für alle Infos, auch für die schon vorhandenen. Von Hand Archiviertes bleibt im Archiv.')}
+    ${srow('Benachrichtigungen', 'Infos melden sich <b>ab Werk gar nicht</b> – „Neu“ sieht man im Reiter. Einschalten unter 🔔 Benachrichtigungen → 💡 Infos.', `<button class="btn ghost small" onclick="goSec('nc_info')">🔔 Öffnen ›</button>`)}</div>
   <div class="card"><h2>📥 Alte Memos übernehmen (als archiviert)</h2>
     <p class="sd" style="margin-top:0">Viele Memos auf einmal übernehmen – sie landen direkt im <b>🗄️ Archiv</b> (und lassen sich dort mit einem Klick öffnen oder zurückholen). Möglich sind:</p>
     <ul class="infolist" style="margin-top:0"><li>eine <b>Memo-Datei</b> (endet auf <b>.json</b>), die Claude für Sie aus Ihren Word-Dateien erstellt hat – mit Überschrift und Datum,</li>
@@ -12508,7 +12928,7 @@ function updateBusy(){
 }
 function doUpdate(now){
   if (now ? document.getElementById('dlg').open : updateBusy()) return setTimeout(doUpdate, 30000);
-  ssSet('updState', JSON.stringify({ view: view === 'settings' ? prevView : view === 'guide' ? guidePrev : view, calMode, vacUser, memoUser }));
+  ssSet('updState', JSON.stringify({ view: view === 'settings' ? prevView : view === 'guide' ? guidePrev : view, calMode, vacUser, memoUser, memoMode }));
   allowUnload = true; location.reload();
 }
 /* Geschlossen kann das Programm nicht erinnern – deshalb vor dem Schließen nachfragen (abschaltbar) */

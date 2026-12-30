@@ -58,8 +58,8 @@ async def main():
         # ================= 1. Bereiche: alle mit denselben genauen Einstellungen =================
         await wawi.evaluate("openSettings('notif')"); await wawi.wait_for_timeout(200)
         nav = await wawi.evaluate("[...document.querySelectorAll('.set-nav button.subn')].map(b=>b.dataset.sec)")
-        check(nav == ['nc_tasks', 'nc_cal', 'nc_areas', 'nc_apo', 'nc_memo', 'nc_vac', 'nc_chat'], f"Unter 🔔 je Bereich ein eigener Punkt: {nav}")
-        check(await wawi.locator(".nctile").count() == 7, "Übersicht: 7 Bereichs-Kacheln mit Zusammenfassung")
+        check(nav == ['nc_tasks', 'nc_cal', 'nc_areas', 'nc_apo', 'nc_memo', 'nc_info', 'nc_vac', 'nc_chat'], f"Unter 🔔 je Bereich ein eigener Punkt: {nav}")
+        check(await wawi.locator(".nctile").count() == 8, "Übersicht: 8 Bereichs-Kacheln mit Zusammenfassung")
         for k in ['tasks', 'cal', 'areas', 'chat']:
             await wawi.evaluate(f"goSec('nc_{k}')"); await wawi.wait_for_timeout(150)
             ids = ['Level', 'ImpLoud', 'Vol', 'Popup', 'ToastSec', 'Win', 'WinStay', 'Bell', 'Badge']
@@ -71,7 +71,7 @@ async def main():
         await wawi.click(".srow:has(#p_calToastSec) .q")
         check(await wawi.is_visible(".help[data-help=h_cal_sec]") and 'Glocke' in await wawi.inner_text(".help[data-help=h_cal_sec]"), "? öffnet die Erklärung")
         check(await wawi.locator("#p_calRep").count() == 1 and await wawi.locator("#p_areasRep").count() == 0, "Wiederholen nur bei Bereichen mit Erinnerungen")
-        check(await wawi.evaluate("[NCATS.length, typeof secCat, NCATS.every(c => c.k && c.tone && c.ic)]") == [8, 'function', True], "Bereiche zentral in NCATS (neue Reiter: ein Eintrag genügt)")
+        check(await wawi.evaluate("[NCATS.length, typeof secCat, NCATS.every(c => c.k && c.tone && c.ic)]") == [9, 'function', True], "Bereiche zentral in NCATS (neue Reiter: ein Eintrag genügt)")
         await wawi.screenshot(path='/tmp/claude-0/s/869541871872/scratchpad/v74_set_cal.png', full_page=True)
 
         # ================= 3. Je Arbeitsplatz (gemeinsame Datei) =================

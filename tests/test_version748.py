@@ -19,7 +19,7 @@ async def main():
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         hv = await open_pc(b, 'http://pc3.localhost:8765', 'HV', errs)
         ww = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.71', "Version 7.48 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.72', "Version 7.48 in index.html und version.json")
         await chef.evaluate("arMut(a => { a.people = [{name:'Anna Beispiel', short:'AB'}, {name:'Bert Muster', short:'BM'}]; a.items.push({id:'aK1', title:'Kaffeemaschine entkalken', short:'Alter Kurztext', freq:'weekly', assign:'none', order:1}); })")
         await chef.wait_for_timeout(300); await sync(hv, ww)
 
@@ -133,6 +133,7 @@ async def main():
 
         # ---------- 8. Memos: hochladen als Vorschlag ----------
         await hv.evaluate("setView('memo')"); await hv.wait_for_timeout(300)
+        await hv.click("#memPick .mlbtn[data-n='Bert Muster']"); await hv.wait_for_timeout(300)   # ab 7.72: Anmeldung an Mitarbeiter-PCs
         check(await hv.locator("#memPropUp").count() == 1 and await hv.locator("#memPropWrite").count() == 1, "HV: Knöpfe „Memo hochladen/schreiben (Vorschlag)“")
         await hv.click("#memPropUp"); await hv.wait_for_timeout(200)
         await hv.set_input_files("#memFile", files=[{'name': 'Hygiene.docx', 'mimeType': DOCX_MIME, 'buffer': docx('Hygieneregel Test')}]); await hv.wait_for_timeout(500)

@@ -43,7 +43,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         pg = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         await pg.set_viewport_size({'width': 1600, 'height': 1000})
-        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.71', "Version 7.65 (jetzt 7.66)")
+        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.72', "Version 7.65 (jetzt 7.66)")
 
         # Arbeitstage (Mo–Fr, kein Feiertag) im selben Monat, ab morgen
         W = await pg.evaluate("""(() => { for (let k = 1; k < 160; k++) { const o = [], m0 = isoFromDnum(dnum(today()) + k).slice(0, 7);

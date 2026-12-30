@@ -19,7 +19,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=900)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.71', "Version 7.30")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.72', "Version 7.30")
         await chef.evaluate(f"mutate(d => {{ d.areas = d.areas || {{}}; d.areas.people = {PEOPLE}; d.memos = {{ items: {MEMOS} }}; }})"); await chef.wait_for_timeout(400)
         await chef.evaluate("lsSet('memoSideClosed', null); setView('memo')"); await chef.wait_for_timeout(300)
 
@@ -91,7 +91,7 @@ async def main():
         # Anderer PC sieht Cleos gemerkte Memos
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs, h=900)
         await sync(wawi); await wawi.evaluate("lsSet('memoSideClosed', null); setView('memo')"); await wawi.wait_for_timeout(300)
-        await wawi.click("#mSide .mpbtn:has-text('Cleo Probe')"); await wawi.wait_for_timeout(300)
+        await wawi.click("#memPick .mlbtn:has-text('Cleo Probe')"); await wawi.wait_for_timeout(300)   # ab 7.72: Mitarbeiter-PC meldet sich vorher an (Pflicht)
         ids = await wawi.locator("#memMine .mfrow").evaluate_all("l => l.map(x => x.dataset.id)")
         check(ids == ['m2', 'm1'], f"Mitarbeiter-PC: Cleo sieht ihre gemerkten Memos auch hier {ids}")
         await wawi.click("#memMine .mfrow[data-id=m2] .mfx"); await wawi.wait_for_timeout(500)

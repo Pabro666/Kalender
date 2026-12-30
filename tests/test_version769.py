@@ -11,7 +11,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.71', "Version 7.69 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.72', "Version 7.69 in index.html und version.json")
         # Monats-Zuteilung im Rhythmus „alle 4 Monate“: A: Anna, Dora, Cleo, Bert … (je Monat verschoben), Emil hat nichts
         await chef.evaluate("""arMut(a => {
           const P = ['Anna Beispiel', 'Bert Muster', 'Cleo Probe', 'Dora Test'];
