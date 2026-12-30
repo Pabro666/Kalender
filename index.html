@@ -1005,7 +1005,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   <div class="tabs">
     <button class="tab" data-view="cal" onclick="setView('cal')">Kalender &amp; Aufgaben <span class="count" id="cntOpen"></span></button>
     <button class="tab" data-view="areas" id="tabAreas" onclick="setView('areas')"><span id="tabAreasN">Arbeitsbereiche</span> <span class="count" id="cntAreas"></span></button>
-    <button class="tab" data-view="apo" id="tabApo" onclick="setView('apo')">💊 Apothekenaufgaben <span class="count" id="cntApo"></span></button>
+    <button class="tab" data-view="apo" id="tabApo" onclick="setView('apo')">💊 <span id="tabApoN">Apothekenaufgaben</span> <span class="count" id="cntApo"></span></button>
     <button class="tab" data-view="memo" id="tabMemo" onclick="setView('memo')">🗒️ Memos <span class="count" id="cntMemo"></span></button>
     <button class="tab" data-view="vac" id="tabVac" onclick="setView('vac')">🏖️ Urlaub &amp; Stunden <span class="count" id="cntVac"></span></button>
     <button class="tab" data-view="chefcal" id="tabChef" onclick="setView('chefcal')" style="display:none" title="Chefkalender: Personal-, Urlaubs- und Notdienstplanung (nur Chef-Büro, mit Passwort)">👔 Chefkalender</button>
@@ -1052,7 +1052,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.69';
+const APP_VERSION = '7.70';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1528,7 +1528,7 @@ function npFix76(){
   fix(data); mutate(fix).then(() => { if (view === 'settings') render(); updateBadges(); });
 }
 function ncat(k){ return NCATS.find(c => c.k === k); }
-function catName(c){ c = typeof c === 'string' ? ncat(c) : c; return !c ? 'Sonstiges' : c.k === 'areas' ? areasName() : c.name; }
+function catName(c){ c = typeof c === 'string' ? ncat(c) : c; return !c ? 'Sonstiges' : c.k === 'areas' ? areasName() : c.k === 'apo' ? apoName() : c.name; }
 function catLevels(c){ return typeof c.levels === 'function' ? c.levels() : NLEVELS; }
 function catKey(k){ for (const c of NCATS) if (k.startsWith(c.k) && NSUF.includes(k.slice(c.k.length))) return [c, k.slice(c.k.length)]; return null; }
 /* Gehört diese Einstellung zum Arbeitsplatz (Benachrichtigungen, Töne)? Sonst gilt sie nur für diesen PC. */
@@ -1911,14 +1911,14 @@ const setVis = x => x[0].startsWith('c_') || x[0] === 'vacrules' ? chefEmbOk() :
 function chefEmbOk(){ return role === 'chef' && chefOn(); }
 function secTitle(k){
   if (k.startsWith('nc_')) { const c = ncat(k.slice(3)); return c ? [c.ic, 'Benachrichtigungen: ' + catName(c), 'Wann und wie sich „' + catName(c) + '“ meldet: Ton, Fenster, Windows-Meldung, Glocke, rote Zahl'] : null; }
-  const x = SET_SECS.find(y => y[0] === k); return x ? [x[1], x[0] === 'areas' ? areasName() : x[2], x[3]] : null;
+  const x = SET_SECS.find(y => y[0] === k); return x ? [x[1], x[0] === 'areas' ? areasName() : x[0] === 'apo' ? apoName() : x[2], x[3]] : null;
 }
 const SCOPE_HELP = 'Die kleinen Schildchen zeigen, <b>wo</b> eine Einstellung gilt:<br><span class="scope">gilt nur für diesen PC</span> nur an diesem Computer.<br><span class="scope wp">gilt für den Arbeitsplatz …</span> an jedem PC, der als dieser Arbeitsplatz (z. B. Warenwirtschaft) eingerichtet ist.<br><span class="scope all">gilt für alle PCs</span> für alle – steht in der gemeinsamen Datei auf X:.<br><br>Ein <b>?</b> öffnet eine Erklärung. Mit <b>▾</b> rechts neben einer Überschrift klappen Sie einen Abschnitt zu oder auf. 🔒 in der Liste links: wird im Chef-Büro eingerichtet.';
 /* ---------- ab 7.49: Einstellungen – Übersicht mit 8 Überthemen, Seiten der Überthemen, Liste links zum Aufklappen ---------- */
 function setLockI(x){ return x && x[4] && role !== 'chef' ? '<i class="slock" title="Wird im Chef-Büro eingerichtet">🔒</i>' : ''; }
 function setSecInfo(k){   // [Symbol, Name, Beschreibung, Eintrag in SET_SECS]
   if (k.startsWith('nc_')) { const c = ncat(k.slice(3)); return [c ? c.ic : '🔔', c ? catName(c) : k, c ? 'Benachrichtigungen: ' + c.what : '', null]; }
-  const x = SET_SECS.find(y => y[0] === k); return x ? [x[1], x[0] === 'areas' ? areasName() : x[2], x[3], x] : ['', k, '', null];
+  const x = SET_SECS.find(y => y[0] === k); return x ? [x[1], x[0] === 'areas' ? areasName() : x[0] === 'apo' ? apoName() : x[2], x[3], x] : ['', k, '', null];
 }
 function setWarnI(k){ return k === 'chefcal' && (chefCfg().off || !CHEF_OK) ? '<i class="swarn" id="chefWarn" title="Ausgeschaltet">❗</i>' : ''; }
 function setNavBtn(k, cur){
@@ -2534,7 +2534,7 @@ function secPc(){
 function secDisp(){
   return `
   <div class="card"><h2>Startseite ${ONLY}</h2>
-    ${srow('Beim Öffnen anzeigen', 'Womit das Programm startet.', sel('startView', [['cal', 'Kalender & Aufgaben'], ['areas', esc(areasName())], ['apo', '💊 Apothekenaufgaben'], ['memo', '🗒️ Memos'], ['vac', '🏖️ Urlaub & Stunden']]), 'h_start', 'Diese Seite sehen Sie, wenn das Programm startet (z. B. morgens nach dem Hochfahren). Danach wechseln Sie wie gewohnt über die Reiter oben.')}
+    ${srow('Beim Öffnen anzeigen', 'Womit das Programm startet.', sel('startView', [['cal', 'Kalender & Aufgaben'], ['areas', esc(areasName())], ['apo', '💊 ' + esc(apoName())], ['memo', '🗒️ Memos'], ['vac', '🏖️ Urlaub & Stunden']]), 'h_start', 'Diese Seite sehen Sie, wenn das Programm startet (z. B. morgens nach dem Hochfahren). Danach wechseln Sie wie gewohnt über die Reiter oben.')}
   </div>
   <div class="card"><h2>📅 Kalender-Ansicht ${ONLY}</h2>
     ${srow('Kalender zeigt zuerst', 'Ansicht, wenn Sie auf „Kalender & Aufgaben“ wechseln.', sel('calStart', [['month', 'Monat'], ['list', 'Nächste 30 Tage']]))}
@@ -2676,7 +2676,7 @@ async function askNotif(){
    Inhalt in GUIDE(): Themen mit Abschnitten [Überschrift, HTML, Suchwörter, nur Chef-Büro?]. Der Text ist fest im Programm (keine Nutzerdaten).
    Suche über Überschrift, Text und Suchwörter (Umlaute wie bei den Memos: memoFoldN/memoWords). */
 let guideTopic = 'start', guideQ = '', guidePrev = 'cal', guideQT = 0;
-const GV = { cal: '📅 Kalender & Aufgaben', areas: '🧹 Arbeitsbereiche', apo: '💊 Apothekenaufgaben', memo: '🗒️ Memos', vac: '🏖️ Urlaub & Stunden' };
+const GV = { cal: '📅 Kalender & Aufgaben', areas: '🧹 Arbeitsbereiche', get apo(){ return '💊 ' + apoName(); }, memo: '🗒️ Memos', vac: '🏖️ Urlaub & Stunden' };
 const gb = (v, t) => `<button class="btn gold small gbtn" onclick="guideGo('${v}')">➜ ${t}</button>`;   // zum Reiter wechseln
 const gs = (s, t) => `<button class="btn ghost small gbtn" onclick="openSettings('${s}')">⚙️ ${t}</button>`;   // Einstellungen öffnen
 const gl = (k, t) => `<a href="#" class="glink" onclick="guideOpen('${k}');return false">${t}</a>`;   // anderes Thema der Anleitung
@@ -2873,7 +2873,7 @@ function GUIDE(){
       <li><b>jeden Monat einzeln</b> – 12 Zeilen, jeder Monat frei.</li></ul>
       Beim Wechsel auf 3 oder 4 übernimmt jede Zeile den Namen ihres ersten Monats; das Programm fragt vorher nach, wenn sich dadurch etwas ändert. ${gs('areas', 'Einrichten öffnen')}`, 'rhythmus 4 monate vier monate 3 monate drei monate wiederholen monats-zuteilung gruppe d vier mitarbeiter wechsel', true],
   ] },
-  { k: 'apo', ic: '💊', n: 'Apothekenaufgaben', d: 'Rezeptabholung, Notdienst und Notdienstbestellung – abhaken mit Kürzel', go: 'apo', s: [
+  { k: 'apo', ic: '💊', n: apoName(), d: 'Rezeptabholung, Notdienst und Notdienstbestellung – abhaken mit Kürzel', go: 'apo', s: [
     ['Was steht hier?', `Feste Termine der Apotheke mit Pflicht zum Abhaken: <b>📄 Rezeptabholung</b>, <b>🚑 Notdienst</b> und weitere Aufgaben. Zu jedem Notdienst gibt es automatisch eine <b>Notdienstbestellung</b> am letzten Werktag davor (Wochenende und Feiertage werden übersprungen).
       <br>Die Zahl am Reiter zeigt, was heute fällig oder überfällig ist.`, 'apothekenaufgaben rezeptabholung notdienst bestellung was'],
     ['Abhaken', `Bei der Aufgabe auf ${gk('✓ Abhaken')} klicken und das eigene <b>Kürzel</b> antippen (eine Bemerkung ist möglich). Erst dann verschwindet die Erinnerung. Nicht Abgehaktes meldet sich <b>jeden Morgen um 8 Uhr</b> erneut.
@@ -2881,6 +2881,7 @@ function GUIDE(){
     ['Wer ist verantwortlich?', `An jeder Aufgabe steht, wer verantwortlich ist. Ist die Person krank oder im Urlaub (eingetragen unter ${gl('areas', AR)}), steht dort automatisch die Vertretung. Über ${gk('👤 Nur …')} sieht jede Person nur ihre eigenen Aufgaben.`, 'verantwortlich vertretung nur meine person'],
     ['Daten eintragen und einrichten', `Notdienste, Rezeptabholungen und neue Aufgaben trägt das Chef-Büro ein – auch viele Daten auf einmal. Darf jeder Arbeitsplatz einrichten, ist das unter ⚙️ → 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen freigegeben.
       <br><b>Apotheker:</b> Die verantwortlichen Apotheker kommen aus ⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze – jeder mit der Berufsgruppe <b>„Apotheker“</b>. Neue Apotheker also dort anlegen; Namensänderungen gelten überall mit. ${gs('apo', 'Einrichten öffnen')} ${gs('team', 'Mitarbeiter öffnen')}`, 'apotheker verantwortlich berufsgruppe mitarbeiter eintragen notdienst daten einrichten neu chef', true],
+    ['✏️ Reiter umbenennen', `Der Reiter „💊 Apothekenaufgaben“ kann einen anderen Namen bekommen: ${gs('apo', '⚙️ → 🗂️ Kalender-Bereiche → 💊')} → Karte „Allgemein“ → ${gk('Name des Reiters')}. Neuen Namen eintippen und das Feld verlassen (oder Enter) – gespeichert ist sofort, für alle PCs. Das 💊 bleibt davor. Feld leeren = wieder „Apothekenaufgaben“.`, 'name reiter umbenennen apothekenaufgaben anders heißen titel ändern', true],
     ['🤝 Notdienste gemeinsam mit dem Chefkalender', `Sind im 👔 Chefkalender die gemeinsamen Einstellungen verbunden, gibt es die Notdienste nur noch <b>einmal</b>: Die Notdienst-Termine hier und die Notdienste der Hauptapotheke im Chefkalender gleichen sich <b>automatisch</b> ab.
       <ul class="glist"><li>Neuer Notdienst hier → erscheint im Chefkalender (die Art des Dienstes wird passend zum Wochentag vorgeschlagen). Neuer Notdienst im Chefkalender → erscheint hier.</li>
       <li>Gelöscht oder auf einen anderen Tag gelegt → auf der anderen Seite ebenso.</li>
@@ -4099,7 +4100,7 @@ function renderMain(){
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view)); document.getElementById('guideBtn')?.classList.toggle('active', view === 'guide'); fitTabs();
   const open = openTaskCount();   // nur hier am Reiter, nicht doppelt in der roten Zahl
   document.getElementById('cntOpen').textContent = open || '';
-  document.getElementById('tabAreasN').textContent = areasName();
+  document.getElementById('tabAreasN').textContent = areasName(); document.getElementById('tabApoN').textContent = apoName();
   const arN = arDueCount(); document.getElementById('cntAreas').textContent = arN || ''; document.getElementById('cntAreas').style.display = arN ? '' : 'none';
   document.getElementById('cntOpen').style.display = open ? '' : 'none';
   const apN = apoDue(true).length; document.getElementById('cntApo').textContent = apN || ''; document.getElementById('cntApo').style.display = apN ? '' : 'none';
@@ -5215,6 +5216,8 @@ function A(){
     hour: a.hour == null || isNaN(+a.hour) ? 8 : +a.hour, notes: a.notes || '', absent: Array.isArray(a.absent) ? a.absent.filter(x => x && x.name && x.from && x.to) : [] };
 }
 function areasName(){ return String(data.settings.areasName || '').trim() || 'Arbeitsbereiche'; }
+/* ab 7.70 (Wunsch des Nutzers): Name des Reiters „💊 Apothekenaufgaben“ änderbar (⚙️ → 💊, nur Chef-Büro, gilt für alle PCs); das 💊 bleibt davor */
+function apoName(){ return String((data.settings && data.settings.apoName) || '').trim() || 'Apothekenaufgaben'; }
 function arMut(fn){
   return mutate(d => {
     const a = d.areas && typeof d.areas === 'object' ? d.areas : (d.areas = {});
@@ -7691,7 +7694,7 @@ function renderApo(){
   const list = (rows, empty) => rows.length ? rows.map(x => apoRow(x.o) + (x.more ? `<div class="apomore">+ ${x.more} weitere${x.more === 1 ? 'r Termin' : ' Termine'} in den nächsten 30 Tagen</div>` : '')).join('') : `<div class="empty">${empty}</div>`;
   const nOpen = due.length;
   app().innerHTML = `
-  <div class="ar-top"><h2>💊 Apothekenaufgaben</h2><span class="kwr">${WD[wdIdx(t)]}, ${fmtDate(t)} · KW ${isoWeek(t)}</span><span class="sp"></span>
+  <div class="ar-top"><h2>💊 ${esc(apoName())}</h2><span class="kwr">${WD[wdIdx(t)]}, ${fmtDate(t)} · KW ${isoWeek(t)}</span><span class="sp"></span>
     <select id="apoWhoSel" data-pref="1" onchange="lsSet('apoWho', this.value || null); render()" title="Nur die Aufgaben anzeigen, für die eine Person verantwortlich ist">
       <option value="">👥 Alle Verantwortlichen</option>${names.map(n => `<option value="${esc(n)}" ${n === who ? 'selected' : ''}>👤 Nur ${esc(n)}</option>`).join('')}</select>
     ${ed ? `<button class="btn gold" onclick="apoEdit('')">+ Neue Aufgabe</button><button class="btn ghost" onclick="openSettings('apo')">⚙️ Einrichten</button>` : ''}</div>
@@ -7902,6 +7905,12 @@ function apoDelete(id){
 }
 
 /* ---------- Einstellungen → 💊 Apothekenaufgaben (gilt für alle PCs) ---------- */
+async function apoSaveName(){
+  if (role !== 'chef') return;
+  const v = document.getElementById('apoNameIn').value.trim().slice(0, 30);
+  await mutate(d => { if (v && v !== 'Apothekenaufgaben') d.settings.apoName = v; else delete d.settings.apoName; });
+  if (lastSaveOk) flash('✓ Name gespeichert – gilt für alle PCs');
+}
 function apoSetEditAll(on){ if (role !== 'chef') return; apoMut(a => { a.editAll = !!on; }).then(() => { if (lastSaveOk) flash('✓ Gespeichert'); }); }
 function apoPhAdd(){
   const n = document.getElementById('apoPhName').value.trim().slice(0, 40), s = document.getElementById('apoPhShort').value.trim().slice(0, 10);
@@ -7963,7 +7972,8 @@ function secApo(){
     <div class="sc">${ed ? `<label class="sd">verantwortlich</label><select onchange="apoRespSet(${i},'main',this.value)">${phOpts(r.main)}</select><label class="sd">Vertretung</label><select onchange="apoRespSet(${i},'dep',this.value)">${phOpts(r.dep)}</select><button class="btn ghost small" title="Bereich löschen" onclick="apoRespDel(${i})">🗑</button>`
       : `${esc(r.main || '–')}${r.dep ? ' · Vertretung: ' + esc(r.dep) : ''}`}</div></div>`).join('');
   const sugg = APO_RESP_SUGG.filter(n => !a.resp.some(r => r.name.toLowerCase() === n.toLowerCase()));
-  return `
+  return `${chef ? `<div class="card" id="apoNameCard"><h2>Allgemein ${ALL}</h2>
+    ${srow('Name des Reiters', 'So heißt der Reiter oben (das 💊 bleibt davor). Leer lassen = „Apothekenaufgaben“.', `<input id="apoNameIn" data-pref="1" value="${esc(apoName())}" maxlength="30" style="width:220px" onchange="apoSaveName()" onkeydown="if(event.key==='Enter')this.blur()">`)}</div>` : ''}
   <div class="card" id="apoPhCard"><h2>👩‍⚕️ Verantwortliche Apotheker ${ALL}</h2>
     <p class="sd" style="margin-top:0">Hier stehen alle Mitarbeiter mit der Berufsgruppe <b>„Apotheker“</b> aus ⚙️ → 👥 Mitarbeiter &amp; Arbeitsplätze. Sie stehen bei den Verantwortungsbereichen und bei den Notdiensten zur Auswahl; das Kürzel erscheint beim Abhaken. ${qBtn('h_apoPh')}</p>
     ${helpBox('h_apoPh', 'Neue Apotheker legen Sie unter <b>👥 Mitarbeiter &amp; Arbeitsplätze</b> an (Berufsgruppe „Apotheker“). Dort ändern Sie auch Namen und Kürzel – sie ändern sich automatisch überall mit (Verantwortungsbereiche, Notdienste, feste Personen). So gibt es jede Person nur <b>einmal</b> im Programm. <b>Krank oder Urlaub</b> tragen Sie wie gewohnt im Reiter <b>🧹 ' + esc(areasName()) + '</b> über „🤒 Krank / Urlaub“ ein.')}

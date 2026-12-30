@@ -43,7 +43,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         pg = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         await pg.set_viewport_size({'width': 1600, 'height': 1000})
-        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.69', "Version 7.62")
+        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.70', "Version 7.62")
 
         # ================= 1. Zurück-Pfeil in den Einstellungen: genau ein Schritt =================
         lab = lambda: pg.evaluate("[document.getElementById('setBackBtn').textContent.trim(), setSec]")
