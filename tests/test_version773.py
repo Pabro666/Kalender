@@ -17,7 +17,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.73', "Version 7.73")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.74', "Version 7.73")
         mon = await chef.evaluate("(() => { let d = new Date(); d.setDate(d.getDate() + 7); for (;;) { const i = isoDate(d); if (wdIdx(i) === 1 && !vacLegalHol(i)) return i; d.setDate(d.getDate() + 1); } })()")
         sched = json.dumps({n: {'sched': W} for n, _, _ in PEOPLE})
         reqs = json.dumps([

@@ -1076,7 +1076,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.73';
+const APP_VERSION = '7.74';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1173,7 +1173,8 @@ function cleanData(d){
   if (d.chat != null) { d.chat = objList(d.chat); d.chat.forEach((m, i) => { idFix(m, i); txtFix(m, ['text', 'name']); chatReactClean(m); }); }
   if (isObj(d.areas)) {
     const a = d.areas;
-    if (a.items != null) { a.items = objList(a.items); a.items.forEach((x, i) => { idFix(x, i); txtFix(x, ['title', 'short', 'desc']); if (x.gpos != null && !(Number.isFinite(x.gpos) && x.gpos >= 0 && x.gpos < 1e4)) delete x.gpos; if (x.col != null && !AR_COLS.some(c => c[0] === x.col)) delete x.col; }); }
+    if (a.items != null) { a.items = objList(a.items); a.items.forEach((x, i) => { idFix(x, i); txtFix(x, ['title', 'short', 'desc']); if (x.gpos != null && !(Number.isFinite(x.gpos) && x.gpos >= 0 && x.gpos < 1e4)) delete x.gpos; if (x.col != null && !AR_COLS.some(c => c[0] === x.col)) delete x.col; if (x.subst != null && (typeof x.subst !== 'string' || !x.subst.trim())) delete x.subst; else if (x.subst) x.subst = x.subst.slice(0, 40); }); }
+    if (a.newBy != null) { const nb = Array.isArray(a.newBy) ? [...new Set(a.newBy.filter(r => typeof r === 'string' && r !== 'chef' && own(ROLES, r)))] : []; if (nb.length) a.newBy = nb; else delete a.newBy; }   // ab 7.74
     if (a.absent != null) { a.absent = objList(a.absent); a.absent.forEach(idFix); }
     if (a.people != null) { a.people = objList(a.people).filter(p => typeof p.name === 'string' && p.name.trim()); a.people.forEach(p => { if (badKey(p.name)) p.name += '_'; }); }
     if (a.done != null && !isObj(a.done)) a.done = {};
@@ -1927,7 +1928,7 @@ const SEC_HELP = {
   notif: 'Hier stellen Sie ein, <b>ob</b> und <b>wie</b> sich das Programm meldet: Ton, Hinweisfenster im Programm, Windows-Meldung und rote Zahl. Jeder Bereich (Aufgaben, Termine, Chat …) hat eine eigene Seite – links unter „🔔 Benachrichtigungen“ bzw. auf der Übersicht der Benachrichtigungen. Die Einstellungen gelten für den ganzen <b>Arbeitsplatz</b>, also für jeden PC, der so eingerichtet ist.',
   tone: 'Welcher Ton für Termine, Aufgaben, Chat usw. erklingt, wie laut und ob Erinnerungen wiederholt klingeln. Mit „▶ Anhören“ können Sie jeden Ton vorher probieren.',
   cal: 'Welche Vorschläge neue Termine und Aufgaben bekommen (Erinnerung, Farbe, für welchen Arbeitsplatz) und ob Einträge mit dem Wort „wichtig“ automatisch als wichtig gelten. Wie der Kalender <b>aussieht</b> (Monat oder Liste, Feiertage, Kalenderwochen), steht unter 🎨 Design &amp; Layout → 🖥️ Anzeige &amp; Bedienung.',
-  areas: 'Der Reiter mit den wiederkehrenden Arbeiten (z. B. Putzen, Ordner prüfen): Aufgaben anlegen, wer in welchem Monat zuständig ist, Tagesplan, Hinweise und Import aus einer Datei. Ab 7.56: Bereiche per <b>Ziehen</b> den Gruppen zuordnen, Personen per Ziehen auf Gruppe und Monat verteilen, Ab 7.57: <b>Farbe</b> je Bereich (🎨) und <b>Reihenfolge</b> innerhalb einer Gruppe (ziehen oder ▲ ▼). Ab 7.61: die Karte <b>„🧭 Zuständigkeiten (nach Wochentagen)“</b> – wer an welchem Tag vormittags/nachmittags wofür verantwortlich ist, mit Vertretung, Rhythmus (jeden Monat gleich, gerade/ungerade, alle 3 oder 4 Monate) und Excel-Übernahme; getrennt von den Aufgaben zum Abhaken. Einrichten kann nur das Chef-Büro. Ob Mitarbeiter Aufgaben vorschlagen dürfen (sie gelten erst nach Ihrer Freigabe), steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
+  areas: 'Ab 7.74: <b>➕ Wer darf neue Aufgaben anlegen?</b> (je Arbeitsplatz) und bei fester Person ein <b>🔁 Ersatz</b>. Der Reiter mit den wiederkehrenden Arbeiten (z. B. Putzen, Ordner prüfen): Aufgaben anlegen, wer in welchem Monat zuständig ist, Tagesplan, Hinweise und Import aus einer Datei. Ab 7.56: Bereiche per <b>Ziehen</b> den Gruppen zuordnen, Personen per Ziehen auf Gruppe und Monat verteilen, Ab 7.57: <b>Farbe</b> je Bereich (🎨) und <b>Reihenfolge</b> innerhalb einer Gruppe (ziehen oder ▲ ▼). Ab 7.61: die Karte <b>„🧭 Zuständigkeiten (nach Wochentagen)“</b> – wer an welchem Tag vormittags/nachmittags wofür verantwortlich ist, mit Vertretung, Rhythmus (jeden Monat gleich, gerade/ungerade, alle 3 oder 4 Monate) und Excel-Übernahme; getrennt von den Aufgaben zum Abhaken. Einrichten kann nur das Chef-Büro. Ob Mitarbeiter Aufgaben vorschlagen dürfen (sie gelten erst nach Ihrer Freigabe), steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
   apo: 'Rezeptabholung, Notdienst mit automatischer Notdienstbestellung, eigene Apothekenaufgaben, verantwortliche Apotheker und Verantwortungsbereiche. <b>Wer einrichten darf</b>, steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
   memo: 'Wann Memos und 💡 Infos automatisch ins Archiv kommen und wie Sie alte Memos (Word-Dateien) übernehmen. <b>Wer Memos verwalten oder vorschlagen darf</b>, steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
   vac: 'Hier stellen Sie ein, <b>was in der E-Mail an den Mitarbeiter steht</b>, wenn Sie einen Urlaubsantrag genehmigen, teilweise genehmigen oder ablehnen (Betreff und Text mit Platzhaltern, Vorschau). Arbeitszeiten &amp; Urlaubstage, Mindestbesetzung und Ferien gelten auch für den 👔 Chefkalender und stehen deshalb unter 👔 Chef – die Knöpfe unten führen direkt dorthin.',
@@ -2882,14 +2883,17 @@ function GUIDE(){
     ['Wann beginnt ein neuer Tag?', `In den ${AR} beginnt ein neuer Tag (bzw. eine neue Woche, ein neuer Monat) erst um <b>${(() => { try { const h = A().hour; return h === 0 ? 'Mitternacht' : h + ' Uhr'; } catch(e){ return '8 Uhr'; } })()}</b> – vorher steht dort noch der Vortag, damit Spätdienste noch abhaken können. Danach springt die Seite von selbst auf den neuen Tag um, auch wenn sie die ganze Zeit offen war. Die Uhrzeit stellt das Chef-Büro unter ⚙️ → 🧹 ein.`, 'neuer tag datum gestern falsches datum 8 uhr uhrzeit zeitraum beginnt wechsel'],
     ['Wer ist zuständig? Nur meine Aufgaben sehen', `Wer zuständig ist, steht an jeder Aufgabe. Das ergibt sich aus der Monats-Zuteilung, die das Chef-Büro einrichtet.
       <br>Über die Auswahl der <b>Mitarbeiter</b> oben im Reiter sieht jede Person nur die eigenen Aufgaben.`, 'zuständig wer mitarbeiter filter meine aufgaben zuteilung'],
-    ['Krank oder Urlaub – wer vertritt?', `Fehlt jemand, oben bei ${gk('🤒 Krank / Urlaub eintragen')} die Person und den Zeitraum wählen. Dann übernimmt automatisch die Person, die die Aufgabe im nächsten Monat hätte – das steht als „Vertretung“ an der Aufgabe. Ganz oben erscheint eine Leiste, wer fehlt.
-      <div class="gtip">Seit Version 7.56 zählen <b>automatisch</b> auch: genehmigter Urlaub, Fortbildung und Krank aus der Urlaubsplanung sowie ganze Fehltage (Urlaub, Krank, Frei, Schule …), die im 👔 Chefkalender eingetragen sind. Angezeigt wird nur, <b>wer vertritt</b> – nie der Grund. Halbe Tage zählen als „da“.</div>`, 'krank urlaub abwesend fehlt vertretung vertreten chefkalender automatisch'],
+    ['Krank oder Urlaub – wer vertritt?', `Fehlt jemand, oben bei ${gk('🤒 Krank / Urlaub eintragen')} die Person und den Zeitraum wählen. Dann übernimmt automatisch die Person, die die Aufgabe im nächsten Monat hätte – das steht als „Vertretung“ an der Aufgabe. Bei Aufgaben mit <b>fester Person</b> kann das Chef-Büro im Bearbeiten-Fenster einen festen <b>🔁 Ersatz</b> wählen (ab 7.74) – dann übernimmt immer diese Person („Ersatz für …“); fehlt auch sie, steht „fehlt – Vertretung offen“. Ganz oben erscheint eine Leiste, wer fehlt.
+      <div class="gtip">Seit Version 7.56 zählen <b>automatisch</b> auch: genehmigter Urlaub, Fortbildung und Krank aus der Urlaubsplanung sowie ganze Fehltage (Urlaub, Krank, Frei, Schule …), die im 👔 Chefkalender eingetragen sind. Angezeigt wird nur, <b>wer vertritt</b> – nie der Grund. Halbe Tage zählen als „da“.</div>`, 'krank urlaub abwesend fehlt vertretung vertreten chefkalender automatisch ersatz ersatzperson'],
     ['✋ Aufgaben vorschlagen (mit Freigabe)', `Hat das Chef-Büro unter ⚙️ → 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen (Abschnitt 🧹) <b>„✋ Mitarbeiter dürfen vorschlagen (mit Freigabe)“</b> eingeschaltet, können HV, Warenwirtschaft und Backoffice selbst Aufgaben vorschlagen:
       <ul class="glist"><li><b>Neue Aufgabe:</b> oben im Reiter ${gk('✋ ＋ Aufgabe vorschlagen')} klicken, ausfüllen wie im Chef-Büro (Überschrift, Wie oft?, Zu bearbeiten durch …), bei Bedarf den eigenen Namen bei „Vorgeschlagen von“ wählen, dann ${gk('✋ Vorschlag senden')}.</li>
       <li><b>Aufgabe ändern:</b> bei der Aufgabe auf ${gk('✋ Änderung vorschlagen')} (bei den täglichen Aufgaben das kleine ✋) klicken, ändern, ${gk('✋ Vorschlag senden')}.</li></ul>
       Bis das Chef-Büro freigibt, sehen die anderen eine neue Aufgabe <b>nicht</b>; bei einer Änderung gilt weiter der bisherige Stand. An der Aufgabe steht für Ihren Arbeitsplatz „⏳ Änderung wartet auf Freigabe“, oben die Karte <b>„✋ Ihre Vorschläge“</b> (ansehen, zurückziehen). Ist entschieden, kommt eine Meldung (bei „Abgelehnt“ mit Begründung). <b>Reihenfolge, Pausieren und Löschen</b> bleiben beim Chef-Büro.
       <br>Freigeben: siehe ${gl('tasks', 'Vorschläge freigeben oder ablehnen')}.`, 'vorschlag vorschlagen freigabe freigeben mitarbeiter neue aufgabe ändern bearbeiten wartet genehmigen zurückziehen'],
-    ['Aufgaben einrichten ' + GCHEF, `Neue Aufgaben, Zeiträume, Nummern, Deadlines und die Monats-Zuteilung stellt das Chef-Büro unter ⚙️ → 🧹 ein. Ob Mitarbeiter Aufgaben <b>vorschlagen</b> dürfen (mit Freigabe), stellen Sie unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen mit „✋ Mitarbeiter dürfen vorschlagen“ ein. ${gs('areas', 'Einrichten öffnen')} ${gs('rights', 'Berechtigungen öffnen')}`, 'einrichten neue aufgabe anlegen zuteilung nummer deadline chef', true],
+    ['Aufgaben einrichten ' + GCHEF, `Neue Aufgaben, Zeiträume, Nummern, Deadlines und die Monats-Zuteilung stellt das Chef-Büro unter ⚙️ → 🧹 ein. Ob Mitarbeiter Aufgaben <b>vorschlagen</b> dürfen (mit Freigabe), stellen Sie unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen mit „✋ Mitarbeiter dürfen vorschlagen“ ein.
+      <ul class="glist"><li><b>➕ Wer darf neue Aufgaben anlegen? (ab 7.74)</b> – unter ⚙️ → 🧹 in der Karte „➕ Neue Aufgaben anlegen“ je Arbeitsplatz (HV, Warenwirtschaft, Backoffice) ein Häkchen. Diese Arbeitsplätze sehen im Reiter oben ${gk('➕ Neue Aufgabe')} und legen neue Aufgaben <b>direkt</b> an, ohne Freigabe. Ändern, Nummern, Pausieren und Löschen bleiben beim Chef-Büro; nur das Chef-Büro ändert die Häkchen.</li>
+      <li><b>🔁 Ersatz (ab 7.74)</b> – bei „Zu bearbeiten durch: feste Person“ wählen Sie darunter eine Ersatzperson. Fehlt die feste Person (krank/Urlaub), übernimmt der Ersatz; fehlt auch er, steht „Vertretung offen“.</li></ul>
+      ${gs('areas', 'Einrichten öffnen')} ${gs('rights', 'Berechtigungen öffnen')}`, 'einrichten neue aufgabe anlegen zuteilung nummer deadline chef wer darf anlegen erstellen arbeitsplatz ersatz ersatzperson vertretung feste person', true],
     ['🗓️ Einteilung Arbeitsbereiche – wer hat in welchem Monat welche Gruppe?', `Oben im Reiter ${gb('areas', AR)} auf ${gk('🗓️ Einteilung Arbeitsbereiche')} klicken. Dort steht für <b>jede Person eine Karte</b>:
       <ul class="glist"><li>Groß oben: <b>„Dezember: Gruppe D“</b> (der aktuelle Monat) mit den ersten Bereichen dieser Gruppe.</li>
       <li>Darunter ein <b>Farbstreifen</b> über die nächsten 12 Monate – jede Gruppe hat ihre eigene Farbe, der aktuelle Monat ist gold umrandet. Darunter: welche Gruppe im nächsten Monat dran ist.</li>
@@ -3377,7 +3381,7 @@ function GUIDE(){
       <li>Thema und Unterpunkt wählen. Manche Unterpunkte haben oben <b>Reiter</b> (z. B. 🖌️ Aussehen: „Darstellung“, „Kalenderfarben“, „Markierungsfarben“, „Legende“) – darauf klicken.</li>
       <li>Ändern – gespeichert wird sofort, ohne Knopf.</li></ol>
       Seiten, die zum Chefkalender gehören, sind mit „👔 Diese Einstellungen gehören zum Chefkalender“ beschriftet und werden in dessen Datei gespeichert. Ist der Chefkalender in dieser Edge-Sitzung noch nicht entsperrt, fragt er dort einmal nach seinem Passwort. Ist er ausgeschaltet, gibt es diese Seiten nicht. Die <b>Suche</b> findet auch die Punkte des Chefkalenders über ihren Namen und ihre Reiter (z. B. „Legende“, „Kürzel“, „Passwort“). ${gs('min', 'Mindestbesetzung öffnen')} ${gs('chefcal', 'Chefkalender einstellen')}`, 'chef einstellungen chefkalender ein menü einstellungsmenü uniform gleich mindestbesetzung arbeitszeiten urlaubstage ferien feiertage notdienst apotheken filialen kürzel markierungen farben aussehen darstellung legende passwort sicherheit daten sicherung urlaubsregeln bundesland rundung wo ist verschoben umgezogen urlaubsplanung', true],
-    ['🛡️ Berechtigungen – wer darf was?', `Unter <b>🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen</b> steht oben eine Tabelle: Wer darf in welchem Bereich einrichten – und was dürfen alle Arbeitsplätze? Darunter stellt das Chef-Büro ein: <b>Wer darf Memos verwalten?</b>, <b>Wer darf Apothekenaufgaben einrichten?</b> und für 🧹 ${AR} und 🗒️ Memos <b>„✋ Mitarbeiter dürfen vorschlagen (mit Freigabe)“</b>. Die anderen Arbeitsplätze sehen dort, was gilt. ${gs('rights', 'Berechtigungen öffnen')}`, 'berechtigungen rechte wer darf was erlaubt verwalten einrichten vorschlagen freigabe memos apothekenaufgaben chef-büro alle'],
+    ['🛡️ Berechtigungen – wer darf was?', `Unter <b>🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen</b> steht oben eine Tabelle: Wer darf in welchem Bereich einrichten – und was dürfen alle Arbeitsplätze? Darunter stellt das Chef-Büro ein: <b>Wer darf Memos verwalten?</b>, <b>Wer darf Apothekenaufgaben einrichten?</b> und für 🧹 ${AR} und 🗒️ Memos <b>„✋ Mitarbeiter dürfen vorschlagen (mit Freigabe)“</b>. Welche Arbeitsplätze neue Aufgaben der ${AR} direkt anlegen dürfen, steht dort ebenfalls; eingestellt wird es unter ⚙️ → 🧹 (Karte „➕ Neue Aufgaben anlegen“). Die anderen Arbeitsplätze sehen dort, was gilt. ${gs('rights', 'Berechtigungen öffnen')}`, 'berechtigungen rechte wer darf was erlaubt verwalten einrichten vorschlagen freigabe memos apothekenaufgaben chef-büro alle'],
     ['Schrift größer machen', `⚙️ → 🖥️ Anzeige &amp; Bedienung → <b>Schriftgröße</b>. Gilt nur für diesen PC. ${gs('disp', 'Anzeige & Bedienung')}`, 'schrift größer kleiner lesen zoom'],
     ['Wo gilt eine Einstellung?', `Die kleinen Schildchen an den Überschriften zeigen es: <span class="scope">gilt nur für diesen PC</span> – nur an diesem Computer · <span class="scope wp">gilt für den Arbeitsplatz …</span> – an jedem PC dieses Arbeitsplatzes (z. B. Warenwirtschaft) · <span class="scope all">gilt für alle PCs</span> – für alle, steht in der gemeinsamen Datei auf X:. Jede Einstellung gibt es nur an <b>einer</b> Stelle.
       <br>Die Liste links zeigt unten <b>„▼ weitere Punkte“</b>, solange darunter noch Punkte kommen. Bei der Suche stehen Treffer im <b>Namen</b> einer Einstellung oben. Unter 🧹 werden Name des Reiters und Hinweise <b>automatisch</b> gespeichert, sobald man das Feld verlässt.`, 'gilt wo schild dieser pc arbeitsplatz alle pcs doppelt liste weitere suche speichern hinweise'],
@@ -5359,8 +5363,8 @@ function arMut(fn){
   });
 }
 const AR_HKEYS = ['title', 'short', 'desc', 'freq', 'days', 'day', 'win', 'mins', 'no', 'assign', 'group', 'person', 'plan', 'off', 'imp', 'dl'];
-function arItemHash(x){ try { return JSON.stringify(AR_HKEYS.map(k => x[k] == null ? null : x[k]).concat(x.resp ? ['resp'] : [], x.col ? ['col:' + x.col] : [])); } catch(e){ return ''; } }   // col ab 7.57 (nur wenn gesetzt)   // resp ab 7.56 (nur wenn gesetzt → alte Kennungen bleiben gleich)
-const AR_PKEYS = AR_HKEYS.concat(['resp', 'col']);   // ab 7.56: Felder, die ein Vorschlag ändern darf (col ab 7.57)
+function arItemHash(x){ try { return JSON.stringify(AR_HKEYS.map(k => x[k] == null ? null : x[k]).concat(x.resp ? ['resp'] : [], x.col ? ['col:' + x.col] : [], x.subst ? ['subst:' + x.subst] : [])); } catch(e){ return ''; } }   // col ab 7.57 (nur wenn gesetzt)   // resp ab 7.56 (nur wenn gesetzt → alte Kennungen bleiben gleich)
+const AR_PKEYS = AR_HKEYS.concat(['resp', 'col', 'subst']);   // subst ab 7.74   // ab 7.56: Felder, die ein Vorschlag ändern darf (col ab 7.57)
 /* ab 7.57: Farbe je Bereich (Feld col, nur Ergänzung) – [Schlüssel, Name, Hintergrund, Schrift]. Gezeigt bei 🧭 Zuständigkeiten und unter ⚙️ → 🧹, nicht in der Abhak-Liste. */
 const AR_COLS = [['rot', 'Rot', '#c62828', '#fff'], ['orange', 'Orange', '#e8740c', '#fff'], ['gelb', 'Gelb', '#f6d043', '#3b2f00'], ['gruen', 'Grün', '#2e7d32', '#fff'],
   ['tuerkis', 'Türkis', '#00838f', '#fff'], ['blau', 'Blau', '#1565c0', '#fff'], ['lila', 'Lila', '#6a1b9a', '#fff'], ['rosa', 'Rosa', '#d63384', '#fff'],
@@ -5494,11 +5498,14 @@ function arWhoInfo(it, p, ref){
   const d = ref < f ? f : ref > p.end ? p.end : ref;
   const parts = arBase(it, mi, wd).filter(x => x.n).map(x => {
     const ab = arAway(x.n, d); let sub = '';   // ab 7.56: auch Urlaubsplanung und Chefkalender
-    if (ab) for (let k = 1; k < 12 && !sub; k++) { const c = arCand(it, (mi + k) % 12, wd, x.h); if (c && c.toLowerCase() !== x.n.toLowerCase() && !arAway(c, d)) sub = c; }
+    const es = it.assign === 'person' ? arCl(it.subst) : '';   // ab 7.74: feste Ersatzperson (fehlt auch sie: Vertretung offen – Antwort des Nutzers)
+    if (ab && es) { if (es.toLowerCase() !== x.n.toLowerCase() && !arAway(es, d)) sub = es; }
+    else if (ab) for (let k = 1; k < 12 && !sub; k++) { const c = arCand(it, (mi + k) % 12, wd, x.h); if (c && c.toLowerCase() !== x.n.toLowerCase() && !arAway(c, d)) sub = c; }
     return { ...x, ab, sub };
   });
   const suf = h => h === 0 ? ' (vormittags)' : h === 1 ? ' (nachmittags)' : '';
-  const text = parts.map(x => !x.ab ? x.n + suf(x.h) : x.sub ? x.sub + suf(x.h) + ' (Vertretung für ' + x.n + ')' : x.n + suf(x.h) + ' (fehlt – Vertretung offen)').join(', ');
+  const es = it.assign === 'person' ? arCl(it.subst) : '';
+  const text = parts.map(x => !x.ab ? x.n + suf(x.h) : x.sub ? x.sub + suf(x.h) + (es && x.sub === es ? ' (Ersatz für ' : ' (Vertretung für ') + x.n + ')' : x.n + suf(x.h) + ' (fehlt – Vertretung offen)').join(', ');
   return { text, names: parts.map(x => x.ab ? x.sub : x.n).filter(Boolean), parts, day: d };
 }
 function arWho(it, p){ return arWhoInfo(it, p).text; }
@@ -5753,7 +5760,7 @@ function arPlanLoose(){ const gs = A().groups; return A().items.filter(it => !it
 function arPlanAssign(it){   // für die Einteilung (eigene Wörter; arAssignText ist die ältere Kurzform)
   const gs = A().groups;
   if (it.assign === 'group' && gs.includes(it.group)) return 'Gruppe ' + it.group;
-  if (it.assign === 'person' && arCl(it.person)) return 'Immer ' + arCl(it.person);
+  if (it.assign === 'person' && arCl(it.person)) return 'Immer ' + arCl(it.person) + (arCl(it.subst) ? ' (Ersatz: ' + arCl(it.subst) + ')' : '');
   if (it.assign === 'plan') return 'Nach Tagesplan';
   return 'Ohne feste Zuteilung';
 }
@@ -6292,7 +6299,7 @@ function renderAreas(){
       <option value="">👥 Alle Mitarbeiter</option>${names.map(n => `<option value="${esc(n)}" ${n === who ? 'selected' : ''}>👤 Nur ${esc(n)}</option>`).join('')}</select>
     <select id="arAbsSel" data-pref="1" onchange="arAbsPick(this)" title="Fehlende Mitarbeiter (krank / Urlaub) eintragen – ihre Aufgaben übernimmt automatisch eine Vertretung">
       <option value="">🤒 Krank / Urlaub …</option>${names.map(n => `<option value="${esc(n)}">${esc(n)} fehlt …</option>`).join('')}<option value="*">✏️ Anderen Namen eintragen …</option></select>
-    ${chef ? `<button class="btn ghost" onclick="openSettings('areas')">⚙️ Einrichten</button>` : arCanProp() ? `<button class="btn gold" id="arPropNew" onclick="arEdit()" title="Das Chef-Büro gibt die Aufgabe frei">✋ ＋ Aufgabe vorschlagen</button>` : ''}</div>
+    ${chef ? `<button class="btn ghost" onclick="openSettings('areas')">⚙️ Einrichten</button>` : arCanNew() ? `<button class="btn gold" id="arNewDirect" onclick="arEdit()" title="Ihr Arbeitsplatz darf neue Aufgaben direkt anlegen">➕ Neue Aufgabe</button>` : arCanProp() ? `<button class="btn gold" id="arPropNew" onclick="arEdit()" title="Das Chef-Büro gibt die Aufgabe frei">✋ ＋ Aufgabe vorschlagen</button>` : ''}</div>
   ${arAbsBar()}
   ${arMode === 'resp' ? zuViewHtml() : arMode === 'plan' ? arPlanHtml() : `${propMineHtml('area')}
   <div class="sub" style="margin-top:8px">
@@ -6402,7 +6409,7 @@ function arCard(r){
   const abTxt = ab => (AR_WHY[ab.why] || AR_WHY.sonst)[0] + ' ' + (AR_WHY[ab.why] || AR_WHY.sonst)[1] + ' bis ' + WD[wdIdx(ab.to)] + ' ' + dm(ab.to);
   const suf = h => h === 0 ? ' (vormittags)' : h === 1 ? ' (nachmittags)' : '';
   meta.push(wi.parts.length ? `<span class="who">👤 Zu bearbeiten durch: ${wi.parts.map(x => !x.ab ? esc(x.n + suf(x.h))
-      : x.sub ? `<b>${esc(x.sub + suf(x.h))}</b> <span class="subst" title="${esc(abTxt(x.ab))}">🔄 Vertretung für ${esc(x.n)} – ${esc(abTxt(x.ab))}</span>`
+      : x.sub ? `<b>${esc(x.sub + suf(x.h))}</b> <span class="subst" title="${esc(abTxt(x.ab))}">🔄 ${it.assign === 'person' && arCl(it.subst) === x.sub ? 'Ersatz' : 'Vertretung'} für ${esc(x.n)} – ${esc(abTxt(x.ab))}</span>`
       : `<s>${esc(x.n + suf(x.h))}</s> <span class="subst none">${esc(abTxt(x.ab))} – Vertretung bitte absprechen</span>`).join(', ')}</span>`
     : it.assign === 'group' && it.group ? `<span class="who none">Gruppe ${esc(it.group)} – noch niemand zugeteilt</span>` : '');
   meta.push('🔁 ' + esc(arWhenText(it)));
@@ -6494,7 +6501,8 @@ function arPeopleOpts(v){
 function secAreas(){
   const a = A(), chef = role === 'chef', mi = new Date().getMonth();
   if (!chef) return `<div class="card"><h2>🧹 ${esc(areasName())}</h2>
-    <p class="sd">Aufgaben, Mitarbeiter und die Monats-Zuteilung richtet das <b>Chef-Büro</b> ein.${arCanProp() ? ' Sie können im Reiter <b>' + esc(areasName()) + '</b> Aufgaben und Änderungen <b>vorschlagen</b> (✋).' : ''}</p></div>`;
+    <p class="sd">Aufgaben, Mitarbeiter und die Monats-Zuteilung richtet das <b>Chef-Büro</b> ein.${arCanProp() ? ' Sie können im Reiter <b>' + esc(areasName()) + '</b> Aufgaben und Änderungen <b>vorschlagen</b> (✋).' : ''}${arNewBy().includes(role) ? ' Ihr Arbeitsplatz darf <b>neue Aufgaben direkt anlegen</b> (➕ Neue Aufgabe im Reiter).' : ''}</p></div>
+    <div class="card" id="arNewCard"><h2>➕ Neue Aufgaben anlegen</h2>${arNewByRow()}</div>`;
   const rowsN = arCyc(a.rotCycle);
   const rowLabel = r => rowsN === 12 ? MONTHS[r] : arCycRows(rowsN, r).map(i => MON3[i]).join(' / ');
   const isCur = r => mi % rowsN === r;
@@ -6506,6 +6514,7 @@ function secAreas(){
     <div style="margin-top:10px"><label>📌 Hinweise oben auf der Seite (z. B. „Bei Abwesenheit der PKA zu erledigen …“)</label><textarea id="arNotesIn" data-pref="1" style="min-height:90px" onchange="const v = this.value.trim(); arMut(a => { a.notes = v; }).then(() => flash('✓ Hinweise gespeichert – gilt für alle PCs'))">${esc(a.notes)}</textarea>
       <div class="sd" style="margin-top:4px">Wird automatisch gespeichert, sobald Sie das Feld verlassen (irgendwo daneben klicken).</div></div>
   </div>
+  <div class="card" id="arNewCard"><h2>➕ Neue Aufgaben anlegen ${ALL}</h2>${arNewByRow()}</div>
   ${zuSetHtml()}
   ${arDndBoardHtml()}
   <div class="card" id="arRotCard"><h2>🔄 Monats-Zuteilung der Gruppen ${ALL}</h2>
@@ -6543,7 +6552,7 @@ function arToggleImp(id){
     .then(() => { const x = arItem(id); if (lastSaveOk && x) flash(x.imp ? '❗ Als wichtig markiert' : 'Nicht mehr als wichtig markiert'); });
 }
 function arAssignText(it){
-  if (it.assign === 'person') return 'fest: ' + (it.person || '–');
+  if (it.assign === 'person') return 'fest: ' + (it.person || '–') + (arCl(it.subst) ? ' · Ersatz: ' + arCl(it.subst) : '');
   if (it.assign === 'plan') return 'nach Tagesplan';
   if (it.assign === 'group') return it.group ? 'Gruppe ' + it.group : 'Gruppe –';
   return 'niemand Bestimmtes';
@@ -6621,7 +6630,7 @@ function arRename(a, from, to, d){
       if (it.ndPh && typeof it.ndPh === 'object') Object.keys(it.ndPh).forEach(k => { if (it.ndPh[k] === from) it.ndPh[k] = to; }); }); }
   zuRename(d, from, to);   // ab 7.61: Zuständigkeiten
   Object.values(a.rot || {}).forEach(arr => arr.forEach((n, i) => { if (n === from) arr[i] = to; }));
-  (a.items || []).forEach(it => { if (it.person === from) it.person = to;
+  (a.items || []).forEach(it => { if (it.person === from) it.person = to; if (it.subst === from) it.subst = to;   // subst ab 7.74
     if (it.plan) ['even', 'odd'].forEach(k => (it.plan[k] || []).forEach(row => row && row.forEach((n, i) => { if (n === from) row[i] = to; }))); });
 }
 function arPerson(i, k, v){
@@ -6686,8 +6695,9 @@ function arPlanGrid(it){
   return `<div class="grid g2">${tbl('odd', 'Ungerader Monat (Jan, Mär, Mai …)')}${tbl('even', 'Gerader Monat (Feb, Apr, Jun …)')}</div>`;
 }
 function arEdit(id, preset){   // preset 'resp' (ab 7.57): neue Zuständigkeit
-  const prop = role !== 'chef';   // ab 7.48: Mitarbeiter schlagen vor (Freigabe durch das Chef-Büro)
+  const prop = role !== 'chef' && !(!id && arCanNew());   // ab 7.48: Mitarbeiter schlagen vor (Freigabe durch das Chef-Büro); ab 7.74: neue Aufgaben direkt, wenn erlaubt
   if (prop && !arCanProp()) return;
+  const wNew = role !== 'chef' && !prop;   // Mitarbeiter-PC legt direkt an: ohne Nummer/Pausieren
   const it = id ? arItem(id) : preset === 'resp' ? { freq: 'need', resp: true, assign: 'group', group: A().groups[0], days: [] } : { freq: 'weekly', assign: 'group', group: A().groups[0], days: [] };
   if (!it) return;
   const a = A(), days = arDays(it), waits = id ? propOpenFor('area', id) : [];
@@ -6711,18 +6721,21 @@ function arEdit(id, preset){   // preset 'resp' (ab 7.57): neue Zuständigkeit
       <div><label>Zu bearbeiten durch</label><select id="arA" onchange="arVis()">${AR_ASSIGN.map(([k, l]) => `<option value="${k}" ${(it.assign || 'none') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div id="arGBox"><label>Gruppe</label><select id="arG">${a.groups.map(g => `<option value="${esc(g)}" ${it.group === g ? 'selected' : ''}>Gruppe ${esc(g)} – diesen Monat: ${esc((a.rot[g] || [])[new Date().getMonth()] || '–')}</option>`).join('')}</select></div>
       <div id="arPBox"><label>Person (bzw. beim Tagesplan: Ersatz, wenn dort niemand steht)</label><input id="arP" list="arPList" value="${esc(it.person || '')}" maxlength="40"><datalist id="arPList">${a.people.map(p => `<option value="${esc(p.name)}">`).join('')}</datalist></div>
+      <div id="arSBox"><label>🔁 Ersatz – übernimmt, wenn die Person fehlt (krank/Urlaub)</label><select id="arSub"><option value="">– kein fester Ersatz (automatisch wie bisher) –</option>${[...new Set(a.people.map(p => p.name).filter(Boolean).concat(arCl(it.subst) ? [arCl(it.subst)] : []))].map(n => `<option value="${esc(n)}" ${arCl(it.subst) === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+        <div class="sd" style="margin:4px 0 0">Fehlt auch der Ersatz, steht „fehlt – Vertretung offen“.</div></div>
     </div>
     <div id="arPlanBox" style="margin-top:10px">${arPlanGrid(it)}<p class="sd">Gilt für Montag bis Freitag. Leer bzw. „–“ = niemand eingeteilt.</p></div>
     <div class="grid g3" style="margin-top:12px">
-      <div ${prop ? 'style="display:none"' : ''}><label>Nummer (Reihenfolge)</label><input id="arNum" type="number" min="1" value="${id ? arNums()[id] || '' : ''}" placeholder="${id ? '–' : 'automatisch: ans Ende'}">
+      <div ${prop || wNew ? 'style="display:none"' : ''}><label>Nummer (Reihenfolge)</label><input id="arNum" type="number" min="1" value="${id ? arNums()[id] || '' : ''}" placeholder="${id ? '–' : 'automatisch: ans Ende'}">
         <div class="sd" style="margin:4px 0 0">1 = steht ganz oben in ihrem Abschnitt (z. B. „Täglich“). Die anderen rutschen automatisch weiter.</div></div>
       <div id="arDlBox"><label>⏳ Deadline – bis wann muss es erledigt sein?</label><select id="arDl">${AR_DL.map(([k, l]) => `<option value="${k}" ${String(it.dl ?? '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <div class="sd" style="margin:4px 0 0">Gezählt ab dem Tag, an dem die Aufgabe erscheint. Fällt die Deadline auf einen Sonntag oder Feiertag, gilt der nächste Werktag. Angezeigt wird z. B. „⏳ Deadline: Morgen (Freitag)“.</div></div>
       <div><label>Wichtigkeit</label><label class="chk" style="padding:8px 0"><input type="checkbox" id="arImp" ${it.imp ? 'checked' : ''}> <span>❗ <b>Besonders wichtig</b> – steht oben, ist rot markiert und meldet sich mit dem Ton für Wichtiges</span></label></div>
     </div>
     <div style="margin-top:12px"><label>🎨 Farbe (ausgefüllt angezeigt beim Zuordnen zu den Gruppen)</label>${arColPicker('arCol', it.col || '')}</div>
-    <label class="chk" style="margin-top:12px${prop ? ';display:none' : ''}"><input type="checkbox" id="arOff" ${it.off ? 'checked' : ''}> Pausiert (erscheint vorerst nicht)</label>
-    ${prop ? propWhoSel(lsGet('arWho') || '') + '<p class="sd">Reihenfolge, Pausieren und Löschen bleiben beim Chef-Büro.</p>' : ''}`,
+    <label class="chk" style="margin-top:12px${prop || wNew ? ';display:none' : ''}"><input type="checkbox" id="arOff" ${it.off ? 'checked' : ''}> Pausiert (erscheint vorerst nicht)</label>
+    ${prop ? propWhoSel(lsGet('arWho') || '') + '<p class="sd">Reihenfolge, Pausieren und Löschen bleiben beim Chef-Büro.</p>' : ''}
+    ${wNew ? '<p class="sd">➕ Ihr Arbeitsplatz darf neue Aufgaben <b>direkt</b> anlegen (eingestellt vom Chef-Büro). Die Aufgabe kommt ans Ende ihres Abschnitts. Ändern, Reihenfolge, Pausieren und Löschen bleiben beim Chef-Büro.</p>' : ''}`,
     [['Abbrechen', 'ghost', closeDlg], [prop ? '✋ Vorschlag senden' : 'Speichern', 'gold', () => arSaveItem(id)]], true);
   arVis();
   setTimeout(() => document.getElementById('arT')?.focus(), 50);
@@ -6735,6 +6748,7 @@ function arVis(){
   $('arDaysBox').style.display = f === 'daily' || f === 'wdays' ? '' : 'none';
   $('arGBox').style.display = as === 'group' ? '' : 'none';
   $('arPBox').style.display = as === 'person' || as === 'plan' ? '' : 'none';
+  $('arSBox').style.display = as === 'person' ? '' : 'none';
   $('arPlanBox').style.display = as === 'plan' ? '' : 'none';
   $('arDlBox').style.display = f === 'need' || f === 'resp' ? 'none' : '';
 }
@@ -6745,13 +6759,13 @@ function arSaveItem(id){
   const v = { title, resp, short: $('arS').value.trim(), desc: $('arD').value.trim(), mins: $('arMin').value.trim(), no: $('arNo').value.trim(), freq, assign,
     days: freq === 'daily' || freq === 'wdays' ? [...document.querySelectorAll('#arDaysBox input:checked')].map(c => +c.value) : [],
     day: freq === 'weekly' && $('arDay').value !== '' ? +$('arDay').value : '', win: freq === 'monthly' ? $('arW').value : '',
-    group: assign === 'group' ? $('arG').value : '', person: assign === 'person' || assign === 'plan' ? $('arP').value.trim() : '', off: $('arOff').checked,
+    group: assign === 'group' ? $('arG').value : '', person: assign === 'person' || assign === 'plan' ? $('arP').value.trim() : '', subst: assign === 'person' ? $('arSub').value.trim().slice(0, 40) : '', off: $('arOff').checked,
     imp: $('arImp').checked, dl: freq === 'need' ? '' : $('arDl').value, col: arColRead('arCol') };
   const num = parseInt($('arNum').value, 10), oldNum = id ? arNums()[id] : 0, oldSec = id && arItem(id) ? arSecKey(arItem(id)) : '';
   if ((freq === 'wdays' || freq === 'daily') && !v.days.length) return alertBox('Tage fehlen', 'Bitte mindestens einen Wochentag ankreuzen.');
   if (assign === 'plan') v.plan = { odd: [0, 1, 2, 3, 4].map(d => [0, 1].map(h => $(`pl_odd_${d}_${h}`).value)), even: [0, 1, 2, 3, 4].map(d => [0, 1].map(h => $(`pl_even_${d}_${h}`).value)) };
-  const now = Date.now();
-  if (role !== 'chef') {   // ab 7.48: nur als Vorschlag speichern
+  const now = Date.now(), direct = role === 'chef' || (!id && arCanNew());   // ab 7.74: Arbeitsplätze mit Erlaubnis legen neue Aufgaben direkt an
+  if (!direct) {   // ab 7.48: nur als Vorschlag speichern
     if (!arCanProp()) return;
     const cur = id ? arItem(id) : null; if (id && !cur) return alertBox('Aufgabe nicht mehr da', 'Diese Aufgabe wurde inzwischen gelöscht.');
     delete v.off;
@@ -6765,8 +6779,8 @@ function arSaveItem(id){
   arMut(a => {
     const x = id && a.items.find(y => y.id === id);
     let nid = id;
-    if (x) { Object.assign(x, v, { updatedAt: now }); if (assign !== 'plan') delete x.plan; }
-    else { nid = 'a' + uid(); a.items.push({ id: nid, ...v, order: a.items.reduce((m, y) => Math.max(m, y.order || 0), 0) + 1, createdAt: now, updatedAt: now }); }
+    if (x) { Object.assign(x, v, { updatedAt: now }); if (assign !== 'plan') delete x.plan; if (!x.subst) delete x.subst; }
+    else { nid = 'a' + uid(); const nw = { id: nid, ...v, order: a.items.reduce((m, y) => Math.max(m, y.order || 0), 0) + 1, createdAt: now, updatedAt: now, createdByRole: role, createdBy: myName() }; if (!nw.subst) delete nw.subst; a.items.push(nw); }
     if (num >= 1 && (num !== oldNum || arSecKey(a.items.find(y => y.id === nid)) !== oldSec)) arPlace(a, nid, num); else arPlace(a, nid, 0);
   }).then(() => { if (lastSaveOk) flash('✓ Aufgabe gespeichert'); });
 }
@@ -6797,6 +6811,7 @@ function arClean(j){
     if (x.resp === true) { it.resp = true; it.freq = 'need'; it.dl = ''; }   // ab 7.56
     if (Number.isFinite(+x.gpos) && x.gpos !== '' && x.gpos != null && +x.gpos >= 0 && +x.gpos < 1e4) it.gpos = +x.gpos;   // ab 7.57: Reihenfolge in der Gruppe
     if (AR_COLS.some(c => c[0] === x.col)) it.col = x.col;   // ab 7.57: Farbe
+    if (x.subst && it.assign === 'person') it.subst = S(x.subst, 40).trim();   // ab 7.74: Ersatzperson
     if (it.assign === 'plan') it.plan = plan(x.plan);
     return it;
   });
@@ -10934,6 +10949,22 @@ function propPick(p){   // nur bekannte Felder übernehmen
 function PR(d){ d = d || data; return Array.isArray(d.props) ? d.props.filter(p => isObj(p) && p.id && (p.kind === 'area' || p.kind === 'memo') && isObj(p.item)) : []; }
 function propGet(id){ return PR().find(p => p.id === id); }
 function arCanProp(){ return role !== 'chef' && !!(data.areas && data.areas.propOn); }
+/* ab 7.74 (Wunsch des Nutzers): welche Arbeitsplätze dürfen neue Aufgaben der Arbeitsbereiche DIREKT anlegen? data.areas.newBy = ['wawi', …] (nur Ergänzung; einstellen nur das Chef-Büro unter ⚙️ → 🧹) */
+const AR_NEWROLES = ['hv', 'wawi', 'backoffice'];
+function arNewBy(){ const l = data.areas && Array.isArray(data.areas.newBy) ? data.areas.newBy : []; return AR_NEWROLES.filter(r => l.includes(r)); }
+function arCanNew(){ return role === 'chef' || arNewBy().includes(role); }
+function arSetNewBy(r, on){
+  if (role !== 'chef' || !AR_NEWROLES.includes(r)) return;
+  arMut(a => { const l = new Set(Array.isArray(a.newBy) ? a.newBy : []); if (on) l.add(r); else l.delete(r); const v = AR_NEWROLES.filter(x => l.has(x)); if (v.length) a.newBy = v; else delete a.newBy; })
+    .then(() => { if (lastSaveOk) flash('✓ Gespeichert – ' + ROLES[r] + (on ? ' darf jetzt neue Aufgaben anlegen' : ' darf keine neuen Aufgaben mehr anlegen')); });
+}
+function arNewByRow(){
+  const l = arNewBy(), chef = role === 'chef';
+  return srow('➕ Wer darf neue Aufgaben anlegen? ' + ALL, 'Das <b>Chef-Büro</b> darf es immer. Angehakte Arbeitsplätze legen neue Aufgaben im Reiter <b>' + esc(areasName()) + '</b> mit „➕ Neue Aufgabe“ <b>direkt</b> an – ohne Freigabe. Bestehende Aufgaben ändern, sortieren, pausieren und löschen bleibt beim Chef-Büro.',
+    chef ? `<div id="arNewBy" class="row" style="gap:12px">${AR_NEWROLES.map(r => `<label class="chk" style="margin:0"><input type="checkbox" data-pref="1" data-r="${r}" ${l.includes(r) ? 'checked' : ''} onchange="arSetNewBy('${r}', this.checked)"> ${esc(ROLES[r])}</label>`).join('')}</div>`
+      : `<b>${l.length ? 'Chef-Büro, ' + l.map(r => esc(ROLES[r])).join(', ') : 'Nur das Chef-Büro'}</b>`, 'h_arnewby',
+    'Beispiel: Haken bei <b>Warenwirtschaft</b> → an den PCs der Warenwirtschaft steht im Reiter oben „➕ Neue Aufgabe“. Die neue Aufgabe gilt sofort für alle und kommt ans Ende ihres Abschnitts (Täglich, Wöchentlich …); die Nummer ändert das Chef-Büro. Ist zusätzlich „✋ Mitarbeiter dürfen vorschlagen“ an, schlagen diese Arbeitsplätze Änderungen an bestehenden Aufgaben weiter mit Freigabe vor.');
+}
 function memoCanProp(){ return !memoCanEdit() && !!(data.memos && data.memos.propOn); }
 function propOpenFor(kind, target){ return PR().filter(p => p.kind === kind && p.state === 'open' && (target ? p.target === target : true)); }
 function propKindName(p){ return p.kind === 'area' ? areasName() : 'Memos'; }
@@ -10971,7 +11002,7 @@ function secRights(){
   return `<div class="card" id="rightsSum"><h2>🛡️ Wer darf was?</h2>
     <table class="rtab"><tr><th>Bereich</th><th>Einrichten / verwalten</th><th>Alle Arbeitsplätze</th></tr>
       <tr><td>📅 Kalender &amp; Aufgaben</td><td>jeder Arbeitsplatz seine eigenen Einträge; Aufgaben des Chef-Büros ändert nur das Chef-Büro</td><td>abhaken, eigene Aufgaben und Termine</td></tr>
-      <tr><td>🧹 ${esc(ar)}</td><td>nur das Chef-Büro${data.areas && data.areas.propOn ? ' – <b>Mitarbeiter dürfen vorschlagen</b>' : ''}</td><td>abhaken, Krank/Urlaub eintragen</td></tr>
+      <tr><td>🧹 ${esc(ar)}</td><td>nur das Chef-Büro${arNewBy().length ? ' – <b>neue Aufgaben auch: ' + arNewBy().map(r => esc(ROLES[r])).join(', ') + '</b>' : ''}${data.areas && data.areas.propOn ? ' – <b>Mitarbeiter dürfen vorschlagen</b>' : ''}</td><td>abhaken, Krank/Urlaub eintragen</td></tr>
       <tr><td>💊 Apothekenaufgaben</td><td>${a.editAll ? '<b>alle Arbeitsplätze</b>' : 'nur das Chef-Büro'}</td><td>abhaken</td></tr>
       <tr><td>🗒️ Memos</td><td>${mm.editAll ? '<b>alle Arbeitsplätze</b>' : 'nur das Chef-Büro'}${!mm.editAll && mm.propOn ? ' – <b>Mitarbeiter dürfen vorschlagen</b>' : ''}</td><td>lesen, „Gelesen“ bestätigen, merken</td></tr>
       <tr><td>🏖️ Urlaub &amp; Stunden</td><td>nur das Chef-Büro (entscheidet, gleicht Stunden ab)</td><td>Urlaub beantragen, Schichten tauschen, eigene Stunden eintragen (mit Passwort)</td></tr>
@@ -10980,6 +11011,7 @@ function secRights(){
     <p class="sd">${chef ? 'Ändern können Sie das in den Abschnitten darunter.' : 'Ändern kann das nur das <b>Chef-Büro</b>.'}</p></div>
   <div class="card" id="rightsAreas"><h2>🧹 ${esc(ar)}</h2>
     ${srow('Aufgaben einrichten', 'Aufgaben, Mitarbeiter-Zuteilung, Nummern und Hinweise.', '<b>Nur das Chef-Büro</b>')}
+    ${srow('➕ Neue Aufgaben anlegen', 'Welche Arbeitsplätze zusätzlich neue Aufgaben direkt anlegen dürfen, stellt das Chef-Büro unter ⚙️ → 🧹 ein.', `<b>${arNewBy().length ? 'Chef-Büro, ' + arNewBy().map(r => esc(ROLES[r])).join(', ') : 'Nur das Chef-Büro'}</b>${role === 'chef' ? ' <button class="btn ghost small" onclick="goSec(\'areas\')">🧹 Öffnen ›</button>' : ''}`)}
     ${propSwitchRow('area')}</div>
   <div class="card" id="rightsMemo"><h2>🗒️ Memos</h2>
     ${srow('Wer darf Memos verwalten? ' + ALL, 'Hochladen, bearbeiten, archivieren, aus dem Archiv holen und löschen. Öffnen und „Gelesen“ bestätigen darf jeder Arbeitsplatz.',
