@@ -8,7 +8,7 @@ import * as SH from '../core/shared.js';
 import { METRICS } from '../core/model.js';
 
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-const GRP = { apo: 'Apotheker', pta: 'PTA', pka: 'PKA', '': 'Sonstige' };
+const GRP = { apo: 'Apotheker', phip: 'PhiP', pta: 'PTA', ptaa: 'PTA in Ausbildung', pka: 'PKA', pkaa: 'PKA in Ausbildung', prakt: 'Praktikant*in', '': 'Sonstige' };   // ab 7.73 mehr Berufsgruppen
 const norm = (s) => String(s || '').trim().toLowerCase();
 const codeOf = (a) => (a && a[0] && a[1] ? 't' : a && a[0] ? 'v' : a && a[1] ? 'n' : '');
 const SHOW = { t: 'ganztags', v: 'vormittags', n: 'nachmittags', '': 'frei' };
@@ -30,7 +30,7 @@ export function compare(state) {
     if (!p) { chefOnly.push(st); continue; }
     used.add(p.name);
     const mw = SH.weekFrom(sh.sched[p.name]), cw = chefWeek(st);
-    const role = ['apo', 'pta', 'pka'].includes(st.roleId) ? st.roleId : '';
+    const role = SH.GRP_ROLES.includes(st.roleId) ? st.roleId : '';
     match.push({ st, p, mw, cw, schedDiff: !sameWeek(mw, cw), mainOwn: !!(sh.sched[p.name] && sh.sched[p.name].own), grpDiff: role !== p.grp && !!role, role });
   }
   const mainOnly = sh.people.filter((p) => !used.has(p.name));
@@ -79,7 +79,7 @@ export async function setupDialog(ctx) {
   // 2) nur im Chefkalender
   parts.push(sec('➕ Nur im Chefkalender (' + c.chefOnly.length + ')',
     c.chefOnly.length ? h('p.muted', 'Angehakte werden in die gemeinsame Mitarbeiter-Liste aufgenommen. Nicht angehakte bleiben im Chefkalender, werden aber nicht mehr bei der Besetzung gezählt.') : h('p.muted', 'Keine.'),
-    ...c.chefOnly.map((st) => { sel.add[st.id] = true; const r = ['apo', 'pta', 'pka'].includes(st.roleId) ? st.roleId : '';
+    ...c.chefOnly.map((st) => { sel.add[st.id] = true; const r = SH.GRP_ROLES.includes(st.roleId) ? st.roleId : '';
       return h('label.check.shared-row', { 'data-add': st.id }, box(true, (v) => { sel.add[st.id] = v; }, 'sh-add'), h('span', h('strong', st.name || '(ohne Name)'), (st.short ? ' (' + st.short + ')' : '') + ' – ' + GRP[r] + ' · ' + weekTxt(chefWeek(st)))); })));
   // 3) nur im Personalkalender
   parts.push(sec('📋 Nur im Personalkalender (' + c.mainOnly.length + ')',
@@ -106,7 +106,7 @@ export async function setupDialog(ctx) {
     if (x.grpDiff && sel.grp[x.p.name]) plan.grp[x.p.name] = x.role;
     if (x.schedDiff && sel.sched[x.p.name] === 'chef') plan.sched[x.p.name] = SH.schedFrom(x.cw, monday);
   }
-  for (const st of c.chefOnly) if (sel.add[st.id] && st.name) plan.add.push({ name: st.name, short: st.short || '', grp: ['apo', 'pta', 'pka'].includes(st.roleId) ? st.roleId : '', sched: SH.schedFrom(chefWeek(st), monday) });
+  for (const st of c.chefOnly) if (sel.add[st.id] && st.name) plan.add.push({ name: st.name, short: st.short || '', grp: SH.GRP_ROLES.includes(st.roleId) ? st.roleId : '', sched: SH.schedFrom(chefWeek(st), monday) });
   if (sel.min === 'chef' && c.minDiff) { const t = {}; for (const r of c.rows) t[r.m.id] = r.chef; plan.min = { mode: 'chef', t }; }
   for (const f of c.extraFer) if (sel.fer[f.id]) plan.ferien.push({ name: f.name || 'Ferien', from: f.start, to: f.end });
   const saved = await SH.applyPlan(plan);

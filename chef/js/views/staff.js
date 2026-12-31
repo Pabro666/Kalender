@@ -472,7 +472,7 @@ function masterTab(ctx, d, rerender) {
 
   const linked = !!(st.shared && SH.on(state));   // ab 7.44: Name, Kürzel, Berufsgruppe aus den gemeinsamen Einstellungen
   if (linked) { nameInput.disabled = true; shortInput.disabled = true; nameInput.title = shortInput.title = 'Ändern unter ⚙️ Einstellungen → 👔 Chef → 👥 Mitarbeiter & Arbeitsplätze'; }
-  const roleSel = h('select.input', { 'data-fk': 'role', disabled: linked && ['apo', 'pta', 'pka'].includes(st.roleId), onchange: (e) => { st.roleId = e.target.value; markDirty(); rerender(); } },
+  const roleSel = h('select.input', { 'data-fk': 'role', disabled: linked && SH.GRP_ROLES.includes(st.roleId), onchange: (e) => { st.roleId = e.target.value; markDirty(); rerender(); } },
     state.roles.map((r) => h('option', { value: r.id, selected: r.id === st.roleId }, r.name)),
     !state.roles.some((r) => r.id === st.roleId) ? h('option', { value: st.roleId || '', selected: true }, '(keine Rolle)') : null);
   const role = roleOf(state, st);

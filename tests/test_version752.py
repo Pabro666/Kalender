@@ -55,7 +55,7 @@ async def main():
         await chef.set_viewport_size({'width': 1600, 'height': 1000})
         ferrs = []
         chef.on('console', lambda m: ferrs.append(m.text) if m.type == 'error' and 'chef/' in (m.location or {}).get('url', '') else None)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.72', "Version 7.52")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.73', "Version 7.52")
 
         # Ein Arbeitstag (Mo–Fr, kein Feiertag) in der Zukunft, im selben Monat wie möglich
         W = await chef.evaluate("(() => { const o = []; for (let i = 1; o.length < 10 && i < 90; i++) { const d = isoFromDnum(dnum(today()) + i); if (wdIdx(d) < 5 && !vacLegalHol(d)) o.push(d); } return o; })()")
@@ -107,6 +107,9 @@ async def main():
           x.entries[{json.dumps(ID['Bert Apo'])}] = {{ '{D1}': {{ code: 'un' }} }};
         }}, 'T'); await s.flushPending(); }})()""")
         await go(f, chef, f'#/planer?m={D1[:7]}', 900)
+        # Der Planer zeigt das oben gewählte Jahr – liegt D1 schon im nächsten Jahr (Test am 30./31.12.), Jahr oben umstellen
+        if await f.evaluate(f"(() => {{ const s = document.querySelector('select[aria-label=Jahr]'); if (!s || s.value === '{D1[:4]}') return false; s.value = '{D1[:4]}'; s.dispatchEvent(new Event('change')); return true; }})()"):
+            await chef.wait_for_timeout(900); await go(f, chef, f'#/planer?m={D1[:7]}', 900)
         rows = await f.evaluate("[...document.querySelectorAll('.pl-table tfoot tr.bs')].map(r => r.dataset.m)")
         check(rows == ['vm', 'nm', 'da'], f"Besetzung: nur Vormittag, Nachmittag und „Da gesamt“ {rows}")
         heads = await f.evaluate("[...document.querySelectorAll('.pl-table tfoot th.bs-name')].map(x => x.textContent)")

@@ -13,7 +13,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.72', "Version 7.68 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.73', "Version 7.68 in index.html und version.json")
         # Anträge: Anna – zwei frühere (letztes Jahr, vorletztes Jahr nicht nötig), ein kommender, ein abgelehnter; Bert – ein kommender
         D = lambda k: chef.evaluate(f"isoFromDnum(dnum(today()) + {k})")
         p1, p1e, p2, p2e, f1, f1e, n1, n1e, b1, b1e = [await D(k) for k in (-300, -296, -40, -38, 30, 34, 60, 61, 45, 47)]

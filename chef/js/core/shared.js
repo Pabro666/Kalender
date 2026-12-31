@@ -30,8 +30,9 @@ const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h
 export const sharedStaffId = (name) => 'st_sh_' + hash(String(name).toLowerCase());
 
 /** Berufsgruppe (Hauptprogramm) → Rolle (Chefkalender). Sonstige: eigene Rolle behalten, wenn sie nicht zur Besetzung zählt. */
+export const GRP_ROLES = ['apo', 'phip', 'pta', 'ptaa', 'pka', 'pkaa', 'prakt'];   // ab 7.73: Berufsgruppen mit gleichnamiger Rolle
 export function roleFor(state, grp, cur, anyGrp) {
-  if (grp === 'apo' || grp === 'pta' || grp === 'pka') return grp;
+  if (GRP_ROLES.includes(grp) && state.roles.some((x) => x.id === grp)) return grp;
   if (grp === 'fahrer' && state.roles.some((x) => x.id === 'fahrer')) return 'fahrer';   // ab 7.60
   const r = state.roles.find((x) => x.id === cur);
   if (!anyGrp && r) return cur;   // noch niemand hat eine Berufsgruppe: wie bisher
@@ -60,6 +61,19 @@ export function schedFrom(week, monday) {
   return { w, r };
 }
 
+/* ab 7.73: Wer zur Besetzung zählt, stellt das Chef-Büro unter ⚙️ → 👥 → 🧩 Berufsgruppen ein (EIN Einstellungsmenü).
+   Neue Gruppen (PhiP, PTA/PKA in Ausbildung, Praktikant*in) folgen immer dieser Einstellung, die bisherigen nur, wenn dort etwas umgestellt wurde. */
+const CNT_ROLE = { apo: ['apo', true], pta: ['pta', true], all: [null, true], no: [null, false] };
+const NEW_GRPS = new Set(['phip', 'ptaa', 'pkaa', 'prakt']);
+export function syncRoles(state, sh) {
+  const gc = (sh && sh.grpCnt) || {}, set = new Set((sh && sh.grpSet) || []);
+  for (const r of state.roles) {
+    if (!r || !Object.prototype.hasOwnProperty.call(gc, r.id) || !(NEW_GRPS.has(r.id) || set.has(r.id))) continue;
+    const [st, tot] = CNT_ROLE[gc[r.id]] || CNT_ROLE.no;
+    if (r.staffing !== st) r.staffing = st;
+    if (r.inTotal !== tot) r.inTotal = tot;
+  }
+}
 const applied = new WeakMap();
 /** ab 7.46: eigene Urlaubs-/Fortbildungs-Einträge des Chefs im Planer (für den Urlaubskalender). Krank bleibt privat. */
 const VAC_CODES = new Set(['u', 'uv', 'un', 'ul', 's', '?']);   // ab 7.65 auch '?' = Urlaubsanfrage (wird im Urlaubskalender ein offener Antrag)
@@ -78,6 +92,7 @@ export function apply(state) {
   const sh = snapshot(); if (!sh) return false;
   if (applied.get(state) === sh.rev) return false;
   applied.set(state, sh.rev);
+  syncRoles(state, sh);
   const names = new Set(sh.people.map((p) => p.name));
   for (const p of sh.people) {
     let st = state.staff.find((x) => x.shared === p.name);

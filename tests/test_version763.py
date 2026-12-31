@@ -40,7 +40,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         pg = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=1000)
         await pg.set_viewport_size({'width': 1500, 'height': 1000})
-        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.72', "Version 7.63")
+        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.73', "Version 7.63")
 
         # ================= 1. Zurück-Knopf bleibt im Einstellungsmenü =================
         lab = lambda: pg.evaluate("[document.getElementById('setBackBtn').textContent.trim(), setSec, view]")

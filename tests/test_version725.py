@@ -4,7 +4,7 @@ import asyncio, os, json, datetime
 from playwright.async_api import async_playwright
 from test_version74 import open_pc, check, CHROME, HERE, sync
 
-PEOPLE = "[{name:'Anna Beispiel', short:'AB', grp:'apo'}, {name:'Bert Muster', short:'BM', grp:'pta'}, {name:'Cleo Probe', short:'CP', grp:'pta'}, {name:'Dora Test', short:'DT'}]"
+PEOPLE = "[{name:'Anna Beispiel', short:'AB', grp:'apo'}, {name:'Bert Muster', short:'BM', grp:'pta'}, {name:'Cleo Probe', short:'CP', grp:'pta'}, {name:'Dora Test', short:'DT', grp:'pka'}]"
 T = datetime.date.today()
 MEMOS = json.dumps([
     {'id': 'm1', 'file': 'a.docx', 'title': 'Kassenabschluss neu', 'date': T.isoformat(), 'prev': [{'h': 1, 't': 'Kassenabschluss'}, {'t': 'Ab sofort …'}]},
@@ -19,7 +19,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=900)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.72', "Version 7.30")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.73', "Version 7.30")
         await chef.evaluate(f"mutate(d => {{ d.areas = d.areas || {{}}; d.areas.people = {PEOPLE}; d.memos = {{ items: {MEMOS} }}; }})"); await chef.wait_for_timeout(400)
         await chef.evaluate("lsSet('memoSideClosed', null); setView('memo')"); await chef.wait_for_timeout(300)
 

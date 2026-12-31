@@ -333,7 +333,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .setflash{animation:setfl 2.2s}@keyframes setfl{0%,60%{box-shadow:0 0 0 4px var(--gold);background:#fff8e6}100%{box-shadow:none}}
   .tmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
   .tmrole{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px}.tmrole.me{border-color:var(--gold);background:#fffdf7}
-  .tmh{margin:16px 0 6px;color:var(--navy);font-size:16px}.tmtab td{vertical-align:middle}.tmimg{text-align:center}.tmtab .nw{white-space:nowrap}
+  .tmh{margin:16px 0 6px;color:var(--navy);font-size:16px}.tmtab td{vertical-align:middle}.tmimg{text-align:center}.tmtab .nw{white-space:nowrap}.grptab td{padding:6px 8px}.grptab select{max-width:100%}.grpm{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
   .tmadd{gap:8px;flex-wrap:wrap}.tmadd input[id=arNewName]{flex:1;min-width:220px}.tmadd select{width:auto}
   .scope{font-size:12px;font-weight:600;padding:3px 9px;border-radius:10px;background:var(--blue-l);color:#28427a;margin-left:8px;vertical-align:middle;white-space:nowrap}
   .scope.all{background:var(--gold-l);color:#6b4f17}
@@ -530,7 +530,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .medpage.medinfo{width:auto;min-height:260px;padding:16px 20px;font-size:14px}
   .mmodes{margin-bottom:10px}.mmodes .count{background:var(--red,#c0392b);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:4px}
   .mhello{display:flex;align-items:center;gap:10px;background:#fff8e6;border:1px solid #ecd9a8;border-radius:12px;padding:8px 12px;margin-bottom:12px}
-  .mlbtn{position:relative}.mlnew{position:absolute;top:6px;right:6px;background:var(--red,#c0392b);color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;font-weight:700}
+  .mlbtn,.vlbtn{position:relative}.mlnew{position:absolute;top:6px;right:6px;background:var(--red,#c0392b);color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;font-weight:700}
   .infc{position:relative;border-left:5px solid #b8975a}.infc.pin{border-left-color:#1f2a44;background:#f6f8fc}.infc.imp{border-left-color:#c0392b}.infc.nu{box-shadow:0 0 0 2px #c0392b inset}
   .infh{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}.infh h3{margin:0;font-size:19px;flex:1;min-width:0;color:#1f2a44}
   .infnew{position:static}.infnew.chg{background:#e36c09}
@@ -1076,7 +1076,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.72';
+const APP_VERSION = '7.73';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1198,6 +1198,7 @@ function cleanData(d){
   if (d.inbox != null) { if (!isObj(d.inbox)) d.inbox = {}; Object.keys(d.inbox).forEach(r => { if (!ROLES[r] || !Array.isArray(d.inbox[r])) { delete d.inbox[r]; return; }
     d.inbox[r] = d.inbox[r].filter(n => isObj(n) && typeof n.id === 'string' && ID_OK.test(n.id)).slice(-200).map(noteClean); }); }
   if (d.settings.chefCal != null) { const c = d.settings.chefCal; d.settings.chefCal = isObj(c) ? { off: c.off === true, at: typeof c.at === 'number' && isFinite(c.at) ? c.at : 0, by: typeof c.by === 'string' ? c.by.slice(0, 80) : '' } : {}; }   // ab 7.42
+  if (d.settings.grpCfg != null) d.settings.grpCfg = grpCfgClean(d.settings.grpCfg) || {};   // ab 7.73
   if (d.settings.chatSeen != null) { const cs = d.settings.chatSeen; if (!isObj(cs)) d.settings.chatSeen = {}; else Object.keys(cs).forEach(r => { const o = cs[r];
     if (!ROLES[r] || !isObj(o) || typeof o.t !== 'number' || !isFinite(o.t)) { delete cs[r]; return; } cs[r] = { t: o.t, ids: Array.isArray(o.ids) ? o.ids.filter(x => typeof x === 'string' && ID_OK.test(x)).slice(-500) : [] }; }); }
   if (isObj(d.memos) && d.memos.seen != null) { const sv = d.memos.seen; if (!isObj(sv)) d.memos.seen = {}; else Object.keys(sv).forEach(r => { if (!ROLES[r] || !Array.isArray(sv[r])) delete sv[r]; else sv[r] = sv[r].filter(x => typeof x === 'string' && ID_OK.test(x)); }); }
@@ -1702,10 +1703,16 @@ function npReset(){
 }
 function applyZoom(){ const z = +pref('zoom') || 100; document.body.style.zoom = z === 100 ? '' : z / 100; document.documentElement.style.setProperty('--zf', z / 100); fitTabs(); fitSetNav(); }
 /* ab 7.42: Reiter bleiben in einer Zeile (große Schrift, schmales Fenster, zusätzlicher Reiter 👔) – sonst rücken sie stufenweise enger zusammen */
-function fitTabs(){ const t = document.querySelector('#hdr .tabs'); if (!t || !t.offsetParent) return;
+let fitTabsSig = '';
+function fitTabs(force){ const t = document.querySelector('#hdr .tabs'); if (!t) return;
+  // ab 7.73 (Geschwindigkeit): nur neu messen, wenn sich Reiter, Zahlen, Fensterbreite oder Schrift geändert haben – Messen zwingt Edge, die ganze Seite sofort neu anzuordnen
+  const sig = t.textContent + '|' + [...t.children].map(x => x.hidden || x.style.display === 'none' ? 0 : 1).join('') + '|' + innerWidth + '|' + (document.documentElement.style.getPropertyValue('--zf') || 1) + '|' + document.body.className;
+  if (!force && sig === fitTabsSig) return;
+  if (!t.offsetParent) { fitTabsSig = ''; return; } fitTabsSig = sig;
   const one = () => { const v = [...t.children].filter(x => x.offsetParent); return !v.length || v.every(x => Math.abs(x.offsetTop - v[0].offsetTop) < 4); };
   t.classList.remove('t1', 't2', 't3'); if (one()) return;
   for (const c of ['t1', 't2', 't3']) { t.classList.remove('t1', 't2', 't3'); t.classList.add(c); if (one()) return; } }
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitTabs(true));   // ab 7.73: nach dem Laden der Schrift einmal neu messen
 addEventListener('resize', () => fitTabs());   // --zf: die Einstellungs-Liste links passt sonst bei größerer Schrift nicht ins Fenster
 let flashT = null;
 function flash(msg){
@@ -1905,7 +1912,7 @@ const SEC_HELP = {
   rights: 'Hier steht an <b>einer</b> Stelle, wer was darf: wer Memos und Apothekenaufgaben verwaltet und ob Mitarbeiter Aufgaben der Arbeitsbereiche und Memos <b>vorschlagen</b> dürfen (sie gelten dann erst nach Ihrer Freigabe). Ändern kann das nur das Chef-Büro; die anderen Arbeitsplätze sehen hier, was gilt.',
   c_sicher: 'Das <b>Passwort des 👔 Chefkalenders</b>: ändern, neuen Wiederherstellungscode erzeugen, Nur-Lesen-Zugang und sofort sperren. Das Passwort wird an jedem Chef-PC nur einmal nach dem Start gefragt.',
   work: 'Die <b>Urlaubstage</b> kommen ab 7.55 aus dem Urlaubskonto des 👔 Chefkalenders (eine Zahl für beide Kalender), sonst stehen sie hier. Für jeden Mitarbeiter: an welchen Wochentagen er <b>vormittags (V)</b> und/oder <b>nachmittags (N)</b> arbeitet, ob nur <b>jede 2./3./4. Woche</b> (je Wochentag einzeln) und wie viele <b>Urlaubstage</b> er im Jahr hat. Danach rechnen Urlaubsplanung und 👔 Chefkalender „wer ist da“. Die Mitarbeiter selbst (Name, Kürzel, Berufsgruppe) stehen unter 👥.',
-  min: 'Wie viele Personen <b>mindestens</b> da sein müssen – gesamt, davon PTA/PKA und davon Apotheker, getrennt für Sommer und Winter, dazu besondere Zeiträume und Ferien. Wird es unterschritten, wird der Tag in der Urlaubsplanung rot; der 👔 Chefkalender rechnet seine Besetzung mit denselben Zahlen.',
+  min: 'Wie viele Personen <b>mindestens</b> da sein müssen – gesamt, davon PTA/PKA und davon Apotheker, getrennt für Sommer und Winter, dazu besondere Zeiträume und Ferien. Wird es unterschritten, wird der Tag in der Urlaubsplanung rot; der 👔 Chefkalender rechnet seine Besetzung mit denselben Zahlen. <b>Wer</b> zählt (z. B. PhiP, PTA in Ausbildung), stellen Sie unter 👥 → 🧩 Berufsgruppen ein.',
   ferien: '<b>Schulferien</b>: eingebaute Ferienordnung NRW und eigene Einträge (gelten für Urlaubsplanung und 👔 Chefkalender). <b>Feiertage &amp; Brauchtum</b> (zweiter Reiter): welche Feiertage und besonderen Tage (Karneval, Heiligabend, Betriebsausflug …) der Chefkalender kennt.',
   vacrules: 'Grundeinstellungen des 👔 Chefkalenders: Name, Bundesland (für die Feiertage), Standard-Jahr, wie Urlaubsansprüche gerundet werden und welche Regeln für die Besetzungsampel gelten (z. B. Schulferien, Anfragen, Notdienst). Gespeichert wird im Chefkalender.',
   c_notdienst: 'Die <b>Arten der Notdienste</b> im 👔 Chefkalender: für welche Wochentage sie vorgeschlagen werden, wie viele Stunden sie zählen, und ob Notdienste als Überstunden zählen.',
@@ -1924,7 +1931,7 @@ const SEC_HELP = {
   apo: 'Rezeptabholung, Notdienst mit automatischer Notdienstbestellung, eigene Apothekenaufgaben, verantwortliche Apotheker und Verantwortungsbereiche. <b>Wer einrichten darf</b>, steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
   memo: 'Wann Memos und 💡 Infos automatisch ins Archiv kommen und wie Sie alte Memos (Word-Dateien) übernehmen. <b>Wer Memos verwalten oder vorschlagen darf</b>, steht unter 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen.',
   vac: 'Hier stellen Sie ein, <b>was in der E-Mail an den Mitarbeiter steht</b>, wenn Sie einen Urlaubsantrag genehmigen, teilweise genehmigen oder ablehnen (Betreff und Text mit Platzhaltern, Vorschau). Arbeitszeiten &amp; Urlaubstage, Mindestbesetzung und Ferien gelten auch für den 👔 Chefkalender und stehen deshalb unter 👔 Chef – die Knöpfe unten führen direkt dorthin.',
-  team: 'Alle Mitarbeiter an <b>einer</b> Stelle: Name, Kürzel, Berufsgruppe (Apotheker, PTA, PKA, Fahrer, Sonstige) und ein kleines Bild. Im Chef-Büro (mit Chefkalender) zusätzlich die Reiter <b>„👔 Nur für den Chef“</b> (Geburtstag, Notizen, Wünsche, Wochenstunden, Eintritt/Austritt, Urlaubsanspruch – sieht nur das Chef-Büro) und <b>„🎂 Weitere Geburtstage“</b>. Diese Liste wird überall benutzt: Arbeitsbereiche, Memos (Gelesen-Kürzel), Apothekenaufgaben (Abhaken) und Urlaubsplanung (Namensabfrage). Dazu die Arbeitsplätze mit ihren Bildern.',
+  team: 'Alle Mitarbeiter an <b>einer</b> Stelle: Name, Kürzel, Berufsgruppe (Apotheker, PhiP, PTA, PTA in Ausbildung, PKA, PKA in Ausbildung, Praktikant*in, Fahrer, Sonstige) und ein kleines Bild. Darunter die Karte <b>„🧩 Berufsgruppen“</b>: je Gruppe, ob sie Memos &amp; Infos bekommt und wie sie zur Mindestbesetzung zählt. Im Chef-Büro (mit Chefkalender) zusätzlich die Reiter <b>„👔 Nur für den Chef“</b> (Geburtstag, Notizen, Wünsche, Wochenstunden, Eintritt/Austritt, Urlaubsanspruch – sieht nur das Chef-Büro) und <b>„🎂 Weitere Geburtstage“</b>. Diese Liste wird überall benutzt: Arbeitsbereiche, Memos (Gelesen-Kürzel), Apothekenaufgaben (Abhaken) und Urlaubsplanung (Namensabfrage). Dazu die Arbeitsplätze mit ihren Bildern.',
   pin: 'Eine PIN schützt das Chef-Büro (und auf Wunsch die Einstellungen) vor versehentlichen Änderungen. Sie ist ein Komfortschutz, keine echte Sicherheit.',
   save: 'Gespeichert wird <b>automatisch</b> bei jeder Änderung. Hier legen Sie zusätzlich Sicherungskopien an, laden die Daten herunter oder holen eine ältere Sicherung zurück (nur Chef-Büro).',
   info: 'Die ausführliche <b>Anleitung</b> mit Suche, die Hilfe zu den Knöpfen oben und eine kurze Erklärung: wie die PCs zusammenarbeiten, wo die Daten liegen.', };
@@ -2132,7 +2139,7 @@ function secTeam(){
       <td><button class="btn danger small" title="${esc(p.name)} aus der Liste entfernen" onclick="arPersonDel(${i})">🗑</button></td></tr>`
     : `<tr><td class="tmimg">${personImgHtml(p, 36)}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.short || '')}</td><td>${esc(AR_GRPS.find(g => g[0] === grpOf(p))[1])}</td></tr>`;
   const groups = AR_GRPS.map(g => [g, ppl.map((p, i) => [p, i]).filter(([p]) => p && p.name && grpOf(p) === g[0])]).filter(([, l]) => l.length);
-  const head = `<tr><th style="width:52px"></th><th>Name</th><th style="width:110px">Kürzel</th><th style="width:150px">Berufsgruppe</th>${chef ? '<th style="min-width:190px">E-Mail <span class="sd">(nur Chef-Büro)</span></th><th style="width:140px">Bild</th>' + (vacChef() ? '<th style="width:120px">🔑 Passwort für Stunden</th>' : '') + (chefEmbOk() ? '<th style="width:170px">👔 Geburtstag, Notizen <span class="sd">(nur Chef-Büro)</span></th>' : '') + '<th style="width:56px"></th>' : ''}</tr>`;
+  const head = `<tr><th style="width:52px"></th><th>Name</th><th style="width:110px">Kürzel</th><th style="width:230px">Berufsgruppe</th>${chef ? '<th style="min-width:190px">E-Mail <span class="sd">(nur Chef-Büro)</span></th><th style="width:140px">Bild</th>' + (vacChef() ? '<th style="width:120px">🔑 Passwort für Stunden</th>' : '') + (chefEmbOk() ? '<th style="width:170px">👔 Geburtstag, Notizen <span class="sd">(nur Chef-Büro)</span></th>' : '') + '<th style="width:56px"></th>' : ''}</tr>`;
   const pplCard = `<div class="card"><h2>👥 Mitarbeiter (${ppl.filter(p => p && p.name).length}) ${ALL} ${qBtn('h_arp')}</h2>
     ${helpBox('h_arp', '<b>Name</b>: am besten Vor- und Nachname (z. B. „Anna Beispiel“) – er erscheint in der Urlaubsplanung und bei der Namensabfrage.<br><b>Kürzel</b>: 2–3 Buchstaben (z. B. „AB“) – erscheint als Knopf beim Abhaken und bei „Memo gelesen“.<br><b>Berufsgruppe</b>: Apotheker, PTA, PKA, Fahrer oder Sonstige (Fahrer und Sonstige zählen nicht zur Besetzung; Fahrer stehen im Arbeitsplaner ab Werk ganz oben) – danach ist die Namensabfrage in der Urlaubsplanung sortiert, damit man sich schnell findet.<br><b>Bild</b>: ein kleines Foto oder Symbol; ohne Bild erscheinen die Anfangsbuchstaben.<br><br>Wird ein Name geändert, ändert er sich automatisch auch in der Monats-Zuteilung, im Tagesplan, bei fest zugeordneten Aufgaben und in der Urlaubsplanung.')}
     ${chef ? '' : '<p class="sd" style="margin-top:0">🔒 Ändern kann nur das <b>Chef-Büro</b>.</p>'}
@@ -2148,7 +2155,21 @@ function secTeam(){
     ${srow('🗒️ Memos', 'Knöpfe „gelesen“ mit dem Kürzel.', '')}
     ${srow('💊 Apothekenaufgaben', 'Abhaken mit Kürzel. Die <b>verantwortlichen Apotheker</b> (für Notdienst und Vertretung) stehen dort eigens.', chef ? '<button class="btn ghost small" onclick="goSec(\'apo\')">Öffnen ›</button>' : '')}
   </div>`;
-  return chefSharedNote() + pplCard + roleCard + useCard;
+  return chefSharedNote() + pplCard + grpCardHtml() + roleCard + useCard;
+}
+/* ab 7.73: Karte „🧩 Berufsgruppen“ – je Gruppe: bekommt Memos & Infos, zählt zur Mindestbesetzung */
+function grpCardHtml(){
+  const chef = role === 'chef', ppl = A().people.filter(p => p && p.name), gc = grpCfgAll(), anyG = ppl.some(p => GRP_REAL.includes(p.grp));
+  const n = g => ppl.filter(p => grpKey(p.grp) === g).length;
+  const rows = AR_GRPS.map(([g, name]) => { const c = gc[g];
+    const memo = chef ? `<label class="grpm"><input type="checkbox" data-g="${g}" class="grpmemo" ${c.memo ? 'checked' : ''} onchange="grpSet(this.dataset.g, 'memo', this.checked)"> ${c.memo ? 'ja' : 'nein'}</label>` : (c.memo ? '✓ ja' : '– nein');
+    const cnt = chef ? `<select data-pref="1" data-g="${g}" class="grpcnt" title="Zählt ${esc(name)} zur Mindestbesetzung?" onchange="grpSet(this.dataset.g, 'cnt', this.value)">${GRP_CNT.map(([k, t]) => `<option value="${k}" ${c.cnt === k ? 'selected' : ''}>${t}</option>`).join('')}</select>` : esc(GRP_CNT.find(x => x[0] === c.cnt)[1]);
+    return `<tr data-g="${g}"><td><b>${esc(name)}</b>${g === 'sonst' ? '<div class="sd">auch: ohne Berufsgruppe</div>' : ''}</td><td class="nw">${n(g)}</td><td>${memo}</td><td>${cnt}</td></tr>`; }).join('');
+  return `<div class="card" id="grpCard"><h2>🧩 Berufsgruppen: Memos &amp; Besetzung ${ALL} ${qBtn('h_grp')}</h2>
+    ${helpBox('h_grp', '<b>📨 Memos &amp; Infos</b>: Nur Mitarbeiter dieser Berufsgruppen stehen bei „Wer sind Sie?“ im Reiter 🗒️ Memos, bei den Kürzel-Knöpfen „gelesen“ und bei „noch nicht gelesen“. Wer hier „nein“ hat (ab Werk Fahrer, Praktikant*innen und Sonstige), muss keine Memos und Infos lesen und bekommt dazu auch nichts angezeigt. Benachrichtigungen kommen ohnehin je Arbeitsplatz (PC), nicht je Person.<br><b>📊 Zur Mindestbesetzung</b>: „zählt als Apotheker“ bzw. „als PTA/PKA“ = zählt zur Gesamtzahl <b>und</b> zu „davon Apotheker“ bzw. „davon PTA/PKA“; „nur zur Gesamtzahl“ = nur zu „Gesamt“; „zählt nicht“ = erscheint bei „Wer ist da?“ unter „Ebenfalls da“. Gilt für den Urlaubskalender und den 👔 Chefkalender (Arbeitsplaner, Besetzung).<br>Ab Werk: Apotheker, PTA, PKA zählen wie bisher; <b>PhiP und PTA in Ausbildung</b> nur zur Gesamtzahl; PKA in Ausbildung, Praktikant*innen, Fahrer und Sonstige nicht.')}
+    ${chef ? '' : '<p class="sd" style="margin-top:0">🔒 Ändern kann nur das <b>Chef-Büro</b>.</p>'}
+    ${anyG ? '' : '<div class="vferwarn">ℹ️ Noch bei niemandem ist eine Berufsgruppe eingetragen – bis dahin bekommen <b>alle</b> Memos &amp; Infos und alle zählen zur Gesamtzahl.</div>'}
+    <table class="rot tmtab grptab"><tr><th>Berufsgruppe</th><th style="width:90px">Mitarbeiter</th><th style="width:150px">📨 Memos &amp; Infos</th><th style="width:230px">📊 Zur Mindestbesetzung</th></tr>${rows}</table></div>`;
 }
 
 const NP_HELP = 'Jeder Arbeitsplatz (Chef-Büro, Warenwirtschaft, HV, Backoffice) hat seine <b>eigenen</b> Benachrichtigungs-Einstellungen. Sie stehen in der gemeinsamen Datei auf X: und gelten an <b>jedem PC</b>, der als dieser Arbeitsplatz eingerichtet ist – auch nach einem Wechsel über den Pfeil ▾ oben rechts. Nur „🔕 Stummschalten“ und die Erlaubnis für Windows-Meldungen gelten je PC.';
@@ -2944,7 +2965,8 @@ function GUIDE(){
       <ol class="gsteps"><li>Auf den eigenen <b>Namen</b> tippen. Am Namen steht schon, wie viel für Sie <b>neu</b> ist (z. B. „3 neu“).</li>
       <li>Oben steht dann <b>„Hallo …! Neu für Sie: 2 Memos · 1 Info“</b> – ein Klick darauf führt hin. Neue Memos und Infos tragen das rote Schild <b>„Neu“</b>.</li>
       <li>Mit ${gk('🗒️ Memos')} und ${gk('💡 Infos')} oben wechseln Sie zwischen beiden; die rote Zahl am Knopf zeigt, was für Sie neu ist.</li></ol>
-      Beim Verlassen des Reiters werden Sie automatisch abgemeldet; ${gk('Wechseln')} wählt einen anderen Namen. <b>Das Chef-Büro</b> sieht alles ohne Anmeldung (es kann sich rechts unter „⭐ Meine Memos“ freiwillig anmelden). Die Namen trägt das Chef-Büro unter ⚙️ → 👥 ein; solange dort niemand steht, kommt keine Abfrage.`, 'anmelden wer sind sie name neu für mich pflicht mitarbeiter abmelden wechseln infos memos'],
+      Beim Verlassen des Reiters werden Sie automatisch abgemeldet; ${gk('Wechseln')} wählt einen anderen Namen. <b>Das Chef-Büro</b> sieht alles ohne Anmeldung (es kann sich rechts unter „⭐ Meine Memos“ freiwillig anmelden). Die Namen trägt das Chef-Büro unter ⚙️ → 👥 ein; solange dort niemand steht, kommt keine Abfrage.
+      <div class="gtip">🧩 <b>Wer steht in der Liste? (ab 7.73)</b> Nur Mitarbeiter, deren <b>Berufsgruppe Memos &amp; Infos bekommt</b> – ab Werk Apotheker, PhiP, PTA, PTA in Ausbildung, PKA und PKA in Ausbildung. <b>Fahrer, Praktikant*innen und „Sonstige“</b> stehen nicht in der Liste, nicht bei den Kürzel-Knöpfen „Gelesen“ und nicht bei „noch nicht gelesen“ – sie müssen Memos und Infos nicht lesen. Das Chef-Büro stellt das unter ${gs('team', '⚙️ → 👥 → 🧩 Berufsgruppen')} um. Solange noch bei niemandem eine Berufsgruppe steht, stehen alle in der Liste.</div>`, 'anmelden wer sind sie name neu für mich pflicht fahrer praktikant sonstige berufsgruppe nicht lesen mitarbeiter abmelden wechseln infos memos'],
     ['Anmelden und „⭐ Meine Memos“', `Rechts steht die Leiste <b>„⭐ Meine Memos“</b>. Dort den eigenen <b>Namen</b> antippen (an den Mitarbeiter-PCs sind Sie schon angemeldet, im Chef-Büro freiwillig).
       <ol class="gsteps"><li>Danach an einer Memo-Karte oben links auf <b>☆</b> klicken – oder im geöffneten Memo auf ${gk('☆ Für mich merken')}.</li>
       <li>Das Memo steht dann rechts in Ihrer Liste. Ein Klick öffnet es, <b>✕</b> nimmt es wieder heraus (das Memo selbst bleibt).</li></ol>
@@ -2990,7 +3012,8 @@ function GUIDE(){
       <br>Freigeben: siehe ${gl('tasks', 'Vorschläge freigeben oder ablehnen')}.`, 'vorschlag vorschlagen freigabe freigeben mitarbeiter memo hochladen schreiben ändern wartet genehmigen zurückziehen'],
   ] },
   { k: 'vac', ic: '🏖️', n: 'Urlaub & Stunden', d: 'Urlaub oder Fortbildung beantragen, Besetzung sehen, Entscheidungen, Schichttausch, eigene Über-/Minusstunden', go: 'vac', s: [
-    ['Anmelden mit dem eigenen Namen', `Beim Öffnen des Reiters ${gk('🏖️ Urlaub & Stunden')} (bis Version 7.54 „Urlaubsplanung“) fragt das Programm <b>„Wer sind Sie?“</b> – auf den eigenen Namen tippen. Oben steht dann Ihr Name, ${gk('Wechseln')} wählt einen anderen.`, 'anmelden wer sind sie name wechseln'],
+    ['Anmelden mit dem eigenen Namen', `Beim Öffnen des Reiters ${gk('🏖️ Urlaub & Stunden')} (bis Version 7.54 „Urlaubsplanung“) fragt das Programm <b>„Wer sind Sie?“</b> – auf den eigenen Namen tippen. Oben steht dann Ihr Name, ${gk('Wechseln')} wählt einen anderen.
+      <div class="gtip">🔴 <b>Rote Zahl am Namen (ab 7.73):</b> Liegt für jemanden etwas Neues vor – eine <b>Entscheidung zu einem Antrag</b>, eine <b>Änderung am Urlaub</b> oder eine <b>Tauschanfrage</b> bzw. deren Ergebnis –, steht am Namen z. B. <b>„2 neu“</b>. Nach dem Anmelden steht alles unter „📬 Meine Meldungen“; mit ${gk('✓ Gelesen')} wird die Zahl kleiner. Im Urlaubskalender stehen alle Mitarbeiter, auch Fahrer und Praktikant*innen.</div>`, 'anmelden wer sind sie name wechseln rote zahl neu meldungen entscheidung'],
     ['Urlaub oder Fortbildung beantragen', `Drei Wege:
       <ol class="gsteps"><li>Oben auf ${gk('➕ Urlaub / Fortbildung eintragen')} klicken.</li>
       <li><b>Doppelklick</b> auf einen Tag im Urlaubskalender.</li>
@@ -3034,9 +3057,9 @@ function GUIDE(){
     ['Schichttausch im Chef-Büro ' + GCHEF, `Ist ein Schichttausch vereinbart, steht rechts unter <b>„📬 Meine Meldungen“</b> eine kurze Nachricht (und 🔔). Ein Klick darauf führt zum Bereich <b>„🔄 Getauschte Schichten“ unter dem Urlaubskalender</b>: dort stehen alle vereinbarten Schichtwechsel, darunter die noch laufenden Tauschanfragen und das Archiv.
       ${gk('✓ Gelesen')} bestätigt die Nachricht, ${gk('🗄️ Archivieren')} räumt die Übersicht auf (nur im Chef-Büro). Im Fenster des Tauschs kann das Chef-Büro ihn auch löschen. Wurde „Übernahme gegen Urlaub“ vereinbart, kommt zusätzlich ein normaler Urlaubsantrag zum Entscheiden.`, 'chef schichttausch übersicht getauschte schichten archiv meldung löschen', true],
     ['👥 Wer ist da? (V / N / T)', `In jedem Tag des Urlaubskalenders steht unten rechts die <b>Besetzung</b>, z. B. <b>„V 6/5“</b> (vormittags 6 da, mindestens 5) und „N …“ für nachmittags. Einfach <b>auf diese Zahl klicken</b>: Es öffnet sich das Fenster <b>„👥 Wer ist da?“</b> mit allen Namen:
-      <ul class="glist"><li><b>Da</b> – alle Anwesenden mit <b>V</b> (nur vormittags), <b>N</b> (nur nachmittags) oder <b>T</b> (ganzer Tag), sortiert nach Apotheker, PTA, PKA.</li>
+      <ul class="glist"><li><b>Da</b> – alle Anwesenden mit <b>V</b> (nur vormittags), <b>N</b> (nur nachmittags) oder <b>T</b> (ganzer Tag), sortiert nach Berufsgruppe (Apotheker, PhiP, PTA, PTA in Ausbildung, PKA …).</li>
       <li><b>Eingeplant, aber nicht da</b> – wer laut Wochenplan arbeiten würde, aber Urlaub hat, krank ist oder getauscht hat. „laut 👔 Chefkalender nicht da“ = im Dienstplan des Chefs eingetragen (ohne Grund).</li>
-      <li><b>Ebenfalls da – zählen nicht zur Besetzung</b> – z. B. Berufsgruppe „Sonstige“ oder „Fahrer“.</li>
+      <li><b>Ebenfalls da – zählen nicht zur Besetzung</b> – Berufsgruppen, die unter ⚙️ → 👥 → 🧩 auf „zählt nicht“ stehen (ab Werk Fahrer, Praktikant*in, PKA in Ausbildung, Sonstige).</li>
       <li><b>➕ außerplanmäßig</b> – arbeitet laut Dienstplan des Chefs zusätzlich (z. B. an einem sonst freien Vormittag). Im Kalendertag steht dann „➕ Name (V)“.</li></ul>
       Oben steht je Tageshälfte, wie viele da sind und ob die Mindestbesetzung (gesamt, davon PTA/PKA, davon Apotheker) erreicht ist. Dasselbe Fenster öffnet auch der Knopf ${gk('👥 Wer ist da? (V / N / T)')} in der Tagesansicht rechts.
       <div class="gtip">💡 Der Klick auf die Zahl wählt den Tag gleichzeitig aus. Ein Klick auf eine freie Stelle im Tag zeigt wie bisher nur die Tagesansicht.</div>`, 'wer ist da anwesend anwesenheit besetzung zahl v n t vormittags nachmittags ganztags namen klicken'],
@@ -3046,8 +3069,8 @@ function GUIDE(){
     ['Mindestbesetzung: gesamt, davon PTA/PKA, davon Apotheker ' + GCHEF, `Unter ⚙️ → <b>👔 Chef → 📊 Mindestbesetzung</b> (bis 7.46 unter 🏖️ Urlaubsplanung) gibt es je eine Tabelle für <b>Winter</b> und <b>Sommer</b>. Je Wochentag tragen Sie vormittags (V) und nachmittags (N) ein:
       <ul class="glist"><li><b>Gesamt</b> – wie viele insgesamt mindestens da sein sollen,</li><li><b>davon PTA/PKA</b> – wie viele davon PTA oder PKA sein müssen,</li><li><b>davon Apotheker</b> – wie viele davon Apotheker sein müssen.</li></ul>
       Wird <b>eine</b> dieser Vorgaben unterschritten, ist der Tag <b>rot</b> (im Fenster „Wer ist da?“ steht, was fehlt). Genau erreicht = gelb. Leer oder 0 = keine Vorgabe. Dieselben Spalten gibt es bei den besonderen Zeiträumen und Ferien (unten).
-      <div class="gtip">👥 <b>Wer zählt?</b> Nur <b>Apotheker, PTA und PKA</b> – die Berufsgruppe steht unter ${gs('team', '⚙️ → 👥 Mitarbeiter')}. „Sonstige“ (und wer keine Berufsgruppe hat) zählen nicht. Solange noch bei niemandem eine Berufsgruppe eingetragen ist, zählen alle wie früher.</div>
-      Diese Einstellungen gelten auch im 👔 Chefkalender (es gibt nur ein Einstellungsmenü, siehe „⚙️ Einstellungen → 👔 Chef“).`, 'mindestbesetzung davon pta/pka davon apotheker pka pta gesamt soll besetzung winter sommer rot gelb berufsgruppe sonstige zählt', true],
+      <div class="gtip">👥 <b>Wer zählt? (ab 7.73 einstellbar)</b> Das legen Sie je Berufsgruppe unter ${gs('team', '⚙️ → 👥 → 🧩 Berufsgruppen')} fest: <b>zählt als Apotheker</b>, <b>zählt als PTA/PKA</b>, <b>zählt nur zur Gesamtzahl</b> oder <b>zählt nicht</b>. Ab Werk: Apotheker als Apotheker, PTA und PKA als PTA/PKA, <b>PhiP und PTA in Ausbildung nur zur Gesamtzahl</b>; PKA in Ausbildung, Praktikant*in, Fahrer und Sonstige (auch wer keine Berufsgruppe hat) zählen nicht. Solange noch bei niemandem eine Berufsgruppe eingetragen ist, zählen alle wie früher.</div>
+      Diese Einstellungen gelten auch im 👔 Chefkalender (es gibt nur ein Einstellungsmenü, siehe „⚙️ Einstellungen → 👔 Chef“).`, 'mindestbesetzung davon pta/pka davon apotheker pka pta gesamt soll besetzung winter sommer rot gelb berufsgruppe sonstige zählt phip ausbildung praktikant wer zählt', true],
     ['Besondere Mindestbesetzung (Zeiträume und Ferien) ' + GCHEF, `Unter ⚙️ → <b>👔 Chef → 📊 Mindestbesetzung</b> stehen unter der Sommer/Winter-Tabelle die <b>„⭐ Besonderen Zeiträume und Ferien“</b>:
       <ul class="glist"><li>${gk('＋ Zeitraum hinzufügen')} – einen Zeitraum wählen, z. B. <b>1. November bis 1. Februar</b> (darf über Neujahr gehen). Er gilt <b>jedes Jahr</b>.</li>
       <li>${gk('＋ Ferien hinzufügen')} – Ferien auswählen, z. B. <b>Sommerferien</b>. Die Besetzung gilt dann immer in den Ferien, die unten bei <b>🏫 Ferien &amp; Feiertage</b> eingetragen sind – auch wenn Sie später neue Ferientermine eintragen.</li>
@@ -3153,7 +3176,7 @@ function GUIDE(){
       <div class="gtip">🔗 Es ist ein <b>Verweis</b>, keine Kopie: Ändern Sie die Anweisung, sehen alle Termine sofort den neuen Stand. Beim Öffnen einer Anweisung steht oben, welche Termine auf sie verweisen. Wird eine Anweisung gelöscht, bleibt der Stichpunkt stehen – nur ohne Verweis.</div>`, 'checkliste stichpunkte punkte abhaken aufgaben monatsende monatsanfang verweis verknüpfen anleitung arbeitsanweisung wie geht das termin', 1],
     ['🔁 Anfang und Ende des Monats (erster / letzter Werktag)', `Bei <b>Wiederholung</b> im Termin gibt es zusätzlich <b>„am ersten Werktag im Monat (Anfang des Monats)“</b> und <b>„am letzten Werktag im Monat (Ende des Monats)“</b>. Werktag heißt Montag bis Freitag und kein Feiertag, an dem geschlossen ist – fällt der 31. auf einen Samstag, steht der Termin am Freitag davor.
       <div class="gtip">📅 Soll so ein Termin auch im Personalkalender erscheinen, steht dort jeder Tag einzeln (der Personalkalender kennt diese Wiederholung nicht).</div>`, 'wiederholung erster letzter werktag monatsanfang monatsende anfang ende des monats feiertag wochenende freitag', 1],
-    ['🤝 Gemeinsame Einstellungen – ein Menü für beide Kalender', `Mitarbeiter (Name, Kürzel, Berufsgruppe), <b>Arbeitszeiten</b> (Wochenplan mit Rhythmus), <b>Mindestbesetzung</b> (gesamt, davon PTA/PKA, davon Apotheker – Sommer/Winter, besondere Zeiträume und Ferien) und <b>Ferien</b> gibt es nur noch <b>einmal</b>. Sie gelten im Urlaubskalender <b>und</b> im Chefkalender.
+    ['🤝 Gemeinsame Einstellungen – ein Menü für beide Kalender', `Mitarbeiter (Name, Kürzel, Berufsgruppe), <b>Arbeitszeiten</b> (Wochenplan mit Rhythmus), <b>Mindestbesetzung</b> (gesamt, davon PTA/PKA, davon Apotheker – Sommer/Winter, besondere Zeiträume und Ferien) und <b>Ferien</b> gibt es nur noch <b>einmal</b>. Sie gelten im Urlaubskalender <b>und</b> im Chefkalender. Die Berufsgruppen PhiP, PTA in Ausbildung, PKA in Ausbildung und Praktikant*in (ab 7.73) haben im Chefkalender eine gleichnamige Rolle; wie sie zur Besetzung zählen, kommt aus ⚙️ → 👥 → 🧩 Berufsgruppen.
       <ol class="gsteps"><li>Im Chefkalender auf ⚙️ <b>Einstellungen</b> klicken – es öffnet sich <b>dasselbe Einstellungsmenü</b> wie im Personalkalender (oben mit dem Knopf ${gk('← Zurück zum Chefkalender')}).</li>
       <li>Links unter <b>👔 Chef</b>: 👥 Mitarbeiter &amp; Arbeitsplätze, 🕐 Arbeitszeiten &amp; Urlaubstage, 📊 Mindestbesetzung, 🏫 Ferien &amp; Feiertage.</li>
       <li>Änderungen gelten sofort in beiden Kalendern.</li></ol>
@@ -3249,7 +3272,7 @@ function GUIDE(){
       <li>Im Chefkalender steht bei leerem Monat nur ${gk('＋ Monatsnotiz schreiben')}; ${gk('🗓️ Im Planer öffnen')} zeigt den Monat im Arbeitsplaner. Gedruckt wird die Notiz ohne Werkzeugleiste.</li></ul>`, 'monatsnotiz notiz word fett kursiv unterstrichen farbe schriftfarbe textmarker marker markieren liste aufzählung verweis verweisen springen 📍 📝 chefkalender übersicht formatieren', true],
     ['🗓️ Welcher Monat wird gezeigt?', `Über der Tabelle des Arbeitsplaners steht der angezeigte Monat in <b>großer Schrift</b> (z. B. „JANUAR 2027“, in Quartal und Jahr der ganze Zeitraum). Mit den runden Pfeilen ${gk('‹')} ${gk('›')} daneben blättern Sie einen Monat (bzw. ein Quartal oder Jahr) zurück oder weiter – wie mit der Auswahl oben links oder mit Bild ↑ / Bild ↓ (seit Version 7.67).`, 'monat welcher monat groß großer schrift anzeige blättern pfeile zeitraum', true],
     ['🔁 Import-Kürzel wurden zu „Fehlt“ mit Notiz', `Beim Einlesen der Excel waren unbekannte Kürzel (z. B. „bwl“, „arzt“, „sem“) bis Version 7.59 als eigene Kürzel <b>„Import: …“</b> angelegt worden. Seit 7.60 werden solche Tage <b>einmal automatisch</b> zu <b>„Fehlt (ganzer Tag)“</b> mit dem alten Kürzel als <b>Notiz</b> – vorher legt das Programm eine Sicherung an (Chef-Kalender/Sicherungen, Name mit „vor-umwandlung“). Die Besetzung bleibt gleich. Die Import-Kürzel verschwinden aus der Liste. Auch neue Excel-Übernahmen machen es so.`, 'import kürzel bwl arzt sem umgewandelt fehlt notiz excel', true],
-    ['🚚 Fahrer im Arbeitsplaner', `Fahrer legen Sie wie alle Mitarbeiter unter ⚙️ → 👔 Chef · Personal → 👥 an, mit der Berufsgruppe <b>„Fahrer“</b>. Die Arbeitszeiten (Vormittag/Nachmittag je Wochentag, auch mit Rhythmus) stehen unter ⚙️ → 🕐 Arbeitszeiten. Im Arbeitsplaner stehen die Fahrer ab Werk <b>ganz oben</b> (über den Apothekern). Mit ▲ ▼ rechts in der Gruppenzeile verschieben Sie eine Gruppe nach oben oder unten, z. B. die Fahrer unter „Sonstige“ – das gilt dann auf allen Chef-PCs. Fahrer zählen <b>nicht</b> zur Besetzung der Apotheke (auch nicht im Urlaubskalender). ${gs('team', 'Mitarbeiter öffnen')}`, 'fahrer bote berufsgruppe planer oben verschieben gruppe reihenfolge arbeitszeiten', true],
+    ['🚚 Fahrer im Arbeitsplaner', `Fahrer legen Sie wie alle Mitarbeiter unter ⚙️ → 👔 Chef · Personal → 👥 an, mit der Berufsgruppe <b>„Fahrer“</b>. Die Arbeitszeiten (Vormittag/Nachmittag je Wochentag, auch mit Rhythmus) stehen unter ⚙️ → 🕐 Arbeitszeiten. Im Arbeitsplaner stehen die Fahrer ab Werk <b>ganz oben</b> (über den Apothekern). Mit ▲ ▼ rechts in der Gruppenzeile verschieben Sie eine Gruppe nach oben oder unten, z. B. die Fahrer unter „Sonstige“ – das gilt dann auf allen Chef-PCs. Fahrer zählen ab Werk <b>nicht</b> zur Besetzung der Apotheke (auch nicht im Urlaubskalender) und bekommen keine Memos &amp; Infos – umstellbar unter ⚙️ → 👥 → 🧩 Berufsgruppen. ${gs('team', 'Mitarbeiter öffnen')}`, 'fahrer bote berufsgruppe planer oben verschieben gruppe reihenfolge arbeitszeiten', true],
     ['🤝 Planer und Urlaubskalender zeigen dieselbe Besetzung', `Für <b>verbundene Mitarbeiter</b> (nach dem Umstieg auf die gemeinsamen Einstellungen) gilt:
       <ul class="glist"><li><b>Genehmigter Urlaub</b> – ob im Urlaubskalender oder im Chefkalender eingetragen – steht in beiden Kalendern, und beide Besetzungen passen sich an.</li>
       <li>Tragen Sie im Planer jemanden <b>außerplanmäßig</b> ein (z. B. „v“ an einem freien Tag), zählt die Person auch im <b>Urlaubskalender</b> mit. Dort steht sie im Tag als <b>„➕ Name (V)“</b> und in der Tagesansicht unter „➕ Außerplanmäßig da“.</li>
@@ -3358,7 +3381,11 @@ function GUIDE(){
     ['Schrift größer machen', `⚙️ → 🖥️ Anzeige &amp; Bedienung → <b>Schriftgröße</b>. Gilt nur für diesen PC. ${gs('disp', 'Anzeige & Bedienung')}`, 'schrift größer kleiner lesen zoom'],
     ['Wo gilt eine Einstellung?', `Die kleinen Schildchen an den Überschriften zeigen es: <span class="scope">gilt nur für diesen PC</span> – nur an diesem Computer · <span class="scope wp">gilt für den Arbeitsplatz …</span> – an jedem PC dieses Arbeitsplatzes (z. B. Warenwirtschaft) · <span class="scope all">gilt für alle PCs</span> – für alle, steht in der gemeinsamen Datei auf X:. Jede Einstellung gibt es nur an <b>einer</b> Stelle.
       <br>Die Liste links zeigt unten <b>„▼ weitere Punkte“</b>, solange darunter noch Punkte kommen. Bei der Suche stehen Treffer im <b>Namen</b> einer Einstellung oben. Unter 🧹 werden Name des Reiters und Hinweise <b>automatisch</b> gespeichert, sobald man das Feld verlässt.`, 'gilt wo schild dieser pc arbeitsplatz alle pcs doppelt liste weitere suche speichern hinweise'],
-    ['Neue Mitarbeiter ' + GCHEF, `Unter ⚙️ → 👥 Mitarbeiter & Arbeitsplätze: ${gk('Neuen Mitarbeiter hinzufügen')}, Name, Kürzel und Berufsgruppe eintragen, auf Wunsch ein Bild. Wird ein Name geändert, ändert er sich überall mit (Urlaub, Memos, ${AR}, Chefkalender). Geburtstag und Notizen (nur fürs Chef-Büro) über ${gk('👔 Nur für den Chef ›')} in der Zeile der Person. ${gs('team', 'Mitarbeiter öffnen')}`, 'mitarbeiter neu hinzufügen kürzel bild name ändern chef geburtstag notizen', true],
+    ['Neue Mitarbeiter ' + GCHEF, `Unter ⚙️ → 👥 Mitarbeiter & Arbeitsplätze: ${gk('Neuen Mitarbeiter hinzufügen')}, Name, Kürzel und Berufsgruppe eintragen, auf Wunsch ein Bild. Wird ein Name geändert, ändert er sich überall mit (Urlaub, Memos, ${AR}, Chefkalender). Geburtstag und Notizen (nur fürs Chef-Büro) über ${gk('👔 Nur für den Chef ›')} in der Zeile der Person. Berufsgruppen (ab 7.73): Apotheker, PhiP (Pharmazeut/in im Praktikum), PTA, PTA in Ausbildung, PKA, PKA in Ausbildung, Praktikant*in, Fahrer, Sonstige. ${gs('team', 'Mitarbeiter öffnen')}`, 'mitarbeiter neu hinzufügen kürzel bild name ändern chef geburtstag notizen berufsgruppe phip pta in ausbildung pka in ausbildung praktikant', true],
+    ['🧩 Berufsgruppen: wer bekommt Memos, wer zählt zur Besetzung? ' + GCHEF, `Unter ${gs('team', '⚙️ → 👔 Chef · Personal → 👥')} steht unter der Mitarbeiter-Liste die Karte <b>„🧩 Berufsgruppen: Memos &amp; Besetzung“</b>. Je Berufsgruppe stellen Sie zwei Dinge ein (gilt sofort an allen PCs):
+      <ul class="glist"><li><b>📨 Memos &amp; Infos</b> – Häkchen an: Die Mitarbeiter dieser Gruppe stehen bei „Wer sind Sie?“ vor Memos und Infos, bei den Kürzel-Knöpfen „Gelesen“ und in der Liste „noch nicht gelesen“. Häkchen aus: Sie müssen nichts lesen und tauchen dort nicht auf. Ab Werk an für Apotheker, PhiP, PTA, PTA in Ausbildung, PKA, PKA in Ausbildung – aus für Praktikant*in, Fahrer und Sonstige.</li>
+      <li><b>📊 Mindestbesetzung</b> – zählt als Apotheker / als PTA/PKA / nur zur Gesamtzahl / zählt nicht. Ab Werk zählen PhiP und PTA in Ausbildung zur Gesamtzahl, PKA in Ausbildung, Praktikant*in, Fahrer und Sonstige nicht. Das gilt im Urlaubskalender und im 👔 Chefkalender.</li></ul>
+      Die Berufsgruppe einer Person wählen Sie in der Mitarbeiter-Liste darüber. Die Benachrichtigungen (Ton, Glocke) gelten je Arbeitsplatz, nicht je Person – wer nicht in der Memo-Liste steht, wird dort auch nicht als „ungelesen“ geführt.`, 'berufsgruppe berufsgruppen memos infos lesen fahrer praktikant praktikantin phip pharmazeut im praktikum pta in ausbildung pka in ausbildung azubi mindestbesetzung zählt gesamtzahl besetzung', true],
   ] },
   { k: 'help', ic: '🛟', n: 'Probleme & Fragen', d: 'Roter Punkt, „Verbinden“, keine Erinnerung, Updates, Datenschutz', s: [
     ['Oben ist der Punkt rot / „Verbinden“ erscheint', `Das Programm erreicht das Laufwerk X: nicht. Nach einem Neustart fragt Edge manchmal noch einmal um Erlaubnis: auf ${gk('Verbinden')} klicken und erlauben. Ist X: gar nicht erreichbar (Netzwerk), bitte den Dienstleister fragen.`, 'rot punkt verbinden verbindung x laufwerk ordner erlaubnis neustart'],
@@ -3452,7 +3479,37 @@ function app(){ return document.getElementById('app'); }
 /* Vollbild für Kalender und Urlaubskalender (gleiche Ansicht, nur größer – man kann weiter klicken und Termine anlegen) */
 let calFull = false, vacFull = false, vacN = 0, vacUser = '';
 let memoUser = '', memoPend = '';   // ab 7.25: angemeldet im Reiter Memos (nur solange man dort bleibt)
-const AR_GRPS = [['apo', 'Apotheker'], ['pta', 'PTA'], ['pka', 'PKA'], ['fahrer', 'Fahrer'], ['sonst', 'Sonstige']];   // ab 7.60: Fahrer (zählen nicht zur Besetzung, im Chefkalender Rolle „Fahrer/Bote“)
+const AR_GRPS = [['apo', 'Apotheker'], ['phip', 'PhiP (Pharmazeut/in im Praktikum)'], ['pta', 'PTA'], ['ptaa', 'PTA in Ausbildung'], ['pka', 'PKA'], ['pkaa', 'PKA in Ausbildung'], ['prakt', 'Praktikant*in'], ['fahrer', 'Fahrer'], ['sonst', 'Sonstige']];   // ab 7.73: PhiP, PTA/PKA in Ausbildung, Praktikant*in
+/* ab 7.73: je Berufsgruppe einstellbar (⚙️ → 👥, nur Chef-Büro): bekommt Memos & Infos (memo) und zählt zur Mindestbesetzung (cnt: apo = als Apotheker,
+   pta = als PTA/PKA, all = nur zur Gesamtzahl, no = gar nicht). Gespeichert nur Abweichungen in data.settings.grpCfg[Gruppe] (nur Ergänzung). */
+const GRP_DEF = { apo: { memo: 1, cnt: 'apo' }, phip: { memo: 1, cnt: 'all' }, pta: { memo: 1, cnt: 'pta' }, ptaa: { memo: 1, cnt: 'all' }, pka: { memo: 1, cnt: 'pta' },
+  pkaa: { memo: 1, cnt: 'no' }, prakt: { memo: 0, cnt: 'no' }, fahrer: { memo: 0, cnt: 'no' }, sonst: { memo: 0, cnt: 'no' } };
+const GRP_CNT = [['apo', 'zählt als Apotheker'], ['pta', 'zählt als PTA/PKA'], ['all', 'zählt nur zur Gesamtzahl'], ['no', 'zählt nicht']];
+const GRP_KEYS = new Set(AR_GRPS.map(g => g[0]));
+const GRP_REAL = ['apo', 'phip', 'pta', 'ptaa', 'pka', 'pkaa'];   // „eine Berufsgruppe ist eingetragen“ (Fahrer, Praktikant*in, Sonstige zählen dafür nicht – wie bis 7.72)
+function grpKey(g){ return GRP_KEYS.has(g) ? g : 'sonst'; }
+function grpName(g){ return AR_GRPS.find(x => x[0] === grpKey(g))[1]; }
+let grpCC = null, grpCK;   // Zwischenspeicher: wird bei jedem Neuladen der Datei (neues Objekt) neu gebildet
+function grpCfgAll(){
+  const raw = data && isObj(data.settings) && isObj(data.settings.grpCfg) ? data.settings.grpCfg : null;
+  if (grpCC && grpCK === raw) return grpCC;
+  const o = {}; for (const g of GRP_KEYS) { const x = raw && isObj(own(raw, g)) ? raw[g] : {};
+    o[g] = { memo: typeof x.memo === 'number' || typeof x.memo === 'boolean' ? (x.memo ? 1 : 0) : GRP_DEF[g].memo, cnt: GRP_CNT.some(c => c[0] === x.cnt) ? x.cnt : GRP_DEF[g].cnt, set: !!(raw && own(raw, g)) }; }
+  grpCK = raw; grpCC = o; return o;
+}
+function grpCfg(g){ return grpCfgAll()[grpKey(g)]; }
+function grpMemo(g){ return !!grpCfg(g).memo; }
+function grpSet(g, k, v){
+  if (role !== 'chef' || !GRP_KEYS.has(g)) return;
+  return mutate(d => { const s = d.settings ||= {}, c = isObj(s.grpCfg) ? s.grpCfg : (s.grpCfg = {}), x = isObj(c[g]) ? c[g] : (c[g] = {});
+    if (k === 'memo') x.memo = v ? 1 : 0; else if (k === 'cnt' && GRP_CNT.some(e => e[0] === v)) x.cnt = v; }).then(() => flash('✓ Gespeichert – gilt sofort für alle PCs'));
+}
+function grpCfgClean(c){
+  if (!isObj(c)) return undefined;
+  const o = {}; for (const g of GRP_KEYS) { const x = own(c, g); if (!isObj(x)) continue; const y = {};
+    if (typeof x.memo === 'number' || typeof x.memo === 'boolean') y.memo = x.memo ? 1 : 0; if (GRP_CNT.some(e => e[0] === x.cnt)) y.cnt = x.cnt; if (Object.keys(y).length) o[g] = y; }
+  return o;
+}   // ab 7.60: Fahrer (zählen nicht zur Besetzung, im Chefkalender Rolle „Fahrer/Bote“)
 const imgOk = u => typeof u === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(u) && u.length < 30000;
 function roleImgHtml(r, sz){ const u = ((data.settings || {}).roleImg || {})[r]; return imgOk(u) ? `<img class="pimg" alt="" src="${u}" style="width:${sz}px;height:${sz}px">` : ''; }
 function personImgHtml(p, sz){ return imgOk(p.img) ? `<img class="pimg" alt="" src="${p.img}" style="width:${sz}px;height:${sz}px">` : `<span class="pini" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz * .42)}px">${esc(String(p.name || '?').trim().slice(0, 2))}</span>`; }
@@ -3600,12 +3657,13 @@ function chefShared(e){ return !!(e && e.chefId); }
 let chefShC = { d: null, t: 0, v: null };
 function chefSharedSnap(){
   if (chefShC.v && chefShC.d === data && Date.now() - chefShC.t < 1500) return chefShC.v;
-  const v = VC(), ppl = A().people.filter(p => p && p.name).map(p => ({ name: String(p.name), short: String(p.short || ''), grp: ['apo', 'pta', 'pka', 'fahrer'].includes(p.grp) ? p.grp : '' }));   // ab 7.60: auch Fahrer
+  const v = VC(), ppl = A().people.filter(p => p && p.name).map(p => ({ name: String(p.name), short: String(p.short || ''), grp: GRP_KEYS.has(p.grp) && p.grp !== 'sonst' ? p.grp : '' }));   // ab 7.60: auch Fahrer, ab 7.73 alle Berufsgruppen
   const sched = {};
   ppl.forEach(p => { const r = {}; for (let d = 0; d < 6; d++) { const x = vacRhyDay(p.name, d); if (x.n > 1) r[d] = { n: x.n, from: x.from }; }
     sched[p.name] = { w: vacSched(p.name), r, own: !!(isObj(v.people[p.name]) && v.people[p.name].sched) }; });
   const hasMin = ['winter', 'sommer'].some(se => [0, 1, 2, 3, 4, 5].some(d => { const a = (v.min[se] || {})[d], r = (v.minR[se] || {})[d]; return (Array.isArray(a) && (+a[0] || +a[1])) || (isObj(r) && ['pta', 'apo'].some(g => Array.isArray(r[g]) && (+r[g][0] || +r[g][1]))); }));
-  const o = { people: ppl, anyGrp: ppl.some(p => ['apo', 'pta', 'pka'].includes(p.grp)), sched, ferien: vacFerienAll().map(f => ({ name: f.name, from: f.from, to: f.to })), min: v.min, minR: v.minR, hasMin, at: (data.settings || {}).chefShared || null, vac: chefVacList() };
+  const gc = grpCfgAll(), grpCnt = {}, grpSet = []; for (const g of GRP_KEYS) { grpCnt[g] = gc[g].cnt; if (gc[g].set) grpSet.push(g); }   // ab 7.73: wer zählt zur Besetzung (für die Rollen im Chefkalender)
+  const o = { people: ppl, anyGrp: ppl.some(p => GRP_REAL.includes(p.grp)), grpCnt, grpSet, sched, ferien: vacFerienAll().map(f => ({ name: f.name, from: f.from, to: f.to })), min: v.min, minR: v.minR, hasMin, at: (data.settings || {}).chefShared || null, vac: chefVacList() };
   const nd = apoItem('notdienst');
   o.rev = strHash(JSON.stringify([o, v.minSp, v.sumFrom, v.sumTo, nd.dates, nd.ndPh]));   // Notdienste: damit der Chefkalender gleich abgleicht
   chefShC = { d: data, t: Date.now(), v: o }; return o;
@@ -4035,7 +4093,7 @@ function chefSharedNote(){
 /* Übernahme aus der Liste zum Abhaken im Chefkalender (nur was dort angehakt wurde) */
 function chefSharedApply(plan){
   if (!chefVis() || !isObj(plan)) return Promise.resolve(false);
-  const G = ['apo', 'pta', 'pka'], n2 = x => Math.max(0, Math.min(99, Math.round(+x) || 0));
+  const G = ['apo', 'phip', 'pta', 'ptaa', 'pka', 'pkaa', 'prakt', 'fahrer'], n2 = x => Math.max(0, Math.min(99, Math.round(+x) || 0));
   const setSched = (v, n, sc) => { if (!isObj(sc) || !Array.isArray(sc.w)) return; const p = vacPerson(v, n); p.sched = {}; p.rhyD = {};
     for (let d = 0; d < 6; d++) { const a = Array.isArray(sc.w[d]) ? sc.w[d] : [0, 0]; p.sched[d] = [a[0] ? 1 : 0, a[1] ? 1 : 0]; const r = isObj(sc.r) ? sc.r[d] : null;
       if (isObj(r) && [2, 3, 4].includes(+r.n)) p.rhyD[d] = { n: +r.n, from: apoIso(r.from) ? vacMonday(r.from) : vacMonday(today()) }; }
@@ -4852,9 +4910,11 @@ const REMINDERS = [[-1,'Keine'],[0,'⏰ Genau zum Terminzeitpunkt (ganztägig: 8
 let calMode = 'month';
 
 function col(e){ return COLORS[e.color] || COLORS.blau; }
-function dnum(iso){ const [y,m,d] = iso.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); }
-function isoFromDnum(x){ return new Date(x * 864e5).toISOString().slice(0, 10); }
-function wdIdx(iso){ return (new Date(iso + 'T12:00').getDay() + 6) % 7; } // 0 = Montag
+/* ab 7.73 (Geschwindigkeit): Tageszahl/Datum/Wochentag werden zwischengespeichert – reine Rechnungen, im Urlaubskalender viele tausend Mal je Zeichnen */
+const DNUM_C = new Map(), DISO_C = new Map();
+function dnum(iso){ let v = DNUM_C.get(iso); if (v !== undefined) return v; const [y,m,d] = String(iso).split('-').map(Number); v = Math.round(Date.UTC(y, m - 1, d) / 864e5); if (DNUM_C.size > 20000) DNUM_C.clear(); DNUM_C.set(iso, v); return v; }
+function isoFromDnum(x){ let v = DISO_C.get(x); if (v !== undefined) return v; v = new Date(x * 864e5).toISOString().slice(0, 10); if (DISO_C.size > 20000) DISO_C.clear(); DISO_C.set(x, v); return v; }
+function wdIdx(iso){ const n = /^\d{4}-\d\d-\d\d$/.test(iso) ? dnum(iso) : NaN; return Number.isFinite(n) ? ((n + 3) % 7 + 7) % 7 : (new Date(iso + 'T12:00').getDay() + 6) % 7; } // 0 = Montag (1.1.1970 war ein Donnerstag)
 function nthInfo(iso){ const d = +iso.slice(8, 10), dt = new Date(iso + 'T12:00'); const last = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate(); return { n: Math.ceil(d / 7), last: d + 7 > last, wd: wdIdx(iso) }; }
 function hasRec(e){ return e.rec && e.rec.freq && e.rec.freq !== 'none'; }
 
@@ -8277,6 +8337,15 @@ function memoMarkOpenedP(id){   // ab 7.72: zusätzlich je angemeldeter Person (
 function memoNewCount(){ const s = memoOpenedSet(); return MM().items.filter(m => !memoArchived(m) && !s.has(m.id)).length; }
 
 /* ---------- Kürzel (Mitarbeiter aus ⚙️ → 🧹) ---------- */
+/* ab 7.73: wer bekommt Memos & Infos? Nur Berufsgruppen mit „📨 Memos & Infos“ (⚙️ → 👥; ab Werk nicht: Fahrer, Sonstige, Praktikant*in).
+   Solange noch bei NIEMANDEM eine Berufsgruppe eingetragen ist, gelten alle (sonst wäre die Liste leer). */
+let memoRdC = null, memoRdK = null;
+function memoReaders(){
+  const ppl = memoPeople(), gc = grpCfgAll(), sig = ppl.map(p => p.k + '\u0001' + p.name + '\u0001' + p.grp + '\u0001' + p.img.length).join('\u0002');
+  if (memoRdC && memoRdK === sig && memoRdC.gc === gc) return memoRdC.l;
+  const any = ppl.some(p => GRP_REAL.includes(p.grp));
+  memoRdK = sig; memoRdC = { gc, l: any ? ppl.filter(p => grpMemo(p.grp)) : ppl }; return memoRdC.l;
+}
 function memoPeople(){
   const out = [], seen = new Set();
   A().people.forEach(p => { if (!p || !p.name) return; const k = String(p.short || p.name).trim(); if (!k || seen.has(k.toLowerCase())) return; seen.add(k.toLowerCase()); out.push({ k, name: String(p.name), grp: p.grp || '', img: imgOk(p.img) ? p.img : '' }); });
@@ -8284,7 +8353,7 @@ function memoPeople(){
 }
 function memoReadKey(m, k){ k = String(k).toLowerCase(); return Object.keys(m.reads).find(x => x.toLowerCase() === k); }
 function memoReadInfo(m){
-  const ppl = memoPeople(), done = ppl.filter(p => memoReadKey(m, p.k)), miss = ppl.filter(p => !memoReadKey(m, p.k));
+  const ppl = memoReaders(), done = ppl.filter(p => memoReadKey(m, p.k)), miss = ppl.filter(p => !memoReadKey(m, p.k));
   return { ppl, n: done.length, total: ppl.length, miss, all: Object.keys(m.reads).length };
 }
 function memoReadsHtml(m){
@@ -8356,7 +8425,7 @@ function memoFavToggle(id){
 function memoLogin(n){ memoUser = n; infoShown = null; const p = memoPend, o = memoOpenPend; memoPend = ''; memoOpenPend = ''; render(); if (p && memoGet(p) && !memoIsFav(p)) memoFavToggle(p); if (o && memoGet(o)) setTimeout(() => memoOpen(o), 30); }
 function memoLogout(){ memoUser = ''; memoPend = ''; infoShown = null; render(); }
 function memoPickerHtml(){
-  const ppl = memoPeople(), G = {}; ppl.forEach(p => (G[AR_GRPS.some(g => g[0] === p.grp) ? p.grp : 'sonst'] ||= []).push(p));
+  const ppl = memoReaders(), G = {}; ppl.forEach(p => (G[grpKey(p.grp)] ||= []).push(p));
   if (!ppl.length) return `<div class="empty">Noch keine Mitarbeiter eingetragen.${role === 'chef' ? ' <a href="#" onclick="goSec(\'team\');return false">⚙️ → 👥 Mitarbeiter eintragen</a>' : ' Das Chef-Büro trägt sie unter ⚙️ → 👥 ein.'}</div>`;
   return `<p class="sd" style="margin-top:0">${memoPend ? '<b>Bitte Ihren Namen antippen – dann wird das Memo gemerkt.</b>' : 'Wer sind Sie? Tippen Sie auf Ihren Namen – dann können Sie sich Memos merken und sehen sie hier.'}</p>
     ${AR_GRPS.filter(g => G[g[0]]).map(g => `<h3 class="vpg">${g[1]}</h3><div class="vpgrid mpgrid">${G[g[0]].map(p => `<button class="vpbtn mpbtn" data-n="${esc(p.name)}" onclick="memoLogin(this.dataset.n)" title="Als ${esc(p.name)} anmelden">${personImgHtml(p, 38)}<b>${esc(p.name)}</b>${p.k !== p.name ? `<small>${esc(p.k)}</small>` : ''}</button>`).join('')}</div>`).join('')}`;
@@ -8610,7 +8679,7 @@ function infoDetect(d){
 }
 
 /* ---------- ab 7.72: Anmelden vor Memos und Infos (Pflicht an den Mitarbeiter-PCs; das Chef-Büro sieht alles ohne Anmeldung) ---------- */
-function memoNeedLogin(){ return role !== 'chef' && !memoUser && memoPeople().length > 0; }
+function memoNeedLogin(){ return role !== 'chef' && !memoUser && memoReaders().length > 0; }
 function memoSeenP(name){ const m = data && isObj(data.memos) ? data.memos : null, a = m && isObj(m.seenP) ? own(m.seenP, name) : null; return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; }
 /* „Neu“ für eine angemeldete Person: noch nicht von ihr geöffnet und nicht mit ihrem Kürzel als gelesen bestätigt */
 function memoSeenFor(name){
@@ -8626,7 +8695,7 @@ function memoSeenPPut(d, name, id){
   sp[name] = [...new Set([...a, id])].filter(x => have.has(x) || x === id).slice(-2000);
 }
 function memoLoginPage(){
-  const ppl = memoPeople(), G = {}; ppl.forEach(p => (G[AR_GRPS.some(g => g[0] === p.grp) ? p.grp : 'sonst'] ||= []).push(p));
+  const ppl = memoReaders(), G = {}; ppl.forEach(p => (G[grpKey(p.grp)] ||= []).push(p));
   const nOf = n => memoNewFor(n) + infoNewCount(n);
   return `<div class="memo-page"><div class="card vpick" id="memPick"><h2>${roleImgHtml(role, 40)} 🗒️ Memos &amp; 💡 Infos – wer sind Sie?</h2>
     <p class="sd" style="margin-top:0">Arbeitsplatz: <b>${ROLES[role]}</b>. Bitte tippen Sie auf Ihren Namen. Danach sehen Sie sofort, welche <b>Memos</b> und <b>Infos</b> für Sie neu sind.</p>
@@ -11436,7 +11505,7 @@ function vacRhyDay(name, wd){
   const p = VC().people[name] || {}, d = p.rhyD && typeof p.rhyD === 'object' ? p.rhyD[wd] : null;
   if (d && [2, 3, 4].includes(+d.n)) return { n: +d.n, from: apoIso(d.from) ? vacMonday(d.from) : vacMonday(today()) };
   if ([2, 3, 4].includes(+p.rhy)) return { n: +p.rhy, from: apoIso(p.rhyFrom) ? vacMonday(p.rhyFrom) : vacMonday(today()) };
-  return { n: 1, from: vacMonday(today()) };
+  return { n: 1, get from(){ return vacMonday(today()); } };   // ab 7.73: „from“ wird nur berechnet, wenn es jemand braucht
 }
 function vacWeekOn(name, iso){ const r = vacRhyDay(name, wdIdx(iso)); if (r.n === 1) return true; const w = Math.round((dnum(vacMonday(iso)) - dnum(r.from)) / 7); return ((w % r.n) + r.n) % r.n === 0; }
 /* die nächsten Tage (dieser Wochentag), an denen die Person nach dem Rhythmus arbeitet */
@@ -11524,8 +11593,12 @@ function vacMinInfo(iso, half, g){
 }
 /* ab 7.44: Wer zählt zur Besetzung? Apotheker → 'apo', PTA/PKA → 'pta', Sonstige (ohne Eintrag = Sonstige) → null (zählt nicht).
    Solange noch bei NIEMANDEM eine Berufsgruppe eingetragen ist, zählen alle wie bisher ('none' = nur zur Gesamtzahl). */
-function vacAnyGrp(){ return vacPeople().some(p => ['apo', 'pta', 'pka'].includes(p.grp)); }
-function vacGrpOf(grp, any){ return grp === 'apo' ? 'apo' : grp === 'pta' || grp === 'pka' ? 'pta' : grp === 'fahrer' || (any ?? vacAnyGrp()) ? null : 'none'; }   // ab 7.60: Fahrer zählen nie
+function vacAnyGrp(){ return vacPeople().some(p => GRP_REAL.includes(p.grp)); }
+/* ab 7.73: nach der Einstellung je Berufsgruppe (⚙️ → 👥): 'apo' / 'pta' / 'none' (nur Gesamtzahl) / null (zählt nicht) */
+function vacGrpOf(grp, any){
+  const g = grpKey(grp); if (g === 'sonst' && !(any ?? vacAnyGrp())) return 'none';
+  const c = grpCfg(g).cnt; return c === 'apo' ? 'apo' : c === 'pta' ? 'pta' : c === 'all' ? 'none' : null;
+}
 const VAC_GN = { pta: 'PTA/PKA', apo: 'Apotheker' };
 function vacFerien(iso){
   return vacFerienAll().filter(f => f.from <= iso && iso <= f.to).map(f => f.name);
@@ -11543,12 +11616,17 @@ function vacAway(iso, extra){
   return m;
 }
 /* Besetzung eines Tages: vormittags/nachmittags – da, Soll, Mindestbesetzung, Zustand (rot/gelb/gruen/none) */
+let vacStaffC = null;   // ab 7.73: Zwischenspeicher für EIN Zeichnen des Urlaubskalenders (gleicher Tag → gleiches Ergebnis)
 function vacStaff(iso, extra){
+  if (vacStaffC && !extra) { let c = vacStaffC.get(iso); if (!c) { c = vacStaffRaw(iso); vacStaffC.set(iso, c); } return c; }
+  return vacStaffRaw(iso, extra);
+}
+function vacStaffRaw(iso, extra){
   const wd = wdIdx(iso), res = { iso, free: wd === 6 || vacLegalHol(iso), sched: [0, 0], pres: [0, 0], min: [0, 0], names: [[], []], st: ['none', 'none'],
     grp: [{ pta: 0, apo: 0 }, { pta: 0, apo: 0 }], gmin: [{ pta: 0, apo: 0 }, { pta: 0, apo: 0 }], lack: [[], []], who: [] };
   if (res.free) return res;
   const away = vacAway(iso, extra), adj = swAdj(iso);   // ab 7.28: vereinbarter Schichttausch ändert, wer an diesem Tag arbeitet
-  const ppl = vacPeople(), anyG = ppl.some(p => ['apo', 'pta', 'pka'].includes(p.grp));
+  const ppl = vacPeople(), anyG = ppl.some(p => GRP_REAL.includes(p.grp));
   ppl.forEach(p => { const s = vacSchedOn(p.name, iso).slice(), c = adj[p.name], aw = away.get(p.name), g = vacGrpOf(p.grp, anyG), on = [0, 0]; if (c) for (const h of [0, 1]) if (c[h] != null) s[h] = c[h];
     // ab 7.60: Abweichung aus dem Chefkalender (außerplanmäßig arbeiten / fehlen, ohne Grund) – gilt vor Plan und Antrag
     const cd = chefDayOf(p.name, iso), plan = [s[0] ? 1 : 0, s[1] ? 1 : 0], ex = [0, 0], cOn = [0, 0], cOff = [0, 0];
@@ -11751,10 +11829,10 @@ function vacStatHtml(){
 /* ab 7.44: Klick auf die Besetzung (z. B. „V 6/5“) → wer ist da, vormittags (V), nachmittags (N) oder den ganzen Tag (T) */
 function vacWhoClick(ev, iso){ if (swPickFor != null && swDraft) return; ev.stopPropagation(); if (apoIso(iso) && vacSel !== iso) { vacSel = iso; render(); } vacWhoDlg(iso); }   // der Tag wird dabei auch ausgewählt
 function vacWhoHtml(iso){
-  const st = vacStaff(iso), G = { apo: 0, pta: 1, pka: 2, '': 3, fahrer: 4, sonst: 5 }, gname = g => (AR_GRPS.find(x => x[0] === g) || ['', 'Sonstige'])[1];
+  const st = vacStaff(iso), G = Object.fromEntries(AR_GRPS.map((g, i) => [g[0], i])), gname = grpName;
   if (st.free) return '<p>Kein Arbeitstag (Sonntag oder Feiertag).</p>';
   const tag = o => o[0] && o[1] ? 'T' : o[0] ? 'V' : 'N', tip = { T: 'ganzer Tag', V: 'nur vormittags', N: 'nur nachmittags' };
-  const sort = l => l.sort((a, b) => (G[a.grp] ?? 3) - (G[b.grp] ?? 3) || a.name.localeCompare(b.name, 'de'));
+  const sort = l => l.sort((a, b) => G[grpKey(a.grp)] - G[grpKey(b.grp)] || a.name.localeCompare(b.name, 'de'));
   const xt = w => w.extra && (w.extra[0] || w.extra[1]) ? ` <span class="vxtra" title="Laut 👔 Chefkalender außerplanmäßig eingeteilt">➕ außerplanmäßig${w.extra[0] && w.extra[1] ? '' : w.extra[0] ? ' (V)' : ' (N)'}</span>` : '';
   const row = (w, o, extra) => { const t = tag(o); return `<div class="vwrow"><span class="vwtag t-${t}" title="${tip[t]}">${t}</span><b>${esc(w.name)}</b><span class="sd">${esc(gname(w.grp))}${extra || ''}</span>${extra == null ? xt(w) : ''}</div>`; };
   const here = sort(st.who.filter(w => w.cnt && (w.on[0] || w.on[1]))), other = sort(st.who.filter(w => !w.cnt && (w.on[0] || w.on[1])));
@@ -11798,11 +11876,20 @@ function vacMiniHtml(){
 }
 function vacLogin(n){ vacUser = n; hrsOk = ''; render(); if (swPend) { const id = swPend; swPend = ''; setTimeout(() => swGoto(id), 30); } }
 function vacLogout(){ vacUser = ''; hrsOk = ''; vacOkF = 'me'; render(); }
+/* ab 7.73: Zahl der Meldungen je Person (wie „📬 Meine Meldungen“ nach der Anmeldung): Entscheidungen, Tausch, Änderungen im Planer – in EINEM Durchlauf */
+function vacMsgsByName(){
+  const m = new Map(), add = n => { if (n) m.set(n, (m.get(n) || 0) + 1); }, v = VC();
+  v.reqs.forEach(r => { if (r.kind !== 'krank' && r.decidedAt && !r.ackAt) add(r.who); });
+  v.chg.forEach(c => { if (!c.ackAt) add(c.who); });
+  swMsgs('').forEach(x => add(x.n));
+  return m;
+}
 function vacPickerHtml(){
-  const ppl = vacPeople(), G = {}; ppl.forEach(p => (G[AR_GRPS.some(g => g[0] === p.grp) ? p.grp : 'sonst'] ||= []).push(p));
+  const ppl = vacPeople(), G = {}, nm = vacMsgsByName(); ppl.forEach(p => (G[grpKey(p.grp)] ||= []).push(p));
   return `<div class="vac-page"><div class="card vpick" id="vPick"><h2>${roleImgHtml(role, 40)} 🏖️ Urlaubsplanung – wer sind Sie?</h2>
-    <p class="sd" style="margin-top:0">Arbeitsplatz: <b>${ROLES[role]}</b>. Bitte tippen Sie auf Ihren Namen. Danach sehen Sie Ihre eigenen Meldungen und können sie abhaken – so geht keine Entscheidung verloren.</p>
-    ${AR_GRPS.filter(g => G[g[0]]).map(g => `<h3 class="vpg">${g[1]}</h3><div class="vpgrid">${G[g[0]].map(p => `<button class="vpbtn" data-n="${esc(p.name)}" onclick="vacLogin(this.dataset.n)">${personImgHtml(p, 48)}<b>${esc(p.name)}</b>${p.k !== p.name ? `<small>${esc(p.k)}</small>` : ''}</button>`).join('')}</div>`).join('')}
+    <p class="sd" style="margin-top:0">Arbeitsplatz: <b>${ROLES[role]}</b>. Bitte tippen Sie auf Ihren Namen. Danach sehen Sie Ihre eigenen Meldungen und können sie abhaken – so geht keine Entscheidung verloren. Die rote Zahl am Namen zeigt, wie viele Meldungen für diese Person neu sind.</p>
+    ${AR_GRPS.filter(g => G[g[0]]).map(g => `<h3 class="vpg">${g[1]}</h3><div class="vpgrid">${G[g[0]].map(p => { const n = nm.get(p.name) || 0;
+      return `<button class="vpbtn vlbtn" data-n="${esc(p.name)}" onclick="vacLogin(this.dataset.n)">${personImgHtml(p, 48)}<b>${esc(p.name)}</b>${p.k !== p.name ? `<small>${esc(p.k)}</small>` : ''}${n ? `<span class="mlnew" title="${n} neue Meldung${n === 1 ? '' : 'en'} für ${esc(p.name)}">${n} neu</span>` : ''}</button>`; }).join('')}</div>`).join('')}
     <div style="margin-top:16px"><button class="btn ghost" onclick="setView('cal')">Abbrechen</button></div></div></div>`;
 }
 function vacMine(){ return VC().reqs.filter(r => r.kind !== 'krank' && r.decidedAt && !r.ackAt && (!vacUser || r.who === vacUser)); }
@@ -11822,7 +11909,8 @@ function vacMineHtml(){
   return `<div class="card vside vmine" id="vsMine"><h2>📬 Meine Meldungen (${l.length + sw.length + cg.length})</h2>${cg.map(vacChgRow).join('')}${sw.map(swMsgRow).join('')}${l.length || sw.length || cg.length ? l.map(r => `<div class="vrow s-${vacStatus(r)}"><div><b>${VAC_KINDS[r.kind][0]} ${VAC_KINDS[r.kind][1]}</b> ${vacRange(r.from, r.to)} · ${vacBadge(r)}${r.noteMa ? `<div class="sd">💬 ${esc(r.noteMa)}</div>` : ''}</div>
     <div class="row" style="gap:6px;margin-top:6px"><button class="btn ghost small" data-id="${esc(r.id)}" onclick="vacOpen(this.dataset.id)">Ansehen</button><button class="btn gold small" data-id="${esc(r.id)}" onclick="vacAck(this.dataset.id)">✓ Gelesen</button></div></div>`).join('') : '<div class="empty">Keine neuen Meldungen.</div>'}</div>`;
 }
-function renderVac(){
+function renderVac(){ vacStaffC = new Map(); try { renderVacIn(); } finally { vacStaffC = null; } }
+function renderVacIn(){
   if (!vacChef() && !vacUser && vacPeople().length) { app().innerHTML = vacPickerHtml(); return; }
   if (vacMode === 'hrs') { app().innerHTML = hrsHtml(); return; }   // ab 7.55
   const nM = vacFull ? (vacN || 2) : 2, mons = Array.from({ length: nM }, (_, i) => new Date(vacMonth.getFullYear(), vacMonth.getMonth() + i, 1));
@@ -12563,7 +12651,7 @@ function vacMinTab(se, num){
 }
 function vacGrpWarn(){
   const ppl = vacPeople(), any = vacAnyGrp(), none = any ? [] : ppl, so = any ? ppl.filter(p => vacGrpOf(p.grp, true) === null) : [];
-  return `<p class="sd"><b>Wer zählt?</b> Nur <b>Apotheker, PTA und PKA</b> (Berufsgruppe unter ⚙️ → 👥). „Gesamt“ zählt alle drei, „davon PTA/PKA“ und „davon Apotheker“ nur die jeweilige Gruppe. <b>0</b> = keine Vorgabe. Rot wird ein Tag, wenn <b>irgendeine</b> Vorgabe unterschritten ist.${so.length ? ' Nicht mitgezählt (Sonstige): ' + so.map(p => esc(p.name)).join(', ') + '.' : ''}</p>
+  return `<p class="sd"><b>Wer zählt?</b> Wie unter ⚙️ → 👥 → <a href="#" onclick="goSec('team');return false">🧩 Berufsgruppen</a> eingestellt – ab Werk <b>Apotheker, PTA und PKA</b>, dazu <b>PhiP und PTA in Ausbildung</b> nur zur Gesamtzahl. „Gesamt“ zählt alle, die mitzählen, „davon PTA/PKA“ und „davon Apotheker“ nur die jeweilige Gruppe. <b>0</b> = keine Vorgabe. Rot wird ein Tag, wenn <b>irgendeine</b> Vorgabe unterschritten ist.${so.length ? ' Nicht mitgezählt: ' + so.map(p => esc(p.name) + ' (' + esc(grpName(p.grp)) + ')').join(', ') + '.' : ''}</p>
     ${none.length ? `<div class="vferwarn" id="vGrpWarn">⚠️ Noch bei niemandem ist eine Berufsgruppe eingetragen – bis dahin zählen <b>alle</b> zur Gesamtzahl (und keiner zu „davon PTA/PKA“ oder „davon Apotheker“). <button class="btn ghost small" onclick="goSec('team')">👥 Berufsgruppe eintragen ›</button></div>` : ''}`;
 }
 function vacSp(v, id){ return (Array.isArray(v.minSp) ? v.minSp : []).find(x => x && x.id === id); }

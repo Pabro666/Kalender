@@ -43,6 +43,10 @@ export const DEFAULT_ROLES = [
   { id: 'apo', name: 'Apotheker/in', short: 'Apo', staffing: 'apo', inTotal: true, color: '#1d4ed8' },
   { id: 'pta', name: 'PTA', short: 'PTA', staffing: 'pta', inTotal: true, color: '#0f766e' },
   { id: 'pka', name: 'PKA', short: 'PKA', staffing: 'pta', inTotal: true, color: '#7c3aed' },
+  { id: 'phip', name: 'PhiP (Pharmazeut/in im Praktikum)', short: 'PhiP', staffing: null, inTotal: true, color: '#3b82f6' },   // ab 7.73 (Berufsgruppen des Kalenders Apotheke)
+  { id: 'ptaa', name: 'PTA in Ausbildung', short: 'PTA i.A.', staffing: null, inTotal: true, color: '#14b8a6' },
+  { id: 'pkaa', name: 'PKA in Ausbildung', short: 'PKA i.A.', staffing: null, inTotal: false, color: '#a855f7' },
+  { id: 'prakt', name: 'Praktikant*in', short: 'Prakt.', staffing: null, inTotal: false, color: '#b45309' },
   { id: 'azubi', name: 'Auszubildende/r', short: 'Azubi', staffing: null, inTotal: false, color: '#ca8a04' },
   { id: 'fahrer', name: 'Fahrer/Bote', short: 'Fahrer', staffing: null, inTotal: false, color: '#9a3412' },
   { id: 'reinigung', name: 'Reinigung', short: 'Rein.', staffing: null, inTotal: false, color: '#64748b' },
