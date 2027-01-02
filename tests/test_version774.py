@@ -11,7 +11,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.75', "Version 7.74")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.76', "Version 7.74")
         await chef.evaluate(f"""mutate(d => {{ d.areas = d.areas || {{}}; d.areas.people = {PEOPLE}; d.areas.items = [{{ id: 'a1', title: 'Kühlschrank prüfen', freq: 'weekly', assign: 'person', person: 'Anna Beispiel', days: [], order: 1 }}]; d.areas.absent = []; delete d.areas.newBy; delete d.areas.propOn; }})""")
         await chef.wait_for_timeout(400); await sync(wawi)
 

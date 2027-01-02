@@ -81,7 +81,7 @@
   --cell-h: 26px;
   position: relative; overflow: auto; max-height: calc((100vh - var(--topbar-h) - 24px) / var(--plz, 1)); min-height: calc(280px / var(--plz, 1));
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
-  outline: none; overscroll-behavior: contain;
+  outline: none; overscroll-behavior-x: contain; overscroll-behavior-y: auto;   /* ab 7.76: Mausrad scrollt am Ende des Rasters die Seite weiter */
 }
 .pl-wrap:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
 .pl-table { border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 12px; user-select: none; -webkit-user-select: none; }

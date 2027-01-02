@@ -1084,7 +1084,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.75';
+const APP_VERSION = '7.76';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -3266,7 +3266,8 @@ function GUIDE(){
       <li>Zum genauen Ansehen: ${gk('+')} so oft klicken, bis alles gut lesbar ist. Dann lässt sich der Planer seitlich verschieben.</li>
       <li>${gk('↔ Ganzer Monat')} stellt wieder so ein, dass der ganze Monat hineinpasst.</li>
       <li>Schneller: <b>Strg</b> gedrückt halten und am <b>Mausrad</b> drehen, während die Maus über dem Planer steht.</li></ol>
-      <ul class="glist"><li>Die Größe wird an diesem PC <b>gemerkt</b>.</li><li>Eintragen, Ziehen und Malmodus funktionieren in jeder Größe gleich.</li><li>Quartal und Jahr starten bei 100 %; der Druck ist immer normal groß.</li></ul>`, 'arbeitsplaner planer zoom größer kleiner vergrößern lupe ganzer monat scrollen breite anstehende termine rechts strg mausrad', 1],
+      <b>Nach oben und unten scrollen</b> geht mit dem Mausrad auch, wenn die Maus auf dem Planer steht (ab 7.76): Erst rollt der Planer selbst, ist er ganz oben oder unten, rollt die Seite weiter.
+      <ul class="glist"><li>Die Größe wird an diesem PC <b>gemerkt</b>.</li><li>Eintragen, Ziehen und Malmodus funktionieren in jeder Größe gleich.</li><li>Quartal und Jahr starten bei 100 %; der Druck ist immer normal groß.</li></ul>`, 'scrollen mausrad nach unten nach oben rollen arbeitsplaner planer zoom größer kleiner vergrößern lupe ganzer monat scrollen breite anstehende termine rechts strg mausrad', 1],
     ['🏖️ Urlaubsanträge im Arbeitsplaner prüfen und entscheiden', `Unter dem <b>Arbeitsplaner</b> steht das Feld ${gk('🏖️ Urlaubsanträge aus dem Urlaubskalender')}. Damit gleichen Sie die Anträge der Mitarbeiter direkt mit dem Dienstplan ab. Rechts in der Zeile steht, wie viele Anträge <b>neu</b> bzw. <b>angesehen</b> sind.
       <ol class="gsteps"><li>Auf die Zeile klicken – das Feld klappt auf. Die Listen sind dieselben wie rechts in der Urlaubsplanung: <b>Noch zu bearbeiten</b>, <b>Angesehen</b>, <b>Entschieden</b> und zugeklappt <b>Vergangene</b>.</li>
       <li><b>Sortieren &amp; Filtern:</b> wie in der Urlaubsplanung (Wichtigste zuerst, nach Anfrage oder Urlaubsbeginn, nur wichtige, nur unterbesetzte) – das ist <b>dieselbe Einstellung</b>. Dazu <b>Mitarbeiter</b> und <b>Zeitraum</b> („Nur“ der angezeigte Monat). ${gk('Alle zeigen')} hebt die Filter auf.</li>

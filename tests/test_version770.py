@@ -8,7 +8,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.75', "Version 7.70 in index.html und version.json")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.76', "Version 7.70 in index.html und version.json")
         check((await chef.inner_text("#tabApo")).startswith('💊 Apothekenaufgaben'), "Ab Werk heißt der Reiter „💊 Apothekenaufgaben“")
         await chef.evaluate("openSettings('apo')"); await chef.wait_for_timeout(300)
         check(await chef.locator("#apoNameIn").count() == 1 and await chef.input_value("#apoNameIn") == 'Apothekenaufgaben', "⚙️ → 💊: Feld „Name des Reiters“ im Chef-Büro")
