@@ -8,7 +8,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         pg = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs, h=900)
-        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.74', "Version 7.64")
+        check(await pg.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.75', "Version 7.64")
         r = await pg.evaluate("""async () => { const D = await import('/chef/js/core/demo.js'); const s = D.demoState(2027);
           return [s.staff.map(x => x.name), s.staff.map(x => x.short)]; }""")
         names, shorts = r

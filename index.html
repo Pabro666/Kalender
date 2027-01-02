@@ -463,7 +463,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .mfx{border:0;background:transparent;color:var(--muted);font-size:16px;cursor:pointer;padding:4px 6px;border-radius:6px}.mfx:hover{background:#fde8e8;color:var(--red)}
   .mfav{position:absolute;top:6px;left:6px;z-index:2;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--gold);font-size:18px;line-height:1;cursor:pointer;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.12)}
   .mfav:hover{background:#faf3e3}.mfav.on{background:var(--gold);color:#fff;border-color:var(--gold)}
-  .mrow .mfav{position:static;flex:none;box-shadow:none}
+  .mrow .mfav{position:static;flex:none;box-shadow:none}.infh .ifav{position:static;flex:none;margin-top:-2px}
   .mfavb{margin-left:auto}.kzb.me{box-shadow:0 0 0 3px var(--gold)}
   @media (max-width:1000px){.mlay,.mlay.msclosed{grid-template-columns:1fr}.mside-c{position:static}.mside{max-height:none}.mside-c .vstog{display:none}.msmini{width:100%;min-height:0;flex-direction:row;justify-content:center}.msmini .tcv{writing-mode:horizontal-tb}}
   .mnew{position:absolute;top:-6px;right:4px;background:var(--red);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px}
@@ -517,7 +517,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .medsep{width:1px;align-self:stretch;background:#d6d0c2;margin:0 3px}
   .medtblmenu{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;padding-top:4px}
   .medwrap{background:#e9e6df;border-radius:10px;padding:14px;margin-top:8px;overflow:auto;max-height:58vh}
-  .medpage{box-sizing:border-box;width:595.3pt;max-width:100%;min-height:420px;margin:0 auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.18);padding:56.7pt;
+  .medpage{position:relative;isolation:isolate;box-sizing:border-box;width:595.3pt;max-width:100%;min-height:420px;margin:0 auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.18);padding:56.7pt;
     font:11pt/1.32 Arial,Helvetica,sans-serif;color:#000;outline:none;overflow-wrap:break-word}
   .medpage:focus{box-shadow:0 0 0 2px #b8975a,0 1px 6px rgba(0,0,0,.18)}
   .medpage p,.medpage div{margin:0 0 6pt}
@@ -526,7 +526,15 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .medpage table{border-collapse:collapse;width:100%;table-layout:fixed;margin:0 0 6pt}.medpage td,.medpage th{border:0.5pt solid #808080;padding:2pt 5pt;vertical-align:top}
   .medpage td p,.medpage td div{margin:0}
   .medpage hr{border:0;border-top:1px solid #000;margin:6pt 0}
-  .medpage img{max-width:100%;height:auto;cursor:pointer}.medpage img.medsel{outline:3px solid #b8975a;outline-offset:2px}
+  .medpage img{cursor:pointer}.medpage img[data-pos]{cursor:move}.medpage img:not([data-pos]):not([height]){max-width:100%;height:auto}
+  .medpage p,.medpage div,.medpage h1,.medpage h2,.medpage h3,.infb p,.infb div,.infb h1,.infb h2,.infb h3{position:relative}
+  .medpage img[data-pos],.infb img[data-pos]{position:absolute;max-width:none;margin:0}.medpage img[data-pos=behind],.infb img[data-pos=behind]{z-index:-1}.medpage img[data-pos=front],.infb img[data-pos=front]{z-index:3}
+  .medfr{position:absolute;z-index:4;box-sizing:border-box;border:1.5px solid #b8975a;touch-action:none;pointer-events:none}
+  .medfr .mh{pointer-events:auto;touch-action:none;position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;background:#fff;border:1.5px solid #1f2a44;border-radius:2px;box-sizing:border-box;z-index:1}
+  .mh-nw{left:0;top:0;cursor:nwse-resize}.mh-n{left:50%;top:0;cursor:ns-resize}.mh-ne{left:100%;top:0;cursor:nesw-resize}.mh-e{left:100%;top:50%;cursor:ew-resize}
+  .mh-se{left:100%;top:100%;cursor:nwse-resize}.mh-s{left:50%;top:100%;cursor:ns-resize}.mh-sw{left:0;top:100%;cursor:nesw-resize}.mh-w{left:0;top:50%;cursor:ew-resize}
+  .mfsz{position:absolute;right:0;bottom:-24px;font-size:11px;background:#1f2a44;color:#fff;padding:1px 6px;border-radius:6px;white-space:nowrap;pointer-events:none}
+  .medimgbar.dragging{visibility:hidden}.medimghint{flex-basis:100%;font-size:12px;color:#5b6472;text-align:center}
   .medpage.medinfo{width:auto;min-height:260px;padding:16px 20px;font-size:14px}
   .mmodes{margin-bottom:10px}.mmodes .count{background:var(--red,#c0392b);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:4px}
   .mhello{display:flex;align-items:center;gap:10px;background:#fff8e6;border:1px solid #ecd9a8;border-radius:12px;padding:8px 12px;margin-bottom:12px}
@@ -536,7 +544,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
   .infnew{position:static}.infnew.chg{background:#e36c09}
   .infmeta{margin:4px 0 8px}
   .infb{font-size:15px;line-height:1.45;overflow-wrap:anywhere}.infb p{margin:0 0 6px}.infb h1{font-size:21px;margin:6px 0}.infb h2{font-size:18px;margin:6px 0}.infb h3{font-size:16px;margin:6px 0}
-  .infb img{max-width:100%;height:auto}.infb table{border-collapse:collapse;margin:6px 0}.infb td,.infb th{border:1px solid #c8ccd4;padding:4px 8px}
+  .infb{position:relative;isolation:isolate}.infb img:not([data-pos]):not([height]){max-width:100%;height:auto}.infb table{border-collapse:collapse;margin:6px 0}.infb td,.infb th{border:1px solid #c8ccd4;padding:4px 8px}
   .infb.clip{max-height:260px;overflow:hidden;position:relative}.infb.clip::after{content:'';position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(rgba(255,255,255,0),#fff)}
   .infc.pin .infb.clip::after{background:linear-gradient(rgba(246,248,252,0),#f6f8fc)}
   .infmore{margin-top:6px}.infact{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:8px;border-top:1px dashed #e1e4ea}.infdel{color:#b42318}
@@ -1076,7 +1084,7 @@ if (location.protocol !== 'file:' && window.isSecureContext) document.write('<li
    Keine Internetverbindung nötig, keine Installation.
    ============================================================ */
 /* Programmversion – bei jeder Änderung hochzählen UND in version.json eintragen (siehe CLAUDE.md) */
-const APP_VERSION = '7.74';
+const APP_VERSION = '7.75';
 const DATA_FILE = 'aufgaben-kalender-daten.json';
 const BACKUP_DIR = 'Sicherungen';
 const POLL_MS = 10000;
@@ -1211,6 +1219,7 @@ function cleanData(d){
       if (typeof x.html !== 'string') x.html = ''; if (x.hist != null) x.hist = objList(x.hist).slice(-INFO_HIST); if (x.arch != null && !isObj(x.arch)) delete x.arch; });
     if (o.seen != null) { if (!isObj(o.seen)) o.seen = {}; else Object.keys(o.seen).forEach(k => { const m = o.seen[k]; if (!isObj(m)) delete o.seen[k]; else Object.keys(m).forEach(id => { if (typeof m[id] !== 'number') delete m[id]; }); }); }
     if (o.archD != null && !INFO_ARCH_OPTS.some(a => a[0] === o.archD)) delete o.archD;
+    if (o.fav != null) { if (!isObj(o.fav)) delete o.fav; else Object.keys(o.fav).forEach(k => { const m = o.fav[k]; if (!isObj(m) || badKey(k)) { delete o.fav[k]; return; } Object.keys(m).forEach(id => { if (typeof m[id] !== 'number' || badKey(id)) delete m[id]; }); if (!Object.keys(m).length) delete o.fav[k]; }); }   // ab 7.75: ⭐ Meine Infos
   }
   return d;
 }
@@ -2955,7 +2964,7 @@ function GUIDE(){
       <li>PTA, Fahrer, Stunden und Bezahlung bleiben nur im Chefkalender. Notdienste, die älter als 30 Tage sind, werden nicht mehr verändert.</li></ul>
       Der Abgleich läuft, sobald der Chefkalender in dieser Sitzung entsperrt ist (und danach jede Minute).`, 'notdienst gemeinsam chefkalender abgleich synchron apotheker notdienstliste doppelt einmal', true],
   ] },
-  { k: 'memo', ic: '🗒️', n: 'Memos & Infos', d: 'Memos und 💡 Infos lesen, „Neu“ je Mitarbeiter, gelesen bestätigen, suchen, Archiv, „⭐ Meine Memos“, Bilder', go: 'memo', s: [
+  { k: 'memo', ic: '🗒️', n: 'Memos & Infos', d: 'Memos und 💡 Infos lesen, „Neu“ je Mitarbeiter, gelesen bestätigen, suchen, Archiv, „⭐ Meine Memos“ und „⭐ Meine Infos“, Bilder frei verschieben', go: 'memo', s: [
     ['Ein Memo lesen', `Im Reiter ${gk('🗒️ Memos')} <b>einmal</b> auf ein Memo klicken – es öffnet sich direkt im Programm. ${gk('📄 In Word öffnen')} lädt die Original-Datei (in Edge oben rechts auf „Datei öffnen“ klicken).
       <br>„<b>Neu</b>“: An den Mitarbeiter-PCs melden Sie sich zuerst mit Ihrem Namen an (siehe „Wer sind Sie?“) – dann zeigt „Neu“ die Memos, die <b>Sie</b> noch nicht geöffnet oder mit Ihrem Kürzel bestätigt haben. Im Chef-Büro (ohne Anmeldung) und bei der Zahl am Reiter gilt „Neu“ für den <b>Arbeitsplatz</b>: Öffnet z. B. die HV ein Memo an einem PC, ist es an allen HV-PCs nicht mehr neu.`, 'memo lesen öffnen word neu'],
     ['Das Memo sieht aus wie in Word – größer oder kleiner stellen', `Das Memo erscheint als <b>Seite wie in Word</b>: mit Kopf- und Fußzeile, Kästen und Textfeldern (z. B. der schwarze Apotheken-Kasten), Linien, Tabellen, Listen, Schriften, Farben und Markierungen.
@@ -2979,7 +2988,14 @@ function GUIDE(){
       <ul class="glist"><li>Jede Info zeigt sofort <b>Überschrift und Text</b> – man sieht auf einen Blick, worum es geht.</li>
       <li>Nur bei <b>längeren</b> Infos ist der Text unten zugeklappt; ${gk('▾ Ganze Info anzeigen')} klappt ihn auf, ${gk('▴ Weniger anzeigen')} wieder zu.</li>
       <li><b>Neu</b> = seit Ihrem letzten Besuch geschrieben, <b>✏️ Geändert</b> = inzwischen geändert. Das Schild bleibt stehen, solange Sie auf der Seite sind; beim nächsten Mal ist es weg.</li>
-      <li><b>📌 Angeheftete</b> Infos stehen immer ganz oben. Alle anderen kommen nach <b>1 Monat</b> unten ins <b>🗄️ Archiv der Infos</b> (aufklappen, mit Suche nach Überschrift, Text oder Name).</li></ul>`, 'infos info lesen hinweis neu geändert aufklappen ganze info anzeigen archiv angeheftet'],
+      <li><b>📌 Angeheftete</b> Infos stehen immer ganz oben. Alle anderen kommen nach <b>1 Monat</b> unten ins <b>🗄️ Archiv der Infos</b> (aufklappen, mit Suche nach Überschrift, Text oder Name).</li>
+      <li>Wichtige Infos können Sie sich <b>merken</b>, siehe „⭐ Meine Infos“.</li></ul>`, 'infos info lesen hinweis neu geändert aufklappen ganze info anzeigen archiv angeheftet'],
+    ['⭐ Meine Infos – Infos für sich merken (ab 7.75)', `Genau wie bei den Memos kann sich jeder Mitarbeiter Infos <b>merken</b>:
+      <ol class="gsteps"><li>Im Reiter ${gk('🗒️ Memos')} oben ${gk('💡 Infos')} wählen (an den Mitarbeiter-PCs sind Sie dann schon mit Ihrem Namen angemeldet).</li>
+      <li>Bei einer Info links neben der Überschrift auf <b>☆</b> klicken – der Stern wird gold <b>★</b>.</li>
+      <li>Rechts unter <b>„⭐ Meine Infos“</b> steht die Info jetzt, zuletzt Gemerktes oben. Ein Klick darauf springt zur Info – auch, wenn sie inzwischen im 🗄️ Archiv liegt („🗄️ im Archiv“).</li>
+      <li>${gk('✕')} nimmt sie nur aus <b>Ihrer</b> Liste (die Info selbst bleibt), ebenso ein zweiter Klick auf ★.</li></ol>
+      Jeder hat seine eigene Liste. Im Chef-Büro fragt das Programm beim ersten ☆ nach Ihrem Namen. Die Leiste rechts lässt sich mit ${gk('›')} einklappen.`, 'merken gemerkt meine infos stern favorit speichern liste info aufheben wiederfinden'],
     ['💡 Eine Info schreiben', `Jeder Arbeitsplatz darf Infos schreiben:
       <ol class="gsteps"><li>Im Reiter ${gk('🗒️ Memos')} oben ${gk('💡 Infos')} wählen und ${gk('✍️ Neue Info schreiben')} klicken.</li>
       <li><b>Überschrift</b> eingeben (worum geht es?), dann den Text schreiben. Die Leiste ist dieselbe wie bei den Memos: <b>F</b> fett, <i>K</i> kursiv, 🎨 Farbe, 🖍️ Markieren, Schriftgröße, Listen, ▦ Tabelle, 🖼️ <b>Bild</b> (oder ein Bild mit <b>Strg+V</b> hineinkopieren).</li>
@@ -2994,17 +3010,20 @@ function GUIDE(){
       Als Name gilt der angemeldete Mitarbeiter, im Chef-Büro ohne Anmeldung „Chef-Büro“.`, 'info ändern bearbeiten löschen warnung dauerhaft verlauf wer hat geändert anheften archivieren zurückholen'],
     ['🔔 Benachrichtigungen für Infos', `Infos haben eigene Benachrichtigungs-Einstellungen: ${gs('nc_info', '🔔 → 💡 Infos')}. <b>Ab Werk melden sich Infos gar nicht</b> (kein Ton, kein Hinweisfenster) – „Neu“ sehen Sie trotzdem im Reiter. Wer möchte, stellt dort „Alle Meldungen“ ein; dann kommen „💡 Neue Info“ und „💡 Info geändert“ (wie gewohnt je Arbeitsplatz).`, 'info benachrichtigung meldung ton aus einschalten'],
     ['Infos: Archivzeit einstellen ' + GCHEF, `Unter ${gs('memo', '⚙️ → 🗒️ Memos')} in der Karte <b>„💡 Infos“</b>: „Infos automatisch archivieren nach“ <b>1 Woche, 2 Wochen, 1 Monat</b> (ab Werk), <b>2 oder 3 Monaten</b> oder <b>nie</b>. Die Zeit zählt ab dem Tag, an dem die Info geschrieben (oder zurückgeholt) wurde, und gilt sofort für alle Infos.`, 'info archiv zeit monat einstellen chef', true],
-    ['🖼️ Bilder: Größe und Lage ändern', `Beim Schreiben eines Memos oder einer Info steht ein Bild immer in einer <b>eigenen Zeile</b> – so sieht es im fertigen Memo genau so aus wie beim Schreiben (auch in Word).
-      <ol class="gsteps"><li>Bild mit ${gk('🖼️ Bild')} einfügen, mit <b>Strg+V</b> hineinkopieren oder hineinziehen.</li>
-      <li><b>Einmal auf das Bild klicken</b> – es wird gold umrandet und eine kleine Leiste erscheint: Größe ${gk('Klein')} ${gk('Mittel')} ${gk('Groß')} ${gk('Ganze Breite')}, Lage ${gk('⯇ Links')} ${gk('Mitte')} ${gk('Rechts ⯈')}, ${gk('↑')} ${gk('↓')} eine Zeile nach oben/unten, ${gk('🗑 Entfernen')}.</li>
-      <li>Daneben klicken oder ${gk('✕')} schließt die Leiste.</li></ol>
-      Bilder, die mitten im Text stehen (z. B. aus Word kopiert), holt das Programm beim Speichern automatisch in eine eigene Zeile.`, 'bild größe lage verschoben verschieben links rechts mitte klein groß ganze breite foto einfügen strg v kopieren'],
+    ['🖼️ Bilder: verschieben, vergrößern, strecken – wie in Word (ab 7.75)', `Beim Schreiben eines Memos oder einer Info können Sie Bilder <b>frei auf der Seite verschieben</b> und mit der Maus <b>größer, kleiner, breiter oder höher</b> ziehen – wie in Word. Im fertigen Memo (und in Word) steht das Bild genau an derselben Stelle.
+      <ol class="gsteps"><li>Bild mit ${gk('🖼️ Bild')} einfügen, mit <b>Strg+V</b> hineinkopieren oder aus dem Explorer hineinziehen (es landet dort, wo Sie loslassen).</li>
+      <li>Ein neues Bild steht <b>⬇ hinter dem Text</b>: Der Text bleibt, wo er ist, und wird <b>nicht verschoben</b>; er steht über dem Bild.</li>
+      <li><b>Verschieben:</b> Bild mit gedrückter linker Maustaste ziehen – nach links, rechts, oben, unten, wohin Sie möchten. Fein verschieben mit den <b>Pfeiltasten</b> (mit Umschalt-Taste in großen Schritten).</li>
+      <li><b>Größe:</b> Einmal auf das Bild klicken – es bekommt einen goldenen Rahmen mit <b>8 kleinen Anfassern</b>. An einer <b>Ecke</b> ziehen = größer/kleiner, das Bild bleibt im richtigen Verhältnis (mit gedrückter <b>Umschalt-Taste</b> frei). An einer <b>Seitenmitte</b> ziehen = nur breiter/schmaler bzw. höher/niedriger (<b>strecken und stauchen</b>). Unten rechts am Rahmen steht die Größe.</li>
+      <li>Die Leiste am Bild: <b>Anordnung</b> ${gk('⬇ Hinter dem Text')} (Voreinstellung), ${gk('⬆ Vor dem Text')} (Bild verdeckt den Text), ${gk('▭ Eigene Zeile')} (Bild steht zwischen zwei Absätzen, der Text macht Platz, ${gk('↑')} ${gk('↓')} schieben es eine Zeile weiter). Dazu Größe ${gk('Klein')} ${gk('Mittel')} ${gk('Groß')} ${gk('Ganze Breite')}, ${gk('↺ Verhältnis')} (gestrecktes Bild wieder richtig), Lage ${gk('⯇ Links')} ${gk('Mitte')} ${gk('Rechts ⯈')} und ${gk('🗑 Entfernen')} (oder Entf-Taste).</li>
+      <li>Daneben klicken, <b>Esc</b> oder ${gk('✕')} schließt die Leiste.</li></ol>
+      Ein Bild <b>hinter dem Text</b> lässt sich an jeder Stelle anklicken, an der kein Buchstabe steht (ein Klick auf einen Buchstaben setzt wie gewohnt den Cursor). Das Bild „hängt“ – wie in Word – an dem Absatz, in dem es liegt: Schreiben Sie darüber neue Zeilen, wandert es mit. Bilder, die mitten im Text stehen (z. B. aus Word kopiert), holt das Programm beim Speichern in eine eigene Zeile.`, 'bild größe lage verschoben verschieben links rechts mitte klein groß ganze breite foto einfügen strg v kopieren hinter dem text vor dem text eigene zeile strecken stauchen anfasser maus ziehen vergrößern verkleinern frei word layout seitenverhältnis pfeiltasten'],
     ['Memos suchen', `Oben im Suchfeld ein Wort eingeben – gesucht wird in Überschrift <b>und Text</b> aller Memos, auch im Archiv. Groß/klein und Umlaute sind egal. Ein Klick auf ein Ergebnis öffnet das Memo, die Fundstellen sind <b>gelb</b> markiert (mit ▲/▼ springen).`, 'suchen suche finden wort text'],
     ['Dauerhafte Memos und Archiv', `<ul class="glist"><li><b>📌 Dauerhafte Memos</b> bleiben immer oben und kommen nie ins Archiv.</li><li>Alle anderen kommen nach dem Erstellungsdatum automatisch ins <b>🗄️ Archiv</b> (ganz unten, zum Aufklappen) – ab Werk nach <b>2 Monaten</b>. Das Chef-Büro kann unter ⚙️ → 🗒️ Memos „Automatisch archivieren nach“ <b>1, 2, 3, 6 oder 12 Monaten</b> oder <b>nie</b> einstellen; das gilt sofort für alle Memos.</li></ul>`, 'dauerhaft archiv alt 2 monate archivieren zeit einstellen nie 6 monate'],
     ['Ein Memo im Programm schreiben ' + GCHEF, `Statt eine Word-Datei hochzuladen, können Sie ein Memo <b>direkt im Programm schreiben</b> – daraus wird automatisch eine echte <b>Word-Datei</b> im Ordner „Memos“.
       <ol class="gsteps"><li>Im Reiter ${gk('🗒️ Memos')} oben auf ${gk('✍️ Memo schreiben')} klicken.</li>
       <li>Eine <b>Vorlage</b> wählen (oder gleich losschreiben): ${gk('📋 Dienstanweisung')}, ${gk('📢 Info an alle')} oder ${gk('🆕 Neue Regelung ab …')} (fragt das Datum). Die Vorlagen haben schon den Apotheken-Kopf und das heutige Datum.</li>
-      <li>Schreiben wie in Word. Die Leiste über der Seite: Überschrift 1–3, Schriftgröße, <b>F</b> fett, <i>K</i> kursiv, <u>U</u> unterstrichen, 🎨 Farbe, 🖍️ Markieren, Ausrichtung, • Liste, 1. Liste, ⇥/⇤ einrücken, ▦ Tabelle (mit ＋/− Zeile und Spalte), 🖼️ Bild (Größe und Lage: auf das Bild klicken, siehe „🖼️ Bilder: Größe und Lage ändern“), ― Linie, ↶ ↷ rückgängig/wiederholen, ⌫ Format entfernen. Text aus Word oder E-Mails einfach mit <b>Strg+V</b> hineinkopieren.</li>
+      <li>Schreiben wie in Word. Die Leiste über der Seite: Überschrift 1–3, Schriftgröße, <b>F</b> fett, <i>K</i> kursiv, <u>U</u> unterstrichen, 🎨 Farbe, 🖍️ Markieren, Ausrichtung, • Liste, 1. Liste, ⇥/⇤ einrücken, ▦ Tabelle (mit ＋/− Zeile und Spalte), 🖼️ Bild (frei verschieben, vergrößern, strecken: siehe „🖼️ Bilder: verschieben, vergrößern, strecken“), ― Linie, ↶ ↷ rückgängig/wiederholen, ⌫ Format entfernen. Text aus Word oder E-Mails einfach mit <b>Strg+V</b> hineinkopieren.</li>
       <li>Überschrift prüfen, bei Bedarf 📌 Dauerhaft oder ❗ Wichtig anhaken, dann ${gk('✓ Memo speichern')}.</li></ol>
       Geht das Fenster versehentlich zu, ist nichts verloren: Beim nächsten ${gk('✍️ Memo schreiben')} steht oben ${gk('✍️ Weiterschreiben')}.
       <br><b>Später ändern:</b> das Memo öffnen und unten auf ${gk('✍️ Inhalt bearbeiten')} klicken (nur bei Memos, die hier geschrieben wurden; hochgeladene Word-Dateien ändern Sie in Word und laden sie neu hoch). Wer schreiben darf, ist wie beim Hochladen eingestellt (⚙️ → 🔒 Sicherheit &amp; Daten → 🛡️ Berechtigungen).`, 'memo schreiben editor neu erstellen vorlage dienstanweisung info an alle neue regelung word datei bild tabelle farbe fett inhalt bearbeiten ändern entwurf', true],
@@ -6622,7 +6641,8 @@ function arRename(a, from, to, d){
   if (msp && msp[from] && !msp[to]) { msp[to] = msp[from]; delete msp[from]; }
   const inf = d && isObj(d.infos) ? d.infos : null;   // ab 7.72: Infos (Verfasser, Verlauf, gesehen)
   if (inf) { objList(inf.items).forEach(x => { if (x.by === from) x.by = to; if (x.updBy === from) x.updBy = to; if (isObj(x.arch) && x.arch.by === from) x.arch.by = to; objList(x.hist).forEach(h => { if (h.by === from) h.by = to; }); });
-    if (isObj(inf.seen) && inf.seen[from] && !inf.seen[to]) { inf.seen[to] = inf.seen[from]; delete inf.seen[from]; } }
+    if (isObj(inf.seen) && inf.seen[from] && !inf.seen[to]) { inf.seen[to] = inf.seen[from]; delete inf.seen[from]; }
+    if (isObj(inf.fav) && inf.fav[from] && !inf.fav[to]) { inf.fav[to] = inf.fav[from]; delete inf.fav[from]; } }   // ab 7.75: ⭐ Meine Infos
   const ap = d && d.apo && typeof d.apo === 'object' ? d.apo : null;   // ab 7.38: Apothekenaufgaben (Apotheker kommen aus 👥)
   if (ap) { (Array.isArray(ap.pharmacists) ? ap.pharmacists : []).forEach(x => { if (x && x.name === from) x.name = to; });
     (Array.isArray(ap.resp) ? ap.resp : []).forEach(r => { if (r && r.main === from) r.main = to; if (r && r.dep === from) r.dep = to; });
@@ -8437,12 +8457,13 @@ function memoFavToggle(id){
     if (!Object.keys(f).length) delete mm.fav[who]; })
     .then(() => { memoRefreshTop(id); if (lastSaveOk) flash(on ? '⭐ Gemerkt – steht jetzt unter „Meine Memos“' : '☆ Aus „Meine Memos“ entfernt'); });
 }
-function memoLogin(n){ memoUser = n; infoShown = null; const p = memoPend, o = memoOpenPend; memoPend = ''; memoOpenPend = ''; render(); if (p && memoGet(p) && !memoIsFav(p)) memoFavToggle(p); if (o && memoGet(o)) setTimeout(() => memoOpen(o), 30); }
-function memoLogout(){ memoUser = ''; memoPend = ''; infoShown = null; render(); }
+function memoLogin(n){ memoUser = n; infoShown = null; const p = memoPend, o = memoOpenPend, ip = infoPend; memoPend = ''; memoOpenPend = ''; infoPend = ''; render(); if (p && memoGet(p) && !memoIsFav(p)) memoFavToggle(p); if (ip && infoGet(ip) && !infoIsFav(ip)) infoFavToggle(ip); if (o && memoGet(o)) setTimeout(() => memoOpen(o), 30); }
+function memoLogout(){ memoUser = ''; memoPend = ''; infoPend = ''; infoShown = null; render(); }
 function memoPickerHtml(){
   const ppl = memoReaders(), G = {}; ppl.forEach(p => (G[grpKey(p.grp)] ||= []).push(p));
   if (!ppl.length) return `<div class="empty">Noch keine Mitarbeiter eingetragen.${role === 'chef' ? ' <a href="#" onclick="goSec(\'team\');return false">⚙️ → 👥 Mitarbeiter eintragen</a>' : ' Das Chef-Büro trägt sie unter ⚙️ → 👥 ein.'}</div>`;
-  return `<p class="sd" style="margin-top:0">${memoPend ? '<b>Bitte Ihren Namen antippen – dann wird das Memo gemerkt.</b>' : 'Wer sind Sie? Tippen Sie auf Ihren Namen – dann können Sie sich Memos merken und sehen sie hier.'}</p>
+  const inf = memoMode === 'info';
+  return `<p class="sd" style="margin-top:0">${memoPend || infoPend ? `<b>Bitte Ihren Namen antippen – dann wird ${infoPend ? 'die Info' : 'das Memo'} gemerkt.</b>` : `Wer sind Sie? Tippen Sie auf Ihren Namen – dann können Sie sich ${inf ? 'Infos' : 'Memos'} merken und sehen sie hier.`}</p>
     ${AR_GRPS.filter(g => G[g[0]]).map(g => `<h3 class="vpg">${g[1]}</h3><div class="vpgrid mpgrid">${G[g[0]].map(p => `<button class="vpbtn mpbtn" data-n="${esc(p.name)}" onclick="memoLogin(this.dataset.n)" title="Als ${esc(p.name)} anmelden">${personImgHtml(p, 38)}<b>${esc(p.name)}</b>${p.k !== p.name ? `<small>${esc(p.k)}</small>` : ''}</button>`).join('')}</div>`).join('')}`;
 }
 function memoFavRow(m){
@@ -8474,6 +8495,7 @@ function memoSideHtml(){
 const INFO_DIR = 'Infos', INFO_ARCH = 30, INFO_HTML_MAX = 400000, INFO_HIST = 40;
 const INFO_ARCH_OPTS = [[7, '1 Woche'], [14, '2 Wochen'], [30, '1 Monat (Voreinstellung)'], [60, '2 Monaten'], [90, '3 Monaten'], [0, 'Nie automatisch']];
 const INFO_ACTS = { neu: '🆕 geschrieben', chg: '✏️ geändert', pin: '📌 oben angeheftet', unpin: '📌 nicht mehr angeheftet', arch: '🗄️ ins Archiv gelegt', back: '↩ aus dem Archiv geholt' };
+let infoPend = '';   // ab 7.75: Info, die nach dem Anmelden gemerkt wird
 let memoMode = '', infoQ = '', infoOpen = new Set(), infoShown = null, infoShownKey = '', infoGo = '', memoOpenPend = '', infoSeenT = 0;
 const infoImgUrl = new Map(), infoHtmlC = new Map();
 function infoNorm(x){
@@ -8530,7 +8552,7 @@ function infoMetaHtml(x){
 function infoCard(x, st){
   const open = infoOpen.has(x.id), arch = infoArchived(x);
   return `<div class="card infc ${x.pin ? 'pin' : ''} ${x.imp ? 'imp' : ''} ${st ? 'nu' : ''}" data-id="${esc(x.id)}" id="inf_${esc(x.id)}">
-    <div class="infh"><h3>${x.pin ? '<span title="Oben angeheftet – kommt nicht automatisch ins Archiv">📌</span> ' : ''}${x.imp ? '❗ ' : ''}${esc(x.title)}</h3>
+    <div class="infh">${infoFavBtn(x.id)}<h3>${x.pin ? '<span title="Oben angeheftet – kommt nicht automatisch ins Archiv">📌</span> ' : ''}${x.imp ? '❗ ' : ''}${esc(x.title)}</h3>
       ${st === 'new' ? '<span class="mnew infnew">Neu</span>' : st === 'chg' ? '<span class="mnew infnew chg">✏️ Geändert</span>' : ''}</div>
     <div class="infmeta sd">${infoMetaHtml(x)}${arch ? ` · <span class="badge b-later">🗄️ ${x.arch ? 'archiviert am ' + esc(fmtDate(isoDate(new Date(x.arch.at)))) + (x.arch.by ? ' von ' + esc(x.arch.by) : '') : 'automatisch archiviert'}</span>` : x.pin ? '' : ` · kommt am ${esc(fmtDate(isoDate(new Date(infoArchAt(x)))))} ins Archiv`}</div>
     <div class="infb ${open ? '' : 'clip'}" data-id="${esc(x.id)}">${infoBodyHtml(x)}</div>
@@ -8540,6 +8562,51 @@ function infoCard(x, st){
       <button class="btn ghost small infarc" data-id="${esc(x.id)}" onclick="infoArch(this.dataset.id)">${arch ? '↩ Zurückholen' : '🗄️ Archivieren'}</button>
       <button class="btn ghost small infhist" data-id="${esc(x.id)}" onclick="infoHist(this.dataset.id)" title="Wer hat die Info wann geschrieben oder geändert?">🕘 Verlauf (${x.hist.length || 1})</button>
       <button class="btn ghost small infdel" data-id="${esc(x.id)}" onclick="infoDelAsk(this.dataset.id)" title="Endgültig löschen">🗑 Löschen</button></div></div>`;
+}
+/* ---------- ab 7.75: ⭐ Meine Infos (Wunsch des Nutzers: „Mitarbeiter sollen sich Informationen speichern können, genau wie bei den Memos“) ----------
+   Gemerkt je Mitarbeiter in data.infos.fav[Name] = { Info-ID: Zeitpunkt } (nur Ergänzung). Archivierte bleiben in der Liste; gelöschte werden nicht angezeigt. */
+function infoFavOf(name){ const o = data && isObj(data.infos) ? data.infos : {}, f = isObj(o.fav) ? own(o.fav, name) : null; return isObj(f) ? f : {}; }
+function infoIsFav(id){ return !!memoUser && !!infoFavOf(memoUser)[id]; }
+function infoFavList(){ const f = infoFavOf(memoUser); return IN().items.filter(x => f[x.id]).sort((a, b) => (+f[b.id] || 0) - (+f[a.id] || 0)); }
+function infoFavBtn(id){
+  const on = infoIsFav(id), t = on ? 'Gemerkt unter „⭐ Meine Infos“ – zum Entfernen klicken' : memoUser ? 'Für mich merken – steht dann rechts unter „⭐ Meine Infos“' : 'Für mich merken (vorher rechts den eigenen Namen antippen)';
+  return `<button class="mfav ifav ${on ? 'on' : ''}" data-id="${esc(id)}" onclick="event.stopPropagation();infoFavToggle(this.dataset.id)" title="${t}">${on ? '★' : '☆'}</button>`;
+}
+function infoFavToggle(id){
+  if (!infoGet(id)) return flash('Diese Info gibt es nicht mehr');
+  if (!memoUser) {   // erst anmelden – danach wird die Info automatisch gemerkt
+    infoPend = id; lsSet('memoSideClosed', null); closeDlg(); render();
+    setTimeout(() => document.getElementById('mSide')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
+    return flash('Bitte rechts unter „⭐ Meine Infos“ Ihren Namen antippen – dann wird die Info gemerkt');
+  }
+  const who = memoUser, on = !infoIsFav(id);
+  return infoMut(o => { if (!isObj(o.fav)) o.fav = {};
+    const f = isObj(own(o.fav, who)) ? o.fav[who] : (o.fav[who] = {});
+    if (on) f[id] = Date.now(); else delete f[id];
+    if (!Object.keys(f).length) delete o.fav[who]; })
+    .then(() => { if (view === 'memo' && memoMode === 'info') { document.querySelectorAll('.ifav[data-id="' + CSS.escape(id) + '"]').forEach(b => b.outerHTML = infoFavBtn(id)); const sd = document.getElementById('mSide'); if (sd) sd.innerHTML = infoSideHtml(); }
+      if (lastSaveOk) flash(on ? '⭐ Gemerkt – steht jetzt unter „Meine Infos“' : '☆ Aus „Meine Infos“ entfernt'); });
+}
+function infoFavGo(id){   // zur Info springen – archivierte: Archiv aufklappen (Suche leeren)
+  const x = infoGet(id); if (!x) return flash('Diese Info gibt es nicht mehr');
+  infoOpen.add(id); if (infoArchived(x)) infoQ = '';
+  infoGo = id; render();
+}
+function infoFavRow(x){
+  const arch = infoArchived(x);
+  return `<div class="mfrow ifrow" data-id="${esc(x.id)}" onclick="infoFavGo(this.dataset.id)" title="Zur Info springen"><span class="mri">💡</span>
+    <div class="mrb"><b>${x.pin ? '📌 ' : ''}${x.imp ? '❗ ' : ''}${esc(x.title)}</b><span class="sd">${esc(fmtDate(isoDate(new Date(x.upd || x.at))))}${arch ? ' · 🗄️ im Archiv' : ''}</span></div>
+    <button class="mfx" data-id="${esc(x.id)}" onclick="event.stopPropagation();infoFavToggle(this.dataset.id)" title="Aus „Meine Infos“ entfernen (die Info selbst bleibt)">✕</button></div>`;
+}
+function infoSideHtml(){
+  if (memoSideClosed()) { const n = memoUser ? infoFavList().length : 0;
+    return `<button class="tcmini vsmini msmini" id="msMini" onclick="toggleMemoSide()" title="„Meine Infos“ ausklappen"><span class="tcarr">‹</span>${n ? `<span class="tcn">${n}</span>` : ''}<span class="tcv">⭐ Meine Infos${memoUser ? ' · ' + esc(memoUser) : ''}</span></button>`; }
+  const me = memoMe(), l = me ? infoFavList() : [];
+  return `<button class="sbtog vstog" id="msTog" onclick="toggleMemoSide()" title="„Meine Infos“ einklappen">›</button>
+    <div class="card mside" id="infMine">${me ? `<h2>⭐ Meine Infos (${l.length})</h2>
+      <div class="mme">${personImgHtml(me, 34)}<div><b>${esc(me.name)}</b>${me.k !== me.name ? `<small>${esc(me.k)}</small>` : ''}</div><button class="btn ghost small" onclick="memoLogout()" title="Abmelden oder anderen Namen wählen">Wechseln</button></div>
+      ${l.length ? l.map(infoFavRow).join('') : '<div class="empty">Noch nichts gemerkt.<br>Klicken Sie bei einer Info auf <b>☆</b> (links neben der Überschrift).</div>'}`
+      : `<h2>⭐ Meine Infos</h2>${memoPickerHtml()}`}</div>`;
 }
 function infoToggle(id){ if (infoOpen.has(id)) infoOpen.delete(id); else infoOpen.add(id); const x = infoGet(id), el = document.getElementById('inf_' + id); if (x && el) { el.outerHTML = infoCard(x, !infoArchived(x) && infoShown ? infoShown.get(id) || '' : ''); infoAfter(); } }
 function infoArchHit(x, w){ const t = memoFoldN(x.title + ' ' + infoText(x) + ' ' + x.by + ' ' + x.updBy + ' ' + fmtDate(isoDate(new Date(x.at)))); return w.every(z => t.includes(z)); }
@@ -8563,15 +8630,28 @@ function infoPageHtml(){
       <div class="row" style="gap:8px;margin:4px 0 10px"><input id="infQ" placeholder="🔎 Im Archiv suchen (Überschrift, Text, Name) …" value="${esc(infoQ)}" oninput="infoSearch(this.value)" style="flex:1;min-width:220px">${infoQ ? '<button class="btn ghost small" onclick="infoSearch(\'\');document.getElementById(\'infQ\').value=\'\'">✕</button>' : ''}</div>
       <div id="infArchList">${infoArchListHtml()}</div></details>`;
 }
+/* ab 7.75: Bilder einer Info an die Breite anpassen (schmaleres Fenster als beim Schreiben); frei platzierte bleiben im Kasten, der Kasten wächst mit */
+function infoImgFit(el){
+  const W = el.clientWidth; if (!W) return;
+  let need = 0, last = 0;
+  [...el.children].forEach(c => { last = Math.max(last, c.offsetTop + c.offsetHeight); });
+  el.querySelectorAll('img').forEach(im => { const w = +im.getAttribute('width') || 0, h = +im.getAttribute('height') || 0;
+    if (im.hasAttribute('data-pos')) { const x = Math.max(0, Math.min(+im.getAttribute('data-x') || 0, W - w)), p = im.parentElement; im.style.left = x + 'px';
+      if (w > W && h) { im.style.width = W + 'px'; im.style.height = Math.round(h * W / w) + 'px'; }
+      need = Math.max(need, (p && p !== el ? p.offsetTop : 0) + (+im.getAttribute('data-y') || 0) + (im.offsetHeight || h)); }
+    else if (w > W && h) { im.style.width = W + 'px'; im.style.height = Math.round(h * W / w) + 'px'; } });
+  el.style.paddingBottom = need > last ? Math.ceil(need - last) + 'px' : '';
+}
 /* nach dem Zeichnen: Bilder laden, lange Infos zuklappen (nur dann gibt es „▾ Ganze Info anzeigen“), Gesehenes merken, ggf. zu einer Info springen */
 function infoAfter(){
   setTimeout(() => {
     if (view !== 'memo' || memoMode !== 'info') return;
+    document.querySelectorAll('.infb').forEach(infoImgFit);
     document.querySelectorAll('.infb.clip').forEach(el => { const btn = el.parentNode.querySelector('.infmore'); const long = el.scrollHeight > el.clientHeight + 8; el.classList.toggle('clip', long); if (btn) btn.hidden = !long; });
     infoImgsLoad(app());
     const I = IN(), key = infoKey(), ids = I.items.filter(x => infoState(x, key, I.seen)).map(x => x.id);
     if (ids.length && Date.now() - infoSeenT > 1500) { infoSeenT = Date.now(); infoMarkSeen(ids); }
-    if (infoGo) { const el = document.getElementById('inf_' + infoGo); infoGo = ''; if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('setflash'); setTimeout(() => el.classList.remove('setflash'), 2200); } }
+    if (infoGo) { const el = document.getElementById('inf_' + infoGo); infoGo = ''; if (el) { const dt = el.closest('details'); if (dt) dt.open = true; el.scrollIntoView({ block: 'center' }); el.classList.add('setflash'); setTimeout(() => el.classList.remove('setflash'), 2200); } }
   }, 0);
 }
 /* ---------- Schreiben / Ändern ---------- */
@@ -8589,11 +8669,11 @@ function infoWriteOpen(id){
     <div class="medtop"><div style="flex:2;min-width:220px"><label>Überschrift * (worum geht es? – steht groß über der Info)</label><input id="medTitle" maxlength="120" value="${esc(x ? x.title : '')}"></div>
       <div class="medchk"><label class="chk"><input id="infPinIn" type="checkbox" ${x && x.pin ? 'checked' : ''}> 📌 Oben anheften</label><label class="chk"><input id="infImpIn" type="checkbox" ${x && x.imp ? 'checked' : ''}> ❗ Wichtig</label></div></div>
     ${medToolsHtml()}
-    <div class="sd" style="margin-top:6px">Fett, Farben, Listen, Tabellen und Bilder wie bei den Memos. Ein Bild einfach mit 🖼️ einfügen oder mit Strg+V hineinkopieren; ein Klick auf das Bild ändert Größe und Lage. Kurze Infos stehen ganz da, lange werden zugeklappt („▾ Ganze Info anzeigen“). <b>Keine Patientennamen oder Gesundheitsdaten.</b></div>`,
+    <div class="sd" style="margin-top:6px">Fett, Farben, Listen, Tabellen und Bilder wie bei den Memos. Ein Bild einfach mit 🖼️ einfügen oder mit Strg+V hineinkopieren; das Bild lässt sich mit der Maus frei verschieben und an den Anfassern vergrößern oder strecken (steht ab Werk hinter dem Text). Kurze Infos stehen ganz da, lange werden zugeklappt („▾ Ganze Info anzeigen“). <b>Keine Patientennamen oder Gesundheitsdaten.</b></div>`,
     [['Abbrechen', 'ghost', () => { medSt = null; closeDlg(); }], [id ? '✓ Änderung speichern' : '✓ Info speichern', 'gold', infoWriteSave]], true);
   document.getElementById('dlg').classList.add('medit');
   const ed = medInit(); ed.classList.add('medinfo');
-  if (x) { ed.innerHTML = infoHtml(x) || '<p><br></p>'; infoImgsLoad(ed); } else ed.innerHTML = '<p><br></p>';
+  if (x) { ed.innerHTML = infoHtml(x) || '<p><br></p>'; infoImgsLoad(ed); medFixImgs(ed); } else ed.innerHTML = '<p><br></p>';
   setTimeout(() => (x ? ed : document.getElementById('medTitle'))?.focus(), 50);
 }
 function infoB64(d){ const m = /^data:image\/(png|jpeg|gif);base64,(.+)$/.exec(d); if (!m) return null; const s = atob(m[2]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return { u, ext: m[1] === 'jpeg' ? 'jpg' : m[1] }; }
@@ -10040,7 +10120,7 @@ function memoArchList(list, ed){
 }
 function renderMemo(){
   if (memoNeedLogin()) { app().innerHTML = memoLoginPage(); return; }   // ab 7.72: Mitarbeiter-PCs melden sich zuerst mit dem Namen an
-  if (memoMode === 'info') { app().innerHTML = `<div class="memo-page">${memoModeBar()}${memoHelloHtml()}${infoPageHtml()}</div>`; infoAfter(); return; }
+  if (memoMode === 'info') { app().innerHTML = `<div class="memo-page">${memoModeBar()}${memoHelloHtml()}<div class="mlay ${memoSideClosed() ? 'msclosed' : ''}"><div class="mmain">${infoPageHtml()}</div><div class="vsidec mside-c" id="mSide">${infoSideHtml()}</div></div></div>`; infoAfter(); return; }
   const all = MM().items, ed = memoCanEdit(), seen = memoSeenFor(memoUser);
   const act = all.filter(m => !memoArchived(m)).sort(memoByDate), perm = act.filter(m => m.perm), cur = act.filter(m => !m.perm);
   const arch = all.filter(memoArchived).sort(memoByDate), permArch = arch.filter(m => m.perm);
@@ -10208,19 +10288,28 @@ function htmlToDocx(root, opt = {}) {
     const m = /^data:image\/(png|jpeg|gif);base64,([A-Za-z0-9+/=]+)$/.exec(el.getAttribute('src') || ''); if (!m) return '';
     const bin = atob(m[2]), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     const w0 = +el.getAttribute('width') || el.naturalWidth || 300, h0 = +el.getAttribute('height') || el.naturalHeight || Math.round(w0 * 0.75);
-    const k = Math.min(1, 640 / w0, 900 / h0), w = Math.max(1, Math.round(w0 * k)), h = Math.max(1, Math.round(h0 * k));   // fit A4 text area (~17 cm)
+    const pos = el.getAttribute('data-pos') || '', fl = /^(behind|front)$/.test(pos);
+    const k = fl ? Math.min(1, 794 / w0, 1123 / h0) : Math.min(1, 640 / w0, 900 / h0), w = Math.max(1, Math.round(w0 * k)), h = Math.max(1, Math.round(h0 * k));   // fit A4 text area (~17 cm); frei platziert: die Seite
     const rid = 'rId' + (relN++), name = `image${media.length + 1}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`, id = picN++;
     media.push({ name, bytes, rid });
     const cx = Math.round(w * 9525), cy = Math.round(h * 9525);
-    return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Bild ${id}"/>` +
-      `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
+    const gr = `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
       `<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="${name}"/><pic:cNvPicPr/></pic:nvPicPr>` +
       `<pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
-      `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+      `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>`;
+    if (fl) {   // ab 7.75: wie Word „Hinter den Text“ / „Vor den Text“ – frei platziert am Absatz, Text fließt nicht herum
+      const ox = Math.round((+el.getAttribute('data-x') || 0) * 9525), oy = Math.round((+el.getAttribute('data-y') || 0) * 9525);
+      return `<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${251658240 + id}" behindDoc="${pos === 'behind' ? 1 : 0}" locked="0" layoutInCell="1" allowOverlap="1">` +
+        `<wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:posOffset>${ox}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>${oy}</wp:posOffset></wp:positionV>` +
+        `<wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${id}" name="Bild ${id}"/><wp:cNvGraphicFramePr/>${gr}</wp:anchor></w:drawing></w:r>`;
+    }
+    return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Bild ${id}"/>${gr}</wp:inline></w:drawing></w:r>`;
   };
-  const inline = (node, f) => {   // -> runs xml
+  const inline = (node, f, top) => {   // -> runs xml
     let x = '';
-    for (const c of node.childNodes) {
+    const kids = [...node.childNodes], tail = top ? [...kids].reverse().find(c => !(c.nodeType === 3 && !c.nodeValue.trim()) && !(c.nodeType === 1 && c.nodeName === 'IMG' && /^(behind|front)$/.test(c.getAttribute('data-pos') || ''))) : null;
+    for (const c of kids) {
+      if (c === tail && c.nodeName === 'BR') continue;   // ab 7.75: ein <br> am Absatzende ist im Browser keine neue Zeile
       if (c.nodeType === 3) { const t = c.nodeValue.replace(/[\r\n]+/g, ' '); if (t) x += `<w:r>${rPr(f)}` + t.split('\t').map(q => q ? `<w:t xml:space="preserve">${xe(q)}</w:t>` : '').join('<w:tab/>') + '</w:r>'; }
       else if (c.nodeType === 1) {
         const t = c.nodeName.toLowerCase();
@@ -10237,7 +10326,7 @@ function htmlToDocx(root, opt = {}) {
   const para = (el, extra = '', f = {}) => {
     const t = el.nodeName.toLowerCase(), m = /^h([1-4])$/.exec(t), al = JC[(el.style && el.style.textAlign) || ''];
     let pPr = (m ? `<w:pStyle w:val="Heading${m[1]}"/>` : '') + extra + (al && al !== 'left' ? `<w:jc w:val="${al}"/>` : '');
-    return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ''}${inline(el, fmtOf(el, f))}</w:p>`;
+    return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ''}${inline(el, fmtOf(el, f), true)}</w:p>`;
   };
   const blocks = (node, lvl = -1, numId = 0) => {   // -> body xml
     let x = '', loose = null;
@@ -10364,7 +10453,10 @@ function memoSanitize(html, doc = document, opt = {}) {   // opt.files (ab 7.72,
         if (f) { if (!INFO_IMG_RE.test(f)) continue; e.setAttribute('data-f', f); }
         else { if (!/^data:image\/(png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/.test(src) || src.length > SAN_IMG_MAX) continue;   // no file:/http: images (offline, privacy)
         e.setAttribute('src', src); }
-        for (const a of ['width', 'height']) { const v = parseInt(n.getAttribute(a), 10); if (v > 0 && v <= 2000) e.setAttribute(a, String(v)); }
+        for (const a of ['width', 'height']) { const v = parseInt(n.getAttribute(a), 10); if (v > 0 && v <= 3000) e.setAttribute(a, String(v)); }
+        const ps = n.getAttribute('data-pos') || '';   // ab 7.75: frei platziert (Hinter/Vor dem Text), Abstand vom Textrand und vom Absatz
+        if (/^(behind|front)$/.test(ps)) { const iv = (a, lo, hi) => Math.max(lo, Math.min(hi, parseInt(n.getAttribute(a), 10) || 0));
+          e.setAttribute('data-pos', ps); e.setAttribute('data-x', String(iv('data-x', -2000, 3000))); e.setAttribute('data-y', String(iv('data-y', -5000, 30000))); }
       }
       if ((t === 'TD' || t === 'TH')) { const cs = parseInt(n.getAttribute('colspan'), 10); if (cs > 1 && cs <= 20) e.setAttribute('colspan', String(cs)); }
       const st = n.getAttribute('style') || '', keep = [];
@@ -10373,6 +10465,7 @@ function memoSanitize(html, doc = document, opt = {}) {   // opt.files (ab 7.72,
         else if (SAN_CSS[k] && SAN_CSS[k].test(v)) keep.push(k + ':' + v); });
       const al = (n.getAttribute('align') || '').toLowerCase(); if (/^(left|center|right|justify)$/.test(al) && !keep.some(k => k.startsWith('text-align'))) keep.push('text-align:' + al);
       if (keep.length) e.setAttribute('style', keep.join(';'));
+      if (t === 'IMG' && e.hasAttribute('data-pos')) e.setAttribute('style', `left:${e.getAttribute('data-x')}px;top:${e.getAttribute('data-y')}px`);
       copy(n, e, depth + 1); dst.appendChild(e);
     }
   };
@@ -10449,9 +10542,11 @@ function medInit(){
   ed.addEventListener('input', () => { if (ed.querySelector('p > ul, p > ol, p > p, p > table, h1 > ul, h2 > ul, h3 > ul, p > h1, p > h2, p > h3')) medKeepCaret(ed, () => {}); memoDraftLater(); medState(); });
   const keep = () => { const s = getSelection(); if (s.rangeCount && ed.contains(s.anchorNode)) medRange = s.getRangeAt(0).cloneRange(); };
   ed.addEventListener('keyup', () => { keep(); medState(); }); ed.addEventListener('mouseup', () => { keep(); medState(); }); ed.addEventListener('input', keep);
-  ed.addEventListener('click', e => { if (e.target && e.target.nodeName === 'IMG') medImgSel(e.target); else medImgUnsel(); });   // ab 7.72
-  ed.addEventListener('keydown', e => { if (!medImgCur) return; if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); medImgDo('del'); } else if (e.key === 'Escape') { e.stopPropagation(); medImgUnsel(); } else medImgUnsel(); });
-  medImgCur = null;
+  ed.addEventListener('click', e => { if (Date.now() - medSelAt < 450) return; if (e.target && e.target.nodeName === 'IMG') medImgSel(e.target); else medImgUnsel(); });   // ab 7.72
+  ed.addEventListener('pointerdown', medEdPointer);   // ab 7.75: frei platzierte Bilder anklicken und gleich ziehen (auch hinter dem Text)
+  ed.addEventListener('dragstart', e => { if (e.target && e.target.nodeName === 'IMG') e.preventDefault(); });   // kein Ziehen des Bildes als Text-Kopie
+  ed.addEventListener('input', () => { if (medImgCur) medFrameSync(); });
+  medImgUnsel(); medImgCur = null;
   try { document.execCommand('styleWithCSS', false, true); document.execCommand('defaultParagraphSeparator', false, 'p'); } catch(e){}
   return ed;
 }
@@ -10609,63 +10704,208 @@ async function medImgData(file){
     const dw = Math.min(w, 600); return { d, w: dw, h: Math.round(h * dw / w) };
   } finally { URL.revokeObjectURL(url); }
 }
-/* ab 7.72 (Meldung des Nutzers: Bild und Text waren im fertigen Memo verschoben, Größe/Lage nicht änderbar):
-   Ein Bild steht immer in einer EIGENEN Zeile (eigener Absatz, links/mitte/rechts) – so sieht es im Editor, in der Word-Datei und in der Anzeige gleich aus.
-   Klick auf ein Bild → Leiste #medImgBar: Größe (¼ ½ ¾ ganze Breite der Seite), Ausrichtung, nach oben/unten, entfernen. */
+/* ab 7.72: Bilder in eigener Zeile (links/mitte/rechts). Ab 7.75 (Wunsch des Nutzers: „wie bei Word“) drei Anordnungen:
+   data-pos="behind" = ⬇ Hinter dem Text (Voreinstellung für neue Bilder), "front" = ⬆ Vor dem Text – beide frei verschiebbar, der Text wird NICHT verschoben –,
+   ohne data-pos = ▭ In eigener Zeile (wie 7.72). Frei platzierte Bilder hängen an einem Absatz (wie der „Anker“ in Word): data-x = Abstand vom linken Textrand,
+   data-y = Abstand von der Oberkante des Absatzes (CSS-Pixel). In der Word-Datei: wp:anchor (column/paragraph, wrapNone, behindDoc).
+   Klick → Rahmen #medImgFrame mit 8 Anfassern: Ecken = größer/kleiner im Seitenverhältnis (Umschalt = frei), Seitenmitten = strecken/stauchen; Ziehen = verschieben. */
 function medTextW(ed){ const cs = getComputedStyle(ed); return Math.max(120, ed.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)); }
 function medImgBlock(img, al){ const p = document.createElement('p'); p.style.textAlign = al || 'center'; p.appendChild(img); return p; }
-async function medImgPick(file, at){
-  try { const r = await medImgData(file), ed = medFocus(); if (!ed) return; medFixLists(ed);
-    const im = document.createElement('img'), tw = medTextW(ed), w = Math.max(1, Math.min(r.w, Math.round(tw * 0.75)));
-    im.src = r.d; im.width = w; im.height = Math.max(1, Math.round(r.h * w / r.w));
-    medInsBlock(ed, medImgBlock(im)); medFixImgs(ed); medImgSel(im); memoDraftLater(); }
+const MED_FLOAT = /^(behind|front)$/;
+const medIsFloat = im => !!im && MED_FLOAT.test(im.getAttribute('data-pos') || '');
+const medPadL = ed => parseFloat(getComputedStyle(ed).paddingLeft) || 0;
+const medZ = ed => { const r = ed.getBoundingClientRect(); return (ed.offsetWidth && r.width / ed.offsetWidth) || 1; };
+const medAnchors = ed => [...ed.children].filter(c => /^(P|H1|H2|H3|DIV)$/.test(c.nodeName) && !c.classList.contains('empty'));
+function medPagePos(ed, im){   // linke obere Ecke des Bildes in Seiten-Pixeln (ohne Vergrößerung)
+  let x = 0, y = 0, n = im;
+  while (n && n !== ed) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; if (n && !ed.contains(n) && n !== ed) break; }
+  return { x, y };
+}
+function medPlace(ed, im){   // data-x/data-y → left/top (Bezug: Absatz, in dem das Bild steht)
+  const p = im.parentNode, x = +im.getAttribute('data-x') || 0, y = +im.getAttribute('data-y') || 0;
+  const pl = p && p !== ed ? p.offsetLeft - medPadL(ed) : 0;
+  im.style.left = Math.round(x - pl) + 'px'; im.style.top = Math.round(y) + 'px';
+}
+/* Bild an den Absatz hängen, in dem seine Oberkante liegt (Seitenposition px/py) */
+function medAnchor(ed, im, px, py){
+  const cand = medAnchors(ed);
+  let a = cand.filter(c => c.offsetTop <= py + 1).pop() || cand[0];
+  if (!a) { a = document.createElement('p'); a.innerHTML = '<br>'; ed.appendChild(a); }
+  if (im.parentNode !== a || a.firstChild !== im) a.insertBefore(im, a.firstChild);   // als erstes Kind: Enter am Absatzende nimmt das Bild nicht mit
+  im.setAttribute('data-x', String(Math.round(px - medPadL(ed)))); im.setAttribute('data-y', String(Math.round(py - a.offsetTop)));
+  medPlace(ed, im);
+}
+function medClampPos(ed, w, h, px, py){ const W = ed.clientWidth; return { x: Math.max(Math.min(0, W - w), Math.min(Math.max(0, W - w), px)), y: Math.max(0, py) }; }
+function medFitPage(ed){   // Seite wächst mit, wenn ein Bild unten herausragt
+  ed.style.minHeight = '';
+  let need = 0; ed.querySelectorAll('img[data-pos]').forEach(im => { if (!medIsFloat(im)) return; const p = medPagePos(ed, im); need = Math.max(need, p.y + im.offsetHeight); });
+  if (need) { need += parseFloat(getComputedStyle(ed).paddingBottom) || 0; if (need > ed.offsetHeight) ed.style.minHeight = Math.ceil(need) + 'px'; }
+}
+function medPlaceAll(ed){ ed.querySelectorAll('img[data-pos]').forEach(im => { const a = im.parentNode; if (a && a !== ed && medIsFloat(im) && !a.textContent.trim() && !a.querySelector('br,img:not([data-pos])')) a.appendChild(document.createElement('br')); if (medIsFloat(im)) { if (im.parentNode === ed || !medAnchors(ed).includes(im.parentNode)) { const p = medPagePos(ed, im); medAnchor(ed, im, p.x, p.y); } else medPlace(ed, im); } else im.removeAttribute('data-pos'); }); medFitPage(ed); }
+async function medImgPick(file, at){   // at: {x, y} Bildschirm-Punkt (Ziehen aus dem Explorer) – sonst an der Cursor-Stelle
+  try { const r = await medImgData(file), ed = medFocus(); if (!ed) return; medFixLists(ed); medImgUnsel();
+    const im = document.createElement('img'), tw = medTextW(ed), w = Math.max(1, Math.min(r.w, Math.round(tw * 0.5))), h = Math.max(1, Math.round(r.h * w / r.w));
+    im.src = r.d; im.width = w; im.height = h; im.setAttribute('data-pos', 'behind');
+    let px, py;
+    if (at && typeof at === 'object') { const R = ed.getBoundingClientRect(), z = medZ(ed); px = (at.x - R.left) / z - w / 2; py = (at.y - R.top) / z - h / 2; }
+    else { const top = medTopBlock(ed) || medAnchors(ed)[0]; px = medPadL(ed) + (tw - w) / 2; py = top ? top.offsetTop : parseFloat(getComputedStyle(ed).paddingTop) || 0; }
+    const c = medClampPos(ed, w, h, px, py); ed.appendChild(im); medAnchor(ed, im, c.x, c.y);
+    medFitPage(ed); medImgSel(im); memoDraftLater(); }
   catch(e){ flash('🖼️ ' + (e.message || e)); }
 }
-/* Bilder, die mitten im Text stehen (eingefügt aus Word/E-Mail, ältere Memos), in eigene Zeilen holen; zu breite Bilder auf die Seitenbreite verkleinern */
+/* Bilder, die mitten im Text stehen (eingefügt aus Word/E-Mail, ältere Memos), in eigene Zeilen holen; zu breite Bilder auf die Seitenbreite verkleinern.
+   Frei platzierte Bilder (Hinter/Vor dem Text) bleiben, wo sie sind. */
 function medFixImgs(ed){
-  const tw = medTextW(ed), has = n => n && (n.textContent.replace(/\u00a0/g, ' ').trim() || (n.querySelector && n.querySelector('img')));
+  const tw = medTextW(ed), has = n => n && (n.textContent.replace(/\u00a0/g, ' ').trim() || (n.querySelector && n.querySelector('img:not([data-pos])')));
   for (let g = 0; g < 60; g++) {
-    const im = [...ed.querySelectorAll('img')].find(x => { const b = x.closest('p,h1,h2,h3,div,li,td,th,blockquote'); if (!b || b === ed || !/^(P|H1|H2|H3|DIV)$/.test(b.nodeName) || b.parentNode !== ed) return false;
-      return b.querySelectorAll('img').length > 1 || b.textContent.replace(/\u00a0/g, ' ').trim(); });
+    const im = [...ed.querySelectorAll('img')].find(x => { if (medIsFloat(x)) return false; const b = x.closest('p,h1,h2,h3,div,li,td,th,blockquote'); if (!b || b === ed || !/^(P|H1|H2|H3|DIV)$/.test(b.nodeName) || b.parentNode !== ed) return false;
+      return [...b.querySelectorAll('img')].filter(k => !medIsFloat(k)).length > 1 || b.textContent.replace(/\u00a0/g, ' ').trim(); });
     if (!im) break;
     const b = im.closest('p,h1,h2,h3,div'), r1 = document.createRange(); r1.setStart(b, 0); r1.setEndBefore(im); const before = r1.extractContents();
     const r2 = document.createRange(); r2.setStartAfter(im); r2.setEnd(b, b.childNodes.length); const after = r2.extractContents();
     const out = [], mk = fr => { const x = b.cloneNode(false); x.appendChild(fr); return x; };
-    if (has(before)) out.push(mk(before)); im.remove(); out.push(medImgBlock(im, b.style.textAlign || 'left')); if (has(after)) out.push(mk(after));
+    if (has(before) || before.querySelector('img[data-pos]')) out.push(mk(before)); im.remove(); out.push(medImgBlock(im, b.style.textAlign || 'left')); if (has(after) || after.querySelector('img[data-pos]')) out.push(mk(after));
     b.replaceWith(...out);
   }
-  ed.querySelectorAll('img').forEach(im => { const w = +im.getAttribute('width') || im.naturalWidth, h = +im.getAttribute('height') || im.naturalHeight;
+  ed.querySelectorAll('img').forEach(im => { if (medIsFloat(im)) { const W = ed.clientWidth, w = +im.getAttribute('width') || im.naturalWidth, h = +im.getAttribute('height') || im.naturalHeight; if (w > W && h) { im.width = W; im.height = Math.round(h * W / w); } return; }
+    const w = +im.getAttribute('width') || im.naturalWidth, h = +im.getAttribute('height') || im.naturalHeight;
     if (w > tw && h) { im.width = Math.round(tw); im.height = Math.round(h * tw / w); } else if (!im.getAttribute('width') && w && h) { im.width = w; im.height = h; } });
+  medPlaceAll(ed);
 }
-let medImgCur = null;
+let medImgCur = null, medDragSt = null, medSelAt = 0;
+window.addEventListener('keydown', e => {   // Tasten bei markiertem Bild (auch wenn der Cursor nicht in der Seite steht)
+  const ed = document.getElementById('medEd'), im = medImgCur; if (!ed || !im || !ed.contains(im)) return;
+  const a = document.activeElement; if (a && a !== ed && a !== document.body && !ed.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.nodeName)) return;
+  const AR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); medImgDo('del'); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); medImgUnsel(); }
+  else if (AR[e.key] && medIsFloat(im) && !e.altKey && !e.ctrlKey) { e.preventDefault(); e.stopImmediatePropagation(); const k = e.shiftKey ? 10 : 1; medImgDo('nudge', [AR[e.key][0] * k, AR[e.key][1] * k]); }
+  else if (!/^(Shift|Control|Alt|Meta)$/.test(e.key)) medImgUnsel();
+}, true);
+const MED_HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+function medFrameSync(){
+  const ed = document.getElementById('medEd'), im = medImgCur, fr = document.getElementById('medImgFrame'); if (!ed || !im || !fr || !ed.contains(im)) return;
+  const wrap = ed.closest('.medwrap'), wr = wrap.getBoundingClientRect(), ir = im.getBoundingClientRect(), z = wrap.offsetHeight ? wr.height / wrap.offsetHeight || 1 : 1;
+  fr.style.left = ((ir.left - wr.left) / z + wrap.scrollLeft) + 'px'; fr.style.top = ((ir.top - wr.top) / z + wrap.scrollTop) + 'px';
+  fr.style.width = (ir.width / z) + 'px'; fr.style.height = (ir.height / z) + 'px';
+  fr.classList.toggle('flt', medIsFloat(im));
+  const sz = document.getElementById('medImgSz'); if (sz) sz.textContent = `${Math.round(+im.getAttribute('width') || im.width)} × ${Math.round(+im.getAttribute('height') || im.height)}`;
+}
 function medImgSel(im){
   const ed = document.getElementById('medEd'); if (!ed || !im || !ed.contains(im)) return medImgUnsel();
   ed.querySelectorAll('img.medsel').forEach(x => { x.classList.remove('medsel'); if (!x.classList.length) x.removeAttribute('class'); }); im.classList.add('medsel'); medImgCur = im;
-  const wrap = ed.closest('.medwrap'); let bar = document.getElementById('medImgBar');
+  const wrap = ed.closest('.medwrap'); let bar = document.getElementById('medImgBar'), fr = document.getElementById('medImgFrame');
+  if (!fr) { fr = document.createElement('div'); fr.id = 'medImgFrame'; fr.className = 'medfr'; fr.innerHTML = MED_HANDLES.map(h => `<span class="mh mh-${h}" data-h="${h}"></span>`).join('') + '<span class="mfsz" id="medImgSz"></span>';
+    fr.addEventListener('pointerdown', medDragStart); fr.addEventListener('dblclick', e => { e.preventDefault(); medImgUnsel(); }); wrap.appendChild(fr); }
   if (!bar) { bar = document.createElement('div'); bar.id = 'medImgBar'; bar.className = 'medimgbar'; bar.setAttribute('onmousedown', 'event.preventDefault()');
-    bar.innerHTML = `<b>🖼️ Bild:</b> <span class="sd">Größe</span>${[[0.25, 'Klein'], [0.5, 'Mittel'], [0.75, 'Groß'], [1, 'Ganze Breite']].map(([f, n]) => `<button class="medb" data-f="${f}" onclick="medImgDo('size', ${f})">${n}</button>`).join('')}
+    bar.innerHTML = `<b>🖼️ Bild:</b> <span class="sd">Anordnung</span><button class="medb" data-p="behind" title="Hinter dem Text: frei verschiebbar, der Text steht darüber und wird nicht verschoben (wie Word „Hinter den Text“)" onclick="medImgDo('pos', 'behind')">⬇ Hinter dem Text</button><button class="medb" data-p="front" title="Vor dem Text: frei verschiebbar, verdeckt den Text darunter" onclick="medImgDo('pos', 'front')">⬆ Vor dem Text</button><button class="medb" data-p="inline" title="In einer eigenen Zeile zwischen den Absätzen (der Text macht Platz)" onclick="medImgDo('pos', 'inline')">▭ Eigene Zeile</button>
+      <span class="medsep"></span><span class="sd">Größe</span>${[[0.25, 'Klein'], [0.5, 'Mittel'], [0.75, 'Groß'], [1, 'Ganze Breite']].map(([f, n]) => `<button class="medb" data-f="${f}" onclick="medImgDo('size', ${f})">${n}</button>`).join('')}<button class="medb" title="Gestrecktes Bild wieder im richtigen Seitenverhältnis" onclick="medImgDo('ratio')">↺ Verhältnis</button>
       <span class="medsep"></span><button class="medb" data-a="left" title="Links" onclick="medImgDo('al', 'left')">⯇ Links</button><button class="medb" data-a="center" title="In der Mitte" onclick="medImgDo('al', 'center')">Mitte</button><button class="medb" data-a="right" title="Rechts" onclick="medImgDo('al', 'right')">Rechts ⯈</button>
-      <span class="medsep"></span><button class="medb" data-mv="up" title="Bild eine Zeile nach oben" onclick="medImgDo('up')">↑</button><button class="medb" data-mv="dn" title="Bild eine Zeile nach unten" onclick="medImgDo('dn')">↓</button>
-      <button class="medb medimgdel" title="Bild entfernen" onclick="medImgDo('del')">🗑 Entfernen</button><button class="medb" title="Leiste schließen" onclick="medImgUnsel()">✕</button>`;
+      <span class="medsep mvsep"></span><button class="medb" data-mv="up" title="Bild eine Zeile nach oben" onclick="medImgDo('up')">↑</button><button class="medb" data-mv="dn" title="Bild eine Zeile nach unten" onclick="medImgDo('dn')">↓</button>
+      <button class="medb medimgdel" title="Bild entfernen" onclick="medImgDo('del')">🗑 Entfernen</button><button class="medb" title="Leiste schließen" onclick="medImgUnsel()">✕</button>
+      <div class="medimghint" id="medImgHint"></div>`;
     wrap.appendChild(bar); }
+  const fl = medIsFloat(im), pos = fl ? im.getAttribute('data-pos') : 'inline';
+  bar.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === pos));
+  bar.querySelectorAll('[data-mv],.mvsep').forEach(b => { b.hidden = fl; });
+  const hint = bar.querySelector('#medImgHint'); if (hint) hint.textContent = fl ? '✥ Bild mit der Maus ziehen = verschieben · Ecken = größer/kleiner (Umschalt-Taste = frei) · Seitenmitten = strecken/stauchen · Pfeiltasten = fein verschieben'
+    : 'Ecken = größer/kleiner · Seitenmitten = strecken/stauchen · Zum freien Verschieben „Hinter dem Text“ oder „Vor dem Text“ wählen';
+  medFrameSync();
   const wr = wrap.getBoundingClientRect(), ir = im.getBoundingClientRect(), z = wrap.offsetHeight ? wr.height / wrap.offsetHeight || 1 : 1;
-  const it = (ir.top - wr.top) / z + wrap.scrollTop, ih = ir.height / z; bar.style.top = Math.max(0, ih > 90 ? it + 8 : it + ih + 6) + 'px';   // auf dem Bild (kleine Bilder: darunter) – verdeckt keinen Text
-  const blk = im.closest('p,div,h1,h2,h3'), al = blk && blk !== ed ? blk.style.textAlign || 'left' : 'left';
+  const it = (ir.top - wr.top) / z + wrap.scrollTop, ih = ir.height / z, bh = bar.offsetHeight || 70;
+  bar.style.top = (it - bh - 12 >= 0 ? it - bh - 12 : it + ih + 30) + 'px';   // ab 7.75 über dem Bild (sonst darunter) – verdeckt weder Bild noch Anfasser
+  const tw = medTextW(ed), w = +im.getAttribute('width') || im.width, x = fl ? +im.getAttribute('data-x') || 0 : 0;
+  const blk = im.closest('p,div,h1,h2,h3'), al = fl ? (Math.abs(x) < 3 ? 'left' : Math.abs(x - (tw - w) / 2) < 3 ? 'center' : Math.abs(x - (tw - w)) < 3 ? 'right' : '') : blk && blk !== ed ? blk.style.textAlign || 'left' : 'left';
   bar.querySelectorAll('[data-a]').forEach(b => b.classList.toggle('on', b.dataset.a === al));
-  const f = (+im.getAttribute('width') || im.width) / medTextW(ed); bar.querySelectorAll('[data-f]').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.f - f) < 0.03));
+  const f = w / tw; bar.querySelectorAll('[data-f]').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.f - f) < 0.03));
 }
-function medImgUnsel(){ document.querySelectorAll('#medEd img.medsel').forEach(x => { x.classList.remove('medsel'); if (!x.classList.length) x.removeAttribute('class'); }); medImgCur = null; document.getElementById('medImgBar')?.remove(); }
+function medImgUnsel(){ document.querySelectorAll('#medEd img.medsel').forEach(x => { x.classList.remove('medsel'); if (!x.classList.length) x.removeAttribute('class'); }); medImgCur = null; medDragSt = null; document.getElementById('medImgBar')?.remove(); document.getElementById('medImgFrame')?.remove(); }
+/* Ziehen am Rahmen: Anfasser = Größe, Fläche = verschieben (nur frei platzierte Bilder) */
+function medDragStart(e, forceMove){
+  const ed = document.getElementById('medEd'), im = medImgCur; if (!ed || !im || (e.button && e.button !== 0)) return;
+  const h = e.target && e.target.dataset && e.target.dataset.h || '', fl = medIsFloat(im);
+  if (!h && !fl && !forceMove) return;
+  e.preventDefault(); e.stopPropagation();
+  const p = fl ? medPagePos(ed, im) : { x: 0, y: 0 }, w = +im.getAttribute('width') || im.offsetWidth, hh = +im.getAttribute('height') || im.offsetHeight;
+  medDragSt = { h, x0: e.clientX, y0: e.clientY, px: p.x, py: p.y, w, hh, z: medZ(ed), moved: false };
+  const src = e.currentTarget && e.currentTarget.setPointerCapture ? e.currentTarget : document.getElementById('medImgFrame');
+  try { src.setPointerCapture(e.pointerId); } catch(_){}
+  const mv = ev => medDragMove(ev), up = ev => { src.removeEventListener('pointermove', mv); src.removeEventListener('pointerup', up); src.removeEventListener('pointercancel', up); medDragEnd(ev); };
+  src.addEventListener('pointermove', mv); src.addEventListener('pointerup', up); src.addEventListener('pointercancel', up);
+  document.getElementById('medImgBar')?.classList.add('dragging');
+}
+function medDragMove(e){
+  const st = medDragSt, ed = document.getElementById('medEd'), im = medImgCur; if (!st || !ed || !im) return;
+  const dx = (e.clientX - st.x0) / st.z, dy = (e.clientY - st.y0) / st.z; if (Math.abs(dx) + Math.abs(dy) > 1) st.moved = true;
+  const fl = medIsFloat(im);
+  if (!st.h) {   // verschieben
+    const c = medClampPos(ed, st.w, st.hh, st.px + dx, st.py + dy), a = im.parentNode;
+    im.style.left = Math.round(c.x - (a && a !== ed ? a.offsetLeft : 0)) + 'px'; im.style.top = Math.round(c.y - (a && a !== ed ? a.offsetTop : 0)) + 'px'; st.nx = c.x; st.ny = c.y;
+  } else {
+    const H = st.h, maxW = fl ? ed.clientWidth : medTextW(ed), MIN = 16;
+    let w = st.w, h = st.hh;
+    if (H.includes('e')) w = st.w + dx; if (H.includes('w')) w = st.w - dx;
+    if (H.includes('s')) h = st.hh + dy; if (H.includes('n')) h = st.hh - dy;
+    if (H.length === 2 && !e.shiftKey) { const k = Math.abs(dx) * st.hh > Math.abs(dy) * st.w ? w / st.w : h / st.hh; w = st.w * k; h = st.hh * k; }
+    let k2 = 1; if (w > maxW) k2 = maxW / w; if (H.length === 2 && !e.shiftKey) { w *= k2; h *= k2; } else w = Math.min(w, maxW);
+    w = Math.max(MIN, Math.round(w)); h = Math.max(MIN, Math.min(3000, Math.round(h)));
+    im.width = w; im.height = h;
+    if (fl) { const nx = H.includes('w') ? st.px + (st.w - w) : st.px, ny = H.includes('n') ? st.py + (st.hh - h) : st.py, a = im.parentNode;
+      im.style.left = Math.round(nx - (a && a !== ed ? a.offsetLeft : 0)) + 'px'; im.style.top = Math.round(ny - (a && a !== ed ? a.offsetTop : 0)) + 'px'; st.nx = nx; st.ny = ny; }
+  }
+  medFrameSync();
+}
+function medDragEnd(){
+  const st = medDragSt, ed = document.getElementById('medEd'), im = medImgCur; medDragSt = null;
+  document.getElementById('medImgBar')?.classList.remove('dragging');
+  medSelAt = Date.now();
+  if (!st || !ed || !im) return;
+  if (st.moved) { if (medIsFloat(im)) { const p = medPagePos(ed, im); medAnchor(ed, im, p.x, p.y); } medFitPage(ed); memoDraftLater(); }
+  medImgSel(im);
+}
+/* Klick auf ein Bild hinter dem Text: nur, wenn an der Stelle kein Buchstabe steht (sonst setzt der Klick den Cursor in den Text – wie in Word) */
+function medOnText(x, y){
+  const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null; if (!r || r.startContainer.nodeType !== 3) return false;
+  const t = r.startContainer, o = r.startOffset;
+  for (const i of [o - 1, o]) { if (i < 0 || i >= t.nodeValue.length || !t.nodeValue[i].trim()) continue;
+    const q = document.createRange(); q.setStart(t, i); q.setEnd(t, i + 1); const b = q.getBoundingClientRect(); if (x >= b.left - 1 && x <= b.right + 1 && y >= b.top - 1 && y <= b.bottom + 1) return true; }
+  return false;
+}
+function medBehindAt(ed, x, y){
+  const ims = [...ed.querySelectorAll('img[data-pos="behind"]')].reverse();
+  for (const im of ims) { const b = im.getBoundingClientRect(); if (x >= b.left && x <= b.right && y >= b.top && y <= b.bottom) return medOnText(x, y) ? null : im; }
+  return null;
+}
+function medEdPointer(e){
+  const ed = document.getElementById('medEd'); if (!ed || (e.button && e.button !== 0)) return;
+  const im = e.target && e.target.nodeName === 'IMG' && ed.contains(e.target) ? e.target : medBehindAt(ed, e.clientX, e.clientY);
+  if (!im || !medIsFloat(im)) return;
+  e.preventDefault(); medSelAt = Date.now(); medImgSel(im); medDragStart(e, true);
+}
 function medImgDo(op, v){
   const ed = document.getElementById('medEd'), im = medImgCur; if (!ed || !im || !ed.contains(im)) return medImgUnsel();
   medFixImgs(ed);
+  const fl = medIsFloat(im);
   let blk = im.closest('p,div,h1,h2,h3'); if (blk === ed) blk = null;
   let top = im; while (top && top.parentNode !== ed) top = top.parentNode;
-  if (op === 'size') { const nw = im.naturalWidth || +im.getAttribute('width'), nh = im.naturalHeight || +im.getAttribute('height'), w = Math.max(20, Math.round(medTextW(ed) * v)); im.width = w; im.height = Math.max(1, Math.round(nh * w / (nw || w))); }
-  else if (op === 'al') { if (blk) blk.style.textAlign = v; }
-  else if (op === 'up' && top && top.previousElementSibling) top.previousElementSibling.before(top);
-  else if (op === 'dn' && top && top.nextElementSibling) top.nextElementSibling.after(top);
-  else if (op === 'del') { im.remove(); if (blk && !blk.textContent.trim() && !blk.querySelector('img')) { if (ed.children.length > 1) blk.remove(); else blk.innerHTML = '<br>'; } medImgUnsel(); memoDraftLater(); return; }
-  memoDraftLater(); medImgSel(im);
+  const W = +im.getAttribute('width') || im.width, Hh = +im.getAttribute('height') || im.height, tw = medTextW(ed);
+  if (op === 'size') { const w = Math.max(20, Math.round(tw * v)); im.width = w; im.height = Math.max(1, Math.round(Hh * w / (W || w))); if (fl) medPlace(ed, im); }
+  else if (op === 'ratio') { const nw = im.naturalWidth, nh = im.naturalHeight; if (nw && nh) im.height = Math.max(1, Math.round(W * nh / nw)); }
+  else if (op === 'al') { if (fl) { im.setAttribute('data-x', String(Math.round(v === 'left' ? 0 : v === 'center' ? (tw - W) / 2 : tw - W))); medPlace(ed, im); } else if (blk) blk.style.textAlign = v; }
+  else if (op === 'up' && !fl && top && top.previousElementSibling) top.previousElementSibling.before(top);
+  else if (op === 'dn' && !fl && top && top.nextElementSibling) top.nextElementSibling.after(top);
+  else if (op === 'nudge' && fl) { const p = medPagePos(ed, im), c = medClampPos(ed, W, Hh, p.x + v[0], p.y + v[1]); medAnchor(ed, im, c.x, c.y); }
+  else if (op === 'pos') {
+    if (v === 'inline' && fl) { const a = im.parentNode; im.removeAttribute('data-pos'); im.removeAttribute('data-x'); im.removeAttribute('data-y'); im.style.left = im.style.top = ''; if (!im.getAttribute('style')) im.removeAttribute('style');
+      if (W > tw) { im.width = Math.round(tw); im.height = Math.round(Hh * tw / W); }
+      const p = medImgBlock(im, 'center'); if (a && a !== ed && a.parentNode === ed) a.after(p); else ed.appendChild(p); }
+    else if (v !== 'inline' && !fl) { const p = medPagePos(ed, im), b = im.closest('p,div,h1,h2,h3'); im.setAttribute('data-pos', v); ed.appendChild(im);
+      if (b && b !== ed && !b.textContent.trim() && !b.querySelector('img')) { if (ed.children.length > 1) b.remove(); else b.innerHTML = '<br>'; }
+      const c = medClampPos(ed, W, Hh, p.x, p.y); medAnchor(ed, im, c.x, c.y); }
+    else if (v !== 'inline') im.setAttribute('data-pos', v);
+  }
+  else if (op === 'del') { im.remove(); if (blk && !fl && !blk.textContent.trim() && !blk.querySelector('img')) { if (ed.children.length > 1) blk.remove(); else blk.innerHTML = '<br>'; } medImgUnsel(); medFitPage(ed); memoDraftLater(); return; }
+  medFitPage(ed); memoDraftLater(); medImgSel(im);
 }
 function medPaste(e){
   const cd = e.clipboardData; if (!cd) return;
@@ -10684,7 +10924,7 @@ function medPaste(e){
 function medDrop(e){
   medImgUnsel();
   const f = [...((e.dataTransfer && e.dataTransfer.files) || [])].find(x => /^image\//.test(x.type));
-  if (f) { e.preventDefault(); medImgPick(f, true); return; }
+  if (f) { e.preventDefault(); medImgPick(f, { x: e.clientX, y: e.clientY }); return; }   // ab 7.75: dort, wo losgelassen wurde
   const h = e.dataTransfer && e.dataTransfer.getData('text/html'); if (h) { e.preventDefault(); try { document.execCommand('insertHTML', false, memoSanitize(h)); } catch(_){} const ed = document.getElementById('medEd'); if (ed) medFixImgs(ed); }
 }
 /* Entwurf je PC (localStorage memoDraft) – geht ein Fenster versehentlich zu, ist nichts verloren */

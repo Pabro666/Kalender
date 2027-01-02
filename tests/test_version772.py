@@ -29,7 +29,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME); errs = []
         chef = await open_pc(b, 'http://localhost:8765', 'Chef-Büro', errs)
         wawi = await open_pc(b, 'http://127.0.0.1:8765', 'Warenwirtschaft', errs)
-        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.74', "Version 7.72")
+        check(await chef.evaluate("APP_VERSION") == json.load(open(os.path.join(HERE, '..', 'version.json')))['version'] == '7.75', "Version 7.72")
         await chef.evaluate(f"mutate(d => {{ d.areas = d.areas || {{}}; d.areas.people = {PEOPLE}; d.memos = {{ items: {MEMOS} }}; delete d.infos; }})"); await chef.wait_for_timeout(400)
         await sync(wawi)
 
@@ -205,6 +205,7 @@ async def main():
         await chef.fill("#medTitle", "Bildtest Memo")
         await chef.click("#medEd"); await chef.keyboard.type("Text vor dem Bild.")
         await chef.set_input_files("#medImg", files=[{'name': 'a.png', 'mimeType': 'image/png', 'buffer': png(800, 500)}]); await chef.wait_for_timeout(800)
+        await chef.click("#medImgBar [data-p=inline]"); await chef.click("#medImgBar [data-f='0.75']"); await chef.wait_for_timeout(100)   # ab 7.75: neue Bilder stehen hinter dem Text – hier „Eigene Zeile“
         st = await chef.evaluate("[...document.querySelectorAll('#medEd > *')].map(e => e.nodeName + (e.querySelector('img') ? ':img:' + e.style.textAlign + ':' + e.textContent.trim() : ''))")
         check(st[:2] == ['P', 'P:img:center:'], f"Bild steht in einer eigenen Zeile (Mitte), nicht im Text {st}")
         w75 = await chef.evaluate("+document.querySelector('#medEd img').getAttribute('width')")
